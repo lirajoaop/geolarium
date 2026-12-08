@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import distances from "../data/distances.json";
-import { dailyCountryId, dateKey, dayIndex } from "./daily";
+import { challengeNumber, dailyCountryId, dateKey, dayIndex, msUntilNextDay } from "./daily";
 import { createRng, hashString, shuffle } from "./random";
 
 const ids = distances.ids;
@@ -54,5 +54,19 @@ describe("dailyCountryId", () => {
 
   it("works for days before the epoch", () => {
     expect(ids).toContain(dailyCountryId(ids, "shape", -5));
+  });
+});
+
+describe("msUntilNextDay", () => {
+  it("counts down to midnight in Brasília", () => {
+    // 23:30 in São Paulo is 02:30 UTC the next day.
+    expect(msUntilNextDay(new Date("2026-12-09T02:30:00Z"))).toBe(30 * 60 * 1000);
+    expect(msUntilNextDay(new Date("2026-12-09T03:00:00Z"))).toBe(24 * 60 * 60 * 1000);
+  });
+});
+
+describe("challengeNumber", () => {
+  it("numbers the epoch day as challenge 1", () => {
+    expect(challengeNumber(dayIndex("2026-01-01"))).toBe(1);
   });
 });

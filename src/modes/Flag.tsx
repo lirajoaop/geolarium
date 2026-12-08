@@ -1,0 +1,114 @@
+"use client";
+
+import { use } from "react";
+import { browser } from "react-dom";
+import { CONTENT, ROUTES } from "@/content";
+import { heat } from "@/engine/distance";
+import { FLAG_COLUMNS, FLAG_TILES, MAX_FLAG_GUESSES, revealOrder, visibleTiles } from "@/engine/flag";
+import { bearing, compassPoint } from "@/engine/geo";
+import { wrongGuesses } from "@/engine/round";
+import { roundScore } from "@/engine/scoring";
+import type { Locale } from "@/engine/types";
+import { heatColor } from "@/globe/palette";
+import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
+import { flagSrc, getCountry, km } from "@/lib/game-data";
+import { CountryCard } from "@/ui/CountryCard";
+import { GuessInput } from "@/ui/GuessInput";
+import { ResultPanel } from "@/ui/ResultPanel";
+
+const ARROWS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", W: "←", NW: "↖" } as const;
+
+export default function Flag({ locale }: { locale: Locale }) {
+  use(browser("The daily round lives in localStorage and depends on today's date."));
+  const t = CONTENT[locale];
+  const { day, round, guess } = useDailyRound("flag", MAX_FLAG_GUESSES);
+  const finished = round.status !== "playing";
+  const target = getCountry(round.target);
+  const visible = visibleTiles(revealOrder(day), round);
+  const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
+
+  return (
+    <div className="mode-layout">
+      <div className="mode-stage">
+        <figure className="flag-frame">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
+          <img
+            src={flagSrc(target)}
+            alt={finished ? t.flag.altFull(target.name[locale]) : t.flag.alt}
+            className="flag-image"
+            draggable={false}
+          />
+          <div className="flag-tiles" style={{ gridTemplateColumns: `repeat(${FLAG_COLUMNS}, 1fr)` }} aria-hidden="true">
+            {Array.from({ length: FLAG_TILES }, (_, i) => (
+              <span key={i} className={visible.has(i) ? "tile is-open" : "tile"} />
+            ))}
+          </div>
+        </figure>
+        {!finished && <p className="chances">{t.flag.left(MAX_FLAG_GUESSES - round.guesses.length)}</p>}
+      </div>
+
+      <div className="mode-panel">
+        {finished ? (
+          <>
+            <ResultPanel
+              round={round}
+              score={roundScore(wrongGuesses(round), 0)}
+              shareText={buildShareText(t, "flag", day, round, shareUrl(locale, "flag", day, round))}
+              lobbyHref={ROUTES[locale].lobby}
+              t={t.result}
+            />
+            <CountryCard country={target} locale={locale} t={t} />
+          </>
+        ) : (
+          <>
+            <p className="mode-intro">{t.flag.intro}</p>
+            <GuessInput
+              locale={locale}
+              t={t.guess}
+              onGuess={(country) => (guess(country.id) === "repeated" ? t.guess.repeated : null)}
+            />
+          </>
+        )}
+
+        {round.guesses.length === 0 ? (
+          <p className="empty-note">{t.flag.empty}</p>
+        ) : (
+          <ol className="guess-results">
+            {round.guesses.map((id) => {
+              const country = getCountry(id);
+              if (id === round.target) {
+                return (
+                  <li key={id} className="is-target">
+                    <span className="swatch" style={{ background: "var(--verdete)" }} aria-hidden="true" />
+                    <span className="guess-name">{country.name[locale]}</span>
+                    <span className="guess-km">✓</span>
+                  </li>
+                );
+              }
+              const d = km(id, round.target);
+              const point = compassPoint(bearing(country.latlng, target.latlng));
+              return (
+                <li key={id}>
+                  <span className="swatch" style={{ background: heatColor(d === 0 ? 1 : heat(d)) }} aria-hidden="true" />
+                  <span className="guess-name">{country.name[locale]}</span>
+                  <span className="guess-km">
+                    {d === 0 ? (
+                      t.hotcold.neighbour
+                    ) : (
+                      <>
+                        <span className="sr-only">{t.flag.direction(nf.format(d), t.compass[point])}</span>
+                        <span aria-hidden="true">
+                          {nf.format(d)} km {ARROWS[point]}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+    </div>
+  );
+}

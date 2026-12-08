@@ -1,0 +1,18 @@
+/** Initial great-circle bearing in degrees (0 = north, clockwise) from a to b, both [lat, lng]. */
+export function bearing([lat1, lng1]: readonly [number, number], [lat2, lng2]: readonly [number, number]): number {
+  const rad = Math.PI / 180;
+  const φ1 = lat1 * rad;
+  const φ2 = lat2 * rad;
+  const Δλ = (lng2 - lng1) * rad;
+  const y = Math.sin(Δλ) * Math.cos(φ2);
+  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+  return ((Math.atan2(y, x) / rad) % 360 + 360) % 360;
+}
+
+export const COMPASS_POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
+export type CompassPoint = (typeof COMPASS_POINTS)[number];
+
+/** The nearest of the eight compass points to a bearing. */
+export function compassPoint(degrees: number): CompassPoint {
+  return COMPASS_POINTS[Math.round((((degrees % 360) + 360) % 360) / 45) % 8];
+}

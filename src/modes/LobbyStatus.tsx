@@ -1,0 +1,72 @@
+"use client";
+
+import { use } from "react";
+import { browser } from "react-dom";
+import { CONTENT, type PlayableMode } from "@/content";
+import { challengeNumber, DAILY_TIME_ZONE } from "@/engine/daily";
+import { bestStreak, currentStreak, modeStats } from "@/engine/progress";
+import type { Locale } from "@/engine/types";
+import { useToday } from "@/lib/daily-round";
+import { useProgress } from "@/lib/store";
+
+const BROWSER_ONLY = "Depends on today's date and progress saved in this browser.";
+const PLAYABLE: PlayableMode[] = ["hotcold", "flag"];
+
+export function TodayLine({ locale }: { locale: Locale }) {
+  use(browser(BROWSER_ONLY));
+  const day = useToday();
+  const date = new Intl.DateTimeFormat(CONTENT[locale].htmlLang, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: DAILY_TIME_ZONE,
+  }).format(new Date());
+  return <>{CONTENT[locale].today(challengeNumber(day), date)}</>;
+}
+
+/** The call to action of a mode card, which reflects today's round. */
+export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMode }) {
+  use(browser(BROWSER_ONLY));
+  const t = CONTENT[locale].card;
+  const day = useToday();
+  const progress = useProgress();
+  if (!progress) return <span className="mode-cta">{t.play}</span>;
+  const round = progress.daily[mode][day];
+  const stats = modeStats(progress, mode);
+  const cta = !round || round.guesses.length === 0
+    ? t.play
+    : round.status === "won"
+      ? t.won(round.guesses.length)
+      : round.status === "lost"
+        ? t.lost
+        : t.resume(round.guesses.length);
+  return (
+    <>
+      <span className={`mode-cta ${round?.status === "won" ? "is-done" : ""}`}>{cta}</span>
+      <span className="mode-stats">{t.stats(stats.won, stats.played)}</span>
+    </>
+  );
+}
+
+export function StreakBox({ locale }: { locale: Locale }) {
+  use(browser(BROWSER_ONLY));
+  const t = CONTENT[locale].streak;
+  const day = useToday();
+  const progress = useProgress();
+  if (!progress) return null;
+  const current = currentStreak(progress, PLAYABLE, day);
+  const best = bestStreak(progress, PLAYABLE);
+  return (
+    <section className="streak" aria-labelledby="streak-title">
+      <h2 id="streak-title">{t.title}</h2>
+      {best === 0 ? (
+        <p className="streak-empty">{t.empty}</p>
+      ) : (
+        <>
+          <p className="streak-value">{t.days(current)}</p>
+          <p className="streak-best">{t.best(best)}</p>
+        </>
+      )}
+    </section>
+  );
+}

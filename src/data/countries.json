@@ -33,9 +33,9 @@
       "CHN"
     ],
     "languages": [
-      "Dari",
-      "Pashto",
-      "Turkmen"
+      "prs",
+      "pus",
+      "tuk"
     ],
     "currencies": [
       {
@@ -78,7 +78,7 @@
       "NAM"
     ],
     "languages": [
-      "Portuguese"
+      "por"
     ],
     "currencies": [
       {
@@ -122,7 +122,7 @@
       "MKD"
     ],
     "languages": [
-      "Albanian"
+      "sqi"
     ],
     "currencies": [
       {
@@ -163,7 +163,7 @@
       "ESP"
     ],
     "languages": [
-      "Catalan"
+      "cat"
     ],
     "currencies": [
       {
@@ -205,7 +205,7 @@
       "SAU"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -248,8 +248,8 @@
       "URY"
     ],
     "languages": [
-      "Guaraní",
-      "Spanish"
+      "grn",
+      "spa"
     ],
     "currencies": [
       {
@@ -292,7 +292,7 @@
       "TUR"
     ],
     "languages": [
-      "Armenian"
+      "hye"
     ],
     "currencies": [
       {
@@ -329,7 +329,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -366,7 +366,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -414,7 +414,7 @@
       "CHE"
     ],
     "languages": [
-      "Austro-Bavarian German"
+      "bar"
     ],
     "currencies": [
       {
@@ -458,8 +458,8 @@
       "TUR"
     ],
     "languages": [
-      "Azerbaijani",
-      "Russian"
+      "aze",
+      "rus"
     ],
     "currencies": [
       {
@@ -502,8 +502,8 @@
       "TZA"
     ],
     "languages": [
-      "French",
-      "Kirundi"
+      "fra",
+      "run"
     ],
     "currencies": [
       {
@@ -552,9 +552,9 @@
       "NLD"
     ],
     "languages": [
-      "German",
-      "French",
-      "Dutch"
+      "deu",
+      "fra",
+      "nld"
     ],
     "currencies": [
       {
@@ -597,7 +597,7 @@
       "TGO"
     ],
     "languages": [
-      "French"
+      "fra"
     ],
     "currencies": [
       {
@@ -640,7 +640,7 @@
       "TGO"
     ],
     "languages": [
-      "French"
+      "fra"
     ],
     "currencies": [
       {
@@ -681,7 +681,7 @@
       "IND"
     ],
     "languages": [
-      "Bengali"
+      "ben"
     ],
     "currencies": [
       {
@@ -724,7 +724,7 @@
       "TUR"
     ],
     "languages": [
-      "Bulgarian"
+      "bul"
     ],
     "currencies": [
       {
@@ -762,7 +762,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -799,7 +799,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -846,9 +846,9 @@
       "SRB"
     ],
     "languages": [
-      "Bosnian",
-      "Croatian",
-      "Serbian"
+      "bos",
+      "hrv",
+      "srp"
     ],
     "currencies": [
       {
@@ -892,8 +892,8 @@
       "UKR"
     ],
     "languages": [
-      "Belarusian",
-      "Russian"
+      "bel",
+      "rus"
     ],
     "currencies": [
       {
@@ -932,9 +932,9 @@
       "MEX"
     ],
     "languages": [
-      "Belizean Creole",
-      "English",
-      "Spanish"
+      "bjz",
+      "eng",
+      "spa"
     ],
     "currencies": [
       {
@@ -984,10 +984,10 @@
       "PER"
     ],
     "languages": [
-      "Aymara",
-      "Guaraní",
-      "Quechua",
-      "Spanish"
+      "aym",
+      "grn",
+      "que",
+      "spa"
     ],
     "currencies": [
       {
@@ -1035,7 +1035,7 @@
       "VEN"
     ],
     "languages": [
-      "Portuguese"
+      "por"
     ],
     "currencies": [
       {
@@ -1071,7 +1071,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -1113,7 +1113,7 @@
       "MYS"
     ],
     "languages": [
-      "Malay"
+      "msa"
     ],
     "currencies": [
       {
@@ -1158,7 +1158,7 @@
       "IND"
     ],
     "languages": [
-      "Dzongkha"
+      "dzo"
     ],
     "currencies": [
       {
@@ -1206,8 +1206,8 @@
       "ZWE"
     ],
     "languages": [
-      "English",
-      "Tswana"
+      "eng",
+      "tsn"
     ],
     "currencies": [
       {
@@ -1252,8 +1252,8 @@
       "SDN"
     ],
     "languages": [
-      "French",
-      "Sango"
+      "fra",
+      "sag"
     ],
     "currencies": [
       {
@@ -1292,8 +1292,8 @@
       "USA"
     ],
     "languages": [
-      "English",
-      "French"
+      "eng",
+      "fra"
     ],
     "currencies": [
       {
@@ -1340,10 +1340,10 @@
       "DEU"
     ],
     "languages": [
-      "French",
-      "Swiss German",
-      "Italian",
-      "Romansh"
+      "fra",
+      "gsw",
+      "ita",
+      "roh"
     ],
     "currencies": [
       {
@@ -1385,7 +1385,7 @@
       "PER"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -1441,7 +1441,7 @@
       "VNM"
     ],
     "languages": [
-      "Chinese"
+      "zho"
     ],
     "currencies": [
       {
@@ -1488,7 +1488,7 @@
       "MLI"
     ],
     "languages": [
-      "French"
+      "fra"
     ],
     "currencies": [
       {
@@ -1533,8 +1533,8 @@
       "NGA"
     ],
     "languages": [
-      "English",
-      "French"
+      "eng",
+      "fra"
     ],
     "currencies": [
       {
@@ -1586,11 +1586,11 @@
       "ZMB"
     ],
     "languages": [
-      "French",
-      "Kikongo",
-      "Lingala",
-      "Tshiluba",
-      "Swahili"
+      "fra",
+      "kon",
+      "lin",
+      "lua",
+      "swa"
     ],
     "currencies": [
       {
@@ -1635,9 +1635,9 @@
       "GAB"
     ],
     "languages": [
-      "French",
-      "Kikongo",
-      "Lingala"
+      "fra",
+      "kon",
+      "lin"
     ],
     "currencies": [
       {
@@ -1681,7 +1681,7 @@
       "VEN"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -1721,9 +1721,9 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "Arabic",
-      "French",
-      "Comorian"
+      "ara",
+      "fra",
+      "zdj"
     ],
     "currencies": [
       {
@@ -1760,7 +1760,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "Portuguese"
+      "por"
     ],
     "currencies": [
       {
@@ -1801,7 +1801,7 @@
       "PAN"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -1838,7 +1838,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -1883,8 +1883,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "Greek",
-      "Turkish"
+      "ell",
+      "tur"
     ],
     "currencies": [
       {
@@ -1928,8 +1928,8 @@
       "SVK"
     ],
     "languages": [
-      "Czech",
-      "Slovak"
+      "ces",
+      "slk"
     ],
     "currencies": [
       {
@@ -1977,7 +1977,7 @@
       "CHE"
     ],
     "languages": [
-      "German"
+      "deu"
     ],
     "currencies": [
       {
@@ -2023,8 +2023,8 @@
       "SOM"
     ],
     "languages": [
-      "Arabic",
-      "French"
+      "ara",
+      "fra"
     ],
     "currencies": [
       {
@@ -2062,7 +2062,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -2103,7 +2103,7 @@
       "DEU"
     ],
     "languages": [
-      "Danish"
+      "dan"
     ],
     "currencies": [
       {
@@ -2142,7 +2142,7 @@
       "HTI"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -2188,7 +2188,7 @@
       "MAR"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -2229,7 +2229,7 @@
       "PER"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -2271,7 +2271,7 @@
       "SDN"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -2314,9 +2314,9 @@
       "SDN"
     ],
     "languages": [
-      "Arabic",
-      "English",
-      "Tigrinya"
+      "ara",
+      "eng",
+      "tir"
     ],
     "currencies": [
       {
@@ -2359,7 +2359,7 @@
       "MAR"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -2401,7 +2401,7 @@
       "RUS"
     ],
     "languages": [
-      "Estonian"
+      "est"
     ],
     "currencies": [
       {
@@ -2445,7 +2445,7 @@
       "SDN"
     ],
     "languages": [
-      "Amharic"
+      "amh"
     ],
     "currencies": [
       {
@@ -2489,8 +2489,8 @@
       "RUS"
     ],
     "languages": [
-      "Finnish",
-      "Swedish"
+      "fin",
+      "swe"
     ],
     "currencies": [
       {
@@ -2530,9 +2530,9 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Fijian",
-      "Fiji Hindi"
+      "eng",
+      "fij",
+      "hif"
     ],
     "currencies": [
       {
@@ -2579,7 +2579,7 @@
       "CHE"
     ],
     "languages": [
-      "French"
+      "fra"
     ],
     "currencies": [
       {
@@ -2617,7 +2617,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [],
     "onMap": true
@@ -2653,7 +2653,7 @@
       "GNQ"
     ],
     "languages": [
-      "French"
+      "fra"
     ],
     "currencies": [
       {
@@ -2694,7 +2694,7 @@
       "IRL"
     ],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -2736,7 +2736,7 @@
       "TUR"
     ],
     "languages": [
-      "Georgian"
+      "kat"
     ],
     "currencies": [
       {
@@ -2777,7 +2777,7 @@
       "TGO"
     ],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -2822,7 +2822,7 @@
       "SLE"
     ],
     "languages": [
-      "French"
+      "fra"
     ],
     "currencies": [
       {
@@ -2861,7 +2861,7 @@
       "SEN"
     ],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -2901,8 +2901,8 @@
       "SEN"
     ],
     "languages": [
-      "Portuguese",
-      "Upper Guinea Creole"
+      "por",
+      "pov"
     ],
     "currencies": [
       {
@@ -2944,9 +2944,9 @@
       "GAB"
     ],
     "languages": [
-      "French",
-      "Portuguese",
-      "Spanish"
+      "fra",
+      "por",
+      "spa"
     ],
     "currencies": [
       {
@@ -2989,7 +2989,7 @@
       "MKD"
     ],
     "languages": [
-      "Greek"
+      "ell"
     ],
     "currencies": [
       {
@@ -3025,7 +3025,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -3067,7 +3067,7 @@
       "MEX"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -3108,7 +3108,7 @@
       "VEN"
     ],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -3149,7 +3149,7 @@
       "NIC"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -3194,7 +3194,7 @@
       "SVN"
     ],
     "languages": [
-      "Croatian"
+      "hrv"
     ],
     "currencies": [
       {
@@ -3235,8 +3235,8 @@
       "DOM"
     ],
     "languages": [
-      "French",
-      "Haitian Creole"
+      "fra",
+      "hat"
     ],
     "currencies": [
       {
@@ -3281,7 +3281,7 @@
       "UKR"
     ],
     "languages": [
-      "Hungarian"
+      "hun"
     ],
     "currencies": [
       {
@@ -3323,7 +3323,7 @@
       "PNG"
     ],
     "languages": [
-      "Indonesian"
+      "ind"
     ],
     "currencies": [
       {
@@ -3369,9 +3369,9 @@
       "PAK"
     ],
     "languages": [
-      "English",
-      "Hindi",
-      "Tamil"
+      "eng",
+      "hin",
+      "tam"
     ],
     "currencies": [
       {
@@ -3412,8 +3412,8 @@
       "GBR"
     ],
     "languages": [
-      "English",
-      "Irish"
+      "eng",
+      "gle"
     ],
     "currencies": [
       {
@@ -3460,7 +3460,7 @@
       "TKM"
     ],
     "languages": [
-      "Persian (Farsi)"
+      "fas"
     ],
     "currencies": [
       {
@@ -3504,9 +3504,9 @@
       "TUR"
     ],
     "languages": [
-      "Arabic",
-      "Aramaic",
-      "Sorani"
+      "ara",
+      "arc",
+      "ckb"
     ],
     "currencies": [
       {
@@ -3546,7 +3546,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "Icelandic"
+      "isl"
     ],
     "currencies": [
       {
@@ -3590,8 +3590,8 @@
       "SYR"
     ],
     "languages": [
-      "Arabic",
-      "Hebrew"
+      "ara",
+      "heb"
     ],
     "currencies": [
       {
@@ -3636,7 +3636,7 @@
       "VAT"
     ],
     "languages": [
-      "Italian"
+      "ita"
     ],
     "currencies": [
       {
@@ -3672,8 +3672,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Jamaican Patois"
+      "eng",
+      "jam"
     ],
     "currencies": [
       {
@@ -3717,7 +3717,7 @@
       "SYR"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -3756,7 +3756,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "Japanese"
+      "jpn"
     ],
     "currencies": [
       {
@@ -3802,8 +3802,8 @@
       "UZB"
     ],
     "languages": [
-      "Kazakh",
-      "Russian"
+      "kaz",
+      "rus"
     ],
     "currencies": [
       {
@@ -3847,8 +3847,8 @@
       "UGA"
     ],
     "languages": [
-      "English",
-      "Swahili"
+      "eng",
+      "swa"
     ],
     "currencies": [
       {
@@ -3891,8 +3891,8 @@
       "UZB"
     ],
     "languages": [
-      "Kyrgyz",
-      "Russian"
+      "kir",
+      "rus"
     ],
     "currencies": [
       {
@@ -3933,7 +3933,7 @@
       "VNM"
     ],
     "languages": [
-      "Khmer"
+      "khm"
     ],
     "currencies": [
       {
@@ -3977,8 +3977,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Gilbertese"
+      "eng",
+      "gil"
     ],
     "currencies": [
       {
@@ -4020,7 +4020,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -4060,7 +4060,7 @@
       "PRK"
     ],
     "languages": [
-      "Korean"
+      "kor"
     ],
     "currencies": [
       {
@@ -4101,7 +4101,7 @@
       "SAU"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -4146,7 +4146,7 @@
       "VNM"
     ],
     "languages": [
-      "Lao"
+      "lao"
     ],
     "currencies": [
       {
@@ -4187,8 +4187,8 @@
       "SYR"
     ],
     "languages": [
-      "Arabic",
-      "French"
+      "ara",
+      "fra"
     ],
     "currencies": [
       {
@@ -4229,7 +4229,7 @@
       "SLE"
     ],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -4274,7 +4274,7 @@
       "TUN"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -4311,7 +4311,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -4352,7 +4352,7 @@
       "CHE"
     ],
     "languages": [
-      "German"
+      "deu"
     ],
     "currencies": [
       {
@@ -4392,8 +4392,8 @@
       "IND"
     ],
     "languages": [
-      "Sinhala",
-      "Tamil"
+      "sin",
+      "tam"
     ],
     "currencies": [
       {
@@ -4433,8 +4433,8 @@
       "ZAF"
     ],
     "languages": [
-      "English",
-      "Sotho"
+      "eng",
+      "sot"
     ],
     "currencies": [
       {
@@ -4482,7 +4482,7 @@
       "RUS"
     ],
     "languages": [
-      "Lithuanian"
+      "lit"
     ],
     "currencies": [
       {
@@ -4526,9 +4526,9 @@
       "DEU"
     ],
     "languages": [
-      "German",
-      "French",
-      "Luxembourgish"
+      "deu",
+      "fra",
+      "ltz"
     ],
     "currencies": [
       {
@@ -4571,7 +4571,7 @@
       "RUS"
     ],
     "languages": [
-      "Latvian"
+      "lav"
     ],
     "currencies": [
       {
@@ -4612,8 +4612,8 @@
       "ESP"
     ],
     "languages": [
-      "Arabic",
-      "Berber"
+      "ara",
+      "ber"
     ],
     "currencies": [
       {
@@ -4653,7 +4653,7 @@
       "FRA"
     ],
     "languages": [
-      "French"
+      "fra"
     ],
     "currencies": [
       {
@@ -4695,7 +4695,7 @@
       "UKR"
     ],
     "languages": [
-      "Moldavian"
+      "ron"
     ],
     "currencies": [
       {
@@ -4734,8 +4734,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "French",
-      "Malagasy"
+      "fra",
+      "mlg"
     ],
     "currencies": [
       {
@@ -4774,7 +4774,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "Maldivian"
+      "div"
     ],
     "currencies": [
       {
@@ -4816,7 +4816,7 @@
       "USA"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -4853,8 +4853,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Marshallese"
+      "eng",
+      "mah"
     ],
     "currencies": [
       {
@@ -4899,7 +4899,7 @@
       "SRB"
     ],
     "languages": [
-      "Macedonian"
+      "mkd"
     ],
     "currencies": [
       {
@@ -4945,7 +4945,7 @@
       "SEN"
     ],
     "languages": [
-      "French"
+      "fra"
     ],
     "currencies": [
       {
@@ -4983,8 +4983,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Maltese"
+      "eng",
+      "mlt"
     ],
     "currencies": [
       {
@@ -5029,7 +5029,7 @@
       "THA"
     ],
     "languages": [
-      "Burmese"
+      "mya"
     ],
     "currencies": [
       {
@@ -5071,7 +5071,7 @@
       "SRB"
     ],
     "languages": [
-      "Montenegrin"
+      "cnr"
     ],
     "currencies": [
       {
@@ -5111,7 +5111,7 @@
       "RUS"
     ],
     "languages": [
-      "Mongolian"
+      "mon"
     ],
     "currencies": [
       {
@@ -5155,7 +5155,7 @@
       "ZWE"
     ],
     "languages": [
-      "Portuguese"
+      "por"
     ],
     "currencies": [
       {
@@ -5196,7 +5196,7 @@
       "SEN"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -5234,9 +5234,9 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "French",
-      "Mauritian Creole"
+      "eng",
+      "fra",
+      "mfe"
     ],
     "currencies": [
       {
@@ -5277,8 +5277,8 @@
       "ZMB"
     ],
     "languages": [
-      "English",
-      "Chewa"
+      "eng",
+      "nya"
     ],
     "currencies": [
       {
@@ -5319,8 +5319,8 @@
       "THA"
     ],
     "languages": [
-      "English",
-      "Malay"
+      "eng",
+      "msa"
     ],
     "currencies": [
       {
@@ -5363,15 +5363,15 @@
       "ZMB"
     ],
     "languages": [
-      "Afrikaans",
-      "German",
-      "English",
-      "Herero",
-      "Khoekhoe",
-      "Kwangali",
-      "Lozi",
-      "Ndonga",
-      "Tswana"
+      "afr",
+      "deu",
+      "eng",
+      "her",
+      "hgm",
+      "kwn",
+      "loz",
+      "ndo",
+      "tsn"
     ],
     "currencies": [
       {
@@ -5422,7 +5422,7 @@
       "NGA"
     ],
     "languages": [
-      "French"
+      "fra"
     ],
     "currencies": [
       {
@@ -5466,7 +5466,7 @@
       "NER"
     ],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -5507,7 +5507,7 @@
       "HND"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -5550,7 +5550,7 @@
       "DEU"
     ],
     "languages": [
-      "Dutch"
+      "nld"
     ],
     "currencies": [
       {
@@ -5595,9 +5595,9 @@
       "RUS"
     ],
     "languages": [
-      "Norwegian Nynorsk",
-      "Norwegian Bokmål",
-      "Sami"
+      "nno",
+      "nob",
+      "smi"
     ],
     "currencies": [
       {
@@ -5638,7 +5638,7 @@
       "IND"
     ],
     "languages": [
-      "Nepali"
+      "nep"
     ],
     "currencies": [
       {
@@ -5678,8 +5678,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Nauru"
+      "eng",
+      "nau"
     ],
     "currencies": [
       {
@@ -5717,9 +5717,9 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Māori",
-      "New Zealand Sign Language"
+      "eng",
+      "mri",
+      "nzs"
     ],
     "currencies": [
       {
@@ -5760,7 +5760,7 @@
       "YEM"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -5804,8 +5804,8 @@
       "IRN"
     ],
     "languages": [
-      "English",
-      "Urdu"
+      "eng",
+      "urd"
     ],
     "currencies": [
       {
@@ -5846,7 +5846,7 @@
       "CRI"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -5895,9 +5895,9 @@
       "ECU"
     ],
     "languages": [
-      "Aymara",
-      "Quechua",
-      "Spanish"
+      "aym",
+      "que",
+      "spa"
     ],
     "currencies": [
       {
@@ -5935,8 +5935,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Filipino"
+      "eng",
+      "fil"
     ],
     "currencies": [
       {
@@ -5974,8 +5974,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Palauan"
+      "eng",
+      "pau"
     ],
     "currencies": [
       {
@@ -6015,9 +6015,9 @@
       "IDN"
     ],
     "languages": [
-      "English",
-      "Hiri Motu",
-      "Tok Pisin"
+      "eng",
+      "hmo",
+      "tpi"
     ],
     "currencies": [
       {
@@ -6063,7 +6063,7 @@
       "UKR"
     ],
     "languages": [
-      "Polish"
+      "pol"
     ],
     "currencies": [
       {
@@ -6107,7 +6107,7 @@
       "RUS"
     ],
     "languages": [
-      "Korean"
+      "kor"
     ],
     "currencies": [
       {
@@ -6148,7 +6148,7 @@
       "ESP"
     ],
     "languages": [
-      "Portuguese"
+      "por"
     ],
     "currencies": [
       {
@@ -6191,8 +6191,8 @@
       "BRA"
     ],
     "languages": [
-      "Guaraní",
-      "Spanish"
+      "grn",
+      "spa"
     ],
     "currencies": [
       {
@@ -6235,7 +6235,7 @@
       "JOR"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -6285,7 +6285,7 @@
       "SAU"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -6331,7 +6331,7 @@
       "UKR"
     ],
     "languages": [
-      "Romanian"
+      "ron"
     ],
     "currencies": [
       {
@@ -6383,7 +6383,7 @@
       "UKR"
     ],
     "languages": [
-      "Russian"
+      "rus"
     ],
     "currencies": [
       {
@@ -6427,9 +6427,9 @@
       "UGA"
     ],
     "languages": [
-      "English",
-      "French",
-      "Kinyarwanda"
+      "eng",
+      "fra",
+      "kin"
     ],
     "currencies": [
       {
@@ -6475,7 +6475,7 @@
       "YEM"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -6521,8 +6521,8 @@
       "SSD"
     ],
     "languages": [
-      "Arabic",
-      "English"
+      "ara",
+      "eng"
     ],
     "currencies": [
       {
@@ -6566,7 +6566,7 @@
       "MRT"
     ],
     "languages": [
-      "French"
+      "fra"
     ],
     "currencies": [
       {
@@ -6605,10 +6605,10 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Malay",
-      "Tamil",
-      "Chinese"
+      "eng",
+      "msa",
+      "tam",
+      "zho"
     ],
     "currencies": [
       {
@@ -6645,7 +6645,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -6685,7 +6685,7 @@
       "LBR"
     ],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -6725,7 +6725,7 @@
       "HND"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -6766,7 +6766,7 @@
       "ITA"
     ],
     "languages": [
-      "Italian"
+      "ita"
     ],
     "currencies": [
       {
@@ -6810,8 +6810,8 @@
       "KEN"
     ],
     "languages": [
-      "Arabic",
-      "Somali"
+      "ara",
+      "som"
     ],
     "currencies": [
       {
@@ -6858,7 +6858,7 @@
       "ROU"
     ],
     "languages": [
-      "Serbian"
+      "srp"
     ],
     "currencies": [
       {
@@ -6902,7 +6902,7 @@
       "UGA"
     ],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -6940,7 +6940,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "Portuguese"
+      "por"
     ],
     "currencies": [
       {
@@ -6983,7 +6983,7 @@
       "GUY"
     ],
     "languages": [
-      "Dutch"
+      "nld"
     ],
     "currencies": [
       {
@@ -7027,7 +7027,7 @@
       "UKR"
     ],
     "languages": [
-      "Slovak"
+      "slk"
     ],
     "currencies": [
       {
@@ -7070,7 +7070,7 @@
       "HUN"
     ],
     "languages": [
-      "Slovene"
+      "slv"
     ],
     "currencies": [
       {
@@ -7111,7 +7111,7 @@
       "NOR"
     ],
     "languages": [
-      "Swedish"
+      "swe"
     ],
     "currencies": [
       {
@@ -7156,8 +7156,8 @@
       "ZAF"
     ],
     "languages": [
-      "English",
-      "Swazi"
+      "eng",
+      "ssw"
     ],
     "currencies": [
       {
@@ -7201,9 +7201,9 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "Seychellois Creole",
-      "English",
-      "French"
+      "crs",
+      "eng",
+      "fra"
     ],
     "currencies": [
       {
@@ -7246,7 +7246,7 @@
       "TUR"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -7292,8 +7292,8 @@
       "SDN"
     ],
     "languages": [
-      "Arabic",
-      "French"
+      "ara",
+      "fra"
     ],
     "currencies": [
       {
@@ -7336,7 +7336,7 @@
       "GHA"
     ],
     "languages": [
-      "French"
+      "fra"
     ],
     "currencies": [
       {
@@ -7381,7 +7381,7 @@
       "MYS"
     ],
     "languages": [
-      "Thai"
+      "tha"
     ],
     "currencies": [
       {
@@ -7425,8 +7425,8 @@
       "UZB"
     ],
     "languages": [
-      "Russian",
-      "Tajik"
+      "rus",
+      "tgk"
     ],
     "currencies": [
       {
@@ -7468,8 +7468,8 @@
       "UZB"
     ],
     "languages": [
-      "Russian",
-      "Turkmen"
+      "rus",
+      "tuk"
     ],
     "currencies": [
       {
@@ -7513,8 +7513,8 @@
       "IDN"
     ],
     "languages": [
-      "Portuguese",
-      "Tetum"
+      "por",
+      "tet"
     ],
     "currencies": [
       {
@@ -7551,8 +7551,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Tongan"
+      "eng",
+      "ton"
     ],
     "currencies": [
       {
@@ -7589,7 +7589,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -7631,7 +7631,7 @@
       "LBY"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -7680,7 +7680,7 @@
       "SYR"
     ],
     "languages": [
-      "Turkish"
+      "tur"
     ],
     "currencies": [
       {
@@ -7716,8 +7716,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Tuvaluan"
+      "eng",
+      "tvl"
     ],
     "currencies": [
       {
@@ -7770,8 +7770,8 @@
       "ZMB"
     ],
     "languages": [
-      "English",
-      "Swahili"
+      "eng",
+      "swa"
     ],
     "currencies": [
       {
@@ -7815,8 +7815,8 @@
       "TZA"
     ],
     "languages": [
-      "English",
-      "Swahili"
+      "eng",
+      "swa"
     ],
     "currencies": [
       {
@@ -7862,7 +7862,7 @@
       "SVK"
     ],
     "languages": [
-      "Ukrainian"
+      "ukr"
     ],
     "currencies": [
       {
@@ -7903,7 +7903,7 @@
       "BRA"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -7944,7 +7944,7 @@
       "MEX"
     ],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -7987,8 +7987,8 @@
       "TKM"
     ],
     "languages": [
-      "Russian",
-      "Uzbek"
+      "rus",
+      "uzb"
     ],
     "currencies": [
       {
@@ -8030,8 +8030,8 @@
       "ITA"
     ],
     "languages": [
-      "Italian",
-      "Latin"
+      "ita",
+      "lat"
     ],
     "currencies": [
       {
@@ -8068,7 +8068,7 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -8111,7 +8111,7 @@
       "GUY"
     ],
     "languages": [
-      "Spanish"
+      "spa"
     ],
     "currencies": [
       {
@@ -8154,7 +8154,7 @@
       "LAO"
     ],
     "languages": [
-      "Vietnamese"
+      "vie"
     ],
     "currencies": [
       {
@@ -8193,9 +8193,9 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "Bislama",
-      "English",
-      "French"
+      "bis",
+      "eng",
+      "fra"
     ],
     "currencies": [
       {
@@ -8232,8 +8232,8 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "English",
-      "Samoan"
+      "eng",
+      "smo"
     ],
     "currencies": [
       {
@@ -8275,7 +8275,7 @@
       "SAU"
     ],
     "languages": [
-      "Arabic"
+      "ara"
     ],
     "currencies": [
       {
@@ -8323,17 +8323,17 @@
       "ZWE"
     ],
     "languages": [
-      "Afrikaans",
-      "English",
-      "Southern Ndebele",
-      "Northern Sotho",
-      "Southern Sotho",
-      "Swazi",
-      "Tswana",
-      "Tsonga",
-      "Venda",
-      "Xhosa",
-      "Zulu"
+      "afr",
+      "eng",
+      "nbl",
+      "nso",
+      "sot",
+      "ssw",
+      "tsn",
+      "tso",
+      "ven",
+      "xho",
+      "zul"
     ],
     "currencies": [
       {
@@ -8379,7 +8379,7 @@
       "ZWE"
     ],
     "languages": [
-      "English"
+      "eng"
     ],
     "currencies": [
       {
@@ -8421,21 +8421,21 @@
       "ZMB"
     ],
     "languages": [
-      "Chibarwe",
-      "English",
-      "Kalanga",
-      "Khoisan",
-      "Ndau",
-      "Northern Ndebele",
-      "Chewa",
-      "Shona",
-      "Sotho",
-      "Tonga",
-      "Tswana",
-      "Tsonga",
-      "Venda",
-      "Xhosa",
-      "Zimbabwean Sign Language"
+      "bwg",
+      "eng",
+      "kck",
+      "khi",
+      "ndc",
+      "nde",
+      "nya",
+      "sna",
+      "sot",
+      "toi",
+      "tsn",
+      "tso",
+      "ven",
+      "xho",
+      "zib"
     ],
     "currencies": [
       {

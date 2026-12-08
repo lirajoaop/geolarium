@@ -40,3 +40,25 @@ export function dailyCountryId(ids: readonly string[], mode: DailyMode, day: num
   const permutation = shuffle(ordered, createRng(hashString(`${mode}:${cycle}`)));
   return permutation[position];
 }
+
+/** The number shown to players: day 0 of the epoch is challenge #1. */
+export function challengeNumber(day: number): number {
+  return day + 1;
+}
+
+/**
+ * Milliseconds until the next daily challenge. Brazil has had no daylight
+ * saving since 2019, so every day in the daily time zone is 24 hours long.
+ */
+export function msUntilNextDay(now: Date, timeZone: string = DAILY_TIME_ZONE): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const elapsed = ((get("hour") * 60 + get("minute")) * 60 + get("second")) * 1000 + now.getMilliseconds();
+  return MS_PER_DAY - elapsed;
+}
