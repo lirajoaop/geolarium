@@ -8,6 +8,8 @@ import type { Country } from "@/engine/types";
 export const countries = countriesJson as Country[];
 export const countryIds = distances.ids;
 export const countryById = new Map(countries.map((c) => [c.id, c]));
+/** By ISO numeric, the id world-atlas shapes carry. */
+export const countryByNumeric = new Map(countries.map((c) => [c.numeric, c]));
 export const km = createDistanceLookup(distances);
 export const search = createCountrySearch(countries, EXTRA_ALIASES);
 

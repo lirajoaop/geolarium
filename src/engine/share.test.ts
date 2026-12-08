@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heatEmoji, shareGrid } from "./share";
+import { heatEmoji, shareGrid, shareLevels } from "./share";
 
 const km = (a: string, b: string) => {
   const table: Record<string, number> = { "ARG:BRA": 0, "PRT:BRA": 5000, "JPN:BRA": 14000 };
@@ -25,5 +25,11 @@ describe("shareGrid", () => {
   it("wraps long games into rows of eight", () => {
     const guesses = Array.from({ length: 9 }, () => "JPN");
     expect(shareGrid({ target: "BRA", guesses, status: "playing" }, km).split("\n")).toHaveLength(2);
+  });
+});
+
+describe("shareLevels", () => {
+  it("gives one level per guess, five for the answer", () => {
+    expect(shareLevels({ target: "BRA", guesses: ["JPN", "PRT", "ARG", "BRA"], status: "won" }, km)).toEqual([0, 1, 4, 5]);
   });
 });

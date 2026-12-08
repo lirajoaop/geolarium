@@ -9,8 +9,8 @@ import { wrongGuesses } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
-import { buildShareText, useDailyRound } from "@/lib/daily-round";
-import { getCountry, km } from "@/lib/game-data";
+import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
+import { countryByNumeric, getCountry, km } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
 import { ResultPanel } from "@/ui/ResultPanel";
@@ -45,7 +45,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
       const color = id === round.target ? TARGET_COLOR : heatColor(rankGuesses([id], round.target, km)[0].heat);
       fills.set(country.numeric, color);
       if (!country.onMap || country.areaKm2 < DOT_BELOW_KM2) {
-        dots.push({ lnglat: [country.latlng[1], country.latlng[0]], color });
+        dots.push({ lnglat: [country.latlng[1], country.latlng[0]], color, numeric: country.numeric });
       }
     }
     const last = finished ? round.target : round.guesses.at(-1);
@@ -66,7 +66,6 @@ export default function HotCold({ locale }: { locale: Locale }) {
   }, [round, finished]);
 
   const target = getCountry(round.target);
-  const url = `${window.location.origin}${ROUTES[locale].hotcold}`;
 
   return (
     <div className="mode-layout">
@@ -76,6 +75,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
           dots={dots}
           focus={focus}
           label={t.hotcold.globeLabel(round.guesses.length)}
+          nameOf={(numeric) => countryByNumeric.get(numeric)?.name[locale] ?? null}
           zoomInLabel={t.globe.zoomIn}
           zoomOutLabel={t.globe.zoomOut}
         />
@@ -93,7 +93,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
             <ResultPanel
               round={round}
               score={roundScore(wrongGuesses(round), 0)}
-              shareText={buildShareText(t, "hotcold", day, round, url)}
+              shareText={buildShareText(t, "hotcold", day, round, shareUrl(locale, "hotcold", day, round))}
               lobbyHref={ROUTES[locale].lobby}
               t={t.result}
             />

@@ -7,6 +7,9 @@ export const ROUTES: Record<Locale, { lobby: string } & Record<PlayableMode, str
   en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag" },
 };
 
+/** Base of the shared result pages: `${RESULT_ROUTE[locale]}/${code}`. */
+export const RESULT_ROUTE: Record<Locale, string> = { pt: "/r", en: "/en/r" };
+
 const pt = {
   htmlLang: "pt-BR",
   tagline: "Um jogo de geografia que lembra do que você não sabe.",
@@ -73,7 +76,7 @@ const pt = {
   globe: {
     zoomIn: "Aproximar",
     zoomOut: "Afastar",
-    hint: "Arraste para girar. Use as setas e + ou − pelo teclado.",
+    hint: "Arraste para girar e clique num país para ver o nome. Pelo teclado, use as setas e + ou −.",
     loading: "Carregando o globo…",
   },
   result: {
@@ -85,6 +88,16 @@ const pt = {
     copied: "Resultado copiado",
     next: "Próximo desafio em",
     back: "Voltar ao início",
+  },
+  shared: {
+    kicker: "Resultado compartilhado",
+    title: (n: number, mode: string) => `Geolarium nº ${n} · ${mode}`,
+    won: (n: number) => `Acertou em ${n} ${n === 1 ? "palpite" : "palpites"}`,
+    lost: (n: number) => `Não foi dessa vez · ${n} ${n === 1 ? "palpite" : "palpites"}`,
+    invite: "Consegue fazer melhor? O desafio do dia é o mesmo para todo mundo.",
+    play: "Jogar o desafio de hoje",
+    lobby: "Ver os modos",
+    gridLabel: (n: number) => `Grade de ${n} ${n === 1 ? "palpite" : "palpites"}, do frio ao quente`,
   },
   fact: {
     title: "Ficha do país",
@@ -174,7 +187,7 @@ const en: Content = {
   globe: {
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
-    hint: "Drag to spin. Use the arrow keys and + or − on a keyboard.",
+    hint: "Drag to spin and click a country to see its name. On a keyboard, use the arrow keys and + or −.",
     loading: "Loading the globe…",
   },
   result: {
@@ -186,6 +199,16 @@ const en: Content = {
     copied: "Result copied",
     next: "Next challenge in",
     back: "Back to home",
+  },
+  shared: {
+    kicker: "Shared result",
+    title: (n, mode) => `Geolarium #${n} · ${mode}`,
+    won: (n) => `Solved in ${n} ${n === 1 ? "guess" : "guesses"}`,
+    lost: (n) => `Not this time · ${n} ${n === 1 ? "guess" : "guesses"}`,
+    invite: "Can you do better? Everyone gets the same challenge each day.",
+    play: "Play today's challenge",
+    lobby: "See the modes",
+    gridLabel: (n) => `Grid of ${n} ${n === 1 ? "guess" : "guesses"}, from cold to hot`,
   },
   fact: {
     title: "Country sheet",

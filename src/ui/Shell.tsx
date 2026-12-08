@@ -7,7 +7,18 @@ import { ThemeToggle } from "./ThemeToggle";
 type Page = "lobby" | PlayableMode;
 
 /** Header and footer shared by every page, in one locale. */
-export function Shell({ locale, page, children }: { locale: Locale; page: Page; children: React.ReactNode }) {
+export function Shell({
+  locale,
+  page,
+  otherHref,
+  children,
+}: {
+  locale: Locale;
+  page: Page;
+  /** Same page in the other locale, when it isn't one of the fixed routes. */
+  otherHref?: string;
+  children: React.ReactNode;
+}) {
   const t = CONTENT[locale];
   const other: Locale = locale === "pt" ? "en" : "pt";
   return (
@@ -18,7 +29,7 @@ export function Shell({ locale, page, children }: { locale: Locale; page: Page; 
         </Link>
         <nav className="header-actions">
           {/* Different root layouts per locale: a plain link does the full reload anyway. */}
-          <a href={ROUTES[other][page]} hrefLang={CONTENT[other].htmlLang} lang={CONTENT[other].htmlLang} className="locale-link" aria-label={t.otherLocaleLabel}>
+          <a href={otherHref ?? ROUTES[other][page]} hrefLang={CONTENT[other].htmlLang} lang={CONTENT[other].htmlLang} className="locale-link" aria-label={t.otherLocaleLabel}>
             {t.otherLocale}
           </a>
           <ThemeToggle labels={t.theme} />

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import type { Content, PlayableMode } from "@/content";
+import { RESULT_ROUTE, type Content, type PlayableMode } from "@/content";
 import { challengeNumber, dailyCountryId, dateKey, dayIndex } from "@/engine/daily";
 import { saveDailyRound } from "@/engine/progress";
 import { addGuess, giveUp, newRound } from "@/engine/round";
-import { shareGrid } from "@/engine/share";
+import { encodeResult } from "@/engine/result-code";
+import { shareGrid, shareLevels } from "@/engine/share";
+import type { Locale } from "@/engine/types";
 import { countryIds, km } from "./game-data";
 import { updateProgress, useProgress } from "./store";
 
@@ -48,4 +50,15 @@ export function buildShareText(t: Content, mode: PlayableMode, day: number, roun
     shareGrid(round, km),
     url,
   ].join("\n");
+}
+
+/** Link to the shared result page of a finished round; its preview image shows the squares. */
+export function shareUrl(locale: Locale, mode: PlayableMode, day: number, round: ReturnType<typeof newRound>) {
+  const code = encodeResult({
+    mode,
+    number: challengeNumber(day),
+    won: round.status === "won",
+    levels: shareLevels(round, km),
+  });
+  return `${window.location.origin}${RESULT_ROUTE[locale]}/${code}`;
 }

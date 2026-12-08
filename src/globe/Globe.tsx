@@ -1,13 +1,13 @@
 "use client";
 
-import { geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from "d3-geo";
+import { geoContains, geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from "d3-geo";
 import { useEffect, useRef, useState } from "react";
 import { feature, mesh } from "topojson-client";
 import type { Feature, Geometry, MultiLineString } from "geojson";
 import type { Topology } from "topojson-specification";
 import { cartesian, delta, fromRotation, multiply, slerp, toRotation, type Rotation } from "./versor";
 
-export type GlobeDot = { lnglat: [number, number]; color: string };
+export type GlobeDot = { lnglat: [number, number]; color: string; /** ISO numeric, for tap-to-name. */ numeric: string };
 
 type Props = {
   /** Fill colour by ISO numeric id (world-atlas ids). */
@@ -17,6 +17,8 @@ type Props = {
   /** Where to turn (and optionally zoom) to; a new object turns again. */
   focus: { lnglat: [number, number]; zoom?: number } | null;
   label: string;
+  /** Country name by ISO numeric id, shown when the player taps it; null to say nothing. */
+  nameOf: (numeric: string) => string | null;
   zoomInLabel: string;
   zoomOutLabel: string;
 };
@@ -27,6 +29,10 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 14;
 const KEY_STEP = 10;
 const DOT_RADIUS = 4.5;
+/** A press that moves less than this, in CSS pixels, is a tap, not a drag. */
+const TAP_SLOP = 6;
+const TAP_MAX_MS = 500;
+const LABEL_MS = 2500;
 
 let worldPromise: Promise<World> | null = null;
 
@@ -64,11 +70,22 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
  * An orthographic globe on a canvas. Drag rotates it with quaternions,
  * wheel or pinch zooms, and the arrow and +/- keys do both from a keyboard.
  */
-export default function Globe({ fills, dots, focus, label, zoomInLabel, zoomOutLabel }: Props) {
+export default function Globe({ fills, dots, focus, label, nameOf, zoomInLabel, zoomOutLabel }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [world, setWorld] = useState<World | null>(null);
   const state = useRef({ rotation: [20, -15, 0] as Rotation, zoom: 1, frame: 0, animation: 0 });
   const drawRef = useRef<() => void>(() => {});
+  const [picked, setPicked] = useState<{ name: string; x: number; y: number } | null>(null);
+  // Read by the pointer handlers, which are attached once.
+  const latest = useRef({ world, dots, nameOf });
+  useEffect(() => {
+    latest.current = { world, dots, nameOf };
+  });
+  useEffect(() => {
+    if (!picked) return;
+    const timer = setTimeout(() => setPicked(null), LABEL_MS);
+    return () => clearTimeout(timer);
+  }, [picked]);
 
   useEffect(() => {
     let alive = true;
@@ -133,6 +150,13 @@ export default function Globe({ fills, dots, focus, label, zoomInLabel, zoomOutL
       path(world.borders);
       ctx.strokeStyle = cssVar("--border-country");
       ctx.lineWidth = 0.5;
+      ctx.stroke();
+
+      // Outline what has been guessed, so a heat colour never melts into the land.
+      ctx.beginPath();
+      world.countries.forEach((f) => fills.has(String(f.id)) && path(f));
+      ctx.strokeStyle = cssVar("--guess-edge");
+      ctx.lineWidth = 1;
       ctx.stroke();
 
       // Tiny countries: a dot on the visible hemisphere, with a ring to stand out.
@@ -214,6 +238,7 @@ export default function Globe({ fills, dots, focus, label, zoomInLabel, zoomOutL
     const pointers = new Map<number, [number, number]>();
     let drag: { v0: ReturnType<typeof cartesian>; q0: ReturnType<typeof fromRotation>; r0: Rotation } | null = null;
     let pinch: { distance: number; zoom: number } | null = null;
+    let tap: { id: number; x: number; y: number; at: number } | null = null;
 
     const projectionAt = (rotation: Rotation) => {
       const { width, height } = canvas.getBoundingClientRect();
@@ -226,6 +251,23 @@ export default function Globe({ fills, dots, focus, label, zoomInLabel, zoomOutL
       const rect = canvas.getBoundingClientRect();
       return [e.clientX - rect.left, e.clientY - rect.top];
     };
+    /** The country under a point: tiny-country dots first, then shapes. */
+    const countryAt = (point: [number, number]): string | null => {
+      const { world, dots } = latest.current;
+      const projection = projectionAt(s.rotation);
+      const [cx, cy] = projection.translate();
+      if (Math.hypot(point[0] - cx, point[1] - cy) > projection.scale()) return null;
+      for (const dot of dots) {
+        const p = projection(dot.lnglat);
+        if (p && isVisible(dot.lnglat, s.rotation) && Math.hypot(p[0] - point[0], p[1] - point[1]) <= DOT_RADIUS + 6) {
+          return dot.numeric;
+        }
+      }
+      const lnglat = projection.invert?.(point);
+      if (!lnglat || !world) return null;
+      const hit = world.countries.find((f) => geoContains(f, lnglat));
+      return hit?.id === undefined ? null : String(hit.id);
+    };
     const startDrag = (point: [number, number]) => {
       const lnglat = projectionAt(s.rotation).invert?.(point);
       drag = lnglat ? { v0: cartesian(lnglat), q0: fromRotation(s.rotation), r0: [...s.rotation] } : null;
@@ -235,8 +277,12 @@ export default function Globe({ fills, dots, focus, label, zoomInLabel, zoomOutL
       cancelAnimationFrame(s.animation);
       canvas.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, local(e));
-      if (pointers.size === 1) startDrag(local(e));
+      if (pointers.size === 1) {
+        startDrag(local(e));
+        tap = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() };
+      }
       if (pointers.size === 2) {
+        tap = null;
         const [a, b] = [...pointers.values()];
         pinch = { distance: Math.hypot(a[0] - b[0], a[1] - b[1]), zoom: s.zoom };
         drag = null;
@@ -245,6 +291,10 @@ export default function Globe({ fills, dots, focus, label, zoomInLabel, zoomOutL
     const onMove = (e: PointerEvent) => {
       if (!pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, local(e));
+      if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_SLOP) {
+        tap = null;
+        setPicked(null);
+      }
       if (pinch && pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -259,6 +309,13 @@ export default function Globe({ fills, dots, focus, label, zoomInLabel, zoomOutL
       drawRef.current();
     };
     const onUp = (e: PointerEvent) => {
+      if (e.type === "pointerup" && tap?.id === e.pointerId && performance.now() - tap.at < TAP_MAX_MS) {
+        const point = local(e);
+        const numeric = countryAt(point);
+        const name = numeric ? latest.current.nameOf(numeric) : null;
+        setPicked(name ? { name, x: point[0], y: point[1] } : null);
+      }
+      tap = null;
       pointers.delete(e.pointerId);
       pinch = null;
       drag = null;
@@ -319,6 +376,14 @@ export default function Globe({ fills, dots, focus, label, zoomInLabel, zoomOutL
         tabIndex={0}
         onKeyDown={onKeyDown}
       />
+      {picked && (
+        <span className="globe-label" style={{ left: picked.x, top: picked.y }} aria-hidden="true">
+          {picked.name}
+        </span>
+      )}
+      <span className="sr-only" aria-live="polite">
+        {picked?.name ?? ""}
+      </span>
       <div className="globe-zoom">
         <button type="button" onClick={() => zoomBy(1.6)} aria-label={zoomInLabel}>
           +

@@ -10,7 +10,7 @@ import { wrongGuesses } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { heatColor } from "@/globe/palette";
-import { buildShareText, useDailyRound } from "@/lib/daily-round";
+import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
 import { flagSrc, getCountry, km } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
@@ -26,7 +26,6 @@ export default function Flag({ locale }: { locale: Locale }) {
   const target = getCountry(round.target);
   const visible = visibleTiles(revealOrder(day), round);
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
-  const url = `${window.location.origin}${ROUTES[locale].flag}`;
 
   return (
     <div className="mode-layout">
@@ -54,7 +53,7 @@ export default function Flag({ locale }: { locale: Locale }) {
             <ResultPanel
               round={round}
               score={roundScore(wrongGuesses(round), 0)}
-              shareText={buildShareText(t, "flag", day, round, url)}
+              shareText={buildShareText(t, "flag", day, round, shareUrl(locale, "flag", day, round))}
               lobbyHref={ROUTES[locale].lobby}
               t={t.result}
             />
