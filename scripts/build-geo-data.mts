@@ -2,6 +2,7 @@
  * Builds the game's static data from npm packages (no network access):
  *   - src/data/countries.json  playable countries with PT/EN names and hint facts
  *   - src/data/distances.json  border-to-border distance matrix in km
+ *   - src/data/world.json      simplified map topology the globe draws
  *
  * Run with: npm run data
  */
@@ -9,7 +10,7 @@ import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { feature, neighbors } from "topojson-client";
+import { feature, neighbors, quantize } from "topojson-client";
 import { presimplify, quantile, simplify } from "topojson-simplify";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import type { Feature, Geometry } from "geojson";
@@ -42,6 +43,8 @@ const OBSERVERS = new Set(["VAT", "PSE"]);
 const EARTH_RADIUS_KM = 6371;
 /** Fraction of map vertices kept for the distance computation. */
 const SIMPLIFY_QUANTILE = 0.2;
+/** Fraction of map vertices kept for the drawn globe: detailed enough to zoom. */
+const DRAW_QUANTILE = 0.25;
 
 const rawCountries: RawCountry[] = require("world-countries/dist/countries.json");
 const topology = require("world-atlas/countries-50m.json") as Topology<{
@@ -170,7 +173,8 @@ const countries = playable.map((c) => {
     areaKm2: c.area,
     landlocked: c.landlocked,
     borders: c.borders.filter((b) => playableIds.has(b)),
-    languages: Object.values(c.languages),
+    // ISO 639-3 codes; the UI names them with Intl.DisplayNames in each locale.
+    languages: Object.keys(c.languages),
     currencies: Object.entries(c.currencies).map(([code, cur]) => ({
       code,
       name: cur.name,
@@ -180,7 +184,20 @@ const countries = playable.map((c) => {
   };
 });
 
+// --- Drawn map: simplified, stripped of names (they would spoil the answer)
+// and re-quantized so the file stays small.
+const drawPresimplified = presimplify(structuredClone(topology) as never);
+const drawn = simplify(drawPresimplified, quantile(drawPresimplified, DRAW_QUANTILE)) as unknown as {
+  arcs: number[][][];
+  objects: { countries: GeometryCollection; land?: unknown };
+};
+drawn.objects.countries.geometries.forEach((g) => delete g.properties);
+delete drawn.objects.land;
+drawn.arcs.forEach((arc) => arc.forEach((point) => (point.length = 2)));
+const world = quantize(drawn as never, 1e5);
+
 mkdirSync(outDir, { recursive: true });
+writeFileSync(join(outDir, "world.json"), JSON.stringify(world) + "\n");
 writeFileSync(join(outDir, "countries.json"), JSON.stringify(countries, null, 2) + "\n");
 writeFileSync(
   join(outDir, "distances.json"),

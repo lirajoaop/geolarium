@@ -1,0 +1,21 @@
+import { createRng, hashString, shuffle } from "./random";
+import type { Round } from "./round";
+
+/** The flag is split into a 3 × 2 grid of tiles. */
+export const FLAG_COLUMNS = 3;
+export const FLAG_ROWS = 2;
+export const FLAG_TILES = FLAG_COLUMNS * FLAG_ROWS;
+/** Wrong guesses allowed: each one uncovers another tile. */
+export const MAX_FLAG_GUESSES = 6;
+
+/** The order tiles are uncovered in, the same for everyone on a given day. */
+export function revealOrder(day: number): number[] {
+  const tiles = Array.from({ length: FLAG_TILES }, (_, i) => i);
+  return shuffle(tiles, createRng(hashString(`flag-tiles:${day}`)));
+}
+
+/** Tiles showing: one to start, one more per wrong guess, all once the round ends. */
+export function visibleTiles(order: readonly number[], round: Round): Set<number> {
+  if (round.status !== "playing") return new Set(order);
+  return new Set(order.slice(0, Math.min(order.length, 1 + round.guesses.length)));
+}

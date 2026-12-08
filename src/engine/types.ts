@@ -17,6 +17,7 @@ export type Country = {
   areaKm2: number;
   landlocked: boolean;
   borders: string[];
+  /** ISO 639-3 language codes. */
   languages: string[];
   currencies: { code: string; name: string; symbol: string | null }[];
   /** False when the country is too small for the 50m map and is drawn as a dot. */
