@@ -20,3 +20,15 @@ export function getCountry(id: string): Country {
 }
 
 export const flagSrc = (country: Country) => `/flags/${country.iso2}.svg`;
+
+/** Countries this small are hard to see even when coloured: the globe adds a dot. */
+const DOT_BELOW_KM2 = 2_500;
+export const needsDot = (country: Country) => !country.onMap || country.areaKm2 < DOT_BELOW_KM2;
+
+/** [longitude, latitude], the order d3-geo expects. */
+export const lngLat = (country: Country): [number, number] => [country.latlng[1], country.latlng[0]];
+
+/** Area that fills the globe comfortably at zoom 1; smaller countries zoom in, up to a limit. */
+const FILL_AREA_KM2 = 4_000_000;
+export const zoomToFit = (country: Country, max: number) =>
+  Math.min(max, Math.max(1, Math.sqrt(FILL_AREA_KM2 / country.areaKm2)));

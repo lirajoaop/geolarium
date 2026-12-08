@@ -1,10 +1,8 @@
 import Link from "next/link";
-import { CONTENT, ROUTES, type PlayableMode } from "@/content";
+import { CONTENT, ROUTES, type Page } from "@/content";
 import type { Locale } from "@/engine/types";
 import { Wordmark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
-
-type Page = "lobby" | PlayableMode;
 
 /** Header and footer shared by every page, in one locale. */
 export function Shell({

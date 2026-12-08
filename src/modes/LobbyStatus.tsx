@@ -4,9 +4,12 @@ import { use } from "react";
 import { browser } from "react-dom";
 import { CONTENT, type PlayableMode } from "@/content";
 import { challengeNumber, DAILY_TIME_ZONE } from "@/engine/daily";
+import { atlasTotals } from "@/engine/atlas";
 import { bestStreak, currentStreak, modeStats } from "@/engine/progress";
+import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
 import type { Locale } from "@/engine/types";
 import { useToday } from "@/lib/daily-round";
+import { countryIds } from "@/lib/game-data";
 import { useProgress } from "@/lib/store";
 
 const BROWSER_ONLY = "Depends on today's date and progress saved in this browser.";
@@ -69,4 +72,18 @@ export function StreakBox({ locale }: { locale: Locale }) {
       )}
     </section>
   );
+}
+
+/** Status line of the atlas and practice cards. */
+export function PersonalStatus({ locale, page }: { locale: Locale; page: "atlas" | "practice" }) {
+  use(browser(BROWSER_ONLY));
+  const t = CONTENT[locale];
+  const day = useToday();
+  const progress = useProgress();
+  if (!progress) return null;
+  if (page === "atlas") {
+    return <span className="mode-cta">{t.atlas.card(atlasTotals(progress.cards, countryIds).facetsMastered)}</span>;
+  }
+  const due = trainingQueue(progress.cards, day, TRAINABLE_FACETS).length;
+  return <span className={`mode-cta${due ? "" : " is-quiet"}`}>{t.practice.card(due)}</span>;
 }

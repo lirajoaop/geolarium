@@ -3,14 +3,14 @@
 import dynamic from "next/dynamic";
 import { use, useMemo } from "react";
 import { browser } from "react-dom";
-import { CONTENT, ROUTES } from "@/content";
+import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { rankGuesses } from "@/engine/hotcold";
 import { wrongGuesses } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
-import { countryByNumeric, getCountry, km } from "@/lib/game-data";
+import { countryByNumeric, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
 import { ResultPanel } from "@/ui/ResultPanel";
@@ -21,17 +21,13 @@ const Globe = dynamic(() => import("@/globe/Globe"), {
   loading: () => <div className="globe globe-loading" />,
 });
 
-/** Countries this small are hard to see even when coloured: add a dot. */
-const DOT_BELOW_KM2 = 2_500;
 const TARGET_COLOR = "var(--verdete)";
-/** Area that fills the globe comfortably at zoom 1; smaller answers zoom in. */
-const REVEAL_AREA_KM2 = 4_000_000;
 const MAX_REVEAL_ZOOM = 5;
 
 export default function HotCold({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
-  const { day, round, guess, surrender } = useDailyRound("hotcold");
+  const { day, round, card, guess, surrender } = useDailyRound("hotcold");
   const finished = round.status !== "playing";
   const ranked = rankGuesses(round.guesses, round.target, km);
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
@@ -44,9 +40,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
       const country = getCountry(id);
       const color = id === round.target ? TARGET_COLOR : heatColor(rankGuesses([id], round.target, km)[0].heat);
       fills.set(country.numeric, color);
-      if (!country.onMap || country.areaKm2 < DOT_BELOW_KM2) {
-        dots.push({ lnglat: [country.latlng[1], country.latlng[0]], color, numeric: country.numeric });
-      }
+      if (needsDot(country)) dots.push({ lnglat: lngLat(country), color, numeric: country.numeric });
     }
     const last = finished ? round.target : round.guesses.at(-1);
     const focusCountry = last ? getCountry(last) : null;
@@ -55,11 +49,9 @@ export default function HotCold({ locale }: { locale: Locale }) {
       dots,
       focus: focusCountry
         ? {
-            lnglat: [focusCountry.latlng[1], focusCountry.latlng[0]] as [number, number],
+            lnglat: lngLat(focusCountry),
             // At the end, zoom so even a small answer is plain to see.
-            zoom: finished
-              ? Math.min(MAX_REVEAL_ZOOM, Math.max(1, Math.sqrt(REVEAL_AREA_KM2 / focusCountry.areaKm2)))
-              : undefined,
+            zoom: finished ? zoomToFit(focusCountry, MAX_REVEAL_ZOOM) : undefined,
           }
         : null,
     };
@@ -95,6 +87,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
               score={roundScore(wrongGuesses(round), 0)}
               shareText={buildShareText(t, "hotcold", day, round, shareUrl(locale, "hotcold", day, round))}
               lobbyHref={ROUTES[locale].lobby}
+              practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
               t={t.result}
             />
             <CountryCard country={target} locale={locale} t={t} />

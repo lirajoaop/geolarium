@@ -2,7 +2,7 @@
 
 import { use } from "react";
 import { browser } from "react-dom";
-import { CONTENT, ROUTES } from "@/content";
+import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { heat } from "@/engine/distance";
 import { FLAG_COLUMNS, FLAG_TILES, MAX_FLAG_GUESSES, revealOrder, visibleTiles } from "@/engine/flag";
 import { bearing, compassPoint } from "@/engine/geo";
@@ -21,7 +21,7 @@ const ARROWS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", 
 export default function Flag({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
-  const { day, round, guess } = useDailyRound("flag", MAX_FLAG_GUESSES);
+  const { day, round, card, guess } = useDailyRound("flag", MAX_FLAG_GUESSES);
   const finished = round.status !== "playing";
   const target = getCountry(round.target);
   const visible = visibleTiles(revealOrder(day), round);
@@ -55,6 +55,7 @@ export default function Flag({ locale }: { locale: Locale }) {
               score={roundScore(wrongGuesses(round), 0)}
               shareText={buildShareText(t, "flag", day, round, shareUrl(locale, "flag", day, round))}
               lobbyHref={ROUTES[locale].lobby}
+              practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
               t={t.result}
             />
             <CountryCard country={target} locale={locale} t={t} />
