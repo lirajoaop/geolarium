@@ -1,0 +1,193 @@
+/**
+ * Builds the game's static data from npm packages (no network access):
+ *   - src/data/countries.json  playable countries with PT/EN names and hint facts
+ *   - src/data/distances.json  border-to-border distance matrix in km
+ *
+ * Run with: npm run data
+ */
+import { createRequire } from "node:module";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { feature, neighbors } from "topojson-client";
+import { presimplify, quantile, simplify } from "topojson-simplify";
+import type { Topology, GeometryCollection } from "topojson-specification";
+import type { Feature, Geometry } from "geojson";
+
+const require = createRequire(import.meta.url);
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const outDir = join(root, "src", "data");
+
+type RawCountry = {
+  name: { common: string; official: string };
+  translations: Record<string, { common: string; official: string }>;
+  altSpellings: string[];
+  cca2: string;
+  cca3: string;
+  ccn3: string;
+  unMember: boolean;
+  capital: string[];
+  region: string;
+  subregion: string;
+  latlng: [number, number];
+  area: number;
+  landlocked: boolean;
+  borders: string[];
+  languages: Record<string, string>;
+  currencies: Record<string, { name: string; symbol?: string }>;
+};
+
+/** UN member states plus the two permanent observer states. */
+const OBSERVERS = new Set(["VAT", "PSE"]);
+const EARTH_RADIUS_KM = 6371;
+/** Fraction of map vertices kept for the distance computation. */
+const SIMPLIFY_QUANTILE = 0.2;
+
+const rawCountries: RawCountry[] = require("world-countries/dist/countries.json");
+const topology = require("world-atlas/countries-50m.json") as Topology<{
+  countries: GeometryCollection<{ name: string }>;
+}>;
+
+const playable = rawCountries
+  .filter((c) => c.unMember || OBSERVERS.has(c.cca3))
+  .sort((a, b) => a.cca3.localeCompare(b.cca3));
+const playableIds = new Set(playable.map((c) => c.cca3));
+
+// --- Geometry: simplify, then index each country's vertices as unit vectors.
+const simplified = simplify(
+  presimplify(topology as never),
+  quantile(presimplify(topology as never), SIMPLIFY_QUANTILE),
+) as typeof topology;
+const geometries = simplified.objects.countries.geometries;
+const geometryIndexByNumeric = new Map<string, number>();
+geometries.forEach((g, i) => {
+  if (g.id !== undefined) geometryIndexByNumeric.set(String(g.id), i);
+});
+
+function toUnitVector([lon, lat]: number[]): [number, number, number] {
+  const λ = (lon * Math.PI) / 180;
+  const φ = (lat * Math.PI) / 180;
+  return [Math.cos(φ) * Math.cos(λ), Math.cos(φ) * Math.sin(λ), Math.sin(φ)];
+}
+
+function collectPositions(geometry: Geometry, out: number[][]): void {
+  switch (geometry.type) {
+    case "Polygon":
+      geometry.coordinates.forEach((ring) => out.push(...ring));
+      break;
+    case "MultiPolygon":
+      geometry.coordinates.forEach((poly) => poly.forEach((ring) => out.push(...ring)));
+      break;
+    case "GeometryCollection":
+      geometry.geometries.forEach((g) => collectPositions(g, out));
+      break;
+    default:
+      break;
+  }
+}
+
+const vertices: Float64Array[] = playable.map((country) => {
+  const index = geometryIndexByNumeric.get(country.ccn3);
+  const positions: number[][] = [];
+  if (index !== undefined) {
+    const f = feature(simplified, geometries[index]) as Feature;
+    collectPositions(f.geometry, positions);
+  }
+  // Countries too small for the 50m map (e.g. Tuvalu) fall back to one point.
+  if (positions.length === 0) positions.push([country.latlng[1], country.latlng[0]]);
+  const flat = new Float64Array(positions.length * 3);
+  positions.forEach((p, i) => flat.set(toUnitVector(p), i * 3));
+  return flat;
+});
+
+// --- Adjacency: land borders from the dataset plus arcs shared on the map.
+const n = playable.length;
+const adjacent = new Set<string>();
+const pairKey = (i: number, j: number) => (i < j ? `${i}:${j}` : `${j}:${i}`);
+const indexById = new Map(playable.map((c, i) => [c.cca3, i]));
+playable.forEach((c, i) =>
+  c.borders.forEach((b) => {
+    const j = indexById.get(b);
+    if (j !== undefined) adjacent.add(pairKey(i, j));
+  }),
+);
+const mapNeighbors = neighbors(geometries as never) as number[][];
+const playableIndexByGeometry = new Map<number, number>();
+playable.forEach((c, i) => {
+  const g = geometryIndexByNumeric.get(c.ccn3);
+  if (g !== undefined) playableIndexByGeometry.set(g, i);
+});
+mapNeighbors.forEach((list, g) => {
+  const i = playableIndexByGeometry.get(g);
+  if (i === undefined) return;
+  list.forEach((h) => {
+    const j = playableIndexByGeometry.get(h);
+    if (j !== undefined) adjacent.add(pairKey(i, j));
+  });
+});
+
+// --- Distance matrix: minimum great-circle distance between any two vertices.
+function minDistanceKm(a: Float64Array, b: Float64Array): number {
+  let best = -1;
+  for (let i = 0; i < a.length; i += 3) {
+    const ax = a[i], ay = a[i + 1], az = a[i + 2];
+    for (let j = 0; j < b.length; j += 3) {
+      const dot = ax * b[j] + ay * b[j + 1] + az * b[j + 2];
+      if (dot > best) best = dot;
+    }
+  }
+  return Math.acos(Math.min(1, best)) * EARTH_RADIUS_KM;
+}
+
+const km = new Array<number>(n * n).fill(0);
+const started = Date.now();
+for (let i = 0; i < n; i++) {
+  for (let j = i + 1; j < n; j++) {
+    const d = adjacent.has(pairKey(i, j)) ? 0 : Math.round(minDistanceKm(vertices[i], vertices[j]));
+    km[i * n + j] = d;
+    km[j * n + i] = d;
+  }
+}
+
+// --- Country records.
+const isLatin = (s: string) => /^[\p{Script=Latin}\p{N}\s.'’,()-]+$/u.test(s);
+const countries = playable.map((c) => {
+  const aliases = new Set<string>(
+    [c.name.official, c.translations.por?.official, ...c.altSpellings].filter(
+      (s): s is string => Boolean(s) && isLatin(s!) && s!.length >= 2,
+    ),
+  );
+  return {
+    id: c.cca3,
+    iso2: c.cca2.toLowerCase(),
+    numeric: c.ccn3,
+    name: { pt: c.translations.por?.common ?? c.name.common, en: c.name.common },
+    aliases: [...aliases],
+    capital: c.capital,
+    region: c.region,
+    subregion: c.subregion,
+    latlng: c.latlng,
+    areaKm2: c.area,
+    landlocked: c.landlocked,
+    borders: c.borders.filter((b) => playableIds.has(b)),
+    languages: Object.values(c.languages),
+    currencies: Object.entries(c.currencies).map(([code, cur]) => ({
+      code,
+      name: cur.name,
+      symbol: cur.symbol ?? null,
+    })),
+    onMap: geometryIndexByNumeric.has(c.ccn3),
+  };
+});
+
+mkdirSync(outDir, { recursive: true });
+writeFileSync(join(outDir, "countries.json"), JSON.stringify(countries, null, 2) + "\n");
+writeFileSync(
+  join(outDir, "distances.json"),
+  JSON.stringify({ ids: playable.map((c) => c.cca3), km }) + "\n",
+);
+
+console.log(
+  `${countries.length} countries, ${countries.filter((c) => !c.onMap).length} without map shape, ` +
+    `${adjacent.size} adjacent pairs, matrix in ${Date.now() - started} ms`,
+);

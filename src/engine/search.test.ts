@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import countries from "../data/countries.json";
+import { EXTRA_ALIASES } from "../data/aliases";
+import { createCountrySearch, normalize } from "./search";
+import type { Country } from "./types";
+
+const search = createCountrySearch(countries as Country[], EXTRA_ALIASES);
+
+describe("normalize", () => {
+  it("drops case, accents and punctuation", () => {
+    expect(normalize("  Côte d'Ivoire ")).toBe("cote d ivoire");
+    expect(normalize("SÃO TOMÉ")).toBe("sao tome");
+  });
+});
+
+describe("find", () => {
+  it.each([
+    ["brasil", "BRA"],
+    ["Brazil", "BRA"],
+    ["eua", "USA"],
+    ["Holanda", "NLD"],
+    ["paises baixos", "NLD"],
+    ["Côte d'Ivoire", "CIV"],
+    ["costa do marfim", "CIV"],
+    ["alemanha", "DEU"],
+    ["Germany", "DEU"],
+  ])("accepts %s as %s", (query, id) => {
+    expect(search.find(query)?.id).toBe(id);
+  });
+
+  it("rejects partial names", () => {
+    expect(search.find("bras")).toBeUndefined();
+  });
+});
+
+describe("suggest", () => {
+  it("lists full-name prefix matches before word matches", () => {
+    const ids = search.suggest("guin", "pt").map((c) => c.id);
+    expect(ids.slice(0, 3)).toEqual(expect.arrayContaining(["GIN", "GNB", "GNQ"]));
+    expect(ids).toContain("PNG"); // "Papua-Nova Guiné" matches on a later word
+  });
+
+  it("returns nothing for an empty query", () => {
+    expect(search.suggest("  ", "en")).toEqual([]);
+  });
+});
