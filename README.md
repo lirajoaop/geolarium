@@ -8,6 +8,7 @@ A bilingual geography game that remembers what you don't know: daily challenges 
 npm install
 npm run dev        # http://localhost:3000
 npm run data       # regenerate src/data from world-countries + world-atlas
+npm run flags      # copy flag SVGs to public/flags (runs before dev and build)
 npm test           # engine tests (Vitest)
 npm run typecheck
 npm run build

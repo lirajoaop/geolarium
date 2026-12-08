@@ -1,0 +1,111 @@
+"use client";
+
+import { useId, useState } from "react";
+import type { Content } from "@/content";
+import type { Country, Locale } from "@/engine/types";
+import { search } from "@/lib/game-data";
+
+type Props = {
+  locale: Locale;
+  t: Content["guess"];
+  /** Returns an error message to show, or null when the guess was taken. */
+  onGuess: (country: Country) => string | null;
+};
+
+/** A combobox that matches names in both languages, accents and nicknames. */
+export function GuessInput({ locale, t, onGuess }: Props) {
+  const id = useId();
+  const [text, setText] = useState("");
+  const [active, setActive] = useState(-1);
+  const [error, setError] = useState<string | null>(null);
+  const suggestions = search.suggest(text, locale, 6);
+  const open = !error && suggestions.length > 0 && text.trim().length > 0;
+
+  function submit(country: Country | undefined) {
+    if (!country) {
+      setError(t.unknown);
+      return;
+    }
+    const message = onGuess(country);
+    setError(message);
+    if (!message) {
+      setText("");
+      setActive(-1);
+    }
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown" && open) {
+      e.preventDefault();
+      setActive((a) => (a + 1) % suggestions.length);
+    } else if (e.key === "ArrowUp" && open) {
+      e.preventDefault();
+      setActive((a) => (a <= 0 ? suggestions.length - 1 : a - 1));
+    } else if (e.key === "Escape") {
+      setActive(-1);
+      setText("");
+    }
+  }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const chosen = active >= 0 ? suggestions[active] : search.find(text);
+    // A single suggestion left is what the player means.
+    submit(chosen ?? (suggestions.length === 1 ? suggestions[0] : undefined));
+  }
+
+  return (
+    <form className="guess-form" onSubmit={onSubmit} autoComplete="off">
+      <label htmlFor={`${id}-input`} className="sr-only">
+        {t.label}
+      </label>
+      <div className="guess-row">
+        <input
+          id={`${id}-input`}
+          className="guess-input"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={`${id}-list`}
+          aria-autocomplete="list"
+          aria-activedescendant={open && active >= 0 ? `${id}-opt-${active}` : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          aria-invalid={error ? true : undefined}
+          placeholder={t.placeholder}
+          value={text}
+          enterKeyHint="go"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          onChange={(e) => {
+            setText(e.target.value);
+            setActive(-1);
+            setError(null);
+          }}
+          onKeyDown={onKeyDown}
+        />
+        <button type="submit" className="button-primary">
+          {t.submit}
+        </button>
+      </div>
+      <ul id={`${id}-list`} role="listbox" aria-label={t.suggestions} className="guess-list" hidden={!open}>
+        {suggestions.map((country, i) => (
+          <li
+            key={country.id}
+            id={`${id}-opt-${i}`}
+            role="option"
+            aria-selected={i === active}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              submit(country);
+            }}
+          >
+            {country.name[locale]}
+          </li>
+        ))}
+      </ul>
+      <p id={`${id}-error`} className="guess-error" role="alert">
+        {error}
+      </p>
+    </form>
+  );
+}
