@@ -9,7 +9,7 @@
     "lint": "eslint",
     "data": "node scripts/build-geo-data.mts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "d3-geo": "^3.1.2",
