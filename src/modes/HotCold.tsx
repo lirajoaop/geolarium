@@ -5,7 +5,7 @@ import { use, useMemo } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { rankGuesses } from "@/engine/hotcold";
-import { inOvertime, wrongGuesses } from "@/engine/round";
+import { inOvertime } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
@@ -46,7 +46,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
         <ResultPanel
           round={round}
           limit={limit}
-          score={roundScore(wrongGuesses(round), round.hints)}
+          score={roundScore(round, "hotcold")}
           play={{
             kind: "daily",
             shareText: buildShareText(t, "hotcold", day, round, shareUrl(locale, "hotcold", day, round)),

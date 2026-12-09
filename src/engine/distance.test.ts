@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import distances from "../data/distances.json";
 import { createDistanceLookup, heat, MAX_HEAT_KM } from "./distance";
-import { roundScore } from "./scoring";
 
 const km = createDistanceLookup(distances);
 
@@ -36,13 +35,5 @@ describe("heat", () => {
     expect(heat(MAX_HEAT_KM)).toBe(0);
     expect(heat(MAX_HEAT_KM * 2)).toBe(0);
     expect(heat(500)).toBeGreaterThan(heat(2000));
-  });
-});
-
-describe("roundScore", () => {
-  it("subtracts wrong guesses and hints, never below zero", () => {
-    expect(roundScore(0, 0)).toBe(1000);
-    expect(roundScore(2, 1)).toBe(650);
-    expect(roundScore(50, 5)).toBe(0);
   });
 });

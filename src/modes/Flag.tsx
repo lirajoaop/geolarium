@@ -6,7 +6,7 @@ import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { heat } from "@/engine/distance";
 import { FLAG_COLUMNS, FLAG_TILES, revealOrder, visibleTiles } from "@/engine/flag";
 import { bearing, compassPoint } from "@/engine/geo";
-import { inOvertime, wrongGuesses } from "@/engine/round";
+import { inOvertime } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { heatColor } from "@/globe/palette";
@@ -43,7 +43,7 @@ export default function Flag({ locale }: { locale: Locale }) {
         <ResultPanel
           round={round}
           limit={limit}
-          score={roundScore(wrongGuesses(round), round.hints)}
+          score={roundScore(round, "flag")}
           play={{
             kind: "daily",
             shareText: buildShareText(t, "flag", day, round, shareUrl(locale, "flag", day, round)),
