@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { atlasTone, atlasTotals, facetCount, facetState } from "./atlas";
+import { atlasTone, atlasTotals, dailyOutcome, facetCount, facetState } from "./atlas";
 import type { Card } from "./leitner";
-import { cardKey } from "./progress";
+import { cardKey, type Progress } from "./progress";
+import type { Round } from "./round";
 
 const box = (n: number): Card => ({ box: n, due: 0 });
 
@@ -55,5 +56,31 @@ describe("counts", () => {
     expect(atlasTotals(cards, ids)).toEqual({ played: 3, facetsMastered: 3, countriesMastered: 0 });
     const full = Object.fromEntries((["flag", "location", "shape", "capital"] as const).map((f) => [cardKey("PER", f), box(4)]));
     expect(atlasTotals(full, ids)).toEqual({ played: 1, facetsMastered: 4, countriesMastered: 1 });
+  });
+});
+
+describe("dailyOutcome", () => {
+  const round = (target: string, status: Round["status"]): Round => ({ target, guesses: [], status });
+  const daily: Progress["daily"] = {
+    flag: { "10": round("JPN", "lost"), "20": round("PER", "won"), "30": round("ITA", "playing") },
+    hotcold: { "12": round("JPN", "won") },
+    shape: {},
+  };
+
+  it("reads the result of the daily mode that trains the facet", () => {
+    expect(dailyOutcome(daily, "JPN", "flag")).toBe("lost");
+    expect(dailyOutcome(daily, "JPN", "location")).toBe("won");
+    expect(dailyOutcome(daily, "PER", "flag")).toBe("won");
+  });
+
+  it("is null for countries never met there and for unfinished rounds", () => {
+    expect(dailyOutcome(daily, "PER", "location")).toBeNull();
+    expect(dailyOutcome(daily, "ITA", "flag")).toBeNull();
+    expect(dailyOutcome(daily, "BRA", "capital")).toBeNull();
+  });
+
+  it("keeps the latest finished round when a country came up twice", () => {
+    const twice = { ...daily, flag: { "10": round("JPN", "lost"), "300": round("JPN", "won") } };
+    expect(dailyOutcome(twice, "JPN", "flag")).toBe("won");
   });
 });

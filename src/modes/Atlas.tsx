@@ -5,7 +5,7 @@ import Link from "next/link";
 import { use, useMemo, useState } from "react";
 import { browser } from "react-dom";
 import { CONTENT, ROUTES } from "@/content";
-import { atlasTone, atlasTotals, facetCount, type AtlasTone, type AtlasView } from "@/engine/atlas";
+import { atlasTone, atlasTotals, dailyOutcome, facetCount, type AtlasTone, type AtlasView } from "@/engine/atlas";
 import { cardKey } from "@/engine/progress";
 import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
 import { FACETS, type Locale } from "@/engine/types";
@@ -59,11 +59,15 @@ export default function Atlas({ locale }: { locale: Locale }) {
   const totals = atlasTotals(cards, countryIds);
   const due = trainingQueue(cards, today, TRAINABLE_FACETS).length;
 
-  /** What follows a country's name: its box in a single facet, or how many of the four are mastered. */
+  /**
+   * What follows a country's name: how many of the four are mastered, or, in a
+   * single facet, how the daily went and where practice has taken it.
+   */
   function detail(id: string, tone: AtlasTone): string {
     if (view === "all") return t.atlas.facetsOf(tone ?? 0);
-    if (tone === 4) return t.atlas.legendMastered;
-    return t.atlas.box(cards[cardKey(id, view)]?.box ?? 1);
+    const outcome = progress ? dailyOutcome(progress.daily, id, view) : null;
+    const practice = tone === 4 ? t.atlas.legendMastered : t.atlas.box(cards[cardKey(id, view)]?.box ?? 1);
+    return outcome ? `${t.atlas.daily[outcome]} · ${practice}` : practice;
   }
 
   return (
@@ -115,22 +119,32 @@ export default function Atlas({ locale }: { locale: Locale }) {
 
         <div className="atlas-views" role="group" aria-label={t.atlas.viewsLabel}>
           {VIEWS.map((v) => {
-            const count = v === "all" ? null : facetCount(cards, countryIds, v);
+            const locked = v !== "all" && !TRAINABLE_FACETS.includes(v);
+            const count = v === "all" || locked ? null : facetCount(cards, countryIds, v);
             return (
               <button
                 key={v}
                 type="button"
                 className="atlas-view"
                 aria-pressed={view === v}
+                disabled={locked}
                 onClick={() => setView(v)}
               >
                 <span className="atlas-view-name">{v === "all" ? t.atlas.all : t.facets[v]}</span>
                 {count && <span className="atlas-view-count">{t.atlas.count(count.mastered, countryIds.length)}</span>}
+                {locked && (
+                  <span className="atlas-view-count atlas-view-soon">
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                      <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" />
+                      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                    </svg>
+                    {t.atlas.soon}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-        <p className="atlas-soon">{t.atlas.soon}</p>
 
         {totals.played === 0 ? (
           <p className="empty-note">{t.atlas.empty}</p>

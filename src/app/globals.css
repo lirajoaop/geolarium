@@ -358,11 +358,12 @@ h1, h2, .wordmark, .mode-name, .personal-name, .result-title, .streak-value {
   min-height: 3rem; padding: 0.5rem 0.75rem; border-radius: 0.75rem; cursor: pointer; text-align: left;
   font: inherit; color: var(--ink); background: var(--panel); border: 1.5px solid var(--line-strong);
 }
-.atlas-view:hover { border-color: var(--ink); }
+.atlas-view:not(:disabled):hover { border-color: var(--ink); }
 .atlas-view[aria-pressed="true"] { background: var(--verdete); border-color: var(--verdete); color: var(--on-verdete); }
 .atlas-view-name { font-weight: 700; }
 .atlas-view-count { font-size: 0.8125rem; font-variant-numeric: tabular-nums; opacity: 0.85; }
-.atlas-soon { margin-top: 0.5rem; font-size: 0.8125rem; color: var(--muted); }
+.atlas-view:disabled { cursor: not-allowed; border-style: dashed; color: var(--muted); }
+.atlas-view-soon { display: inline-flex; align-items: center; gap: 0.25rem; }
 .atlas-totals { margin-top: 1rem; font-weight: 600; }
 .atlas-cta { margin-block: 1rem 0.25rem; width: 100%; }
 .atlas-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.25rem; }

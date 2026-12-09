@@ -1,3 +1,4 @@
+import type { DailyOutcome } from "@/engine/atlas";
 import type { DailyMode, Facet, Locale } from "@/engine/types";
 
 export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
@@ -120,20 +121,21 @@ const pt = {
   facets: { flag: "Bandeira", location: "Localização", shape: "Silhueta", capital: "Capital" } as Record<Facet, string>,
   atlas: {
     name: "Seu atlas",
-    blurb: "O globo do que você já domina, faceta por faceta.",
+    blurb: "O globo do que você já domina, categoria por categoria.",
     intro:
-      "Cada país tem quatro facetas: bandeira, localização, silhueta e capital. Uma faceta fica dominada quando chega à caixa 4 do treino.",
+      "Cada país tem quatro categorias: bandeira, localização, silhueta e capital. Uma categoria fica dominada quando chega à caixa 4 do treino.",
     all: "Tudo",
     viewsLabel: "Mostrar no globo",
     count: (mastered: number, total: number) => `${mastered} de ${total}`,
     totals: (facets: number, countries: number) =>
-      `${facets} ${facets === 1 ? "faceta dominada" : "facetas dominadas"} em ${countries} ${countries === 1 ? "país jogado" : "países jogados"}`,
+      `${facets} ${facets === 1 ? "categoria dominada" : "categorias dominadas"} em ${countries} ${countries === 1 ? "país jogado" : "países jogados"}`,
     empty: "Seu atlas está em branco. Cada país que você joga nos desafios diários aparece aqui.",
-    soon: "Silhueta e capital ganham cor quando seus modos chegarem.",
+    soon: "em breve",
+    daily: { won: "acertou no diário", lost: "não acertou no diário" } as Record<DailyOutcome, string>,
     legendUnseen: "não jogado",
     legendLearning: "aprendendo",
     legendMastered: "dominado",
-    legendFacets: (n: number) => `${n} ${n === 1 ? "faceta" : "facetas"}`,
+    legendFacets: (n: number) => `${n} ${n === 1 ? "categoria" : "categorias"}`,
     globeLabel: (view: string, mastered: number) =>
       `Globo do seu atlas, ${view}: ${mastered} ${mastered === 1 ? "país dominado" : "países dominados"}`,
     tapped: (name: string, state: string) => `${name} · ${state}`,
@@ -142,7 +144,7 @@ const pt = {
     learningList: "Aprendendo",
     box: (n: number) => `caixa ${n}`,
     cta: (n: number) => (n ? `Treinar ${n} ${n === 1 ? "revisão" : "revisões"} de hoje` : "Ver o treino"),
-    card: (facets: number) => (facets ? `${facets} ${facets === 1 ? "faceta dominada" : "facetas dominadas"}` : "Comece jogando um desafio"),
+    card: (facets: number) => (facets ? `${facets} ${facets === 1 ? "categoria dominada" : "categorias dominadas"}` : "Comece jogando um desafio"),
   },
   practice: {
     name: "Treino",
@@ -289,20 +291,21 @@ const en: Content = {
   facets: { flag: "Flag", location: "Location", shape: "Shape", capital: "Capital" },
   atlas: {
     name: "Your atlas",
-    blurb: "The globe of what you've mastered, one facet at a time.",
+    blurb: "The globe of what you've mastered, one category at a time.",
     intro:
-      "Each country has four facets: flag, location, shape and capital. A facet is mastered once it reaches box 4 in practice.",
+      "Each country has four categories: flag, location, shape and capital. A category is mastered once it reaches box 4 in practice.",
     all: "All",
     viewsLabel: "Show on the globe",
     count: (mastered, total) => `${mastered} of ${total}`,
     totals: (facets, countries) =>
-      `${facets} ${facets === 1 ? "facet" : "facets"} mastered across ${countries} ${countries === 1 ? "country" : "countries"} played`,
+      `${facets} ${facets === 1 ? "category" : "categories"} mastered across ${countries} ${countries === 1 ? "country" : "countries"} played`,
     empty: "Your atlas is blank. Every country you play in the daily challenges shows up here.",
-    soon: "Shape and capital light up when their modes arrive.",
+    soon: "coming soon",
+    daily: { won: "solved in the daily", lost: "missed in the daily" },
     legendUnseen: "not played",
     legendLearning: "learning",
     legendMastered: "mastered",
-    legendFacets: (n) => `${n} ${n === 1 ? "facet" : "facets"}`,
+    legendFacets: (n) => `${n} ${n === 1 ? "category" : "categories"}`,
     globeLabel: (view, mastered) =>
       `Globe of your atlas, ${view}: ${mastered} ${mastered === 1 ? "country" : "countries"} mastered`,
     tapped: (name, state) => `${name} · ${state}`,
@@ -311,7 +314,7 @@ const en: Content = {
     learningList: "Learning",
     box: (n) => `box ${n}`,
     cta: (n) => (n ? `Practise today's ${n} ${n === 1 ? "review" : "reviews"}` : "Open practice"),
-    card: (facets) => (facets ? `${facets} ${facets === 1 ? "facet" : "facets"} mastered` : "Start by playing a challenge"),
+    card: (facets) => (facets ? `${facets} ${facets === 1 ? "category" : "categories"} mastered` : "Start by playing a challenge"),
   },
   practice: {
     name: "Practice",
