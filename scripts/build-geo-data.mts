@@ -40,6 +40,25 @@ type RawCountry = {
 
 /** UN member states plus the two permanent observer states. */
 const OBSERVERS = new Set(["VAT", "PSE"]);
+/**
+ * PT-BR names where the dataset has the Portugal spelling (acute accent where
+ * Brazil uses a circumflex). The old spelling stays as an alias, so guesses
+ * typed the Portuguese way keep working.
+ */
+const PT_BR_NAMES: Record<string, string> = {
+  ARM: "Armênia",
+  EST: "Estônia",
+  KEN: "Quênia",
+  LVA: "Letônia",
+  MCO: "Mônaco",
+  CZE: "Tchéquia",
+  MKD: "Macedônia do Norte",
+  PER: "Peru",
+  POL: "Polônia",
+  ROU: "Romênia",
+  SVN: "Eslovênia",
+  YEM: "Iêmen",
+};
 const EARTH_RADIUS_KM = 6371;
 /** Fraction of map vertices kept for the distance computation. */
 const SIMPLIFY_QUANTILE = 0.2;
@@ -155,16 +174,22 @@ for (let i = 0; i < n; i++) {
 // --- Country records.
 const isLatin = (s: string) => /^[\p{Script=Latin}\p{N}\s.'’,()-]+$/u.test(s);
 const countries = playable.map((c) => {
+  const datasetPt = c.translations.por?.common ?? c.name.common;
+  const ptName = PT_BR_NAMES[c.cca3] ?? datasetPt;
   const aliases = new Set<string>(
-    [c.name.official, c.translations.por?.official, ...c.altSpellings].filter(
-      (s): s is string => Boolean(s) && isLatin(s!) && s!.length >= 2,
-    ),
+    [
+      c.name.official,
+      c.translations.por?.official,
+      ...c.altSpellings,
+      // Keep the Portugal spelling as a guess that still counts.
+      ...(ptName !== datasetPt ? [datasetPt] : []),
+    ].filter((s): s is string => Boolean(s) && isLatin(s!) && s!.length >= 2),
   );
   return {
     id: c.cca3,
     iso2: c.cca2.toLowerCase(),
     numeric: c.ccn3,
-    name: { pt: c.translations.por?.common ?? c.name.common, en: c.name.common },
+    name: { pt: ptName, en: c.name.common },
     aliases: [...aliases],
     capital: c.capital,
     region: c.region,

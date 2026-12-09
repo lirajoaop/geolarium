@@ -33,6 +33,32 @@ describe("find", () => {
   });
 });
 
+describe("PT-BR spelling", () => {
+  it.each([
+    ["KEN", "Quênia", "Quénia"],
+    ["POL", "Polônia", "Polónia"],
+    ["ROU", "Romênia", "Roménia"],
+    ["ARM", "Armênia", "Arménia"],
+    ["EST", "Estônia", "Estónia"],
+    ["LVA", "Letônia", "Letónia"],
+    ["MCO", "Mônaco", "Mónaco"],
+    ["MKD", "Macedônia do Norte", "Macedónia do Norte"],
+    ["SVN", "Eslovênia", "Eslovénia"],
+    ["YEM", "Iêmen", "Iémen"],
+    ["PER", "Peru", "Perú"],
+    ["CZE", "Tchéquia", "Chéquia"],
+  ])("%s is named %s and still accepts %s", (id, ptBr, ptPt) => {
+    const country = countries.find((c) => c.id === id) as Country;
+    expect(country.name.pt).toBe(ptBr);
+    expect(search.find(ptBr)?.id).toBe(id);
+    expect(search.find(ptPt)?.id).toBe(id);
+  });
+
+  it("suggests the PT-BR name", () => {
+    expect(search.suggest("quên", "pt").map((c) => c.name.pt)).toContain("Quênia");
+  });
+});
+
 describe("suggest", () => {
   it("lists full-name prefix matches before word matches", () => {
     const ids = search.suggest("guin", "pt", 10).map((c) => c.id);
