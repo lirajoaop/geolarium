@@ -252,8 +252,13 @@ h1, h2, .wordmark, .mode-name, .personal-name {
  * 7.5rem is the legend, the gap and the field below the globe, plus a little air.
  */
 @media (width < 56rem) {
+  .hotcold .globe { transition: width 320ms cubic-bezier(0.2, 0, 0, 1); }
+  .hotcold-intro {
+    max-height: 6rem; overflow: hidden;
+    transition: max-height 320ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms ease, margin 320ms cubic-bezier(0.2, 0, 0, 1);
+  }
   .hotcold[data-keyboard] { padding-bottom: var(--keyboard-covered); }
-  .hotcold[data-keyboard] .hotcold-intro { display: none; }
+  .hotcold[data-keyboard] .hotcold-intro { max-height: 0; opacity: 0; margin-bottom: 0; }
   .hotcold[data-keyboard] .globe {
     width: min(100%, max(9rem, calc(var(--keyboard-visible) - 7.5rem)));
     max-height: none;
