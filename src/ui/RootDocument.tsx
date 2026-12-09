@@ -17,6 +17,8 @@ export function localeMetadata(locale: Locale, title?: string, path: keyof (type
 }
 
 export const viewport: Viewport = {
+  // The phone keyboard shrinks the page instead of covering it, so the game can lay itself out above it.
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#eef1ec" },
     { media: "(prefers-color-scheme: dark)", color: "#0e1a19" },

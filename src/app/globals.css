@@ -246,6 +246,24 @@ h1, h2, .wordmark, .mode-name, .personal-name {
   .globe { max-height: 48dvh; }
 }
 
+/*
+ * Hot/Cold with the phone keyboard up: a smaller globe, the legend and the field
+ * fit in what is left of the screen, and suggestions open upwards over the globe.
+ * 7.5rem is the legend, the gap and the field below the globe, plus a little air.
+ */
+@media (width < 56rem) {
+  .hotcold[data-keyboard] { padding-bottom: var(--keyboard-covered); }
+  .hotcold[data-keyboard] .hotcold-intro { display: none; }
+  .hotcold[data-keyboard] .globe {
+    width: min(100%, max(9rem, calc(var(--keyboard-visible) - 7.5rem)));
+    max-height: none;
+  }
+  .hotcold[data-keyboard] .guess-list {
+    top: auto; bottom: calc(100% + 0.375rem);
+    display: flex; flex-direction: column-reverse;
+  }
+}
+
 /* Guess input */
 .guess-form { position: relative; }
 .guess-row { display: flex; gap: 0.5rem; }
@@ -256,6 +274,9 @@ h1, h2, .wordmark, .mode-name, .personal-name {
   border: 1.5px solid var(--line-strong); border-radius: 0.75rem;
 }
 .guess-input:focus { border-color: var(--ink); outline: none; }
+/* type="search" for the keyboard; none of the browser's own search styling. */
+.guess-input { appearance: none; }
+.guess-input::-webkit-search-cancel-button, .guess-input::-webkit-search-decoration { appearance: none; }
 .guess-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .guess-list {
   position: absolute; z-index: 10; left: 0; right: 0; top: 3.375rem;

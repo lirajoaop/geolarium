@@ -65,6 +65,8 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
         <input
           id={`${id}-input`}
           className="guess-input"
+          // A search field, so Chrome on Android may leave out its password, card and address bar above the keyboard.
+          type="search"
           role="combobox"
           aria-expanded={open}
           aria-controls={`${id}-list`}
