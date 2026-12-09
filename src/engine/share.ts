@@ -1,5 +1,5 @@
 import { heat } from "./distance";
-import type { Round } from "./round";
+import { overtimeGuesses, type Round } from "./round";
 
 /** Heat of a guess as one of five squares: 0 cold to 4 touching. */
 export type HeatLevel = 0 | 1 | 2 | 3 | 4;
@@ -22,7 +22,10 @@ export function heatEmoji(h: number): string {
   return LEVEL_EMOJI[heatLevel(h)];
 }
 
-const ROW_LENGTH = 8;
+/** Rows of six: both guess limits (12 and 6) fill whole rows. */
+const ROW_LENGTH = 6;
+/** Starts the line of squares played in overtime. */
+export const OVERTIME_MARK = "⏱️";
 
 /** The squares of a round, in play order, with no country names. */
 export function shareLevels(round: Round, km: (a: string, b: string) => number): ShareLevel[] {
@@ -33,18 +36,34 @@ export function shareLevels(round: Round, km: (a: string, b: string) => number):
   });
 }
 
-/** Squares as emoji rows of eight. */
-export function levelsToGrid(levels: readonly ShareLevel[]): string {
+function rows(levels: readonly ShareLevel[]): string[] {
   const squares = levels.map((l) => LEVEL_EMOJI[l]);
-  const rows: string[] = [];
-  for (let i = 0; i < squares.length; i += ROW_LENGTH) rows.push(squares.slice(i, i + ROW_LENGTH).join(""));
-  return rows.join("\n");
+  const result: string[] = [];
+  for (let i = 0; i < squares.length; i += ROW_LENGTH) result.push(squares.slice(i, i + ROW_LENGTH).join(""));
+  return result;
+}
+
+/**
+ * Squares as emoji rows of six. Squares past the limit go on their own
+ * line, starting with ⏱️.
+ */
+export function levelsToGrid(levels: readonly ShareLevel[], limit = Infinity): string {
+  const overtime = rows(levels.slice(limit));
+  if (overtime.length > 0) overtime[0] = `${OVERTIME_MARK} ${overtime[0]}`;
+  return [...rows(levels.slice(0, limit)), ...overtime].join("\n");
 }
 
 /**
  * The emoji grid of a round, in play order, with no country names. Wrong
  * guesses take the colour of their distance to the target.
  */
-export function shareGrid(round: Round, km: (a: string, b: string) => number): string {
-  return levelsToGrid(shareLevels(round, km));
+export function shareGrid(round: Round, km: (a: string, b: string) => number, limit = Infinity): string {
+  return levelsToGrid(shareLevels(round, km), limit);
+}
+
+/** The guess count as shared: "7/12" within the limit, "12/12 +4" in overtime, "X/12" given up. */
+export function shareScore(round: Round, limit: number): string {
+  if (round.status !== "won") return `X/${limit}`;
+  const extra = overtimeGuesses(round, limit);
+  return extra > 0 ? `${limit}/${limit} +${extra}` : `${round.guesses.length}/${limit}`;
 }

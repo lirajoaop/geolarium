@@ -11,9 +11,10 @@ export const INTERVALS = [1, 2, 4, 8, 16] as const;
 /** From this box on, the facet counts as mastered on the player's atlas. */
 export const MASTERED_BOX = 4;
 
-export function review(card: Card | undefined, correct: boolean, today: number): Card {
+/** A right answer moves the card up a box, to at least `minBox`. */
+export function review(card: Card | undefined, correct: boolean, today: number, minBox = 1): Card {
   if (!correct) return { box: 1, due: today + INTERVALS[0] };
-  const box = Math.min(MAX_BOX, (card?.box ?? 0) + 1);
+  const box = Math.min(MAX_BOX, Math.max(minBox, (card?.box ?? 0) + 1));
   return { box, due: today + INTERVALS[box - 1] };
 }
 

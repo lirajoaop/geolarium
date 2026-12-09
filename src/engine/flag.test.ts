@@ -6,6 +6,7 @@ const round = (guesses: string[], status: Round["status"] = "playing"): Round =>
   target: "BRA",
   guesses,
   status,
+  hints: 0,
 });
 
 describe("revealOrder", () => {

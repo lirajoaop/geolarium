@@ -5,8 +5,8 @@ import type { Round } from "./round";
 export const FLAG_COLUMNS = 3;
 export const FLAG_ROWS = 2;
 export const FLAG_TILES = FLAG_COLUMNS * FLAG_ROWS;
-/** Wrong guesses allowed: each one uncovers another tile. */
-export const MAX_FLAG_GUESSES = 6;
+/** Guesses before overtime: each wrong one uncovers another tile. */
+export const FLAG_GUESS_LIMIT = 6;
 
 /** The order tiles are uncovered in, the same for everyone on a given day. */
 export function revealOrder(day: number): number[] {

@@ -4,7 +4,7 @@ import { use } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { heat } from "@/engine/distance";
-import { FLAG_COLUMNS, FLAG_TILES, MAX_FLAG_GUESSES, revealOrder, visibleTiles } from "@/engine/flag";
+import { FLAG_COLUMNS, FLAG_TILES, FLAG_GUESS_LIMIT, revealOrder, visibleTiles } from "@/engine/flag";
 import { bearing, compassPoint } from "@/engine/geo";
 import { wrongGuesses } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
@@ -21,7 +21,7 @@ const ARROWS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", 
 export default function Flag({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
-  const { day, round, card, guess } = useDailyRound("flag", MAX_FLAG_GUESSES);
+  const { day, round, card, guess } = useDailyRound("flag", FLAG_GUESS_LIMIT);
   const finished = round.status !== "playing";
   const target = getCountry(round.target);
   const visible = visibleTiles(revealOrder(day), round);
@@ -44,7 +44,7 @@ export default function Flag({ locale }: { locale: Locale }) {
             ))}
           </div>
         </figure>
-        {!finished && <p className="chances">{t.flag.left(MAX_FLAG_GUESSES - round.guesses.length)}</p>}
+        {!finished && <p className="chances">{t.flag.left(FLAG_GUESS_LIMIT - round.guesses.length)}</p>}
       </div>
 
       <div className="mode-panel">
