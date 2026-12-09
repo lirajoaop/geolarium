@@ -1,7 +1,9 @@
 import { ImageResponse } from "next/og";
 import { CONTENT } from "@/content";
-import { decodeResult } from "@/engine/result-code";
+import { decodeResult, splitShared } from "@/engine/result-code";
+import { sharedHeadline } from "@/lib/shared-headline";
 import type { Locale } from "@/engine/types";
+import { levelRows } from "@/engine/share";
 import { LEVEL_HEX } from "@/globe/palette";
 
 export const OG_SIZE = { width: 1200, height: 630 };
@@ -17,7 +19,6 @@ const VERDETE = "#1f6f5c";
 
 /** Squares shown in the image; longer games show their last ones. */
 const MAX_SQUARES = 32;
-const ROW_LENGTH = 8;
 
 const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><clipPath id="g"><circle cx="16" cy="16" r="13"/></clipPath><circle cx="16" cy="16" r="13" fill="${OCEAN}"/><g clip-path="url(#g)"><path d="M2 11.5 C 9 8.5, 23 8.5, 30 11.5 L 30 0 L 2 0 Z" fill="${VERDETE}"/><ellipse cx="16" cy="16" rx="5.5" ry="13" fill="none" stroke="${INK}" stroke-width="1.6"/><path d="M3 20.5 C 10 23.5, 22 23.5, 29 20.5" fill="none" stroke="${INK}" stroke-width="1.6"/></g><circle cx="16" cy="16" r="13" fill="none" stroke="${INK}" stroke-width="2.2"/></svg>`;
 
@@ -45,19 +46,21 @@ export async function renderResultImage(locale: Locale, code: string): Promise<I
   const t = CONTENT[locale];
   const result = decodeResult(code);
   const kicker = result ? t.shared.title(result.number, t.modes[result.mode].name) : t.tagline;
-  const headline = result
-    ? result.won
-      ? t.shared.won(result.levels.length)
-      : t.shared.lost(result.levels.length)
-    : t.shared.play;
-  const squares = result ? result.levels.slice(-MAX_SQUARES) : [];
-  const hidden = result ? result.levels.length - squares.length : 0;
-  const rows: (typeof squares)[] = [];
-  for (let i = 0; i < squares.length; i += ROW_LENGTH) rows.push(squares.slice(i, i + ROW_LENGTH));
-  // Eight squares must fit beside the headline; six or fewer can be larger.
-  const size = Math.min(ROW_LENGTH, squares.length) > 6 ? 52 : 64;
+  const headline = result ? sharedHeadline(t.shared, result) : t.shared.play;
+  // Longer games show their last squares, within-limit ones first, then the overtime ones.
+  const split = result ? splitShared(result) : null;
+  const overtime = split ? split.overtime.slice(-MAX_SQUARES) : [];
+  const within = split ? split.within.slice(-(MAX_SQUARES - overtime.length)) : [];
+  const hidden = split ? split.within.length - within.length + split.overtime.length - overtime.length : 0;
+  const groups = [
+    { rows: levelRows(within), label: "" },
+    ...(overtime.length > 0 ? [{ rows: levelRows(overtime), label: `+${split?.overtime.length}` }] : []),
+  ];
+  const squares = [...within, ...overtime];
+  // Rows of six fit beside the headline at this size.
+  const size = 64;
 
-  const text = `geolarium${kicker}${headline}${t.tagline}+0123456789`;
+  const text = `geolarium${kicker}${headline}${t.tagline}+0123456789(+)·`;
   const [regular, bold] = await Promise.all([loadDisplayFont(600, text), loadDisplayFont(800, text)]);
   const fonts = regular && bold
     ? [
@@ -93,7 +96,7 @@ export async function renderResultImage(locale: Locale, code: string): Promise<I
             <span style={{ fontSize: 34, color: MUTED }}>{kicker}</span>
             <span style={{ fontSize: 68, fontWeight: 800, lineHeight: 1.05, letterSpacing: -1.5 }}>{headline}</span>
           </div>
-          {rows.length > 0 && (
+          {squares.length > 0 && (
             <div
               style={{
                 display: "flex",
@@ -106,19 +109,24 @@ export async function renderResultImage(locale: Locale, code: string): Promise<I
               }}
             >
               {hidden > 0 && <span style={{ fontSize: 28, color: MUTED }}>+{hidden}</span>}
-              {rows.map((row, r) => (
-                <div key={r} style={{ display: "flex", gap: 10 }}>
-                  {row.map((level, i) => (
-                    <div
-                      key={i}
-                      style={{
-                        width: size,
-                        height: size,
-                        borderRadius: size / 4,
-                        background: LEVEL_HEX[level],
-                        border: `2px solid rgba(22, 48, 43, 0.35)`,
-                      }}
-                    />
+              {groups.map((group) => (
+                <div key={group.label} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {group.label && <span style={{ fontSize: 28, color: MUTED }}>{group.label}</span>}
+                  {group.rows.map((row, r) => (
+                    <div key={r} style={{ display: "flex", gap: 10 }}>
+                      {row.map((level, i) => (
+                        <div
+                          key={i}
+                          style={{
+                            width: size,
+                            height: size,
+                            borderRadius: size / 4,
+                            background: LEVEL_HEX[level],
+                            border: `2px solid rgba(22, 48, 43, 0.35)`,
+                          }}
+                        />
+                      ))}
+                    </div>
                   ))}
                 </div>
               ))}

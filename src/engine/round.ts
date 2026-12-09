@@ -10,12 +10,14 @@ export type Round = {
   target: string;
   guesses: string[];
   status: RoundStatus;
+  /** Hints taken in overtime, in the order of `HINTS`. */
+  hints: number;
 };
 
 export type GuessError = "repeated" | "finished";
 
 export function newRound(target: string): Round {
-  return { target, guesses: [], status: "playing" };
+  return { target, guesses: [], status: "playing", hints: 0 };
 }
 
 /** Adds a guess, ending the round on the target or on the last allowed guess. */

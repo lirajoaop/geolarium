@@ -1,4 +1,5 @@
 import type { DailyOutcome } from "@/engine/atlas";
+import type { Hint } from "@/engine/overtime";
 import type { DailyMode, Facet, Locale } from "@/engine/types";
 
 export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
@@ -28,11 +29,11 @@ const pt = {
   modes: {
     hotcold: {
       name: "Quente ou frio",
-      blurb: "Chute países e o globo diz se você está esquentando. Sem limite de palpites.",
+      blurb: "Chute países e o globo diz se você está esquentando. Doze palpites, depois prorrogação.",
     },
     flag: {
       name: "Bandeira",
-      blurb: "A bandeira aparece aos poucos: um pedaço a cada erro, seis chances.",
+      blurb: "A bandeira aparece aos poucos: um pedaço a cada erro, seis chances antes da prorrogação.",
     },
   },
   card: {
@@ -47,6 +48,7 @@ const pt = {
     days: (n: number) => (n === 1 ? "1 dia" : `${n} dias`),
     best: (n: number) => `Recorde: ${n === 1 ? "1 dia" : `${n} dias`}`,
     empty: "Vença um desafio para começar sua sequência.",
+    perfect: (n: number) => `Perfeita: ${n === 1 ? "1 dia" : `${n} dias`} dentro do limite`,
   },
   guess: {
     label: "Seu palpite",
@@ -70,7 +72,7 @@ const pt = {
   },
   flag: {
     intro: "Que país tem esta bandeira? Cada erro mostra mais um pedaço.",
-    left: (n: number) => `${n} ${n === 1 ? "chance restante" : "chances restantes"}`,
+    left: (n: number) => `${n} ${n === 1 ? "chance" : "chances"} antes da prorrogação`,
     alt: "Bandeira parcialmente coberta",
     altFull: (name: string) => `Bandeira de ${name}`,
     direction: (km: string, dir: string) => `${km} km, siga para ${dir}`,
@@ -83,10 +85,21 @@ const pt = {
     hint: "Arraste para girar e clique num país para ver o nome. Pelo teclado, use as setas e + ou −.",
     loading: "Carregando o globo…",
   },
+  overtime: {
+    used: (n: number, limit: number) => `${n} de ${limit} tentativas`,
+    title: "Prorrogação",
+    body: (limit: number) => `Você passou das ${limit} tentativas. Siga chutando, peça uma dica ou desista.`,
+    hint: (cost: number) => `Pedir dica (−${cost} pontos)`,
+    noHints: "Acabaram as dicas.",
+    hints: { region: "Região", language: "Idioma", currency: "Moeda", initial: "Começa com" } as Record<Hint, string>,
+  },
   result: {
     won: "Acertou!",
+    overtime: "Acertou na prorrogação!",
     lost: "Era este país.",
     guesses: (n: number) => `${n} ${n === 1 ? "palpite" : "palpites"}`,
+    extra: (n: number) => `+${n} na prorrogação`,
+    hints: (n: number) => `${n} ${n === 1 ? "dica" : "dicas"}`,
     score: (n: number) => `${n} pontos`,
     share: "Compartilhar resultado",
     copied: "Resultado copiado",
@@ -99,6 +112,7 @@ const pt = {
     kicker: "Resultado compartilhado",
     title: (n: number, mode: string) => `Geolarium nº ${n} · ${mode}`,
     won: (n: number) => `Acertou em ${n} ${n === 1 ? "palpite" : "palpites"}`,
+    overtime: (n: number, extra: number) => `Acertou na prorrogação · ${n} palpites (+${extra})`,
     lost: (n: number) => `Não foi dessa vez · ${n} ${n === 1 ? "palpite" : "palpites"}`,
     invite: "Consegue fazer melhor? O desafio do dia é o mesmo para todo mundo.",
     play: "Jogar o desafio de hoje",
@@ -198,11 +212,11 @@ const en: Content = {
   modes: {
     hotcold: {
       name: "Hot or cold",
-      blurb: "Guess countries and the globe tells you when you're getting warmer. No guess limit.",
+      blurb: "Guess countries and the globe tells you when you're getting warmer. Twelve guesses, then overtime.",
     },
     flag: {
       name: "Flag",
-      blurb: "The flag shows up bit by bit: one more piece per miss, six chances.",
+      blurb: "The flag shows up bit by bit: one more piece per miss, six chances before overtime.",
     },
   },
   card: {
@@ -217,6 +231,7 @@ const en: Content = {
     days: (n) => (n === 1 ? "1 day" : `${n} days`),
     best: (n) => `Best: ${n === 1 ? "1 day" : `${n} days`}`,
     empty: "Win a challenge to start your streak.",
+    perfect: (n) => `Perfect: ${n === 1 ? "1 day" : `${n} days`} within the limit`,
   },
   guess: {
     label: "Your guess",
@@ -240,7 +255,7 @@ const en: Content = {
   },
   flag: {
     intro: "Which country flies this flag? Each miss shows one more piece.",
-    left: (n) => `${n} ${n === 1 ? "chance" : "chances"} left`,
+    left: (n) => `${n} ${n === 1 ? "guess" : "guesses"} before overtime`,
     alt: "Partly covered flag",
     altFull: (name) => `Flag of ${name}`,
     direction: (km, dir) => `${km} km, head ${dir}`,
@@ -253,10 +268,21 @@ const en: Content = {
     hint: "Drag to spin and click a country to see its name. On a keyboard, use the arrow keys and + or −.",
     loading: "Loading the globe…",
   },
+  overtime: {
+    used: (n, limit) => `${n} of ${limit} guesses`,
+    title: "Overtime",
+    body: (limit) => `You've used all ${limit} guesses. Keep guessing, take a hint or give up.`,
+    hint: (cost) => `Take a hint (−${cost} points)`,
+    noHints: "No hints left.",
+    hints: { region: "Region", language: "Language", currency: "Currency", initial: "Starts with" },
+  },
   result: {
     won: "You got it!",
+    overtime: "You got it in overtime!",
     lost: "It was this country.",
     guesses: (n) => `${n} ${n === 1 ? "guess" : "guesses"}`,
+    extra: (n) => `+${n} in overtime`,
+    hints: (n) => `${n} ${n === 1 ? "hint" : "hints"}`,
     score: (n) => `${n} points`,
     share: "Share result",
     copied: "Result copied",
@@ -269,6 +295,7 @@ const en: Content = {
     kicker: "Shared result",
     title: (n, mode) => `Geolarium #${n} · ${mode}`,
     won: (n) => `Solved in ${n} ${n === 1 ? "guess" : "guesses"}`,
+    overtime: (n, extra) => `Solved in overtime · ${n} guesses (+${extra})`,
     lost: (n) => `Not this time · ${n} ${n === 1 ? "guess" : "guesses"}`,
     invite: "Can you do better? Everyone gets the same challenge each day.",
     play: "Play today's challenge",

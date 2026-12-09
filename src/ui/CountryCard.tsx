@@ -3,7 +3,7 @@ import { REGION_PT } from "@/content";
 import type { Country, Locale } from "@/engine/types";
 import { flagSrc, getCountry } from "@/lib/game-data";
 
-function displayNames(locale: Locale, type: "language" | "currency", codes: string[]): string {
+export function displayNames(locale: Locale, type: "language" | "currency", codes: string[]): string {
   const names = new Intl.DisplayNames([locale === "pt" ? "pt-BR" : "en"], { type, fallback: "code" });
   return codes.map((code) => {
     try {

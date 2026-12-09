@@ -59,15 +59,20 @@ export function StreakBox({ locale }: { locale: Locale }) {
   if (!progress) return null;
   const current = currentStreak(progress, PLAYABLE, day);
   const best = bestStreak(progress, PLAYABLE);
+  const perfect = currentStreak(progress, PLAYABLE, day, "perfect");
   return (
-    <section className="streak" aria-labelledby="streak-title">
-      <h2 id="streak-title">{t.title}</h2>
+    <section
+      className="mt-6 grid grid-cols-[1fr_auto] items-center gap-x-4 rounded-[1.25rem] bg-verdete-soft p-[1.125rem]"
+      aria-labelledby="streak-title"
+    >
+      <h2 id="streak-title" className="text-base font-bold">{t.title}</h2>
       {best === 0 ? (
-        <p className="streak-empty">{t.empty}</p>
+        <p className="col-span-full text-[0.9375rem] text-muted">{t.empty}</p>
       ) : (
         <>
-          <p className="streak-value">{t.days(current)}</p>
-          <p className="streak-best">{t.best(best)}</p>
+          <p className="col-start-2 row-span-2 row-start-1 text-right font-display text-[2rem] leading-none font-extrabold tracking-[-0.01em]">{t.days(current)}</p>
+          <p className="text-[0.9375rem] text-muted">{t.best(best)}</p>
+          <p className="text-[0.9375rem] text-muted">{t.perfect(perfect)}</p>
         </>
       )}
     </section>

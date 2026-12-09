@@ -5,7 +5,7 @@ import { use, useMemo } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { rankGuesses } from "@/engine/hotcold";
-import { wrongGuesses } from "@/engine/round";
+import { inOvertime, wrongGuesses } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
@@ -13,12 +13,16 @@ import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
 import { countryByNumeric, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
+import { GuessRow } from "@/ui/GuessRow";
+import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
 import type { GlobeDot } from "@/globe/Globe";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
-  loading: () => <div className="globe globe-loading" />,
+  loading: () => (
+    <div className="relative mx-auto aspect-square w-full max-w-[70dvh] max-h-[70dvh] rounded-full bg-ocean pointer-coarse:max-h-[48dvh]" />
+  ),
 });
 
 const TARGET_COLOR = "var(--verdete)";
@@ -27,7 +31,9 @@ const MAX_REVEAL_ZOOM = 5;
 export default function HotCold({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
-  const { day, round, card, guess, surrender } = useDailyRound("hotcold");
+  const { day, round, limit, card, guess, surrender, hint } = useDailyRound("hotcold");
+  const overtime = inOvertime(round, limit);
+  const used = round.guesses.length;
   const finished = round.status !== "playing";
   const ranked = rankGuesses(round.guesses, round.target, km);
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
@@ -60,8 +66,8 @@ export default function HotCold({ locale }: { locale: Locale }) {
   const target = getCountry(round.target);
 
   return (
-    <div className="mode-layout">
-      <div className="mode-stage">
+    <div className="grid gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
+      <div className="split:sticky split:top-4">
         <Globe
           fills={fills}
           dots={dots}
@@ -71,20 +77,21 @@ export default function HotCold({ locale }: { locale: Locale }) {
           zoomInLabel={t.globe.zoomIn}
           zoomOutLabel={t.globe.zoomOut}
         />
-        <div className="heat-legend" aria-hidden="true">
+        <div className="mt-2 flex items-center gap-2 text-[0.8125rem] text-muted" aria-hidden="true">
           <span>{t.hotcold.legendCold}</span>
-          <span className="heat-bar" style={{ background: HEAT_GRADIENT }} />
+          <span className="h-2 flex-1 rounded-full" style={{ background: HEAT_GRADIENT }} />
           <span>{t.hotcold.legendHot}</span>
         </div>
-        <p className="globe-hint">{t.globe.hint}</p>
+        <p className="mt-2 text-center text-[0.8125rem] text-muted pointer-coarse:hidden">{t.globe.hint}</p>
       </div>
 
-      <div className="mode-panel">
+      <div>
         {finished ? (
           <>
             <ResultPanel
               round={round}
-              score={roundScore(wrongGuesses(round), 0)}
+              limit={limit}
+              score={roundScore(wrongGuesses(round), round.hints)}
               shareText={buildShareText(t, "hotcold", day, round, shareUrl(locale, "hotcold", day, round))}
               lobbyHref={ROUTES[locale].lobby}
               practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
@@ -94,45 +101,54 @@ export default function HotCold({ locale }: { locale: Locale }) {
           </>
         ) : (
           <>
-            <p className="mode-intro">{t.hotcold.intro}</p>
+            <p className="mb-3 text-muted">{t.hotcold.intro}</p>
             <GuessInput
               locale={locale}
               t={t.guess}
               onGuess={(country) => (guess(country.id) === "repeated" ? t.guess.repeated : null)}
             />
+            {overtime && (
+              <OvertimePanel
+                round={round}
+                limit={limit}
+                target={target}
+                locale={locale}
+                t={t.overtime}
+                giveUpLabel={t.hotcold.giveUp}
+                onHint={hint}
+                onGiveUp={surrender}
+              />
+            )}
           </>
         )}
 
         {ranked.length === 0 ? (
-          <p className="empty-note">{t.hotcold.empty}</p>
+          <p className="mt-4 text-muted">{t.hotcold.empty}</p>
         ) : (
           <section aria-labelledby="guesses-title">
-            <h2 id="guesses-title" className="list-title">
-              {t.hotcold.closest} · {round.guesses.length}
+            <h2 id="guesses-title" className="mt-3 mb-2 text-[0.9375rem] font-bold text-muted">
+              {t.hotcold.closest} ·{" "}
+              {used <= limit ? t.overtime.used(used, limit) : `${t.overtime.used(limit, limit)} +${used - limit}`}
             </h2>
-            <ol className="guess-results">
+            <ol className="grid gap-1.5">
               {ranked.map((g) => {
                 const isTarget = g.id === round.target;
                 return (
-                  <li key={g.id} className={isTarget ? "is-target" : undefined}>
-                    <span
-                      className="swatch"
-                      style={{ background: isTarget ? TARGET_COLOR : heatColor(g.heat) }}
-                      aria-hidden="true"
-                    />
-                    <span className="guess-name">{getCountry(g.id).name[locale]}</span>
-                    <span className="guess-km">
-                      {isTarget ? "✓" : g.km === 0 ? t.hotcold.neighbour : t.hotcold.km(nf.format(g.km))}
-                    </span>
-                  </li>
+                  <GuessRow
+                    key={g.id}
+                    isTarget={isTarget}
+                    color={isTarget ? TARGET_COLOR : heatColor(g.heat)}
+                    name={getCountry(g.id).name[locale]}
+                    detail={isTarget ? "✓" : g.km === 0 ? t.hotcold.neighbour : t.hotcold.km(nf.format(g.km))}
+                  />
                 );
               })}
             </ol>
           </section>
         )}
 
-        {!finished && round.guesses.length > 0 && (
-          <button type="button" className="button-quiet give-up" onClick={surrender}>
+        {!finished && !overtime && used > 0 && (
+          <button type="button" className="button-quiet mt-4 w-full" onClick={surrender}>
             {t.hotcold.giveUp}
           </button>
         )}

@@ -6,8 +6,8 @@ import { nextReview, saveTrainingAnswer, trainingQueue } from "./training";
 import type { Facet } from "./types";
 
 const TRAINABLE: Facet[] = ["flag", "location"];
-const lost = (target: string): Round => ({ target, guesses: ["ARG"], status: "lost" });
-const won = (target: string): Round => ({ target, guesses: [target], status: "won" });
+const lost = (target: string): Round => ({ target, guesses: ["ARG"], status: "lost", hints: 0 });
+const won = (target: string): Round => ({ target, guesses: [target], status: "won", hints: 0 });
 
 describe("trainingQueue", () => {
   it("is empty for a new player", () => {
@@ -78,7 +78,8 @@ describe("nextReview", () => {
     expect(nextReview({}, 10, TRAINABLE)).toBeNull();
     let p = saveDailyRound(emptyProgress(), "flag", 10, won("BRA"));
     p = saveDailyRound(p, "hotcold", 10, lost("PER"));
-    expect(nextReview(p.cards, 10, TRAINABLE)).toEqual({ day: 11, count: 2 });
-    expect(nextReview(p.cards, 11, TRAINABLE)).toBeNull();
+    expect(nextReview(p.cards, 10, TRAINABLE)).toEqual({ day: 11, count: 1 });
+    expect(nextReview(p.cards, 11, TRAINABLE)).toEqual({ day: 12, count: 1 });
+    expect(nextReview(p.cards, 12, TRAINABLE)).toBeNull();
   });
 });

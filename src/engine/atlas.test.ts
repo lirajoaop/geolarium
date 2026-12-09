@@ -60,7 +60,7 @@ describe("counts", () => {
 });
 
 describe("dailyOutcome", () => {
-  const round = (target: string, status: Round["status"]): Round => ({ target, guesses: [], status });
+  const round = (target: string, status: Round["status"]): Round => ({ target, guesses: [], status, hints: 0 });
   const daily: Progress["daily"] = {
     flag: { "10": round("JPN", "lost"), "20": round("PER", "won"), "30": round("ITA", "playing") },
     hotcold: { "12": round("JPN", "won") },
