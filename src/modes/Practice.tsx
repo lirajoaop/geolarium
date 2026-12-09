@@ -20,7 +20,9 @@ import { GuessInput } from "@/ui/GuessInput";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
-  loading: () => <div className="globe globe-loading" />,
+  loading: () => (
+    <div className="relative mx-auto aspect-square w-full max-w-[70dvh] max-h-[70dvh] rounded-full bg-ocean pointer-coarse:max-h-[48dvh]" />
+  ),
 });
 
 const TARGET_COLOR = "var(--verdete)";
@@ -90,12 +92,16 @@ export default function Practice({ locale }: { locale: Locale }) {
     const next = nextReview(cards, today, TRAINABLE_FACETS);
     const right = answers.filter(Boolean).length;
     return (
-      <section className="practice-end" aria-live="polite">
-        <h2 className="result-title">{answers.length ? t.practice.doneTitle : t.practice.emptyTitle}</h2>
-        {answers.length > 0 && <p className="result-meta">{t.practice.doneScore(right, answers.length)}</p>}
+      <section className="grid max-w-[36rem] gap-3 rounded-[1.25rem] border-2 border-line bg-panel p-5" aria-live="polite">
+        <h2 className="text-[1.75rem] font-extrabold">{answers.length ? t.practice.doneTitle : t.practice.emptyTitle}</h2>
+        {answers.length > 0 && <p className="text-muted">{t.practice.doneScore(right, answers.length)}</p>}
         <p>{next ? t.practice.nextReview(reviewWhen(t, next.day - today), next.count) : t.practice.emptyNew}</p>
-        <div className="result-actions">
-          <Link href={ROUTES[locale].atlas} className="button-primary">
+        <p className="text-muted">{t.practice.freeNote}</p>
+        <div className="flex flex-wrap gap-2">
+          <Link href={ROUTES[locale].free} className="button-primary">
+            {t.practice.free}
+          </Link>
+          <Link href={ROUTES[locale].atlas} className="button-quiet">
             {t.practice.toAtlas}
           </Link>
           <Link href={ROUTES[locale].lobby} className="button-quiet">
@@ -111,15 +117,15 @@ export default function Practice({ locale }: { locale: Locale }) {
   const done = answers.length + (feedback ? 0 : 1);
 
   return (
-    <div className="mode-layout">
-      <div className="mode-stage">
+    <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
+      <div className="split:sticky split:top-4">
         {item.facet === "flag" ? (
-          <figure className="flag-frame practice-flag">
+          <figure className="relative mx-auto max-w-[26rem] overflow-hidden rounded-xl border-2 border-ink">
             {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
             <img
               src={flagSrc(country)}
               alt={feedback ? t.flag.altFull(country.name[locale]) : t.practice.flagAlt}
-              className="flag-image"
+              className="block h-auto w-full object-contain select-none"
               draggable={false}
             />
           </figure>
@@ -128,25 +134,30 @@ export default function Practice({ locale }: { locale: Locale }) {
         )}
       </div>
 
-      <div className="mode-panel">
-        {answers.length === 0 && !feedback && <p className="mode-intro">{t.practice.intro}</p>}
-        <p className="practice-meta">
+      <div>
+        {answers.length === 0 && !feedback && <p className="mb-3 text-muted">{t.practice.intro}</p>}
+        <p className="flex justify-between gap-4 text-[0.9375rem] text-muted tabular-nums">
           <span>{t.practice.progress(done, total)}</span>
-          <span className={`practice-box${box >= MASTERED_BOX ? " is-mastered" : ""}`}>
+          <span className={`font-bold ${box >= MASTERED_BOX ? "text-verdete" : ""}`}>
             {t.facets[item.facet]} · {t.practice.boxLabel(box)}
           </span>
         </p>
-        <h2 className="practice-ask">{t.practice.ask[item.facet]}</h2>
+        <h2 className="mt-1 mb-3 text-[1.375rem] leading-[1.2] font-extrabold">{t.practice.ask[item.facet]}</h2>
 
         {feedback ? (
           <>
-            <section className={`result-panel ${feedback.correct ? "is-won" : "is-lost"}`} aria-live="polite">
-              <h3 className="result-title">{feedback.correct ? t.practice.right : t.practice.wrong(country.name[locale])}</h3>
+            <section
+              className={`rounded-[1.25rem] border-2 bg-panel p-5 ${feedback.correct ? "border-verdete" : "border-line"}`}
+              aria-live="polite"
+            >
+              <h3 className="font-display text-[1.75rem] font-extrabold tracking-[-0.01em]">
+                {feedback.correct ? t.practice.right : t.practice.wrong(country.name[locale])}
+              </h3>
               {!feedback.correct && feedback.guess && (
-                <p className="result-meta">{t.practice.guessed(getCountry(feedback.guess).name[locale])}</p>
+                <p className="text-muted">{t.practice.guessed(getCountry(feedback.guess).name[locale])}</p>
               )}
-              <p className="result-meta">{feedback.correct ? t.practice.moved(box) : t.practice.reset}</p>
-              <div className="result-actions">
+              <p className="text-muted">{feedback.correct ? t.practice.moved(box) : t.practice.reset}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className="button-primary" autoFocus onClick={() => setFeedback(null)}>
                   {queue.length ? t.practice.next : t.practice.finish}
                 </button>
@@ -166,11 +177,18 @@ export default function Practice({ locale }: { locale: Locale }) {
                 return null;
               }}
             />
-            <button type="button" className="button-quiet give-up" onClick={() => answer(null)}>
+            <button type="button" className="button-quiet mt-4 w-full" onClick={() => answer(null)}>
               {t.practice.dontKnow}
             </button>
           </>
         )}
+
+        <p className="mt-6 border-t border-line pt-4 text-[0.9375rem] text-muted">
+          {t.practice.freeNote}{" "}
+          <Link href={ROUTES[locale].free} className="text-link">
+            {t.practice.free}
+          </Link>
+        </p>
       </div>
     </div>
   );

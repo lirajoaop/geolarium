@@ -5,11 +5,11 @@ import type { DailyMode, Facet, Locale } from "@/engine/types";
 export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
 
 /** Every page with a fixed route, in both locales. */
-export type Page = "lobby" | PlayableMode | "atlas" | "practice";
+export type Page = "lobby" | PlayableMode | "atlas" | "practice" | "free";
 
 export const ROUTES: Record<Locale, Record<Page, string>> = {
-  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", atlas: "/atlas", practice: "/treino" },
-  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", atlas: "/en/atlas", practice: "/en/practice" },
+  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", atlas: "/atlas", practice: "/treino", free: "/treino/livre" },
+  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", atlas: "/en/atlas", practice: "/en/practice", free: "/en/practice/free" },
 };
 
 /** Base of the shared result pages: `${RESULT_ROUTE[locale]}/${code}`. */
@@ -143,7 +143,7 @@ const pt = {
     count: (mastered: number, total: number) => `${mastered} de ${total}`,
     totals: (facets: number, countries: number) =>
       `${facets} ${facets === 1 ? "categoria dominada" : "categorias dominadas"} em ${countries} ${countries === 1 ? "país jogado" : "países jogados"}`,
-    empty: "Seu atlas está em branco. Cada país que você joga nos desafios diários aparece aqui.",
+    empty: "Seu atlas está em branco. Cada país que você joga nos desafios diários ou no jogo livre aparece aqui.",
     soon: "em breve",
     daily: { won: "acertou no diário", lost: "não acertou no diário" } as Record<DailyOutcome, string>,
     legendUnseen: "não jogado",
@@ -180,7 +180,7 @@ const pt = {
     doneTitle: "Treino do dia feito",
     doneScore: (right: number, total: number) => `${right} de ${total} certas.`,
     emptyTitle: "Nada para revisar agora",
-    emptyNew: "Os países que você joga nos desafios diários entram aqui no dia seguinte, a começar pelos que você errou.",
+    emptyNew: "Os países que você joga nos desafios diários e no jogo livre entram aqui no dia seguinte, a começar pelos que você errou.",
     nextReview: (when: string, n: number) => `Próxima revisão ${when}: ${n} ${n === 1 ? "país" : "países"}.`,
     tomorrow: "amanhã",
     inDays: (n: number) => `em ${n} dias`,
@@ -188,6 +188,18 @@ const pt = {
     toLobby: "Jogar os desafios",
     boxLabel: (n: number) => `Caixa ${n}`,
     card: (due: number) => (due ? `${due} ${due === 1 ? "revisão" : "revisões"} para hoje` : "Nada para revisar hoje"),
+    free: "Jogar livre",
+    freeNote: "Países aleatórios, quantas partidas quiser.",
+  },
+  free: {
+    name: "Jogo livre",
+    intro:
+      "Um país aleatório por partida, quantas partidas quiser. O resultado entra no seu atlas e no treino, mas não conta para a sequência nem para o ranking.",
+    modesLabel: "Modo do jogo livre",
+    tally: (won: number, played: number) =>
+      played ? `Nesta sessão: ${won} de ${played} ${played === 1 ? "acertada" : "acertadas"}` : "Nenhuma partida terminada nesta sessão",
+    next: "Próximo país",
+    back: "Voltar ao treino",
   },
   footer: {
     borders: "Fronteiras de referência do Natural Earth, não posição política.",
@@ -326,7 +338,7 @@ const en: Content = {
     count: (mastered, total) => `${mastered} of ${total}`,
     totals: (facets, countries) =>
       `${facets} ${facets === 1 ? "category" : "categories"} mastered across ${countries} ${countries === 1 ? "country" : "countries"} played`,
-    empty: "Your atlas is blank. Every country you play in the daily challenges shows up here.",
+    empty: "Your atlas is blank. Every country you play in the daily challenges or in free play shows up here.",
     soon: "coming soon",
     daily: { won: "solved in the daily", lost: "missed in the daily" },
     legendUnseen: "not played",
@@ -363,7 +375,7 @@ const en: Content = {
     doneTitle: "Today's practice is done",
     doneScore: (right, total) => `${right} of ${total} right.`,
     emptyTitle: "Nothing to review right now",
-    emptyNew: "Countries you play in the daily challenges come here the next day, the ones you missed first.",
+    emptyNew: "Countries you play in the daily challenges and in free play come here the next day, the ones you missed first.",
     nextReview: (when, n) => `Next review ${when}: ${n} ${n === 1 ? "country" : "countries"}.`,
     tomorrow: "tomorrow",
     inDays: (n) => `in ${n} days`,
@@ -371,6 +383,18 @@ const en: Content = {
     toLobby: "Play the challenges",
     boxLabel: (n) => `Box ${n}`,
     card: (due) => (due ? `${due} ${due === 1 ? "review" : "reviews"} for today` : "Nothing to review today"),
+    free: "Play freely",
+    freeNote: "Random countries, as many rounds as you like.",
+  },
+  free: {
+    name: "Free play",
+    intro:
+      "A random country every round, as many rounds as you like. Results go into your atlas and practice, but they don't count for your streak or the ranking.",
+    modesLabel: "Free play mode",
+    tally: (won, played) =>
+      played ? `This session: ${won} of ${played} solved` : "No rounds finished this session",
+    next: "Next country",
+    back: "Back to practice",
   },
   footer: {
     borders: "Reference borders from Natural Earth, not a political position.",

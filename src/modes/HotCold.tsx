@@ -17,6 +17,7 @@ import { GuessRow } from "@/ui/GuessRow";
 import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
 import type { GlobeDot } from "@/globe/Globe";
+import type { BoardProps } from "./board";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
@@ -28,10 +29,40 @@ const Globe = dynamic(() => import("@/globe/Globe"), {
 const TARGET_COLOR = "var(--verdete)";
 const MAX_REVEAL_ZOOM = 5;
 
+/** Today's Hot/Cold challenge. */
 export default function HotCold({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
   const { day, round, limit, card, guess, surrender, hint } = useDailyRound("hotcold");
+  return (
+    <HotColdBoard
+      locale={locale}
+      round={round}
+      limit={limit}
+      onGuess={guess}
+      onHint={hint}
+      onGiveUp={surrender}
+      result={
+        <ResultPanel
+          round={round}
+          limit={limit}
+          score={roundScore(wrongGuesses(round), round.hints)}
+          play={{
+            kind: "daily",
+            shareText: buildShareText(t, "hotcold", day, round, shareUrl(locale, "hotcold", day, round)),
+            lobbyHref: ROUTES[locale].lobby,
+          }}
+          practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
+          t={t.result}
+        />
+      }
+    />
+  );
+}
+
+/** One Hot/Cold round: the globe of guesses coloured by distance, the input and the ranked list. */
+export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, result }: BoardProps) {
+  const t = CONTENT[locale];
   const overtime = inOvertime(round, limit);
   const used = round.guesses.length;
   const finished = round.status !== "playing";
@@ -66,7 +97,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
   const target = getCountry(round.target);
 
   return (
-    <div className="grid gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
+    <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
       <div className="split:sticky split:top-4">
         <Globe
           fills={fills}
@@ -88,15 +119,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
       <div>
         {finished ? (
           <>
-            <ResultPanel
-              round={round}
-              limit={limit}
-              score={roundScore(wrongGuesses(round), round.hints)}
-              shareText={buildShareText(t, "hotcold", day, round, shareUrl(locale, "hotcold", day, round))}
-              lobbyHref={ROUTES[locale].lobby}
-              practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
-              t={t.result}
-            />
+            {result}
             <CountryCard country={target} locale={locale} t={t} />
           </>
         ) : (
@@ -105,7 +128,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
             <GuessInput
               locale={locale}
               t={t.guess}
-              onGuess={(country) => (guess(country.id) === "repeated" ? t.guess.repeated : null)}
+              onGuess={(country) => (onGuess(country.id) === "repeated" ? t.guess.repeated : null)}
             />
             {overtime && (
               <OvertimePanel
@@ -115,8 +138,8 @@ export default function HotCold({ locale }: { locale: Locale }) {
                 locale={locale}
                 t={t.overtime}
                 giveUpLabel={t.hotcold.giveUp}
-                onHint={hint}
-                onGiveUp={surrender}
+                onHint={onHint}
+                onGiveUp={onGiveUp}
               />
             )}
           </>
@@ -148,7 +171,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
         )}
 
         {!finished && !overtime && used > 0 && (
-          <button type="button" className="button-quiet mt-4 w-full" onClick={surrender}>
+          <button type="button" className="button-quiet mt-4 w-full" onClick={onGiveUp}>
             {t.hotcold.giveUp}
           </button>
         )}
