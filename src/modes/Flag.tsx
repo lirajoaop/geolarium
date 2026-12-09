@@ -14,8 +14,13 @@ import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
 import { flagSrc, getCountry, km } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
+import { GuessRow } from "@/ui/GuessRow";
 import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
+
+/** A tile of the flag veil, hatched like the paper it hides under. */
+const TILE =
+  "border border-paper bg-tile bg-[repeating-linear-gradient(45deg,transparent_0_10px,var(--tile-mark)_10px_12px)] transition-opacity duration-[450ms] ease-[ease]";
 
 const ARROWS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", W: "←", NW: "↖" } as const;
 
@@ -30,19 +35,19 @@ export default function Flag({ locale }: { locale: Locale }) {
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
 
   return (
-    <div className="mode-layout">
-      <div className="mode-stage">
-        <figure className="flag-frame">
+    <div className="grid gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
+      <div className="split:sticky split:top-4">
+        <figure className="relative mx-auto aspect-[4/3] max-w-[30rem] overflow-hidden rounded-xl border-2 border-ink">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
           <img
             src={flagSrc(target)}
             alt={finished ? t.flag.altFull(target.name[locale]) : t.flag.alt}
-            className="flag-image"
+            className="block size-full object-cover select-none"
             draggable={false}
           />
-          <div className="flag-tiles" style={{ gridTemplateColumns: `repeat(${FLAG_COLUMNS}, 1fr)` }} aria-hidden="true">
+          <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${FLAG_COLUMNS}, 1fr)` }} aria-hidden="true">
             {Array.from({ length: FLAG_TILES }, (_, i) => (
-              <span key={i} className={visible.has(i) ? "tile is-open" : "tile"} />
+              <span key={i} className={`${TILE} ${visible.has(i) ? "opacity-0" : ""}`} />
             ))}
           </div>
         </figure>
@@ -51,7 +56,7 @@ export default function Flag({ locale }: { locale: Locale }) {
         )}
       </div>
 
-      <div className="mode-panel">
+      <div>
         {finished ? (
           <>
             <ResultPanel
@@ -67,7 +72,7 @@ export default function Flag({ locale }: { locale: Locale }) {
           </>
         ) : (
           <>
-            <p className="mode-intro">{t.flag.intro}</p>
+            <p className="mb-3 text-muted">{t.flag.intro}</p>
             <GuessInput
               locale={locale}
               t={t.guess}
@@ -89,28 +94,23 @@ export default function Flag({ locale }: { locale: Locale }) {
         )}
 
         {round.guesses.length === 0 ? (
-          <p className="empty-note">{t.flag.empty}</p>
+          <p className="mt-4 text-muted">{t.flag.empty}</p>
         ) : (
-          <ol className="guess-results">
+          <ol className="grid gap-1.5">
             {round.guesses.map((id) => {
               const country = getCountry(id);
               if (id === round.target) {
-                return (
-                  <li key={id} className="is-target">
-                    <span className="swatch" style={{ background: "var(--verdete)" }} aria-hidden="true" />
-                    <span className="guess-name">{country.name[locale]}</span>
-                    <span className="guess-km">✓</span>
-                  </li>
-                );
+                return <GuessRow key={id} isTarget color="var(--verdete)" name={country.name[locale]} detail="✓" />;
               }
               const d = km(id, round.target);
               const point = compassPoint(bearing(country.latlng, target.latlng));
               return (
-                <li key={id}>
-                  <span className="swatch" style={{ background: heatColor(d === 0 ? 1 : heat(d)) }} aria-hidden="true" />
-                  <span className="guess-name">{country.name[locale]}</span>
-                  <span className="guess-km">
-                    {d === 0 ? (
+                <GuessRow
+                  key={id}
+                  color={heatColor(d === 0 ? 1 : heat(d))}
+                  name={country.name[locale]}
+                  detail={
+                    d === 0 ? (
                       t.hotcold.neighbour
                     ) : (
                       <>
@@ -119,9 +119,9 @@ export default function Flag({ locale }: { locale: Locale }) {
                           {nf.format(d)} km {ARROWS[point]}
                         </span>
                       </>
-                    )}
-                  </span>
-                </li>
+                    )
+                  }
+                />
               );
             })}
           </ol>
