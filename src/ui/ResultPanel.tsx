@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Content } from "@/content";
 import { msUntilNextDay } from "@/engine/daily";
-import type { Round } from "@/engine/round";
+import { roundOutcome } from "@/engine/overtime";
+import { overtimeGuesses, type Round } from "@/engine/round";
 
 function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -14,6 +15,8 @@ function formatCountdown(ms: number): string {
 
 type Props = {
   round: Round;
+  /** The mode's guess limit, past which a win counts as overtime. */
+  limit: number;
   score: number;
   shareText: string;
   lobbyHref: string;
@@ -23,7 +26,7 @@ type Props = {
 };
 
 /** End of round: outcome, score, share button and the wait for tomorrow. */
-export function ResultPanel({ round, score, shareText, lobbyHref, practice, t }: Props) {
+export function ResultPanel({ round, limit, score, shareText, lobbyHref, practice, t }: Props) {
   const [left, setLeft] = useState(() => msUntilNextDay(new Date()));
   const [copied, setCopied] = useState(false);
 
@@ -48,18 +51,25 @@ export function ResultPanel({ round, score, shareText, lobbyHref, practice, t }:
     } catch {}
   }
 
-  const won = round.status === "won";
+  const outcome = roundOutcome(round, limit) ?? "gaveUp";
+  const won = outcome !== "gaveUp";
+  const meta = [
+    t.guesses(round.guesses.length),
+    ...(outcome === "overtime" ? [t.extra(overtimeGuesses(round, limit))] : []),
+    ...(round.hints > 0 ? [t.hints(round.hints)] : []),
+    ...(won ? [t.score(score)] : []),
+  ];
   return (
-    <section className={`result-panel ${won ? "is-won" : "is-lost"}`} aria-live="polite">
-      <h2 className="result-title">{won ? t.won : t.lost}</h2>
-      <p className="result-meta">
-        {t.guesses(round.guesses.length)}
-        {won ? ` · ${t.score(score)}` : ""}
-      </p>
-      <pre className="result-grid" aria-hidden="true">
+    <section
+      className={`rounded-[1.25rem] border-2 bg-panel p-5 ${won ? "border-verdete" : "border-line"}`}
+      aria-live="polite"
+    >
+      <h2 className="text-[1.75rem] font-extrabold">{won ? (outcome === "won" ? t.won : t.overtime) : t.lost}</h2>
+      <p className="text-muted">{meta.join(" · ")}</p>
+      <pre className="my-3 font-[inherit] text-xl leading-[1.3] whitespace-pre-wrap" aria-hidden="true">
         {shareText.split("\n").slice(1, -1).join("\n")}
       </pre>
-      <div className="result-actions">
+      <div className="flex flex-wrap gap-2">
         <button type="button" className="button-primary" onClick={share}>
           {copied ? t.copied : t.share}
         </button>
@@ -67,11 +77,14 @@ export function ResultPanel({ round, score, shareText, lobbyHref, practice, t }:
           {t.back}
         </Link>
       </div>
-      <p className="result-next">
-        {t.next} <time suppressHydrationWarning>{formatCountdown(left)}</time>
+      <p className="mt-3 text-[0.9375rem] text-muted">
+        {t.next}{" "}
+        <time suppressHydrationWarning className="font-bold text-ink tabular-nums">
+          {formatCountdown(left)}
+        </time>
       </p>
       {practice && (
-        <p className="result-practice">
+        <p className="mt-2 text-[0.9375rem]">
           {t.practiceNote(practice.when)}{" "}
           <Link href={practice.href} className="text-link">
             {t.practiceLink}

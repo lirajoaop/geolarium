@@ -4,9 +4,9 @@ import { use } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { heat } from "@/engine/distance";
-import { FLAG_COLUMNS, FLAG_TILES, FLAG_GUESS_LIMIT, revealOrder, visibleTiles } from "@/engine/flag";
+import { FLAG_COLUMNS, FLAG_TILES, revealOrder, visibleTiles } from "@/engine/flag";
 import { bearing, compassPoint } from "@/engine/geo";
-import { wrongGuesses } from "@/engine/round";
+import { inOvertime, wrongGuesses } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { heatColor } from "@/globe/palette";
@@ -14,6 +14,7 @@ import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
 import { flagSrc, getCountry, km } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
+import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
 
 const ARROWS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", W: "←", NW: "↖" } as const;
@@ -21,7 +22,8 @@ const ARROWS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", 
 export default function Flag({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
-  const { day, round, card, guess } = useDailyRound("flag", FLAG_GUESS_LIMIT);
+  const { day, round, limit, card, guess, surrender, hint } = useDailyRound("flag");
+  const overtime = inOvertime(round, limit);
   const finished = round.status !== "playing";
   const target = getCountry(round.target);
   const visible = visibleTiles(revealOrder(day), round);
@@ -44,7 +46,9 @@ export default function Flag({ locale }: { locale: Locale }) {
             ))}
           </div>
         </figure>
-        {!finished && <p className="chances">{t.flag.left(FLAG_GUESS_LIMIT - round.guesses.length)}</p>}
+        {!finished && !overtime && (
+          <p className="mt-3 text-center font-bold">{t.flag.left(limit - round.guesses.length)}</p>
+        )}
       </div>
 
       <div className="mode-panel">
@@ -52,7 +56,8 @@ export default function Flag({ locale }: { locale: Locale }) {
           <>
             <ResultPanel
               round={round}
-              score={roundScore(wrongGuesses(round), 0)}
+              limit={limit}
+              score={roundScore(wrongGuesses(round), round.hints)}
               shareText={buildShareText(t, "flag", day, round, shareUrl(locale, "flag", day, round))}
               lobbyHref={ROUTES[locale].lobby}
               practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
@@ -68,6 +73,18 @@ export default function Flag({ locale }: { locale: Locale }) {
               t={t.guess}
               onGuess={(country) => (guess(country.id) === "repeated" ? t.guess.repeated : null)}
             />
+            {overtime && (
+              <OvertimePanel
+                round={round}
+                limit={limit}
+                target={target}
+                locale={locale}
+                t={t.overtime}
+                giveUpLabel={t.hotcold.giveUp}
+                onHint={hint}
+                onGiveUp={surrender}
+              />
+            )}
           </>
         )}
 

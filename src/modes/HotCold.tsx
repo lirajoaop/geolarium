@@ -5,7 +5,7 @@ import { use, useMemo } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { rankGuesses } from "@/engine/hotcold";
-import { wrongGuesses } from "@/engine/round";
+import { inOvertime, wrongGuesses } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
@@ -13,6 +13,7 @@ import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
 import { countryByNumeric, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
+import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
 import type { GlobeDot } from "@/globe/Globe";
 
@@ -27,7 +28,9 @@ const MAX_REVEAL_ZOOM = 5;
 export default function HotCold({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
-  const { day, round, card, guess, surrender } = useDailyRound("hotcold");
+  const { day, round, limit, card, guess, surrender, hint } = useDailyRound("hotcold");
+  const overtime = inOvertime(round, limit);
+  const used = round.guesses.length;
   const finished = round.status !== "playing";
   const ranked = rankGuesses(round.guesses, round.target, km);
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
@@ -84,7 +87,8 @@ export default function HotCold({ locale }: { locale: Locale }) {
           <>
             <ResultPanel
               round={round}
-              score={roundScore(wrongGuesses(round), 0)}
+              limit={limit}
+              score={roundScore(wrongGuesses(round), round.hints)}
               shareText={buildShareText(t, "hotcold", day, round, shareUrl(locale, "hotcold", day, round))}
               lobbyHref={ROUTES[locale].lobby}
               practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
@@ -100,6 +104,18 @@ export default function HotCold({ locale }: { locale: Locale }) {
               t={t.guess}
               onGuess={(country) => (guess(country.id) === "repeated" ? t.guess.repeated : null)}
             />
+            {overtime && (
+              <OvertimePanel
+                round={round}
+                limit={limit}
+                target={target}
+                locale={locale}
+                t={t.overtime}
+                giveUpLabel={t.hotcold.giveUp}
+                onHint={hint}
+                onGiveUp={surrender}
+              />
+            )}
           </>
         )}
 
@@ -108,7 +124,8 @@ export default function HotCold({ locale }: { locale: Locale }) {
         ) : (
           <section aria-labelledby="guesses-title">
             <h2 id="guesses-title" className="list-title">
-              {t.hotcold.closest} · {round.guesses.length}
+              {t.hotcold.closest} ·{" "}
+              {used <= limit ? t.overtime.used(used, limit) : `${t.overtime.used(limit, limit)} +${used - limit}`}
             </h2>
             <ol className="guess-results">
               {ranked.map((g) => {
@@ -131,8 +148,8 @@ export default function HotCold({ locale }: { locale: Locale }) {
           </section>
         )}
 
-        {!finished && round.guesses.length > 0 && (
-          <button type="button" className="button-quiet give-up" onClick={surrender}>
+        {!finished && !overtime && used > 0 && (
+          <button type="button" className="button-quiet mt-4 w-full" onClick={surrender}>
             {t.hotcold.giveUp}
           </button>
         )}

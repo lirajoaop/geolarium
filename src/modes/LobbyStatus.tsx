@@ -59,6 +59,7 @@ export function StreakBox({ locale }: { locale: Locale }) {
   if (!progress) return null;
   const current = currentStreak(progress, PLAYABLE, day);
   const best = bestStreak(progress, PLAYABLE);
+  const perfect = currentStreak(progress, PLAYABLE, day, "perfect");
   return (
     <section className="streak" aria-labelledby="streak-title">
       <h2 id="streak-title">{t.title}</h2>
@@ -68,6 +69,7 @@ export function StreakBox({ locale }: { locale: Locale }) {
         <>
           <p className="streak-value">{t.days(current)}</p>
           <p className="streak-best">{t.best(best)}</p>
+          <p className="text-[0.9375rem] text-muted">{t.perfect(perfect)}</p>
         </>
       )}
     </section>

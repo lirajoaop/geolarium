@@ -4,9 +4,10 @@ import { useState } from "react";
 import { RESULT_ROUTE, type Content, type PlayableMode } from "@/content";
 import { challengeNumber, dailyCountryId, dateKey, dayIndex } from "@/engine/daily";
 import { cardKey, MODE_FACET, saveDailyRound } from "@/engine/progress";
+import { GUESS_LIMIT, takeHint } from "@/engine/overtime";
 import { addGuess, giveUp, newRound } from "@/engine/round";
 import { encodeResult } from "@/engine/result-code";
-import { shareGrid, shareLevels } from "@/engine/share";
+import { shareGrid, shareLevels, shareScore } from "@/engine/share";
 import type { Locale } from "@/engine/types";
 import { countryIds, km } from "./game-data";
 import { updateProgress, useProgress } from "./store";
@@ -19,9 +20,11 @@ export function useToday(): number {
 
 /**
  * Today's round of a daily mode, saved on every move. The day is read once,
- * so a round started before midnight can still be finished after it.
+ * so a round started before midnight can still be finished after it. Past the
+ * mode's guess limit the round goes on in overtime.
  */
-export function useDailyRound(mode: PlayableMode, maxGuesses = Infinity) {
+export function useDailyRound(mode: PlayableMode) {
+  const limit = GUESS_LIMIT[mode];
   const day = useToday();
   const target = dailyCountryId(countryIds, mode, day);
   const progress = useProgress();
@@ -29,7 +32,7 @@ export function useDailyRound(mode: PlayableMode, maxGuesses = Infinity) {
 
   /** Plays a guess; returns the error key, if any. */
   function guess(id: string): "repeated" | "finished" | null {
-    const result = addGuess(round, id, maxGuesses);
+    const result = addGuess(round, id);
     if ("error" in result) return result.error;
     updateProgress((p) => saveDailyRound(p, mode, day, result.round));
     return null;
@@ -39,18 +42,21 @@ export function useDailyRound(mode: PlayableMode, maxGuesses = Infinity) {
     updateProgress((p) => saveDailyRound(p, mode, day, giveUp(round)));
   }
 
+  function hint() {
+    updateProgress((p) => saveDailyRound(p, mode, day, takeHint(round, limit)));
+  }
+
   /** The Leitner card this mode trains for today's country, once the round has ended. */
   const card = progress?.cards[cardKey(target, MODE_FACET[mode])];
 
-  return { day, round, card, guess, surrender };
+  return { day, round, limit, card, guess, surrender, hint };
 }
 
 export function buildShareText(t: Content, mode: PlayableMode, day: number, round: ReturnType<typeof newRound>, url: string) {
-  const outcome = round.status === "won" ? `${round.guesses.length}` : "X";
-  const limit = mode === "flag" ? "/6" : "";
+  const limit = GUESS_LIMIT[mode];
   return [
-    `Geolarium #${challengeNumber(day)} · ${t.modes[mode].name} ${outcome}${limit}`,
-    shareGrid(round, km),
+    `Geolarium #${challengeNumber(day)} · ${t.modes[mode].name} ${shareScore(round, limit)}`,
+    shareGrid(round, km, limit),
     url,
   ].join("\n");
 }
