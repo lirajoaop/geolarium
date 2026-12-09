@@ -36,6 +36,13 @@ export function shareLevels(round: Round, km: (a: string, b: string) => number):
   });
 }
 
+/** Squares in rows of the shared grid's width. */
+export function levelRows(levels: readonly ShareLevel[]): ShareLevel[][] {
+  const result: ShareLevel[][] = [];
+  for (let i = 0; i < levels.length; i += ROW_LENGTH) result.push(levels.slice(i, i + ROW_LENGTH));
+  return result;
+}
+
 function rows(levels: readonly ShareLevel[]): string[] {
   const squares = levels.map((l) => LEVEL_EMOJI[l]);
   const result: string[] = [];

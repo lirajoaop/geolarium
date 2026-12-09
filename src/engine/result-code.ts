@@ -1,4 +1,5 @@
 import { FLAG_GUESS_LIMIT } from "./flag";
+import { GUESS_LIMIT, type Outcome } from "./overtime";
 import { TARGET_LEVEL, type ShareLevel } from "./share";
 
 export type SharedMode = "hotcold" | "flag";
@@ -42,4 +43,15 @@ export function decodeResult(code: string): SharedResult | null {
   // Flag can only be given up in overtime.
   if (mode === "flag" && !won && levels.length < FLAG_GUESS_LIMIT) return null;
   return { mode, number, won, levels };
+}
+
+/**
+ * A shared result split at its mode's guess limit. The code carries squares
+ * only, so hints are not part of it.
+ */
+export function splitShared(result: SharedResult): { outcome: Outcome; within: ShareLevel[]; overtime: ShareLevel[] } {
+  const limit = GUESS_LIMIT[result.mode];
+  const overtime = result.levels.slice(limit);
+  const outcome: Outcome = !result.won ? "gaveUp" : overtime.length > 0 ? "overtime" : "won";
+  return { outcome, within: result.levels.slice(0, limit), overtime };
 }

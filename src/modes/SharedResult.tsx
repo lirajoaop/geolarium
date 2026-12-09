@@ -2,21 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CONTENT, RESULT_ROUTE, ROUTES } from "@/content";
-import { decodeResult } from "@/engine/result-code";
+import { decodeResult, splitShared } from "@/engine/result-code";
+import { levelRows, OVERTIME_MARK } from "@/engine/share";
 import type { Locale } from "@/engine/types";
 import { LEVEL_HEX } from "@/globe/palette";
+import { sharedHeadline } from "@/lib/shared-headline";
 import { Shell } from "@/ui/Shell";
-
-const ROW_LENGTH = 8;
 
 export async function sharedMetadata(locale: Locale, params: Promise<{ code: string }>): Promise<Metadata> {
   const { code } = await params;
   const t = CONTENT[locale];
   const result = decodeResult(code);
   const title = result ? t.shared.title(result.number, t.modes[result.mode].name) : "Geolarium";
-  const description = result
-    ? `${result.won ? t.shared.won(result.levels.length) : t.shared.lost(result.levels.length)}. ${t.shared.invite}`
-    : t.description;
+  const description = result ? `${sharedHeadline(t.shared, result)}. ${t.shared.invite}` : t.description;
   return {
     title,
     description,
@@ -35,34 +33,45 @@ async function SharedResult({ locale, params }: { locale: Locale; params: Promis
   const t = CONTENT[locale];
   const other: Locale = locale === "pt" ? "en" : "pt";
   const result = decodeResult(code);
-  const rows: number[][] = [];
-  if (result) for (let i = 0; i < result.levels.length; i += ROW_LENGTH) rows.push(result.levels.slice(i, i + ROW_LENGTH));
+  const split = result ? splitShared(result) : null;
+  // Past the limit, the squares go on their own rows, marked like in the shared text.
+  const groups = split
+    ? [
+        { rows: levelRows(split.within), overtime: false },
+        ...(split.overtime.length > 0 ? [{ rows: levelRows(split.overtime), overtime: true }] : []),
+      ]
+    : [];
 
   return (
     <Shell locale={locale} page="lobby" otherHref={`${RESULT_ROUTE[other]}/${code}`}>
-      <div className="lobby shared">
+      <div className="mx-auto max-w-[40rem] pt-6">
         {result ? (
           <>
-            <p className="shared-kicker">{t.shared.kicker}</p>
-            <h1 className="mode-title">{t.shared.title(result.number, t.modes[result.mode].name)}</h1>
-            <p className="shared-outcome">
-              {result.won ? t.shared.won(result.levels.length) : t.shared.lost(result.levels.length)}
-            </p>
-            <div className="shared-grid" role="img" aria-label={t.shared.gridLabel(result.levels.length)}>
-              {rows.map((row, r) => (
-                <div key={r} className="shared-row">
-                  {row.map((level, i) => (
-                    <span key={i} className="shared-square" style={{ background: LEVEL_HEX[level] }} />
-                  ))}
-                </div>
-              ))}
+            <p className="font-semibold text-muted">{t.shared.kicker}</p>
+            <h1 className="mt-1 mb-3 text-[1.75rem] font-extrabold">{t.shared.title(result.number, t.modes[result.mode].name)}</h1>
+            <p className="font-display text-[1.375rem] font-bold">{sharedHeadline(t.shared, result)}</p>
+            <div className="my-5 flex flex-col gap-1.5" role="img" aria-label={t.shared.gridLabel(result.levels.length)}>
+              {groups.map((group) =>
+                group.rows.map((row, r) => (
+                  <div key={`${group.overtime}-${r}`} className="flex gap-1.5">
+                    {group.overtime && (
+                      <span className="w-9 text-center text-xl leading-9" aria-hidden="true">
+                        {r === 0 ? OVERTIME_MARK : ""}
+                      </span>
+                    )}
+                    {row.map((level, i) => (
+                      <span key={i} className="size-9 rounded-lg shadow-[inset_0_0_0_1.5px_var(--guess-edge)]" style={{ background: LEVEL_HEX[level] }} />
+                    ))}
+                  </div>
+                )),
+              )}
             </div>
           </>
         ) : (
-          <h1 className="mode-title">Geolarium</h1>
+          <h1 className="mt-1 mb-3 text-[1.75rem] font-extrabold">Geolarium</h1>
         )}
-        <p className="mode-intro">{t.shared.invite}</p>
-        <div className="result-actions">
+        <p className="mb-3 text-muted">{t.shared.invite}</p>
+        <div className="flex flex-wrap gap-2">
           <Link href={result ? ROUTES[locale][result.mode] : ROUTES[locale].lobby} className="button-primary">
             {t.shared.play}
           </Link>
