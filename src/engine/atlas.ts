@@ -1,6 +1,6 @@
 import { isMastered, type Card } from "./leitner";
-import { cardKey } from "./progress";
-import { FACETS, type Facet } from "./types";
+import { cardKey, MODE_FACET, type Progress } from "./progress";
+import { FACETS, type DailyMode, type Facet } from "./types";
 
 /**
  * The player's atlas: how much of each country they know, read from their
@@ -57,4 +57,29 @@ export function atlasTotals(cards: Readonly<Record<string, Card>>, countryIds: r
     if (tone === FACETS.length) countriesMastered++;
   }
   return { played, facetsMastered, countriesMastered };
+}
+
+export type DailyOutcome = "won" | "lost";
+
+/**
+ * How the player did when the country came up in a daily mode that trains
+ * this facet; null if it never did or the round is unfinished. The latest
+ * finished round wins if the country came up more than once.
+ */
+export function dailyOutcome(
+  daily: Progress["daily"],
+  countryId: string,
+  facet: Facet,
+): DailyOutcome | null {
+  let outcome: DailyOutcome | null = null;
+  let latest = -Infinity;
+  for (const mode of Object.keys(MODE_FACET) as DailyMode[]) {
+    if (MODE_FACET[mode] !== facet) continue;
+    for (const [day, round] of Object.entries(daily[mode] ?? {})) {
+      if (round.target !== countryId || round.status === "playing" || Number(day) < latest) continue;
+      latest = Number(day);
+      outcome = round.status;
+    }
+  }
+  return outcome;
 }
