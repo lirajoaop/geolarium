@@ -32,7 +32,8 @@ export const cardKey = (countryId: string, facet: Facet) => `${countryId}:${face
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
-function isRound(v: unknown): v is Round {
+/** True for a round as saved; older saves may lack the hint count (see `withHints`). */
+export function isRound(v: unknown): v is Round {
   return (
     isObject(v) &&
     typeof v.target === "string" &&
@@ -44,7 +45,7 @@ function isRound(v: unknown): v is Round {
 }
 
 /** Rounds saved before overtime have no hint count. */
-const withHints = (round: Round): Round => ({ ...round, hints: round.hints ?? 0 });
+export const withHints = (round: Round): Round => ({ ...round, hints: round.hints ?? 0 });
 
 function isCard(v: unknown): v is Card {
   return isObject(v) && typeof v.box === "number" && typeof v.due === "number";
@@ -75,10 +76,25 @@ export function migrate(raw: unknown): Progress {
 export const WIN_WITHIN_LIMIT_BOX = 2;
 
 /**
+ * The Leitner review a finished round gives the mode's facet of its target:
+ * a win within the limit promotes it, to box 2 at least; a win in overtime or
+ * giving up sends it back to box 1. Cards are unchanged while it is in play.
+ */
+export function reviewRound(
+  cards: Readonly<Record<string, Card>>,
+  mode: DailyMode,
+  round: Round,
+  today: number,
+): Record<string, Card> {
+  if (round.status === "playing") return { ...cards };
+  const key = cardKey(round.target, MODE_FACET[mode]);
+  const correct = roundOutcome(round, GUESS_LIMIT[mode]) === "won";
+  return { ...cards, [key]: review(cards[key], correct, today, WIN_WITHIN_LIMIT_BOX) };
+}
+
+/**
  * Saves the state of a daily round. When the round has just ended, the
- * mode's facet of the target goes through a Leitner review: a win within the
- * limit promotes it, to box 2 at least; a win in overtime or giving up sends
- * it back to box 1.
+ * mode's facet of the target goes through `reviewRound`.
  */
 export function saveDailyRound(progress: Progress, mode: DailyMode, day: number, round: Round): Progress {
   const previous = progress.daily[mode][day];
@@ -87,11 +103,7 @@ export function saveDailyRound(progress: Progress, mode: DailyMode, day: number,
     daily: { ...progress.daily, [mode]: { ...progress.daily[mode], [day]: round } },
   };
   const justEnded = round.status !== "playing" && previous?.status !== round.status;
-  if (justEnded) {
-    const key = cardKey(round.target, MODE_FACET[mode]);
-    const correct = roundOutcome(round, GUESS_LIMIT[mode]) === "won";
-    next.cards = { ...progress.cards, [key]: review(progress.cards[key], correct, day, WIN_WITHIN_LIMIT_BOX) };
-  }
+  if (justEnded) next.cards = reviewRound(progress.cards, mode, round, day);
   return next;
 }
 

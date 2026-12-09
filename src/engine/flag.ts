@@ -8,10 +8,13 @@ export const FLAG_TILES = FLAG_COLUMNS * FLAG_ROWS;
 /** Guesses before overtime: each wrong one uncovers another tile. */
 export const FLAG_GUESS_LIMIT = 6;
 
-/** The order tiles are uncovered in, the same for everyone on a given day. */
-export function revealOrder(day: number): number[] {
+/**
+ * The order tiles are uncovered in. Seeded by the day index, it is the same
+ * for everyone on a given day; free play seeds it per round.
+ */
+export function revealOrder(seed: number | string): number[] {
   const tiles = Array.from({ length: FLAG_TILES }, (_, i) => i);
-  return shuffle(tiles, createRng(hashString(`flag-tiles:${day}`)));
+  return shuffle(tiles, createRng(hashString(`flag-tiles:${seed}`)));
 }
 
 /** Tiles showing: one to start, one more per wrong guess, all once the round ends. */

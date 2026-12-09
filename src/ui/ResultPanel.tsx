@@ -13,44 +13,66 @@ function formatCountdown(ms: number): string {
   return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
 }
 
+/** A daily round shares its squares and counts down to tomorrow. */
+type Daily = { kind: "daily"; shareText: string; lobbyHref: string };
+/** A free round goes straight on to the next country. */
+type Free = { kind: "free"; onNext: () => void; nextLabel: string; backHref: string; backLabel: string };
+
 type Props = {
   round: Round;
   /** The mode's guess limit, past which a win counts as overtime. */
   limit: number;
   score: number;
-  shareText: string;
-  lobbyHref: string;
-  /** When the country comes back in practice, and where practice is. */
-  practice?: { when: string; href: string };
+  play: Daily | Free;
+  /** When the country comes back in practice, and where practice is (no link when it's the page's parent). */
+  practice?: { when: string; href?: string };
   t: Content["result"];
 };
 
-/** End of round: outcome, score, share button and the wait for tomorrow. */
-export function ResultPanel({ round, limit, score, shareText, lobbyHref, practice, t }: Props) {
+function Countdown({ t }: { t: Content["result"] }) {
   const [left, setLeft] = useState(() => msUntilNextDay(new Date()));
-  const [copied, setCopied] = useState(false);
-
   useEffect(() => {
     const timer = setInterval(() => setLeft(msUntilNextDay(new Date())), 1000);
     return () => clearInterval(timer);
   }, []);
+  return (
+    <p className="mt-3 text-[0.9375rem] text-muted">
+      {t.next}{" "}
+      <time suppressHydrationWarning className="font-bold text-ink tabular-nums">
+        {formatCountdown(left)}
+      </time>
+    </p>
+  );
+}
+
+function ShareButton({ text, t }: { text: string; t: Content["result"] }) {
+  const [copied, setCopied] = useState(false);
 
   async function share() {
     if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
       try {
-        await navigator.share({ text: shareText });
+        await navigator.share({ text });
         return;
       } catch {
         // Cancelled or unsupported: fall back to the clipboard.
       }
     }
     try {
-      await navigator.clipboard.writeText(shareText);
+      await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {}
   }
 
+  return (
+    <button type="button" className="button-primary" onClick={share}>
+      {copied ? t.copied : t.share}
+    </button>
+  );
+}
+
+/** End of round: outcome and score, then sharing and the wait for tomorrow, or the next free round. */
+export function ResultPanel({ round, limit, score, play, practice, t }: Props) {
   const outcome = roundOutcome(round, limit) ?? "gaveUp";
   const won = outcome !== "gaveUp";
   const meta = [
@@ -66,29 +88,41 @@ export function ResultPanel({ round, limit, score, shareText, lobbyHref, practic
     >
       <h2 className="text-[1.75rem] font-extrabold">{won ? (outcome === "won" ? t.won : t.overtime) : t.lost}</h2>
       <p className="text-muted">{meta.join(" · ")}</p>
-      <pre className="my-3 font-[inherit] text-xl leading-[1.3] whitespace-pre-wrap" aria-hidden="true">
-        {shareText.split("\n").slice(1, -1).join("\n")}
-      </pre>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="button-primary" onClick={share}>
-          {copied ? t.copied : t.share}
-        </button>
-        <Link href={lobbyHref} className="button-quiet">
-          {t.back}
-        </Link>
-      </div>
-      <p className="mt-3 text-[0.9375rem] text-muted">
-        {t.next}{" "}
-        <time suppressHydrationWarning className="font-bold text-ink tabular-nums">
-          {formatCountdown(left)}
-        </time>
-      </p>
+      {play.kind === "daily" ? (
+        <>
+          <pre className="my-3 font-[inherit] text-xl leading-[1.3] whitespace-pre-wrap" aria-hidden="true">
+            {play.shareText.split("\n").slice(1, -1).join("\n")}
+          </pre>
+          <div className="flex flex-wrap gap-2">
+            <ShareButton text={play.shareText} t={t} />
+            <Link href={play.lobbyHref} className="button-quiet">
+              {t.back}
+            </Link>
+          </div>
+          <Countdown t={t} />
+        </>
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {/* Endless rounds: the next one is a keypress away. */}
+          <button type="button" className="button-primary" autoFocus onClick={play.onNext}>
+            {play.nextLabel}
+          </button>
+          <Link href={play.backHref} className="button-quiet">
+            {play.backLabel}
+          </Link>
+        </div>
+      )}
       {practice && (
         <p className="mt-2 text-[0.9375rem]">
-          {t.practiceNote(practice.when)}{" "}
-          <Link href={practice.href} className="text-link">
-            {t.practiceLink}
-          </Link>
+          {t.practiceNote(practice.when)}
+          {practice.href && (
+            <>
+              {" "}
+              <Link href={practice.href} className="text-link">
+                {t.practiceLink}
+              </Link>
+            </>
+          )}
         </p>
       )}
     </section>

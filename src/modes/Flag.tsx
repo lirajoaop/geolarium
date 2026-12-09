@@ -17,6 +17,7 @@ import { GuessInput } from "@/ui/GuessInput";
 import { GuessRow } from "@/ui/GuessRow";
 import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
+import type { BoardProps } from "./board";
 
 /** A tile of the flag veil, hatched like the paper it hides under. */
 const TILE =
@@ -24,18 +25,58 @@ const TILE =
 
 const ARROWS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", W: "←", NW: "↖" } as const;
 
+/** Today's Flag challenge. */
 export default function Flag({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
   const { day, round, limit, card, guess, surrender, hint } = useDailyRound("flag");
+  return (
+    <FlagBoard
+      locale={locale}
+      round={round}
+      limit={limit}
+      tileSeed={day}
+      onGuess={guess}
+      onHint={hint}
+      onGiveUp={surrender}
+      result={
+        <ResultPanel
+          round={round}
+          limit={limit}
+          score={roundScore(wrongGuesses(round), round.hints)}
+          play={{
+            kind: "daily",
+            shareText: buildShareText(t, "flag", day, round, shareUrl(locale, "flag", day, round)),
+            lobbyHref: ROUTES[locale].lobby,
+          }}
+          practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
+          t={t.result}
+        />
+      }
+    />
+  );
+}
+
+/** One Flag round: the veiled flag, the input and each miss with its distance and direction. */
+export function FlagBoard({
+  locale,
+  round,
+  limit,
+  tileSeed,
+  onGuess,
+  onHint,
+  onGiveUp,
+  result,
+}: BoardProps & { tileSeed: number | string }) {
+  const t = CONTENT[locale];
   const overtime = inOvertime(round, limit);
   const finished = round.status !== "playing";
   const target = getCountry(round.target);
-  const visible = visibleTiles(revealOrder(day), round);
+  const visible = visibleTiles(revealOrder(tileSeed), round);
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
 
   return (
-    <div className="grid gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
+    <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
       <div className="split:sticky split:top-4">
         <figure className="relative mx-auto aspect-[4/3] max-w-[30rem] overflow-hidden rounded-xl border-2 border-ink">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
@@ -59,15 +100,7 @@ export default function Flag({ locale }: { locale: Locale }) {
       <div>
         {finished ? (
           <>
-            <ResultPanel
-              round={round}
-              limit={limit}
-              score={roundScore(wrongGuesses(round), round.hints)}
-              shareText={buildShareText(t, "flag", day, round, shareUrl(locale, "flag", day, round))}
-              lobbyHref={ROUTES[locale].lobby}
-              practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
-              t={t.result}
-            />
+            {result}
             <CountryCard country={target} locale={locale} t={t} />
           </>
         ) : (
@@ -76,7 +109,7 @@ export default function Flag({ locale }: { locale: Locale }) {
             <GuessInput
               locale={locale}
               t={t.guess}
-              onGuess={(country) => (guess(country.id) === "repeated" ? t.guess.repeated : null)}
+              onGuess={(country) => (onGuess(country.id) === "repeated" ? t.guess.repeated : null)}
             />
             {overtime && (
               <OvertimePanel
@@ -86,8 +119,8 @@ export default function Flag({ locale }: { locale: Locale }) {
                 locale={locale}
                 t={t.overtime}
                 giveUpLabel={t.hotcold.giveUp}
-                onHint={hint}
-                onGiveUp={surrender}
+                onHint={onHint}
+                onGiveUp={onGiveUp}
               />
             )}
           </>
