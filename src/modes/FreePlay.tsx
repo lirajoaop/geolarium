@@ -4,7 +4,6 @@ import { use } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { FREE_MODES } from "@/engine/free-play";
-import { wrongGuesses } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { useFreeRound } from "@/lib/free-round";
@@ -30,7 +29,7 @@ export default function FreePlay({ locale }: { locale: Locale }) {
       <ResultPanel
         round={round}
         limit={limit}
-        score={roundScore(wrongGuesses(round), round.hints)}
+        score={roundScore(round, mode)}
         play={{
           kind: "free",
           onNext: () => next(),
