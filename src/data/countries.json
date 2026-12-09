@@ -265,14 +265,15 @@
     "iso2": "am",
     "numeric": "051",
     "name": {
-      "pt": "Arménia",
+      "pt": "Armênia",
       "en": "Armenia"
     },
     "aliases": [
       "Republic of Armenia",
       "República da Arménia",
       "AM",
-      "Hayastan"
+      "Hayastan",
+      "Arménia"
     ],
     "capital": [
       "Yerevan"
@@ -1900,7 +1901,7 @@
     "iso2": "cz",
     "numeric": "203",
     "name": {
-      "pt": "Chéquia",
+      "pt": "Tchéquia",
       "en": "Czechia"
     },
     "aliases": [
@@ -1908,7 +1909,8 @@
       "República Checa",
       "CZ",
       "Česká republika",
-      "Česko"
+      "Česko",
+      "Chéquia"
     ],
     "capital": [
       "Prague"
@@ -2375,7 +2377,7 @@
     "iso2": "ee",
     "numeric": "233",
     "name": {
-      "pt": "Estónia",
+      "pt": "Estônia",
       "en": "Estonia"
     },
     "aliases": [
@@ -2383,7 +2385,8 @@
       "República da Estónia",
       "EE",
       "Eesti",
-      "Eesti Vabariik"
+      "Eesti Vabariik",
+      "Estónia"
     ],
     "capital": [
       "Tallinn"
@@ -3819,14 +3822,15 @@
     "iso2": "ke",
     "numeric": "404",
     "name": {
-      "pt": "Quénia",
+      "pt": "Quênia",
       "en": "Kenya"
     },
     "aliases": [
       "Republic of Kenya",
       "República do Quénia",
       "KE",
-      "Jamhuri ya Kenya"
+      "Jamhuri ya Kenya",
+      "Quénia"
     ],
     "capital": [
       "Nairobi"
@@ -4544,14 +4548,15 @@
     "iso2": "lv",
     "numeric": "428",
     "name": {
-      "pt": "Letónia",
+      "pt": "Letônia",
       "en": "Latvia"
     },
     "aliases": [
       "Republic of Latvia",
       "República da Letónia",
       "LV",
-      "Latvijas Republika"
+      "Latvijas Republika",
+      "Letónia"
     ],
     "capital": [
       "Riga"
@@ -4629,14 +4634,15 @@
     "iso2": "mc",
     "numeric": "492",
     "name": {
-      "pt": "Mónaco",
+      "pt": "Mônaco",
       "en": "Monaco"
     },
     "aliases": [
       "Principality of Monaco",
       "Principado do Mónaco",
       "MC",
-      "Principauté de Monaco"
+      "Principauté de Monaco",
+      "Mónaco"
     ],
     "capital": [
       "Monaco"
@@ -4870,7 +4876,7 @@
     "iso2": "mk",
     "numeric": "807",
     "name": {
-      "pt": "Macedónia do Norte",
+      "pt": "Macedônia do Norte",
       "en": "North Macedonia"
     },
     "aliases": [
@@ -4879,7 +4885,8 @@
       "MK",
       "The former Yugoslav Republic of Macedonia",
       "Macedonia, The Former Yugoslav Republic of",
-      "Macedonia"
+      "Macedonia",
+      "Macedónia do Norte"
     ],
     "capital": [
       "Skopje"
@@ -5867,14 +5874,15 @@
     "iso2": "pe",
     "numeric": "604",
     "name": {
-      "pt": "Perú",
+      "pt": "Peru",
       "en": "Peru"
     },
     "aliases": [
       "Republic of Peru",
       "República do Peru",
       "PE",
-      "República del Perú"
+      "República del Perú",
+      "Perú"
     ],
     "capital": [
       "Lima"
@@ -6033,14 +6041,15 @@
     "iso2": "pl",
     "numeric": "616",
     "name": {
-      "pt": "Polónia",
+      "pt": "Polônia",
       "en": "Poland"
     },
     "aliases": [
       "Republic of Poland",
       "República da Polónia",
       "PL",
-      "Rzeczpospolita Polska"
+      "Rzeczpospolita Polska",
+      "Polónia"
     ],
     "capital": [
       "Warsaw"
@@ -6301,7 +6310,7 @@
     "iso2": "ro",
     "numeric": "642",
     "name": {
-      "pt": "Roménia",
+      "pt": "Romênia",
       "en": "Romania"
     },
     "aliases": [
@@ -6310,7 +6319,8 @@
       "RO",
       "Rumania",
       "Roumania",
-      "România"
+      "România",
+      "Roménia"
     ],
     "capital": [
       "Bucharest"
@@ -7043,14 +7053,15 @@
     "iso2": "si",
     "numeric": "705",
     "name": {
-      "pt": "Eslovénia",
+      "pt": "Eslovênia",
       "en": "Slovenia"
     },
     "aliases": [
       "Republic of Slovenia",
       "República da Eslovénia",
       "SI",
-      "Republika Slovenija"
+      "Republika Slovenija",
+      "Eslovénia"
     ],
     "capital": [
       "Ljubljana"
@@ -8249,7 +8260,7 @@
     "iso2": "ye",
     "numeric": "887",
     "name": {
-      "pt": "Iémen",
+      "pt": "Iêmen",
       "en": "Yemen"
     },
     "aliases": [
@@ -8257,7 +8268,8 @@
       "República do Iêmen",
       "YE",
       "Yemeni Republic",
-      "al-Jumhūriyyah al-Yamaniyyah"
+      "al-Jumhūriyyah al-Yamaniyyah",
+      "Iémen"
     ],
     "capital": [
       "Sana'a"
