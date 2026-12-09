@@ -1,6 +1,8 @@
 /**
  * One round of a guessing mode: a hidden target and the countries guessed so
- * far, in order. Hot/Cold has no guess limit; Flag gives up after a few.
+ * far, in order. `maxGuesses` ends the round on the last allowed guess (Flag
+ * today). A guess limit does not: past it the round goes into overtime and
+ * play goes on (Hot/Cold, `HOTCOLD_GUESS_LIMIT`).
  */
 export type RoundStatus = "playing" | "won" | "lost";
 
@@ -40,4 +42,19 @@ export function wrongGuesses(round: Round): number {
 
 export function isFinished(round: Round): boolean {
   return round.status !== "playing";
+}
+
+/** True while a round is still in play after every guess within the limit. */
+export function inOvertime(round: Round, limit: number): boolean {
+  return round.status === "playing" && round.guesses.length >= limit;
+}
+
+/** Guesses played past the limit; 0 while within it. */
+export function overtimeGuesses(round: Round, limit: number): number {
+  return Math.max(0, round.guesses.length - limit);
+}
+
+/** Won on or before the last guess within the limit. */
+export function wonWithinLimit(round: Round, limit: number): boolean {
+  return round.status === "won" && round.guesses.length <= limit;
 }

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { addGuess, giveUp, newRound, wrongGuesses, type Round } from "./round";
+import {
+  addGuess,
+  giveUp,
+  inOvertime,
+  newRound,
+  overtimeGuesses,
+  wonWithinLimit,
+  wrongGuesses,
+  type Round,
+} from "./round";
 
 function play(round: Round, ids: string[], max?: number): Round {
   return ids.reduce((r, id) => {
@@ -41,5 +50,38 @@ describe("giveUp and wrongGuesses", () => {
 
   it("counts every guess but the target", () => {
     expect(wrongGuesses(play(newRound("BRA"), ["ARG", "PER", "BRA"]))).toBe(2);
+  });
+});
+
+describe("overtime", () => {
+  const limit = 3;
+
+  it("starts once every guess within the limit is played and the round goes on", () => {
+    const atLimit = play(newRound("BRA"), ["JPN", "PRT", "MAR"]);
+    expect(inOvertime(play(newRound("BRA"), ["JPN", "PRT"]), limit)).toBe(false);
+    expect(atLimit.status).toBe("playing");
+    expect(inOvertime(atLimit, limit)).toBe(true);
+    expect(overtimeGuesses(atLimit, limit)).toBe(0);
+  });
+
+  it("counts the guesses past the limit", () => {
+    const round = play(newRound("BRA"), ["JPN", "PRT", "MAR", "SEN", "ARG"]);
+    expect(overtimeGuesses(round, limit)).toBe(2);
+    expect(overtimeGuesses(play(newRound("BRA"), ["JPN"]), limit)).toBe(0);
+  });
+
+  it("tells a win within the limit from a win in overtime", () => {
+    expect(wonWithinLimit(play(newRound("BRA"), ["JPN", "PRT", "BRA"]), limit)).toBe(true);
+    const late = play(newRound("BRA"), ["JPN", "PRT", "MAR", "BRA"]);
+    expect(late.status).toBe("won");
+    expect(wonWithinLimit(late, limit)).toBe(false);
+    expect(inOvertime(late, limit)).toBe(false);
+    expect(overtimeGuesses(late, limit)).toBe(1);
+  });
+
+  it("is no win when the player gives up", () => {
+    const gaveUp = giveUp(play(newRound("BRA"), ["JPN"]));
+    expect(wonWithinLimit(gaveUp, limit)).toBe(false);
+    expect(inOvertime(gaveUp, limit)).toBe(false);
   });
 });
