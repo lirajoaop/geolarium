@@ -28,6 +28,12 @@
   --tile-mark: #c6d2cc;
   --focus: #16302b;
   --error: #a3163a;
+  /* Atlas: sand for what is being learned, then verdigris deepening with each mastered facet. */
+  --atlas-learning: #e6d6a8;
+  --atlas-1: #b5dccd;
+  --atlas-2: #7cc0a8;
+  --atlas-3: #3f977c;
+  --atlas-4: #1f6f5c;
   color-scheme: light;
 }
 
@@ -53,6 +59,11 @@
   --tile-mark: #2a403c;
   --focus: #e3ece8;
   --error: #ff8aa5;
+  --atlas-learning: #a08a52;
+  --atlas-1: #5c9f8a;
+  --atlas-2: #6fbea2;
+  --atlas-3: #8fd8bc;
+  --atlas-4: #c0f3df;
   color-scheme: dark;
 }
 
@@ -78,6 +89,11 @@
     --tile-mark: #2a403c;
     --focus: #e3ece8;
     --error: #ff8aa5;
+    --atlas-learning: #a08a52;
+    --atlas-1: #5c9f8a;
+    --atlas-2: #6fbea2;
+    --atlas-3: #8fd8bc;
+    --atlas-4: #c0f3df;
     color-scheme: dark;
   }
 }
@@ -105,7 +121,7 @@ body {
   font-size: 1rem;
   line-height: 1.5;
 }
-h1, h2, .wordmark, .mode-name, .result-title, .streak-value {
+h1, h2, .wordmark, .mode-name, .personal-name, .result-title, .streak-value {
   font-family: var(--font-display), sans-serif;
   letter-spacing: -0.01em;
 }
@@ -313,6 +329,56 @@ h1, h2, .wordmark, .mode-name, .result-title, .streak-value {
 .fact-list { display: grid; gap: 0.625rem; margin-bottom: 1rem; }
 .fact-list dt { font-size: 0.8125rem; color: var(--muted); }
 .fact-list dd { font-weight: 600; }
+
+.result-practice { margin-top: 0.5rem; font-size: 0.9375rem; }
+
+/* Lobby: atlas and practice */
+.personal-cards { display: grid; gap: 0.75rem; list-style: none; padding: 0; margin: 0.75rem 0 0; }
+@media (min-width: 36rem) { .personal-cards { grid-template-columns: 1fr 1fr; } }
+.personal-card {
+  display: flex; gap: 0.875rem; align-items: flex-start; height: 100%;
+  padding: 1rem; border-radius: 1.25rem; text-decoration: none; color: inherit;
+  background: var(--panel); border: 1.5px dashed var(--line-strong);
+}
+.personal-card:hover { border-color: var(--ink); border-style: solid; }
+.personal-art { width: 3rem; height: 3rem; flex: none; }
+.personal-name { font-size: 1.25rem; font-weight: 700; line-height: 1.1; }
+.mode-cta.is-quiet { color: var(--muted); }
+
+/* Atlas */
+.atlas-legend {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.375rem 1rem;
+  list-style: none; padding: 0; margin: 0.75rem 0 0; font-size: 0.8125rem; color: var(--muted);
+}
+.atlas-legend li { display: inline-flex; align-items: center; gap: 0.375rem; }
+.atlas-legend .swatch { width: 0.875rem; height: 0.875rem; }
+.atlas-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.375rem; }
+.atlas-view {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem;
+  min-height: 3rem; padding: 0.5rem 0.75rem; border-radius: 0.75rem; cursor: pointer; text-align: left;
+  font: inherit; color: var(--ink); background: var(--panel); border: 1.5px solid var(--line-strong);
+}
+.atlas-view:hover { border-color: var(--ink); }
+.atlas-view[aria-pressed="true"] { background: var(--verdete); border-color: var(--verdete); color: var(--on-verdete); }
+.atlas-view-name { font-weight: 700; }
+.atlas-view-count { font-size: 0.8125rem; font-variant-numeric: tabular-nums; opacity: 0.85; }
+.atlas-soon { margin-top: 0.5rem; font-size: 0.8125rem; color: var(--muted); }
+.atlas-totals { margin-top: 1rem; font-weight: 600; }
+.atlas-cta { margin-block: 1rem 0.25rem; width: 100%; }
+.atlas-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.25rem; }
+.atlas-list li {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.5rem 0.75rem; border-radius: 0.75rem; background: var(--panel);
+}
+
+/* Practice */
+.practice-flag { max-width: 26rem; aspect-ratio: auto; }
+.practice-flag .flag-image { height: auto; object-fit: contain; }
+.practice-meta { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.practice-box { font-weight: 700; }
+.practice-box.is-mastered { color: var(--verdete); }
+.practice-ask { font-size: 1.375rem; font-weight: 800; line-height: 1.2; margin-block: 0.25rem 0.75rem; }
+.practice-end { max-width: 36rem; padding: 1.25rem; border-radius: 1.25rem; background: var(--panel); border: 2px solid var(--line); display: grid; gap: 0.75rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }

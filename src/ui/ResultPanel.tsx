@@ -17,11 +17,13 @@ type Props = {
   score: number;
   shareText: string;
   lobbyHref: string;
+  /** When the country comes back in practice, and where practice is. */
+  practice?: { when: string; href: string };
   t: Content["result"];
 };
 
 /** End of round: outcome, score, share button and the wait for tomorrow. */
-export function ResultPanel({ round, score, shareText, lobbyHref, t }: Props) {
+export function ResultPanel({ round, score, shareText, lobbyHref, practice, t }: Props) {
   const [left, setLeft] = useState(() => msUntilNextDay(new Date()));
   const [copied, setCopied] = useState(false);
 
@@ -68,6 +70,14 @@ export function ResultPanel({ round, score, shareText, lobbyHref, t }: Props) {
       <p className="result-next">
         {t.next} <time suppressHydrationWarning>{formatCountdown(left)}</time>
       </p>
+      {practice && (
+        <p className="result-practice">
+          {t.practiceNote(practice.when)}{" "}
+          <Link href={practice.href} className="text-link">
+            {t.practiceLink}
+          </Link>
+        </p>
+      )}
     </section>
   );
 }

@@ -1,10 +1,13 @@
-import type { DailyMode, Locale } from "@/engine/types";
+import type { DailyMode, Facet, Locale } from "@/engine/types";
 
 export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
 
-export const ROUTES: Record<Locale, { lobby: string } & Record<PlayableMode, string>> = {
-  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira" },
-  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag" },
+/** Every page with a fixed route, in both locales. */
+export type Page = "lobby" | PlayableMode | "atlas" | "practice";
+
+export const ROUTES: Record<Locale, Record<Page, string>> = {
+  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", atlas: "/atlas", practice: "/treino" },
+  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", atlas: "/en/atlas", practice: "/en/practice" },
 };
 
 /** Base of the shared result pages: `${RESULT_ROUTE[locale]}/${code}`. */
@@ -88,6 +91,8 @@ const pt = {
     copied: "Resultado copiado",
     next: "Próximo desafio em",
     back: "Voltar ao início",
+    practiceNote: (when: string) => `Este país volta no seu treino ${when}.`,
+    practiceLink: "Ir para o treino",
   },
   shared: {
     kicker: "Resultado compartilhado",
@@ -111,6 +116,62 @@ const pt = {
     landlocked: "Sem saída para o mar.",
     more: "Ler mais na Wikipédia",
     wiki: "pt",
+  },
+  facets: { flag: "Bandeira", location: "Localização", shape: "Silhueta", capital: "Capital" } as Record<Facet, string>,
+  atlas: {
+    name: "Seu atlas",
+    blurb: "O globo do que você já domina, faceta por faceta.",
+    intro:
+      "Cada país tem quatro facetas: bandeira, localização, silhueta e capital. Uma faceta fica dominada quando chega à caixa 4 do treino.",
+    all: "Tudo",
+    viewsLabel: "Mostrar no globo",
+    count: (mastered: number, total: number) => `${mastered} de ${total}`,
+    totals: (facets: number, countries: number) =>
+      `${facets} ${facets === 1 ? "faceta dominada" : "facetas dominadas"} em ${countries} ${countries === 1 ? "país jogado" : "países jogados"}`,
+    empty: "Seu atlas está em branco. Cada país que você joga nos desafios diários aparece aqui.",
+    soon: "Silhueta e capital ganham cor quando seus modos chegarem.",
+    legendUnseen: "não jogado",
+    legendLearning: "aprendendo",
+    legendMastered: "dominado",
+    legendFacets: (n: number) => `${n} ${n === 1 ? "faceta" : "facetas"}`,
+    globeLabel: (view: string, mastered: number) =>
+      `Globo do seu atlas, ${view}: ${mastered} ${mastered === 1 ? "país dominado" : "países dominados"}`,
+    tapped: (name: string, state: string) => `${name} · ${state}`,
+    facetsOf: (n: number) => `${n} de 4`,
+    masteredList: "Dominados",
+    learningList: "Aprendendo",
+    box: (n: number) => `caixa ${n}`,
+    cta: (n: number) => (n ? `Treinar ${n} ${n === 1 ? "revisão" : "revisões"} de hoje` : "Ver o treino"),
+    card: (facets: number) => (facets ? `${facets} ${facets === 1 ? "faceta dominada" : "facetas dominadas"}` : "Comece jogando um desafio"),
+  },
+  practice: {
+    name: "Treino",
+    blurb: "O que você errou volta no dia certo, até ficar na memória.",
+    intro: "Revisões do dia, das caixas mais baixas para as mais altas. Acertar sobe a caixa; errar volta para a caixa 1.",
+    progress: (done: number, total: number) => `${done} de ${total}`,
+    ask: { flag: "Que país tem esta bandeira?", location: "Que país está marcado no globo?" } as Record<Facet, string>,
+    flagAlt: "Bandeira para identificar",
+    globeLabel: "Globo com um país marcado para identificar",
+    globeAnswer: (name: string) => `Globo com ${name} marcado`,
+    dontKnow: "Não sei",
+    right: "Acertou!",
+    wrong: (name: string) => `Era ${name}.`,
+    guessed: (name: string) => `Você respondeu ${name}.`,
+    moved: (box: number) => (box >= 4 ? `Subiu para a caixa ${box}: dominado.` : `Subiu para a caixa ${box}.`),
+    reset: "Volta para a caixa 1 e reaparece amanhã.",
+    next: "Próxima",
+    finish: "Ver resumo",
+    doneTitle: "Treino do dia feito",
+    doneScore: (right: number, total: number) => `${right} de ${total} certas.`,
+    emptyTitle: "Nada para revisar agora",
+    emptyNew: "Os países que você joga nos desafios diários entram aqui no dia seguinte, a começar pelos que você errou.",
+    nextReview: (when: string, n: number) => `Próxima revisão ${when}: ${n} ${n === 1 ? "país" : "países"}.`,
+    tomorrow: "amanhã",
+    inDays: (n: number) => `em ${n} dias`,
+    toAtlas: "Ver seu atlas",
+    toLobby: "Jogar os desafios",
+    boxLabel: (n: number) => `Caixa ${n}`,
+    card: (due: number) => (due ? `${due} ${due === 1 ? "revisão" : "revisões"} para hoje` : "Nada para revisar hoje"),
   },
   footer: {
     borders: "Fronteiras de referência do Natural Earth, não posição política.",
@@ -199,6 +260,8 @@ const en: Content = {
     copied: "Result copied",
     next: "Next challenge in",
     back: "Back to home",
+    practiceNote: (when) => `This country comes back in your practice ${when}.`,
+    practiceLink: "Go to practice",
   },
   shared: {
     kicker: "Shared result",
@@ -223,6 +286,62 @@ const en: Content = {
     more: "Read more on Wikipedia",
     wiki: "en",
   },
+  facets: { flag: "Flag", location: "Location", shape: "Shape", capital: "Capital" },
+  atlas: {
+    name: "Your atlas",
+    blurb: "The globe of what you've mastered, one facet at a time.",
+    intro:
+      "Each country has four facets: flag, location, shape and capital. A facet is mastered once it reaches box 4 in practice.",
+    all: "All",
+    viewsLabel: "Show on the globe",
+    count: (mastered, total) => `${mastered} of ${total}`,
+    totals: (facets, countries) =>
+      `${facets} ${facets === 1 ? "facet" : "facets"} mastered across ${countries} ${countries === 1 ? "country" : "countries"} played`,
+    empty: "Your atlas is blank. Every country you play in the daily challenges shows up here.",
+    soon: "Shape and capital light up when their modes arrive.",
+    legendUnseen: "not played",
+    legendLearning: "learning",
+    legendMastered: "mastered",
+    legendFacets: (n) => `${n} ${n === 1 ? "facet" : "facets"}`,
+    globeLabel: (view, mastered) =>
+      `Globe of your atlas, ${view}: ${mastered} ${mastered === 1 ? "country" : "countries"} mastered`,
+    tapped: (name, state) => `${name} · ${state}`,
+    facetsOf: (n) => `${n} of 4`,
+    masteredList: "Mastered",
+    learningList: "Learning",
+    box: (n) => `box ${n}`,
+    cta: (n) => (n ? `Practise today's ${n} ${n === 1 ? "review" : "reviews"}` : "Open practice"),
+    card: (facets) => (facets ? `${facets} ${facets === 1 ? "facet" : "facets"} mastered` : "Start by playing a challenge"),
+  },
+  practice: {
+    name: "Practice",
+    blurb: "What you miss comes back on the right day, until it sticks.",
+    intro: "Today's reviews, lowest box first. A right answer moves the card up a box; a miss sends it back to box 1.",
+    progress: (done, total) => `${done} of ${total}`,
+    ask: { flag: "Which country flies this flag?", location: "Which country is marked on the globe?" } as Record<Facet, string>,
+    flagAlt: "Flag to identify",
+    globeLabel: "Globe with one country marked to identify",
+    globeAnswer: (name) => `Globe with ${name} marked`,
+    dontKnow: "I don't know",
+    right: "You got it!",
+    wrong: (name) => `It was ${name}.`,
+    guessed: (name) => `You answered ${name}.`,
+    moved: (box) => (box >= 4 ? `Up to box ${box}: mastered.` : `Up to box ${box}.`),
+    reset: "Back to box 1; it returns tomorrow.",
+    next: "Next",
+    finish: "See summary",
+    doneTitle: "Today's practice is done",
+    doneScore: (right, total) => `${right} of ${total} right.`,
+    emptyTitle: "Nothing to review right now",
+    emptyNew: "Countries you play in the daily challenges come here the next day, the ones you missed first.",
+    nextReview: (when, n) => `Next review ${when}: ${n} ${n === 1 ? "country" : "countries"}.`,
+    tomorrow: "tomorrow",
+    inDays: (n) => `in ${n} days`,
+    toAtlas: "See your atlas",
+    toLobby: "Play the challenges",
+    boxLabel: (n) => `Box ${n}`,
+    card: (due) => (due ? `${due} ${due === 1 ? "review" : "reviews"} for today` : "Nothing to review today"),
+  },
   footer: {
     borders: "Reference borders from Natural Earth, not a political position.",
     credits: "Data: world-countries (ODbL), Natural Earth, flag-icons (MIT).",
@@ -231,6 +350,11 @@ const en: Content = {
 };
 
 export const CONTENT: Record<Locale, Content> = { pt, en };
+
+/** "tomorrow" or "in N days", for a review that many days ahead. */
+export function reviewWhen(t: Content, days: number): string {
+  return days <= 1 ? t.practice.tomorrow : t.practice.inDays(days);
+}
 
 /** Region and subregion names as the dataset spells them, in Portuguese. */
 export const REGION_PT: Record<string, string> = {

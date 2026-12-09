@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { RESULT_ROUTE, type Content, type PlayableMode } from "@/content";
 import { challengeNumber, dailyCountryId, dateKey, dayIndex } from "@/engine/daily";
-import { saveDailyRound } from "@/engine/progress";
+import { cardKey, MODE_FACET, saveDailyRound } from "@/engine/progress";
 import { addGuess, giveUp, newRound } from "@/engine/round";
 import { encodeResult } from "@/engine/result-code";
 import { shareGrid, shareLevels } from "@/engine/share";
@@ -39,7 +39,10 @@ export function useDailyRound(mode: PlayableMode, maxGuesses = Infinity) {
     updateProgress((p) => saveDailyRound(p, mode, day, giveUp(round)));
   }
 
-  return { day, round, guess, surrender };
+  /** The Leitner card this mode trains for today's country, once the round has ended. */
+  const card = progress?.cards[cardKey(target, MODE_FACET[mode])];
+
+  return { day, round, card, guess, surrender };
 }
 
 export function buildShareText(t: Content, mode: PlayableMode, day: number, round: ReturnType<typeof newRound>, url: string) {

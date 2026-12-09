@@ -10,10 +10,12 @@ type Props = {
   t: Content["guess"];
   /** Returns an error message to show, or null when the guess was taken. */
   onGuess: (country: Country) => string | null;
+  /** Focus the field on mount, for screens where answering follows a button press. */
+  autoFocus?: boolean;
 };
 
 /** A combobox that matches names in both languages, accents and nicknames. */
-export function GuessInput({ locale, t, onGuess }: Props) {
+export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
   const id = useId();
   const [text, setText] = useState("");
   const [active, setActive] = useState(-1);
@@ -71,6 +73,7 @@ export function GuessInput({ locale, t, onGuess }: Props) {
           aria-describedby={error ? `${id}-error` : undefined}
           aria-invalid={error ? true : undefined}
           placeholder={t.placeholder}
+          autoFocus={autoFocus}
           value={text}
           enterKeyHint="go"
           autoCapitalize="none"
