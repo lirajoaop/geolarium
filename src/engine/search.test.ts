@@ -35,9 +35,18 @@ describe("find", () => {
 
 describe("suggest", () => {
   it("lists full-name prefix matches before word matches", () => {
-    const ids = search.suggest("guin", "pt").map((c) => c.id);
+    const ids = search.suggest("guin", "pt", 10).map((c) => c.id);
     expect(ids.slice(0, 3)).toEqual(expect.arrayContaining(["GIN", "GNB", "GNQ"]));
     expect(ids).toContain("PNG"); // "Papua-Nova Guiné" matches on a later word
+  });
+
+  it("offers at most three countries", () => {
+    expect(search.suggest("guin", "pt")).toHaveLength(3);
+  });
+
+  it("waits for the third letter", () => {
+    expect(search.suggest("gu", "pt")).toEqual([]);
+    expect(search.suggest("irã", "pt").map((c) => c.id)).toContain("IRN");
   });
 
   it("returns nothing for an empty query", () => {

@@ -248,7 +248,7 @@ h1, h2, .wordmark, .mode-name, .personal-name {
 
 /*
  * Hot/Cold with the phone keyboard up: a smaller globe, the legend and the field
- * fit in what is left of the screen, and suggestions open upwards over the globe.
+ * fit in what is left of the screen.
  * 7.5rem is the legend, the gap and the field below the globe, plus a little air.
  */
 @media (width < 56rem) {
@@ -263,35 +263,7 @@ h1, h2, .wordmark, .mode-name, .personal-name {
     width: min(100%, max(9rem, calc(var(--keyboard-visible) - 7.5rem)));
     max-height: none;
   }
-  .hotcold[data-keyboard] .guess-list {
-    top: auto; bottom: calc(100% + 0.375rem);
-    display: flex; flex-direction: column-reverse;
-  }
 }
-
-/* Guess input */
-.guess-form { position: relative; }
-.guess-row { display: flex; gap: 0.5rem; }
-.guess-input {
-  flex: 1; min-width: 0; min-height: 3rem; padding-inline: 1rem;
-  font: inherit; font-size: 1.0625rem; /* ≥16px so iOS doesn't zoom in */
-  color: var(--ink); background: var(--panel);
-  border: 1.5px solid var(--line-strong); border-radius: 0.75rem;
-}
-.guess-input:focus { border-color: var(--ink); outline: none; }
-/* type="search" for the keyboard; none of the browser's own search styling. */
-.guess-input { appearance: none; }
-.guess-input::-webkit-search-cancel-button, .guess-input::-webkit-search-decoration { appearance: none; }
-.guess-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.guess-list {
-  position: absolute; z-index: 10; left: 0; right: 0; top: 3.375rem;
-  list-style: none; margin: 0; padding: 0.25rem; border-radius: 0.75rem;
-  background: var(--panel); border: 1.5px solid var(--ink);
-  box-shadow: 0 10px 30px rgb(14 26 25 / 0.18);
-}
-.guess-list li { padding: 0.75rem; border-radius: 0.5rem; cursor: pointer; }
-.guess-list li[aria-selected="true"], .guess-list li:hover { background: var(--verdete-soft); }
-.guess-error { min-height: 1.5em; margin-top: 0.25rem; font-size: 0.9375rem; color: var(--error); font-weight: 600; }
 
 /* Guess results */
 .list-title { font-size: 0.9375rem; font-weight: 700; color: var(--muted); margin-block: 0.75rem 0.5rem; }
