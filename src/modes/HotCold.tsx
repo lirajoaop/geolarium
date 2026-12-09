@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { use, useMemo } from "react";
+import { use, useEffect, useMemo, useRef } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { rankGuesses } from "@/engine/hotcold";
@@ -10,6 +10,7 @@ import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
+import { useKeyboardRoom } from "@/lib/use-keyboard-room";
 import { countryByNumeric, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
@@ -28,6 +29,8 @@ const Globe = dynamic(() => import("@/globe/Globe"), {
 
 const TARGET_COLOR = "var(--verdete)";
 const MAX_REVEAL_ZOOM = 5;
+/** Gap kept above the globe when it is scrolled to the top for the keyboard, in CSS pixels. */
+const KEYBOARD_MARGIN = 8;
 
 /** Today's Hot/Cold challenge. */
 export default function HotCold({ locale }: { locale: Locale }) {
@@ -96,9 +99,29 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
 
   const target = getCountry(round.target);
 
+  // On a phone the keyboard covers half the screen: shrink the globe so it still shows above the field.
+  const boardRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const keyboard = useKeyboardRoom(boardRef);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!keyboard || !stage) return;
+    const top = stage.getBoundingClientRect().top + window.scrollY - KEYBOARD_MARGIN;
+    window.scrollTo({ top, behavior: "instant" });
+  }, [keyboard]);
+
   return (
-    <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
-      <div className="split:sticky split:top-4">
+    <div
+      ref={boardRef}
+      className="hotcold grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start"
+      data-keyboard={keyboard ? "" : undefined}
+      style={
+        keyboard
+          ? ({ "--keyboard-visible": `${keyboard.visible}px`, "--keyboard-covered": `${keyboard.covered}px` } as React.CSSProperties)
+          : undefined
+      }
+    >
+      <div ref={stageRef} className="hotcold-stage split:sticky split:top-4">
         <Globe
           fills={fills}
           dots={dots}
@@ -124,7 +147,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           </>
         ) : (
           <>
-            <p className="mb-3 text-muted">{t.hotcold.intro}</p>
+            <p className="hotcold-intro mb-3 text-muted">{t.hotcold.intro}</p>
             <GuessInput
               locale={locale}
               t={t.guess}
