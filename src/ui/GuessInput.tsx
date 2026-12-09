@@ -20,7 +20,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
   const [text, setText] = useState("");
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
-  const suggestions = search.suggest(text, locale, 6);
+  const suggestions = search.suggest(text, locale);
   const open = !error && suggestions.length > 0 && text.trim().length > 0;
 
   function submit(country: Country | undefined) {
@@ -57,14 +57,15 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
   }
 
   return (
-    <form className="guess-form" onSubmit={onSubmit} autoComplete="off">
+    <form className="relative" onSubmit={onSubmit} autoComplete="off">
       <label htmlFor={`${id}-input`} className="sr-only">
         {t.label}
       </label>
-      <div className="guess-row">
+      <div className="flex gap-2">
         <input
           id={`${id}-input`}
-          className="guess-input"
+          // 17px text, so iOS doesn't zoom in. rounded-xl needs "!" to beat the radius of the global :focus-visible.
+          className="min-h-12 min-w-0 flex-1 appearance-none rounded-xl! border-[1.5px] border-line-strong bg-panel px-4 text-[1.0625rem] text-ink focus:border-ink [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
           // A search field, so Chrome on Android may leave out its password, card and address bar above the keyboard.
           type="search"
           role="combobox"
@@ -92,13 +93,21 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
           {t.submit}
         </button>
       </div>
-      <ul id={`${id}-list`} role="listbox" aria-label={t.suggestions} className="guess-list" hidden={!open}>
+      <ul
+        id={`${id}-list`}
+        role="listbox"
+        aria-label={t.suggestions}
+        hidden={!open}
+        // With the phone keyboard up on Hot/Cold, the list opens upwards over the globe.
+        className="absolute inset-x-0 top-[3.375rem] z-10 rounded-xl border-[1.5px] border-ink bg-panel p-1 shadow-[0_10px_30px_rgb(14_26_25/0.18)] max-split:in-data-keyboard:top-auto max-split:in-data-keyboard:bottom-[calc(100%+0.375rem)] max-split:in-data-keyboard:flex max-split:in-data-keyboard:flex-col-reverse"
+      >
         {suggestions.map((country, i) => (
           <li
             key={country.id}
             id={`${id}-opt-${i}`}
             role="option"
             aria-selected={i === active}
+            className="cursor-pointer rounded-lg p-3 hover:bg-verdete-soft aria-selected:bg-verdete-soft"
             onPointerDown={(e) => {
               e.preventDefault();
               submit(country);
@@ -108,7 +117,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
           </li>
         ))}
       </ul>
-      <p id={`${id}-error`} className="guess-error" role="alert">
+      <p id={`${id}-error`} className="mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold text-(--error)" role="alert">
         {error}
       </p>
     </form>

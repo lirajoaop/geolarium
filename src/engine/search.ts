@@ -12,6 +12,10 @@ export function normalize(text: string): string {
 
 type Entry = { key: string; country: Country };
 
+/** Suggestions finish a name the player already has in mind, they don't offer a menu of countries. */
+const SUGGEST_MIN_CHARS = 3;
+const SUGGEST_LIMIT = 3;
+
 /**
  * Builds a guess matcher that accepts names in both languages, the dataset's
  * aliases and hand-written nicknames ("EUA", "Holanda").
@@ -43,9 +47,9 @@ export function createCountrySearch(
   }
 
   /** Autocomplete: full-name prefix matches first, then word-prefix matches. */
-  function suggest(query: string, locale: Locale, limit = 8): Country[] {
+  function suggest(query: string, locale: Locale, limit = SUGGEST_LIMIT): Country[] {
     const q = normalize(query);
-    if (!q) return [];
+    if (q.length < SUGGEST_MIN_CHARS) return [];
     const scored = new Map<string, { country: Country; rank: number }>();
     for (const { key, country } of entries) {
       const rank = key.startsWith(q) ? 0 : key.split(" ").some((w) => w.startsWith(q)) ? 1 : -1;
