@@ -103,12 +103,15 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
   const boardRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboardRoom(boardRef);
+  const keyboardUp = keyboard !== null;
+  // Glide to the globe once, as the keyboard comes up; the globe shrinks in CSS meanwhile.
   useEffect(() => {
     const stage = stageRef.current;
-    if (!keyboard || !stage) return;
+    if (!keyboardUp || !stage) return;
     const top = stage.getBoundingClientRect().top + window.scrollY - KEYBOARD_MARGIN;
-    window.scrollTo({ top, behavior: "instant" });
-  }, [keyboard]);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
+  }, [keyboardUp]);
 
   return (
     <div
