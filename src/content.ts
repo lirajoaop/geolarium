@@ -1,4 +1,5 @@
 import type { DailyOutcome } from "@/engine/atlas";
+import type { Temperature } from "@/engine/hotcold";
 import type { Hint } from "@/engine/overtime";
 import type { DailyMode, Facet, Locale } from "@/engine/types";
 
@@ -63,7 +64,19 @@ const pt = {
     empty: "Seu primeiro palpite aparece aqui e no globo.",
     closest: "Mais perto primeiro",
     neighbour: "faz fronteira",
+    atBorder: "na fronteira",
+    head: "siga para",
     km: (km: string) => `${km} km`,
+    temperature: {
+      freezing: "Gelado",
+      cold: "Frio",
+      lukewarm: "Morno",
+      hot: "Quente",
+      boiling: "Fervendo",
+      border: "Na fronteira",
+    } as Record<Temperature, string>,
+    found: "Achou!",
+    wasHere: "Era aqui",
     legendCold: "frio",
     legendHot: "quente",
     giveUp: "Desistir e ver a resposta",
@@ -258,7 +271,19 @@ const en: Content = {
     empty: "Your first guess shows up here and on the globe.",
     closest: "Closest first",
     neighbour: "shares a border",
+    atBorder: "on the border",
+    head: "head",
     km: (km) => `${km} km`,
+    temperature: {
+      freezing: "Freezing",
+      cold: "Cold",
+      lukewarm: "Lukewarm",
+      hot: "Hot",
+      boiling: "Boiling",
+      border: "On the border",
+    },
+    found: "Found it!",
+    wasHere: "It was here",
     legendCold: "cold",
     legendHot: "hot",
     giveUp: "Give up and see the answer",

@@ -333,3 +333,44 @@ h1, h2, .wordmark, .mode-name, .personal-name {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/*
+ * Hot/Cold balloon: it flies to each guess, floats lower as guesses warm and
+ * lands on the answer. Positioned every frame by the globe, so no transitions
+ * on transform here.
+ */
+.globe-balloon {
+  position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity;
+  /* Sized and shown by the globe once it has drawn. */
+  width: 0; height: 0; opacity: 0;
+  filter: drop-shadow(0 6px 8px rgb(14 26 25 / 0.25));
+}
+.globe-balloon-bob { width: 100%; height: 100%; transform-origin: 50% 100%; animation: balloon-bob 3.2s ease-in-out infinite; }
+.globe-balloon.is-flying .globe-balloon-bob { animation: balloon-sway 0.7s ease-in-out infinite alternate; }
+.globe-balloon.is-shivering .globe-balloon-bob { animation: balloon-shiver 0.09s linear 6; }
+.globe-balloon.is-landed .globe-balloon-bob { animation: balloon-land 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.globe-balloon-flame { transform-origin: 50px 116px; animation: balloon-flicker 0.18s ease-in-out infinite alternate; transition: fill 0.6s; }
+.globe-balloon.is-roaring .globe-balloon-flame { animation: balloon-roar 0.5s ease-out 2; }
+.globe-balloon-scarf { transform-origin: 47px 118px; animation: balloon-wave 0.5s ease-in-out infinite alternate; }
+@keyframes balloon-bob { 50% { transform: translateY(-6px) rotate(1.5deg); } }
+@keyframes balloon-sway { from { transform: rotate(-5deg); } to { transform: rotate(4deg) translateY(-3px); } }
+@keyframes balloon-shiver { 50% { transform: translateX(3px); } }
+@keyframes balloon-land { 40% { transform: scale(1.08, 0.9); } }
+@keyframes balloon-flicker { to { transform: scale(0.82, 1.12); } }
+@keyframes balloon-roar { 50% { transform: scale(1.7, 2.4); } }
+@keyframes balloon-wave { to { transform: skewY(-12deg) scaleX(1.15); } }
+.globe-balloon-label {
+  position: absolute; left: 0; top: 0; pointer-events: none; width: max-content; max-width: 92%;
+  padding: 0.25rem 0.75rem; border-radius: 999px; text-align: center;
+  background: var(--panel); color: var(--ink); border: 1.5px solid var(--ink);
+  font-size: 0.875rem; font-weight: 700; line-height: 1.35;
+  box-shadow: 0 6px 18px rgb(14 26 25 / 0.12);
+  opacity: 0; scale: 0.9; transition: opacity 0.25s, scale 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.globe-balloon-label[data-on] { opacity: 1; scale: 1; }
+.globe-balloon-label:empty { display: none; }
+.globe-fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.globe-fx i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 0 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .globe-balloon-bob, .globe-balloon-flame, .globe-balloon-scarf { animation: none !important; }
+}

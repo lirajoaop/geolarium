@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bearing, compassPoint } from "./geo";
+import { bearing, compassPoint, heading } from "./geo";
 
 describe("bearing", () => {
   it("points along the meridian and the equator", () => {
@@ -21,5 +21,17 @@ describe("compassPoint", () => {
     expect(compassPoint(23)).toBe("NE");
     expect(compassPoint(350)).toBe("N");
     expect(compassPoint(-90)).toBe("W");
+  });
+});
+
+describe("heading", () => {
+  it("pairs the bearing with its compass point", () => {
+    const h = heading([0, 0], [-10, 0]);
+    expect(h.degrees).toBeCloseTo(180);
+    expect(h.point).toBe("S");
+  });
+
+  it("follows the great circle, not the map: Japan to the USA starts north-east", () => {
+    expect(heading([36, 138], [38, -97]).point).toBe("NE");
   });
 });
