@@ -1,7 +1,16 @@
 "use client";
 
-import { geoContains, geoGraticule10, geoOrthographic, geoPath, type GeoPermissibleObjects } from "d3-geo";
-import { useEffect, useRef, useState } from "react";
+import {
+  geoContains,
+  geoDistance,
+  geoGraticule10,
+  geoInterpolate,
+  geoOrthographic,
+  geoPath,
+  type GeoPermissibleObjects,
+  type GeoProjection,
+} from "d3-geo";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { feature, mesh } from "topojson-client";
 import type { Feature, Geometry, MultiLineString } from "geojson";
 import type { Topology } from "topojson-specification";
@@ -9,11 +18,46 @@ import { cartesian, delta, fromRotation, multiply, slerp, toRotation, type Rotat
 
 export type GlobeDot = { lnglat: [number, number]; color: string; /** ISO numeric, for tap-to-name. */ numeric: string };
 
+/** A teardrop pin with a thermometer tag: a guess and how warm it was. */
+export type GlobePin = {
+  lnglat: [number, number];
+  color: string;
+  /** 0 cold to 1 touching the target: how full the thermometer is. */
+  heat: number;
+  /** The word on the tag. */
+  label: string;
+  /** ISO numeric, for tap-to-name. */
+  numeric: string;
+  /** Leave the tag off while the balloon's own label is showing above this pin. */
+  underBalloon?: boolean;
+};
+
+/** An arrow on the globe from one point towards another, along the great circle. */
+export type GlobeArrow = { from: [number, number]; to: [number, number]; color: string };
+
+/** A hot-air balloon that flies to every focus point and floats at a height. */
+export type GlobeBalloon = {
+  /** 1 high in the sky to 0 landed. */
+  altitude: number;
+  /** Colour of the burner's flame. */
+  flame: string;
+  /** Shown under the balloon once it has arrived; null for none. */
+  label: ReactNode;
+  /** Played when the balloon arrives at a new focus: leaves for a find, a roar for warmer, a shiver for colder. */
+  trend: "found" | "warmer" | "colder" | null;
+};
+
 type Props = {
   /** Fill colour by ISO numeric id (world-atlas ids). */
   fills: ReadonlyMap<string, string>;
   /** Markers for countries too small to see, drawn with a minimum radius. */
   dots: readonly GlobeDot[];
+  /** Guess pins, drawn above everything else on the map. */
+  pins?: readonly GlobePin[];
+  /** An arrow pointing the way, hidden while the balloon is flying. */
+  arrow?: GlobeArrow | null;
+  /** A balloon that follows the focus point; none when absent. */
+  balloon?: GlobeBalloon | null;
   /** Where to turn (and optionally zoom) to; a new object turns again. */
   focus: { lnglat: [number, number]; zoom?: number } | null;
   label: string;
@@ -33,6 +77,20 @@ const DOT_RADIUS = 4.5;
 const TAP_SLOP = 6;
 const TAP_MAX_MS = 500;
 const LABEL_MS = 2500;
+const PIN_HEAD = 7;
+const PIN_RISE = 19;
+/** Balloon width as a share of the globe's diameter, and its bounds in CSS pixels. */
+const BALLOON_SHARE = 0.16;
+const BALLOON_MIN = 44;
+const BALLOON_MAX = 84;
+/** Height of the balloon's artwork per unit of width. */
+const BALLOON_ASPECT = 1.4;
+/** How far above its point the balloon floats at altitude 1, as a share of the globe's diameter. */
+const BALLOON_CEILING = 0.28;
+const SHADOW = "#0e1a19";
+const ENVELOPE = "M50 4C82 4 96 28 94 52C92 74 72 90 60 100H40C28 90 8 74 6 52C4 28 18 4 50 4Z";
+const LEAF_COLORS = ["#1f6f5c", "#52c2a3", "#e6d6a8", "#a8743a", "#b5dccd"];
+const FROST_COLORS = ["#e8eef5", "#c9d6e3", "#b9c6d6"];
 
 let worldPromise: Promise<World> | null = null;
 
@@ -57,30 +115,212 @@ function resolveColor(color: string): string {
   return match ? cssVar(match[1]) : color;
 }
 
-/** Whether a point is on the hemisphere facing the viewer. */
-function isVisible(lnglat: [number, number], [l, p]: Rotation): boolean {
+/** Cosine of the angle between a point and the centre of the view: 1 facing the viewer, below 0 behind the globe. */
+function facing(lnglat: [number, number], [l, p]: Rotation): number {
   const v = cartesian(lnglat);
   const centre = cartesian([-l, -p]);
-  return v[0] * centre[0] + v[1] * centre[1] + v[2] * centre[2] > 0;
+  return v[0] * centre[0] + v[1] * centre[1] + v[2] * centre[2];
+}
+
+/** Whether a point is on the hemisphere facing the viewer. */
+function isVisible(lnglat: [number, number], rotation: Rotation): boolean {
+  return facing(lnglat, rotation) > 0;
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
+const samePoint = (a: [number, number], b: [number, number]) => a[0] === b[0] && a[1] === b[1];
+
+/** A teardrop pin whose tip is at (x, y), with a thermometer tag on one side of its head, or none. */
+function drawPin(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  pin: GlobePin,
+  colors: { fill: string; ink: string; paper: string; font: string },
+  tag: "left" | "right" | null,
+) {
+  const r = PIN_HEAD;
+  const hy = y - PIN_RISE;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.bezierCurveTo(x - 2, y - 7, x - r, hy + 6, x - r, hy);
+  ctx.arc(x, hy, r, Math.PI, 0);
+  ctx.bezierCurveTo(x + r, hy + 6, x + 2, y - 7, x, y);
+  ctx.closePath();
+  ctx.fillStyle = colors.fill;
+  ctx.fill();
+  ctx.strokeStyle = colors.ink;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, hy, 2.6, 0, Math.PI * 2);
+  ctx.fillStyle = colors.paper;
+  ctx.fill();
+  if (!tag) return;
+
+  ctx.font = `700 12px ${colors.font}`;
+  const bw = ctx.measureText(pin.label).width + 27;
+  const bh = 20;
+  const bx = tag === "right" ? x + r + 4 : x - r - 4 - bw;
+  const by = hy - bh / 2;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 10);
+  ctx.fillStyle = colors.paper;
+  ctx.fill();
+  ctx.strokeStyle = colors.ink;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // The thermometer: a tube filled to the heat, over a bulb.
+  const tx = bx + 10;
+  const top = by + 4;
+  const tube = 8;
+  ctx.beginPath();
+  ctx.roundRect(tx - 2, top, 4, tube + 2, 2);
+  ctx.stroke();
+  const level = Math.max(1, tube * Math.min(1, pin.heat));
+  ctx.fillStyle = colors.fill;
+  ctx.fillRect(tx - 1, top + 1 + tube - level, 2, level + 1);
+  ctx.beginPath();
+  ctx.arc(tx, by + bh - 5, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = colors.ink;
+  ctx.textBaseline = "middle";
+  ctx.fillText(pin.label, bx + 18, by + bh / 2 + 0.5);
+}
+
+/** An arrow leaving the point `from`, aimed where the great circle to `to` heads on screen; returns its lowest y. */
+function drawArrow(
+  ctx: CanvasRenderingContext2D,
+  projection: GeoProjection,
+  arrow: GlobeArrow,
+  ink: string,
+  length: number,
+): number {
+  const d = geoDistance(arrow.from, arrow.to);
+  if (d === 0) return -Infinity;
+  const a = projection(arrow.from);
+  const b = projection(geoInterpolate(arrow.from, arrow.to)(Math.min(1, 0.05 / d)));
+  if (!a || !b) return -Infinity;
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (!l) return -Infinity;
+  const ux = (b[0] - a[0]) / l;
+  const uy = (b[1] - a[1]) / l;
+  const sx = a[0] + ux * 12;
+  const sy = a[1] + uy * 12;
+  const ex = a[0] + ux * (12 + length);
+  const ey = a[1] + uy * (12 + length);
+  const head = Math.min(14, length * 0.35);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const [width, color] of [
+    [9, ink],
+    [5, arrow.color],
+  ] as const) {
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, ey);
+    ctx.moveTo(ex - ux * head - uy * head * 0.7, ey - uy * head + ux * head * 0.7);
+    ctx.lineTo(ex, ey);
+    ctx.lineTo(ex - ux * head + uy * head * 0.7, ey - uy * head - ux * head * 0.7);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  ctx.lineCap = "butt";
+  ctx.lineJoin = "miter";
+  return Math.max(sy, ey, ey - uy * head + Math.abs(ux) * head * 0.7) + 4.5;
+}
+
+/** Throws little shapes out from a point: leaves for a landing, frost for a colder guess, sparks for a warmer one. */
+function burst(layer: HTMLElement, x: number, y: number, count: number, colors: string[], spread: number, up: boolean) {
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement("i");
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    el.style.background = colors[i % colors.length];
+    layer.append(el);
+    const angle = up ? -Math.PI / 2 + (Math.random() - 0.5) * 1.2 : Math.random() * Math.PI * 2;
+    const d = spread * (0.4 + Math.random() * 0.8);
+    const dx = Math.cos(angle) * d;
+    const dy = Math.sin(angle) * d - (up ? 0 : spread * 0.4);
+    el.animate(
+      [
+        { transform: "translate(0,0) rotate(0deg) scale(1)", opacity: 1 },
+        { transform: `translate(${dx}px,${dy}px) rotate(${Math.random() * 540}deg)`, opacity: 1, offset: 0.6 },
+        { transform: `translate(${dx * 1.1}px,${dy + spread * 0.7}px) rotate(${Math.random() * 720}deg) scale(0.6)`, opacity: 0 },
+      ],
+      { duration: 1300 + Math.random() * 700, easing: "cubic-bezier(.2,.7,.4,1)" },
+    ).onfinish = () => el.remove();
+  }
+}
+
+/** The balloon's reaction on arrival: leaves for a find, a roar for warmer, a shiver for colder. */
+function celebrate(el: HTMLElement, layer: HTMLElement, [x, y]: [number, number], { trend, flame }: GlobeBalloon) {
+  if (!trend) return;
+  const size = el.offsetWidth;
+  const mood = trend === "found" ? "is-landed" : trend === "warmer" ? "is-roaring" : "is-shivering";
+  el.classList.remove(mood);
+  void el.offsetWidth; // restart the animation
+  el.classList.add(mood);
+  setTimeout(() => el.classList.remove(mood), 1100);
+  if (trend === "found") burst(layer, x, y, 46, LEAF_COLORS, size * 1.7, false);
+  else if (trend === "warmer") burst(layer, x, y - size * 0.25, 12, [resolveColor(flame), "#fff3c4"], size * 0.7, true);
+  else burst(layer, x, y, 8, FROST_COLORS, size * 0.5, false);
+}
+
 /**
  * An orthographic globe on a canvas. Drag rotates it with quaternions,
  * wheel or pinch zooms, and the arrow and +/- keys do both from a keyboard.
+ * Optionally it carries guess pins, an arrow towards the answer and a balloon
+ * that flies to each focus point.
  */
-export default function Globe({ fills, dots, focus, label, nameOf, zoomInLabel, zoomOutLabel }: Props) {
+export default function Globe({
+  fills,
+  dots,
+  pins,
+  arrow,
+  balloon,
+  focus,
+  label,
+  nameOf,
+  zoomInLabel,
+  zoomOutLabel,
+}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const balloonRef = useRef<HTMLDivElement>(null);
+  const balloonLabelRef = useRef<HTMLDivElement>(null);
+  const fxRef = useRef<HTMLDivElement>(null);
   const [world, setWorld] = useState<World | null>(null);
-  const state = useRef({ rotation: [20, -15, 0] as Rotation, zoom: 1, frame: 0, animation: 0 });
+  const state = useRef({
+    rotation: [20, -15, 0] as Rotation,
+    zoom: 1,
+    frame: 0,
+    animation: 0,
+    /** Where the balloon floats once it has arrived; null until its first flight. */
+    balloonAt: null as [number, number] | null,
+    altitude: 1,
+    /** The balloon's trip in progress, t from 0 to 1. */
+    flight: null as { from: [number, number]; to: [number, number]; t: number; altitude: number } | null,
+    /** Basket position in CSS pixels, for effects. */
+    basket: [0, 0] as [number, number],
+  });
   const drawRef = useRef<() => void>(() => {});
   const [picked, setPicked] = useState<{ name: string; x: number; y: number } | null>(null);
-  // Read by the pointer handlers, which are attached once.
-  const latest = useRef({ world, dots, nameOf });
+  // Read by the pointer handlers and animations, which are attached once.
+  const latest = useRef({ world, dots, pins, nameOf, balloon });
   useEffect(() => {
-    latest.current = { world, dots, nameOf };
+    latest.current = { world, dots, pins, nameOf, balloon };
   });
+  // The focus the globe mounted with: arriving there is a restore, not a new guess, so it plays no effect.
+  const [mountFocus] = useState(focus);
+  const hasBalloon = Boolean(balloon);
+  const shadeId = useId();
+  const envelopeId = useId();
   useEffect(() => {
     if (!picked) return;
     const timer = setTimeout(() => setPicked(null), LABEL_MS);
@@ -103,6 +343,45 @@ export default function Globe({ fills, dots, focus, label, nameOf, zoomInLabel, 
     if (!ctx) return;
     const s = state.current;
     const graticule = geoGraticule10();
+
+    /** Places the balloon over its point; returns whether its label is showing. */
+    const placeBalloon = (projection: GeoProjection, width: number, height: number, clear: number): boolean => {
+      const el = balloonRef.current;
+      const tag = balloonLabelRef.current;
+      if (!el) return false;
+      const centre: [number, number] = [-s.rotation[0], -s.rotation[1]];
+      const point = s.flight
+        ? geoInterpolate(s.flight.from, s.flight.to)(s.flight.t)
+        : (s.balloonAt ?? centre);
+      const size = Math.min(width, height);
+      const w = Math.min(BALLOON_MAX, Math.max(BALLOON_MIN, size * BALLOON_SHARE));
+      const h = w * BALLOON_ASPECT;
+      const [x, y] = projection(point) ?? [width / 2, height / 2];
+      const lift = Math.max(0, s.altitude) * size * BALLOON_CEILING;
+      // Fade out as the point turns away towards the rim, gone once it is behind.
+      const opacity = Math.min(1, Math.max(0, (facing(point, s.rotation) - 0.05) / 0.25));
+      el.style.width = `${w}px`;
+      el.style.height = `${h}px`;
+      el.style.transform = `translate(${x - w / 2}px, ${y - h - lift + 2}px)`;
+      el.style.opacity = String(opacity);
+      s.basket = [x, y - lift - w * 0.15];
+      // Its shadow on the ground ties the balloon to the place below it.
+      const altitude = Math.min(1, Math.max(0, s.altitude));
+      ctx.save();
+      ctx.globalAlpha = opacity * (0.32 - 0.18 * altitude);
+      ctx.beginPath();
+      ctx.ellipse(x, y, w * (0.42 - 0.17 * altitude), w * (0.14 - 0.06 * altitude), 0, 0, Math.PI * 2);
+      ctx.fillStyle = SHADOW;
+      ctx.fill();
+      ctx.restore();
+      const showTag = !s.flight && opacity > 0.6;
+      if (tag) {
+        tag.style.transform = `translate(${x}px, ${Math.max(y + 10, clear + 6)}px) translateX(-50%)`;
+        if (showTag) tag.dataset.on = "";
+        else delete tag.dataset.on;
+      }
+      return showTag && Boolean(tag?.textContent);
+    };
 
     const draw = () => {
       const { width, height } = canvas.getBoundingClientRect();
@@ -178,6 +457,30 @@ export default function Globe({ fills, dots, focus, label, nameOf, zoomInLabel, 
       ctx.strokeStyle = cssVar("--globe-rim");
       ctx.lineWidth = 1.25;
       ctx.stroke();
+
+      const ink = cssVar("--ink");
+      let arrowBottom = -Infinity;
+      if (arrow && !s.flight && isVisible(arrow.from, s.rotation)) {
+        const length = Math.min(46, Math.min(width, height) * 0.13);
+        arrowBottom = drawArrow(ctx, projection, { ...arrow, color: resolveColor(arrow.color) }, ink, length);
+      }
+
+      // The balloon's label goes below its point, and below the arrow too.
+      const balloonTag = placeBalloon(projection, width, height, arrowBottom);
+
+      if (pins?.length) {
+        const colors = { ink, paper: cssVar("--panel"), font: getComputedStyle(canvas).fontFamily, fill: "" };
+        pins.forEach((pin) => {
+          // A pin appears when the balloon gets there.
+          if (s.flight && samePoint(pin.lnglat, s.flight.to)) return;
+          if (facing(pin.lnglat, s.rotation) < 0.02) return;
+          const p = projection(pin.lnglat);
+          if (!p) return;
+          // Tags point inwards, so the round edge of the canvas never cuts them.
+          const side = p[0] > width / 2 ? "left" : "right";
+          drawPin(ctx, p[0], p[1], pin, { ...colors, fill: resolveColor(pin.color) }, pin.underBalloon && balloonTag ? null : side);
+        });
+      }
     };
 
     drawRef.current = () => {
@@ -199,36 +502,79 @@ export default function Globe({ fills, dots, focus, label, nameOf, zoomInLabel, 
       scheme.removeEventListener("change", onScheme);
       cancelAnimationFrame(s.frame);
     };
-  }, [world, fills, dots]);
+  }, [world, fills, dots, pins, arrow, hasBalloon]);
 
-  // Turn towards the latest focus point.
+  // A balloon's label can change without a flight (a new locale, say): redraw to place it.
+  useEffect(() => {
+    drawRef.current();
+  }, [balloon]);
+
+  // Turn towards the latest focus point, the balloon flying along.
   useEffect(() => {
     if (!focus) return;
     const s = state.current;
+    const ride = latest.current.balloon;
     const from = fromRotation(s.rotation);
     const to = fromRotation([-focus.lnglat[0], -focus.lnglat[1], 0]);
     const zoomFrom = s.zoom;
     const zoomTo = focus.zoom === undefined ? s.zoom : Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, focus.zoom));
+    const start = s.balloonAt ?? ([-s.rotation[0], -s.rotation[1]] as [number, number]);
+    const altitudeFrom = s.altitude;
+    const altitudeTo = ride?.altitude ?? altitudeFrom;
+    const distance = geoDistance(start, focus.lnglat);
+    const isNew = focus !== mountFocus;
     cancelAnimationFrame(s.animation);
+    balloonRef.current?.classList.remove("is-flying");
+
+    const arrive = () => {
+      s.flight = null;
+      s.balloonAt = focus.lnglat;
+      s.altitude = altitudeTo;
+      balloonRef.current?.classList.remove("is-flying");
+      drawRef.current();
+      if (ride && isNew && !reducedMotion() && balloonRef.current && fxRef.current) {
+        celebrate(balloonRef.current, fxRef.current, s.basket, ride);
+      }
+    };
+
     if (reducedMotion()) {
       s.rotation = toRotation(to);
       s.zoom = zoomTo;
-      drawRef.current();
+      arrive();
       return;
     }
-    const start = performance.now();
-    const duration = 900;
+    // A balloon takes its time over long trips; a bare globe just turns.
+    const duration = ride ? 1100 + 700 * Math.min(1, distance / 1.6) : 900;
+    const arc = ride ? 0.25 * Math.min(1, distance) : 0;
+    const ease = ride ? easeInOut : easeOut;
+    if (ride) {
+      s.flight = { from: start, to: focus.lnglat, t: 0, altitude: altitudeTo };
+      balloonRef.current?.classList.add("is-flying");
+    }
+    const begin = performance.now();
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
+      const t = Math.min(1, Math.max(0, (now - begin) / duration));
+      const eased = ease(t);
       s.rotation = toRotation(slerp(from, to, eased));
       s.zoom = zoomFrom + (zoomTo - zoomFrom) * eased;
+      if (s.flight) {
+        s.flight.t = eased;
+        s.altitude = altitudeFrom + (altitudeTo - altitudeFrom) * eased + Math.sin(Math.PI * t) * arc;
+      }
       drawRef.current();
       if (t < 1) s.animation = requestAnimationFrame(step);
+      else if (ride) arrive();
     };
     s.animation = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(s.animation);
-  }, [focus]);
+    return () => {
+      cancelAnimationFrame(s.animation);
+      if (s.flight) {
+        // Interrupted mid-air: stay where the balloon got to.
+        s.balloonAt = geoInterpolate(s.flight.from, s.flight.to)(s.flight.t);
+        s.flight = null;
+      }
+    };
+  }, [focus, mountFocus]);
 
   // Pointer input: one pointer rotates, two pinch to zoom.
   useEffect(() => {
@@ -251,10 +597,16 @@ export default function Globe({ fills, dots, focus, label, nameOf, zoomInLabel, 
       const rect = canvas.getBoundingClientRect();
       return [e.clientX - rect.left, e.clientY - rect.top];
     };
-    /** The country under a point: tiny-country dots first, then shapes. */
+    /** The country under a point: pins and tiny-country dots first, then shapes. */
     const countryAt = (point: [number, number]): string | null => {
-      const { world, dots } = latest.current;
+      const { world, dots, pins } = latest.current;
       const projection = projectionAt(s.rotation);
+      for (const pin of pins ?? []) {
+        const p = projection(pin.lnglat);
+        if (!p || facing(pin.lnglat, s.rotation) < 0.02) continue;
+        const onHead = Math.hypot(p[0] - point[0], p[1] - PIN_RISE - point[1]) <= PIN_HEAD + 5;
+        if (onHead || Math.hypot(p[0] - point[0], p[1] - point[1]) <= 8) return pin.numeric;
+      }
       const [cx, cy] = projection.translate();
       if (Math.hypot(point[0] - cx, point[1] - cy) > projection.scale()) return null;
       for (const dot of dots) {
@@ -275,6 +627,14 @@ export default function Globe({ fills, dots, focus, label, nameOf, zoomInLabel, 
 
     const onDown = (e: PointerEvent) => {
       cancelAnimationFrame(s.animation);
+      if (s.flight) {
+        // Grabbing the globe mid-flight sets the balloon down where it was going.
+        s.balloonAt = s.flight.to;
+        s.altitude = s.flight.altitude;
+        s.flight = null;
+        balloonRef.current?.classList.remove("is-flying");
+        drawRef.current();
+      }
       canvas.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, local(e));
       if (pointers.size === 1) {
@@ -384,6 +744,54 @@ export default function Globe({ fills, dots, focus, label, nameOf, zoomInLabel, 
       <span className="sr-only" aria-live="polite">
         {picked?.name ?? ""}
       </span>
+      {balloon && (
+        <>
+          <div ref={fxRef} className="globe-fx" aria-hidden="true" />
+          <div ref={balloonRef} className="globe-balloon" aria-hidden="true">
+            <div className="globe-balloon-bob">
+              <svg viewBox="0 0 100 140" width="100%" height="100%">
+                <defs>
+                  <radialGradient id={shadeId} cx="35%" cy="30%" r="75%">
+                    <stop offset="0" stopColor="#fff" stopOpacity=".45" />
+                    <stop offset=".55" stopColor="#fff" stopOpacity="0" />
+                    <stop offset="1" stopColor="#000" stopOpacity=".28" />
+                  </radialGradient>
+                  <clipPath id={envelopeId}>
+                    <path d={ENVELOPE} />
+                  </clipPath>
+                </defs>
+                <g clipPath={`url(#${envelopeId})`}>
+                  <rect width="100" height="104" fill="#1f6f5c" />
+                  <path d="M50 2C40 30 40 70 45 102H55C60 70 60 30 50 2Z" fill="#eef1ec" />
+                  <path
+                    d="M50 2C22 18 14 62 30 102H36C26 64 32 26 50 2ZM50 2C78 18 86 62 70 102H64C74 64 68 26 50 2Z"
+                    fill="#e6d6a8"
+                  />
+                  <path d="M0 58Q50 70 100 58V64Q50 76 0 64Z" fill="#a8743a" />
+                  <rect width="100" height="104" fill={`url(#${shadeId})`} />
+                </g>
+                <path d={ENVELOPE} fill="none" stroke="#16302b" strokeWidth="2" />
+                <path d="M40 100H60L57 108H43Z" fill="#a8743a" stroke="#16302b" strokeWidth="1.5" />
+                <path d="M43 108L41 122M57 108L59 122M50 108V114" stroke="#16302b" strokeWidth="1.3" />
+                <ellipse className="globe-balloon-flame" cx="50" cy="114" rx="3.5" ry="6" style={{ fill: balloon.flame }} />
+                <path className="globe-balloon-scarf" d="M46 118L36 115L38 120Z" fill="#a3163a" />
+                <circle cx="50" cy="118" r="4.2" fill="#e6c49a" stroke="#16302b" strokeWidth="1.2" />
+                <path d="M45.6 116.5Q50 111 54.4 116.5Z" fill="#16302b" />
+                <rect x="39" y="121" width="22" height="15" rx="2.5" fill="#8a5a2b" stroke="#16302b" strokeWidth="1.5" />
+                <path
+                  d="M39 126H61M39 131H61M45 121V136M50 121V136M55 121V136"
+                  stroke="#16302b"
+                  strokeWidth=".7"
+                  opacity=".55"
+                />
+              </svg>
+            </div>
+          </div>
+          <div ref={balloonLabelRef} className="globe-balloon-label" aria-hidden="true">
+            {balloon.label}
+          </div>
+        </>
+      )}
       <div className="globe-zoom">
         <button type="button" onClick={() => zoomBy(1.6)} aria-label={zoomInLabel}>
           +

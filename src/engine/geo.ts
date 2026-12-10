@@ -16,3 +16,11 @@ export type CompassPoint = (typeof COMPASS_POINTS)[number];
 export function compassPoint(degrees: number): CompassPoint {
   return COMPASS_POINTS[Math.round((((degrees % 360) + 360) % 360) / 45) % 8];
 }
+
+export type Heading = { degrees: number; point: CompassPoint };
+
+/** Where to head from one place to another: the initial great-circle bearing and its compass point. Both [lat, lng]. */
+export function heading(from: readonly [number, number], to: readonly [number, number]): Heading {
+  const degrees = bearing(from, to);
+  return { degrees, point: compassPoint(degrees) };
+}
