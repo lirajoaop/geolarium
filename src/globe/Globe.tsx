@@ -14,7 +14,18 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { feature, mesh } from "topojson-client";
 import type { Feature, Geometry, MultiLineString } from "geojson";
 import type { Topology } from "topojson-specification";
-import { cartesian, delta, fromRotation, multiply, slerp, toRotation, type Rotation } from "./versor";
+import { frame, lean, unlean } from "./horizon";
+import {
+  cartesian,
+  delta,
+  fromRotation,
+  multiply,
+  slerp,
+  toRotation,
+  type Quaternion,
+  type Rotation,
+  type Vec3,
+} from "./versor";
 
 export type GlobeDot = { lnglat: [number, number]; color: string; /** ISO numeric, for tap-to-name. */ numeric: string };
 
@@ -58,6 +69,12 @@ type Props = {
   arrow?: GlobeArrow | null;
   /** A balloon that follows the focus point; none when absent. */
   balloon?: GlobeBalloon | null;
+  /**
+   * The horizon camera: the globe sits low as a curved horizon under a sky, the
+   * focus standing on it. A drag eases back to the full globe; the next focus
+   * brings the horizon back.
+   */
+  horizon?: boolean;
   /** Where to turn (and optionally zoom) to; a new object turns again. */
   focus: { lnglat: [number, number]; zoom?: number } | null;
   label: string;
@@ -87,6 +104,15 @@ const BALLOON_MAX = 84;
 const BALLOON_ASPECT = 1.4;
 /** How far above its point the balloon floats at altitude 1, as a share of the globe's diameter. */
 const BALLOON_CEILING = 0.28;
+/** Room kept above the balloon at its highest in the horizon view, in CSS pixels. */
+const SKY_MARGIN = 14;
+const TILT_MS = 380;
+/** Clouds in the horizon's sky: width, height from the top, seconds to cross, and where they rest without motion. */
+const CLOUDS = [
+  { width: "22%", top: "16%", seconds: 46, delay: -12, rest: "62cqw" },
+  { width: "15%", top: "30%", seconds: 64, delay: -40, rest: "8cqw" },
+  { width: "30%", top: "7%", seconds: 80, delay: -5, rest: "24cqw" },
+];
 const SHADOW = "#0e1a19";
 const ENVELOPE = "M50 4C82 4 96 28 94 52C92 74 72 90 60 100H40C28 90 8 74 6 52C4 28 18 4 50 4Z";
 const LEAF_COLORS = ["#1f6f5c", "#52c2a3", "#e6d6a8", "#a8743a", "#b5dccd"];
@@ -131,6 +157,35 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
+type View = { rotation: Rotation; zoom: number; tilt: number };
+
+/** The projection for a state of the globe in a width × height frame, and the rotation it draws with. */
+function projectionFor(width: number, height: number, { rotation, zoom, tilt }: View) {
+  const f = frame(width, height, zoom, tilt);
+  const view = lean(rotation, f.lean);
+  return { projection: geoOrthographic().scale(f.radius).translate(f.centre).rotate(view), view, lean: f.lean };
+}
+
+/** Eases between the full globe (0) and the horizon (1). */
+function tiltTo(s: { tilt: number; tiltAnimation: number }, to: number, redraw: () => void) {
+  cancelAnimationFrame(s.tiltAnimation);
+  const from = s.tilt;
+  if (from === to) return;
+  if (reducedMotion()) {
+    s.tilt = to;
+    redraw();
+    return;
+  }
+  const begin = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, Math.max(0, (now - begin) / TILT_MS));
+    s.tilt = from + (to - from) * easeInOut(t);
+    redraw();
+    if (t < 1) s.tiltAnimation = requestAnimationFrame(step);
+  };
+  s.tiltAnimation = requestAnimationFrame(step);
+}
 
 const samePoint = (a: [number, number], b: [number, number]) => a[0] === b[0] && a[1] === b[1];
 
@@ -277,7 +332,7 @@ function celebrate(el: HTMLElement, layer: HTMLElement, [x, y]: [number, number]
  * An orthographic globe on a canvas. Drag rotates it with quaternions,
  * wheel or pinch zooms, and the arrow and +/- keys do both from a keyboard.
  * Optionally it carries guess pins, an arrow towards the answer and a balloon
- * that flies to each focus point.
+ * that flies to each focus point, and can look at the focus as a horizon.
  */
 export default function Globe({
   fills,
@@ -285,6 +340,7 @@ export default function Globe({
   pins,
   arrow,
   balloon,
+  horizon = false,
   focus,
   label,
   nameOf,
@@ -299,8 +355,11 @@ export default function Globe({
   const state = useRef({
     rotation: [20, -15, 0] as Rotation,
     zoom: 1,
+    /** 0 the full globe, 1 the horizon. */
+    tilt: horizon ? 1 : 0,
     frame: 0,
     animation: 0,
+    tiltAnimation: 0,
     /** Where the balloon floats once it has arrived; null until its first flight. */
     balloonAt: null as [number, number] | null,
     altitude: 1,
@@ -312,9 +371,9 @@ export default function Globe({
   const drawRef = useRef<() => void>(() => {});
   const [picked, setPicked] = useState<{ name: string; x: number; y: number } | null>(null);
   // Read by the pointer handlers and animations, which are attached once.
-  const latest = useRef({ world, dots, pins, nameOf, balloon });
+  const latest = useRef({ world, dots, pins, nameOf, balloon, horizon });
   useEffect(() => {
-    latest.current = { world, dots, pins, nameOf, balloon };
+    latest.current = { world, dots, pins, nameOf, balloon, horizon };
   });
   // The focus the globe mounted with: arriving there is a restore, not a new guess, so it plays no effect.
   const [mountFocus] = useState(focus);
@@ -345,7 +404,13 @@ export default function Globe({
     const graticule = geoGraticule10();
 
     /** Places the balloon over its point; returns whether its label is showing. */
-    const placeBalloon = (projection: GeoProjection, width: number, height: number, clear: number): boolean => {
+    const placeBalloon = (
+      projection: GeoProjection,
+      view: Rotation,
+      width: number,
+      height: number,
+      clear: number,
+    ): boolean => {
       const el = balloonRef.current;
       const tag = balloonLabelRef.current;
       if (!el) return false;
@@ -357,9 +422,13 @@ export default function Globe({
       const w = Math.min(BALLOON_MAX, Math.max(BALLOON_MIN, size * BALLOON_SHARE));
       const h = w * BALLOON_ASPECT;
       const [x, y] = projection(point) ?? [width / 2, height / 2];
-      const lift = Math.max(0, s.altitude) * size * BALLOON_CEILING;
+      // Over the horizon the whole sky above the point is the balloon's to climb.
+      const ceiling = size * BALLOON_CEILING;
+      const sky = Math.max(ceiling, y - h - SKY_MARGIN);
+      const reach = ceiling + (sky - ceiling) * s.tilt;
+      const lift = Math.min(Math.max(0, s.altitude) * reach, Math.max(ceiling * 1.3, y - h));
       // Fade out as the point turns away towards the rim, gone once it is behind.
-      const opacity = Math.min(1, Math.max(0, (facing(point, s.rotation) - 0.05) / 0.25));
+      const opacity = Math.min(1, Math.max(0, (facing(point, view) - 0.05) / 0.25));
       el.style.width = `${w}px`;
       el.style.height = `${h}px`;
       el.style.transform = `translate(${x - w / 2}px, ${y - h - lift + 2}px)`;
@@ -376,7 +445,10 @@ export default function Globe({
       ctx.restore();
       const showTag = !s.flight && opacity > 0.6;
       if (tag) {
-        tag.style.transform = `translate(${x}px, ${Math.max(y + 10, clear + 6)}px) translateX(-50%)`;
+        let top = Math.max(y + 10, clear + 6);
+        // Under the sky the frame has an edge: keep the label inside it.
+        if (s.tilt > 0.5) top = Math.min(top, height - tag.offsetHeight - 8);
+        tag.style.transform = `translate(${x}px, ${top}px) translateX(-50%)`;
         if (showTag) tag.dataset.on = "";
         else delete tag.dataset.on;
       }
@@ -391,14 +463,29 @@ export default function Globe({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      const radius = (Math.min(width, height) / 2 - 6) * state.current.zoom;
-      const projection = geoOrthographic()
-        .scale(radius)
-        .translate([width / 2, height / 2])
-        .rotate(state.current.rotation)
-        .precision(0.4);
+      const { projection, view } = projectionFor(width, height, s);
+      projection.precision(0.4);
       const path = geoPath(projection, ctx);
       const sphere = { type: "Sphere" } as GeoPermissibleObjects;
+
+      if (horizon) {
+        // A thin glow of atmosphere around the rim, against the sky.
+        const [cx, cy] = projection.translate();
+        const r = projection.scale();
+        // The canvas hands an opaque colour back as #rrggbb, to which a zero alpha can be added.
+        ctx.fillStyle = cssVar("--atmosphere");
+        const air = String(ctx.fillStyle);
+        const glow = ctx.createRadialGradient(cx, cy, r * 0.96, cx, cy, r * 1.08);
+        glow.addColorStop(0, air);
+        glow.addColorStop(1, `${air}00`);
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 1.08, 0, Math.PI * 2);
+        ctx.fillStyle = glow;
+        ctx.fill();
+        ctx.restore();
+      }
 
       ctx.beginPath();
       path(sphere);
@@ -442,7 +529,7 @@ export default function Globe({
       dots.forEach(({ lnglat, color }) => {
         const p = projection(lnglat);
         if (!p) return;
-        if (!isVisible(lnglat, state.current.rotation)) return;
+        if (!isVisible(lnglat, view)) return;
         ctx.beginPath();
         ctx.arc(p[0], p[1], DOT_RADIUS, 0, Math.PI * 2);
         ctx.fillStyle = resolveColor(color);
@@ -460,20 +547,20 @@ export default function Globe({
 
       const ink = cssVar("--ink");
       let arrowBottom = -Infinity;
-      if (arrow && !s.flight && isVisible(arrow.from, s.rotation)) {
+      if (arrow && !s.flight && isVisible(arrow.from, view)) {
         const length = Math.min(46, Math.min(width, height) * 0.13);
         arrowBottom = drawArrow(ctx, projection, { ...arrow, color: resolveColor(arrow.color) }, ink, length);
       }
 
       // The balloon's label goes below its point, and below the arrow too.
-      const balloonTag = placeBalloon(projection, width, height, arrowBottom);
+      const balloonTag = placeBalloon(projection, view, width, height, arrowBottom);
 
       if (pins?.length) {
         const colors = { ink, paper: cssVar("--panel"), font: getComputedStyle(canvas).fontFamily, fill: "" };
         pins.forEach((pin) => {
           // A pin appears when the balloon gets there.
           if (s.flight && samePoint(pin.lnglat, s.flight.to)) return;
-          if (facing(pin.lnglat, s.rotation) < 0.02) return;
+          if (facing(pin.lnglat, view) < 0.02) return;
           const p = projection(pin.lnglat);
           if (!p) return;
           // Tags point inwards, so the round edge of the canvas never cuts them.
@@ -502,7 +589,7 @@ export default function Globe({
       scheme.removeEventListener("change", onScheme);
       cancelAnimationFrame(s.frame);
     };
-  }, [world, fills, dots, pins, arrow, hasBalloon]);
+  }, [world, fills, dots, pins, arrow, hasBalloon, horizon]);
 
   // A balloon's label can change without a flight (a new locale, say): redraw to place it.
   useEffect(() => {
@@ -521,9 +608,13 @@ export default function Globe({
     const start = s.balloonAt ?? ([-s.rotation[0], -s.rotation[1]] as [number, number]);
     const altitudeFrom = s.altitude;
     const altitudeTo = ride?.altitude ?? altitudeFrom;
+    // Every new focus is seen from the horizon again, if the globe has one.
+    const tiltFrom = s.tilt;
+    const tiltTarget = latest.current.horizon ? 1 : tiltFrom;
     const distance = geoDistance(start, focus.lnglat);
     const isNew = focus !== mountFocus;
     cancelAnimationFrame(s.animation);
+    cancelAnimationFrame(s.tiltAnimation);
     balloonRef.current?.classList.remove("is-flying");
 
     const arrive = () => {
@@ -540,6 +631,7 @@ export default function Globe({
     if (reducedMotion()) {
       s.rotation = toRotation(to);
       s.zoom = zoomTo;
+      s.tilt = tiltTarget;
       arrive();
       return;
     }
@@ -557,6 +649,7 @@ export default function Globe({
       const eased = ease(t);
       s.rotation = toRotation(slerp(from, to, eased));
       s.zoom = zoomFrom + (zoomTo - zoomFrom) * eased;
+      s.tilt = tiltFrom + (tiltTarget - tiltFrom) * eased;
       if (s.flight) {
         s.flight.t = eased;
         s.altitude = altitudeFrom + (altitudeTo - altitudeFrom) * eased + Math.sin(Math.PI * t) * arc;
@@ -582,16 +675,15 @@ export default function Globe({
     if (!canvas) return;
     const s = state.current;
     const pointers = new Map<number, [number, number]>();
-    let drag: { v0: ReturnType<typeof cartesian>; q0: ReturnType<typeof fromRotation>; r0: Rotation } | null = null;
+    /** The point grabbed and the view it was grabbed in; `at` is where the pointer last was. */
+    let drag: { v0: Vec3; q0: Quaternion; view: Rotation; tilt: number; at: [number, number] } | null = null;
     let pinch: { distance: number; zoom: number } | null = null;
     let tap: { id: number; x: number; y: number; at: number } | null = null;
 
-    const projectionAt = (rotation: Rotation) => {
+    const redraw = () => drawRef.current();
+    const projectionNow = () => {
       const { width, height } = canvas.getBoundingClientRect();
-      return geoOrthographic()
-        .scale((Math.min(width, height) / 2 - 6) * s.zoom)
-        .translate([width / 2, height / 2])
-        .rotate(rotation);
+      return projectionFor(width, height, s);
     };
     const local = (e: PointerEvent): [number, number] => {
       const rect = canvas.getBoundingClientRect();
@@ -600,10 +692,10 @@ export default function Globe({
     /** The country under a point: pins and tiny-country dots first, then shapes. */
     const countryAt = (point: [number, number]): string | null => {
       const { world, dots, pins } = latest.current;
-      const projection = projectionAt(s.rotation);
+      const { projection, view } = projectionNow();
       for (const pin of pins ?? []) {
         const p = projection(pin.lnglat);
-        if (!p || facing(pin.lnglat, s.rotation) < 0.02) continue;
+        if (!p || facing(pin.lnglat, view) < 0.02) continue;
         const onHead = Math.hypot(p[0] - point[0], p[1] - PIN_RISE - point[1]) <= PIN_HEAD + 5;
         if (onHead || Math.hypot(p[0] - point[0], p[1] - point[1]) <= 8) return pin.numeric;
       }
@@ -611,7 +703,7 @@ export default function Globe({
       if (Math.hypot(point[0] - cx, point[1] - cy) > projection.scale()) return null;
       for (const dot of dots) {
         const p = projection(dot.lnglat);
-        if (p && isVisible(dot.lnglat, s.rotation) && Math.hypot(p[0] - point[0], p[1] - point[1]) <= DOT_RADIUS + 6) {
+        if (p && isVisible(dot.lnglat, view) && Math.hypot(p[0] - point[0], p[1] - point[1]) <= DOT_RADIUS + 6) {
           return dot.numeric;
         }
       }
@@ -621,8 +713,9 @@ export default function Globe({
       return hit?.id === undefined ? null : String(hit.id);
     };
     const startDrag = (point: [number, number]) => {
-      const lnglat = projectionAt(s.rotation).invert?.(point);
-      drag = lnglat ? { v0: cartesian(lnglat), q0: fromRotation(s.rotation), r0: [...s.rotation] } : null;
+      const { projection, view } = projectionNow();
+      const lnglat = projection.invert?.(point);
+      drag = lnglat ? { v0: cartesian(lnglat), q0: fromRotation(view), view, tilt: s.tilt, at: point } : null;
     };
 
     const onDown = (e: PointerEvent) => {
@@ -635,6 +728,8 @@ export default function Globe({
         balloonRef.current?.classList.remove("is-flying");
         drawRef.current();
       }
+      // Caught halfway to the horizon: finish getting there, unless this turns into a drag.
+      if (latest.current.horizon && s.tilt > 0 && s.tilt < 1) tiltTo(s, 1, redraw);
       canvas.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, local(e));
       if (pointers.size === 1) {
@@ -654,6 +749,8 @@ export default function Globe({
       if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_SLOP) {
         tap = null;
         setPicked(null);
+        // Dragging leaves the horizon for the full globe.
+        if (pointers.size === 1 && s.tilt > 0) tiltTo(s, 0, redraw);
       }
       if (pinch && pointers.size === 2) {
         const [a, b] = [...pointers.values()];
@@ -663,9 +760,16 @@ export default function Globe({
         return;
       }
       if (!drag) return;
-      const lnglat = projectionAt(drag.r0).invert?.(local(e));
+      const point = local(e);
+      // The view is still easing off the horizon: grab again where the pointer was, in the view as it is now.
+      if (drag.tilt !== s.tilt) startDrag(drag.at);
+      if (!drag) return;
+      const { width, height } = canvas.getBoundingClientRect();
+      const f = frame(width, height, s.zoom, s.tilt);
+      const lnglat = geoOrthographic().scale(f.radius).translate(f.centre).rotate(drag.view).invert?.(point);
       if (!lnglat) return;
-      s.rotation = toRotation(multiply(drag.q0, delta(drag.v0, cartesian(lnglat))));
+      s.rotation = unlean(multiply(drag.q0, delta(drag.v0, cartesian(lnglat))), f.lean);
+      drag.at = point;
       drawRef.current();
     };
     const onUp = (e: PointerEvent) => {
@@ -719,6 +823,8 @@ export default function Globe({
     };
     if (moves[e.key]) {
       s.rotation = moves[e.key];
+      // Steering by hand leaves the horizon, as a drag does.
+      tiltTo(s, 0, () => drawRef.current());
       drawRef.current();
     } else if (e.key === "+" || e.key === "=") zoomBy(1.4);
     else if (e.key === "-" || e.key === "_") zoomBy(1 / 1.4);
@@ -727,7 +833,34 @@ export default function Globe({
   }
 
   return (
-    <div className="globe">
+    <div
+      className="globe"
+      data-horizon={horizon ? "" : undefined}
+      style={
+        horizon && balloon
+          ? ({ "--warmth": String(1 - Math.min(1, Math.max(0, balloon.altitude))) } as React.CSSProperties)
+          : undefined
+      }
+    >
+      {horizon && (
+        <div className="globe-sky" aria-hidden="true">
+          {CLOUDS.map((c) => (
+            <i
+              key={c.top}
+              className="globe-cloud"
+              style={
+                {
+                  width: c.width,
+                  top: c.top,
+                  animationDuration: `${c.seconds}s`,
+                  animationDelay: `${c.delay}s`,
+                  "--rest": c.rest,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </div>
+      )}
       <canvas
         ref={canvasRef}
         className="globe-canvas"

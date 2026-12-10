@@ -24,6 +24,12 @@
   --guess-edge: rgb(22 48 43 / 0.7);
   --graticule: rgb(22 48 43 / 0.09);
   --globe-rim: #16302b;
+  /* Hot/Cold's horizon: the sky over the globe, its clouds and stars, the glow on the rim. */
+  --sky-top: #b9d3d4;
+  --sky-bottom: #e6efe9;
+  --cloud: rgb(255 255 255 / 0.75);
+  --star: transparent;
+  --atmosphere: #ffffff;
   --tile: #dbe3de;
   --tile-mark: #c6d2cc;
   --focus: #16302b;
@@ -55,6 +61,11 @@
   --guess-edge: rgb(227 236 232 / 0.75);
   --graticule: rgb(227 236 232 / 0.07);
   --globe-rim: #6f8e87;
+  --sky-top: #08121a;
+  --sky-bottom: #16302b;
+  --cloud: rgb(160 190 185 / 0.1);
+  --star: rgb(227 236 232 / 0.7);
+  --atmosphere: #7fd3bd;
   --tile: #1c302d;
   --tile-mark: #2a403c;
   --focus: #e3ece8;
@@ -85,6 +96,11 @@
     --guess-edge: rgb(227 236 232 / 0.75);
     --graticule: rgb(227 236 232 / 0.07);
     --globe-rim: #6f8e87;
+    --sky-top: #08121a;
+    --sky-bottom: #16302b;
+    --cloud: rgb(160 190 185 / 0.1);
+    --star: rgb(227 236 232 / 0.7);
+    --atmosphere: #7fd3bd;
     --tile: #1c302d;
     --tile-mark: #2a403c;
     --focus: #e3ece8;
@@ -373,4 +389,45 @@ h1, h2, .wordmark, .mode-name, .personal-name {
 .globe-fx i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 0 100%; }
 @media (prefers-reduced-motion: reduce) {
   .globe-balloon-bob, .globe-balloon-flame, .globe-balloon-scarf { animation: none !important; }
+}
+
+/*
+ * Hot/Cold's horizon camera: a sky behind the globe, warming from below as the
+ * guesses close in (--warmth, 0 to 1, set by the globe from the balloon's height).
+ */
+.globe[data-horizon] { --sky-radius: 1.5rem; isolation: isolate; }
+.globe[data-horizon] .globe-canvas { border-radius: var(--sky-radius); }
+.globe[data-horizon] .globe-zoom { top: 0.5rem; right: 0.5rem; bottom: auto; }
+.globe-sky {
+  position: absolute; inset: 0; z-index: -1; overflow: hidden; container-type: size; isolation: isolate;
+  border-radius: var(--sky-radius); border: 1px solid var(--line);
+  background: linear-gradient(var(--sky-top), var(--sky-bottom) 70%);
+}
+.globe-sky::before, .globe-sky::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+.globe-sky::before {
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 18%, var(--star), transparent),
+    radial-gradient(1px 1px at 33% 9%, var(--star), transparent),
+    radial-gradient(1.6px 1.6px at 71% 22%, var(--star), transparent),
+    radial-gradient(1px 1px at 86% 12%, var(--star), transparent),
+    radial-gradient(1.2px 1.2px at 52% 30%, var(--star), transparent),
+    radial-gradient(1px 1px at 22% 38%, var(--star), transparent),
+    radial-gradient(1.2px 1.2px at 93% 34%, var(--star), transparent),
+    radial-gradient(1px 1px at 6% 30%, var(--star), transparent);
+}
+.globe-sky::after {
+  background: radial-gradient(120% 70% at 50% 100%, oklch(0.83 0.13 70 / 0.55), transparent 70%);
+  opacity: var(--warmth, 0); transition: opacity 1.2s;
+}
+.globe-cloud {
+  position: absolute; left: 0; height: 7%; min-height: 1rem; border-radius: 999px;
+  background: var(--cloud); filter: blur(1px); animation: cloud-drift linear infinite;
+}
+.globe-cloud::before {
+  content: ""; position: absolute; width: 55%; height: 180%; left: 18%; bottom: 20%;
+  border-radius: 50%; background: inherit;
+}
+@keyframes cloud-drift { from { translate: 100cqw; } to { translate: -100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .globe-cloud { animation: none !important; translate: var(--rest); }
 }
