@@ -25,8 +25,11 @@ import type { BoardProps } from "./board";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
+  // The empty sky of the horizon view, until the globe loads.
   loading: () => (
-    <div className="relative mx-auto aspect-square w-full max-w-[70dvh] max-h-[70dvh] rounded-full bg-ocean pointer-coarse:max-h-[48dvh]" />
+    <div className="globe" data-horizon="">
+      <div className="globe-sky" />
+    </div>
   ),
 });
 
@@ -176,6 +179,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           pins={pins}
           arrow={arrow}
           balloon={balloon}
+          horizon
           focus={focus}
           label={t.hotcold.globeLabel(round.guesses.length)}
           nameOf={(numeric) => countryByNumeric.get(numeric)?.name[locale] ?? null}
