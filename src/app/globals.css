@@ -397,16 +397,6 @@ h1, h2, .wordmark, .mode-name, .personal-name {
 @keyframes balloon-flicker { to { transform: scale(0.82, 1.12); } }
 @keyframes balloon-roar { 50% { transform: scale(1.7, 2.4); } }
 @keyframes balloon-wave { to { transform: skewY(-12deg) scaleX(1.15); } }
-.globe-balloon-label {
-  position: absolute; left: 0; top: 0; pointer-events: none; width: max-content; max-width: 92%;
-  padding: 0.25rem 0.75rem; border-radius: 999px; text-align: center;
-  background: var(--panel); color: var(--ink); border: 1.5px solid var(--ink);
-  font-size: 0.875rem; font-weight: 700; line-height: 1.35;
-  box-shadow: 0 6px 18px rgb(14 26 25 / 0.12);
-  opacity: 0; scale: 0.9; transition: opacity 0.25s, scale 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.globe-balloon-label[data-on] { opacity: 1; scale: 1; }
-.globe-balloon-label:empty { display: none; }
 .globe-fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .globe-fx i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 0 100%; }
 @media (prefers-reduced-motion: reduce) {
@@ -453,3 +443,12 @@ h1, h2, .wordmark, .mode-name, .personal-name {
 @media (prefers-reduced-motion: reduce) {
   .globe-cloud { animation: none !important; translate: var(--rest); }
 }
+
+/* Hot/Cold: the latest guess as a caption under the globe, off the map so it never hides a country. */
+.hotcold-caption {
+  display: flex; align-items: center; gap: 0.5rem; margin-top: 0.625rem;
+  padding: 0.5rem 0.875rem; border-radius: 999px;
+  background: var(--panel); color: var(--ink); border: 1.5px solid var(--line-strong);
+  font-size: 0.875rem; font-weight: 700; line-height: 1.35; white-space: nowrap;
+}
+.hotcold-caption-dot { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; }

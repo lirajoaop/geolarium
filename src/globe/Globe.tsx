@@ -10,7 +10,7 @@ import {
   type GeoPermissibleObjects,
   type GeoProjection,
 } from "d3-geo";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { feature, mesh } from "topojson-client";
 import type { Feature, Geometry, MultiLineString } from "geojson";
 import type { Topology } from "topojson-specification";
@@ -29,18 +29,12 @@ import {
 
 export type GlobeDot = { lnglat: [number, number]; color: string; /** ISO numeric, for tap-to-name. */ numeric: string };
 
-/** A teardrop pin, with a thermometer tag when it has a label: a guess and how warm it was. */
+/** A teardrop pin on a guess. */
 export type GlobePin = {
   lnglat: [number, number];
   color: string;
-  /** 0 cold to 1 touching the target: how full the thermometer is. */
-  heat: number;
-  /** The word on the tag; no tag without one. */
-  label?: string;
   /** ISO numeric, for tap-to-name. */
   numeric: string;
-  /** Leave the tag off while the balloon's own label is showing above this pin. */
-  underBalloon?: boolean;
 };
 
 /** An arrow on the globe from one point towards another, along the great circle. */
@@ -52,8 +46,6 @@ export type GlobeBalloon = {
   altitude: number;
   /** Colour of the burner's flame. */
   flame: string;
-  /** Shown under the balloon once it has arrived; null for none. */
-  label: ReactNode;
   /** Played when the balloon arrives at a new focus: leaves for a find, a roar for warmer, a shiver for colder. */
   trend: "found" | "warmer" | "colder" | null;
 };
@@ -191,14 +183,12 @@ function tiltTo(s: { tilt: number; tiltAnimation: number }, to: number, redraw: 
 
 const samePoint = (a: [number, number], b: [number, number]) => a[0] === b[0] && a[1] === b[1];
 
-/** A teardrop pin whose tip is at (x, y), with a thermometer tag on one side of its head, or none. */
+/** A teardrop pin whose tip is at (x, y). */
 function drawPin(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  pin: GlobePin,
-  colors: { fill: string; ink: string; paper: string; font: string },
-  tag: "left" | "right" | null,
+  colors: { fill: string; ink: string; paper: string },
 ) {
   const r = PIN_HEAD;
   const hy = y - PIN_RISE;
@@ -217,40 +207,9 @@ function drawPin(
   ctx.arc(x, hy, 2.6, 0, Math.PI * 2);
   ctx.fillStyle = colors.paper;
   ctx.fill();
-  if (!tag || !pin.label) return;
-
-  ctx.font = `700 12px ${colors.font}`;
-  const bw = ctx.measureText(pin.label).width + 27;
-  const bh = 20;
-  const bx = tag === "right" ? x + r + 4 : x - r - 4 - bw;
-  const by = hy - bh / 2;
-  ctx.beginPath();
-  ctx.roundRect(bx, by, bw, bh, 10);
-  ctx.fillStyle = colors.paper;
-  ctx.fill();
-  ctx.strokeStyle = colors.ink;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  // The thermometer: a tube filled to the heat, over a bulb.
-  const tx = bx + 10;
-  const top = by + 4;
-  const tube = 8;
-  ctx.beginPath();
-  ctx.roundRect(tx - 2, top, 4, tube + 2, 2);
-  ctx.stroke();
-  const level = Math.max(1, tube * Math.min(1, pin.heat));
-  ctx.fillStyle = colors.fill;
-  ctx.fillRect(tx - 1, top + 1 + tube - level, 2, level + 1);
-  ctx.beginPath();
-  ctx.arc(tx, by + bh - 5, 3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = colors.ink;
-  ctx.textBaseline = "middle";
-  ctx.fillText(pin.label, bx + 18, by + bh / 2 + 0.5);
 }
 
-/** An arrow leaving the point `from`, aimed where the great circle to `to` heads on screen; returns its lowest y. */
+/** An arrow leaving the point `from`, aimed where the great circle to `to` heads on screen. */
 function drawArrow(
   ctx: CanvasRenderingContext2D,
   projection: GeoProjection,
@@ -258,14 +217,14 @@ function drawArrow(
   ink: string,
   length: number,
   stroke: number,
-): number {
+) {
   const d = geoDistance(arrow.from, arrow.to);
-  if (d === 0) return -Infinity;
+  if (d === 0) return;
   const a = projection(arrow.from);
   const b = projection(geoInterpolate(arrow.from, arrow.to)(Math.min(1, 0.05 / d)));
-  if (!a || !b) return -Infinity;
+  if (!a || !b) return;
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  if (!l) return -Infinity;
+  if (!l) return;
   const ux = (b[0] - a[0]) / l;
   const uy = (b[1] - a[1]) / l;
   const gap = 12 * stroke;
@@ -292,7 +251,6 @@ function drawArrow(
   }
   ctx.lineCap = "butt";
   ctx.lineJoin = "miter";
-  return Math.max(sy, ey, ey - uy * head + Math.abs(ux) * head * 0.7) + 4.5 * stroke;
 }
 
 /** Throws little shapes out from a point: leaves for a landing, frost for a colder guess, sparks for a warmer one. */
@@ -353,7 +311,6 @@ export default function Globe({
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const balloonRef = useRef<HTMLDivElement>(null);
-  const balloonLabelRef = useRef<HTMLDivElement>(null);
   const fxRef = useRef<HTMLDivElement>(null);
   const [world, setWorld] = useState<World | null>(null);
   const state = useRef({
@@ -407,17 +364,15 @@ export default function Globe({
     const s = state.current;
     const graticule = geoGraticule10();
 
-    /** Places the balloon over its point; returns whether its label is showing. */
+    /** Places the balloon over its point. */
     const placeBalloon = (
       projection: GeoProjection,
       view: Rotation,
       width: number,
       height: number,
-      clear: number,
-    ): boolean => {
+    ): void => {
       const el = balloonRef.current;
-      const tag = balloonLabelRef.current;
-      if (!el) return false;
+      if (!el) return;
       const centre: [number, number] = [-s.rotation[0], -s.rotation[1]];
       const point = s.flight
         ? geoInterpolate(s.flight.from, s.flight.to)(s.flight.t)
@@ -447,16 +402,6 @@ export default function Globe({
       ctx.fillStyle = SHADOW;
       ctx.fill();
       ctx.restore();
-      const showTag = !s.flight && opacity > 0.6;
-      if (tag) {
-        let top = Math.max(y + 10, clear + 6);
-        // Under the sky the frame has an edge: keep the label inside it.
-        if (s.tilt > 0.5) top = Math.min(top, height - tag.offsetHeight - 8);
-        tag.style.transform = `translate(${x}px, ${top}px) translateX(-50%)`;
-        if (showTag) tag.dataset.on = "";
-        else delete tag.dataset.on;
-      }
-      return showTag && Boolean(tag?.textContent);
     };
 
     const draw = () => {
@@ -550,29 +495,25 @@ export default function Globe({
       ctx.stroke();
 
       const ink = cssVar("--ink");
-      let arrowBottom = -Infinity;
       if (arrow && !s.flight && isVisible(arrow.from, view)) {
         // On a phone-sized globe a full arrow crowds the pins: draw it shorter and thinner.
         const small = Math.min(width, height) < SMALL_GLOBE;
         const length = small ? 24 : Math.min(46, Math.min(width, height) * 0.13);
         const stroke = small ? 0.7 : 1;
-        arrowBottom = drawArrow(ctx, projection, { ...arrow, color: resolveColor(arrow.color) }, ink, length, stroke);
+        drawArrow(ctx, projection, { ...arrow, color: resolveColor(arrow.color) }, ink, length, stroke);
       }
 
-      // The balloon's label goes below its point, and below the arrow too.
-      const balloonTag = placeBalloon(projection, view, width, height, arrowBottom);
+      placeBalloon(projection, view, width, height);
 
       if (pins?.length) {
-        const colors = { ink, paper: cssVar("--panel"), font: getComputedStyle(canvas).fontFamily, fill: "" };
+        const colors = { ink, paper: cssVar("--panel") };
         pins.forEach((pin) => {
           // A pin appears when the balloon gets there.
           if (s.flight && samePoint(pin.lnglat, s.flight.to)) return;
           if (facing(pin.lnglat, view) < 0.02) return;
           const p = projection(pin.lnglat);
           if (!p) return;
-          // Tags point inwards, so the round edge of the canvas never cuts them.
-          const side = p[0] > width / 2 ? "left" : "right";
-          drawPin(ctx, p[0], p[1], pin, { ...colors, fill: resolveColor(pin.color) }, pin.underBalloon && balloonTag ? null : side);
+          drawPin(ctx, p[0], p[1], { ...colors, fill: resolveColor(pin.color) });
         });
       }
     };
@@ -598,7 +539,7 @@ export default function Globe({
     };
   }, [world, fills, dots, pins, arrow, hasBalloon, horizon]);
 
-  // A balloon's label can change without a flight (a new locale, say): redraw to place it.
+  // The balloon can change without a flight: redraw to place it.
   useEffect(() => {
     drawRef.current();
   }, [balloon]);
@@ -926,9 +867,6 @@ export default function Globe({
                 />
               </svg>
             </div>
-          </div>
-          <div ref={balloonLabelRef} className="globe-balloon-label" aria-hidden="true">
-            {balloon.label}
           </div>
         </>
       )}
