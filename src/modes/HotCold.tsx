@@ -86,6 +86,8 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
 
   const target = getCountry(round.target);
   const won = round.status === "won";
+  const lastId = finished ? round.target : round.guesses.at(-1);
+  const lastColor = !lastId ? undefined : lastId === round.target ? TARGET_COLOR : heatColor(heat(km(lastId, round.target)));
 
   const { fills, pins, arrow, balloon, focus } = useMemo(() => {
     const fills = new Map<string, string>();
@@ -102,11 +104,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
       pins.push({
         lnglat: lngLat(country),
         color,
-        heat: warmth,
-        // Only the answer gets a tag: a word on every guess crowds the map, and the colour already says how warm.
-        label: isTarget ? (won ? t.hotcold.found : t.hotcold.wasHere) : undefined,
         numeric: country.numeric,
-        underBalloon: id === last,
       });
     }
     const focusCountry = last ? getCountry(last) : null;
@@ -132,7 +130,6 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           ? TARGET_COLOR
           : heatColor(heat(km(lastGuess, round.target)))
         : heatColor(0),
-      label: last ? <BalloonLabel id={last} target={round.target} won={won} locale={locale} /> : null,
       trend: finished && !won ? null : latestTrend(round.guesses, round.target, km),
     };
 
@@ -149,7 +146,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           }
         : null,
     };
-  }, [round, target, finished, won, locale, t]);
+  }, [round, target, finished, won]);
 
   // On a phone the keyboard covers half the screen: shrink the globe so it still shows above the field.
   const boardRef = useRef<HTMLDivElement>(null);
@@ -206,6 +203,14 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           zoomInLabel={t.globe.zoomIn}
           zoomOutLabel={t.globe.zoomOut}
         />
+        {lastId && (
+          <p className="hotcold-caption" aria-hidden="true">
+            <span className="hotcold-caption-dot" style={{ background: lastColor }} />
+            <span className="truncate">
+              <BalloonLabel id={lastId} target={round.target} won={won} locale={locale} />
+            </span>
+          </p>
+        )}
         <div className="mt-2 flex items-center gap-2 text-[0.8125rem] text-muted" aria-hidden="true">
           <span>{t.hotcold.legendCold}</span>
           <span className="h-2 flex-1 rounded-full" style={{ background: HEAT_GRADIENT }} />
