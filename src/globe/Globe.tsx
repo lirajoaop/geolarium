@@ -29,14 +29,14 @@ import {
 
 export type GlobeDot = { lnglat: [number, number]; color: string; /** ISO numeric, for tap-to-name. */ numeric: string };
 
-/** A teardrop pin with a thermometer tag: a guess and how warm it was. */
+/** A teardrop pin, with a thermometer tag when it has a label: a guess and how warm it was. */
 export type GlobePin = {
   lnglat: [number, number];
   color: string;
   /** 0 cold to 1 touching the target: how full the thermometer is. */
   heat: number;
-  /** The word on the tag. */
-  label: string;
+  /** The word on the tag; no tag without one. */
+  label?: string;
   /** ISO numeric, for tap-to-name. */
   numeric: string;
   /** Leave the tag off while the balloon's own label is showing above this pin. */
@@ -96,6 +96,8 @@ const TAP_MAX_MS = 500;
 const LABEL_MS = 2500;
 const PIN_HEAD = 7;
 const PIN_RISE = 19;
+/** Below this diameter, in CSS pixels (a phone), the arrow towards the answer is drawn smaller. */
+const SMALL_GLOBE = 480;
 /** Balloon width as a share of the globe's diameter, and its bounds in CSS pixels. */
 const BALLOON_SHARE = 0.16;
 const BALLOON_MIN = 44;
@@ -215,7 +217,7 @@ function drawPin(
   ctx.arc(x, hy, 2.6, 0, Math.PI * 2);
   ctx.fillStyle = colors.paper;
   ctx.fill();
-  if (!tag) return;
+  if (!tag || !pin.label) return;
 
   ctx.font = `700 12px ${colors.font}`;
   const bw = ctx.measureText(pin.label).width + 27;
@@ -255,6 +257,7 @@ function drawArrow(
   arrow: GlobeArrow,
   ink: string,
   length: number,
+  stroke: number,
 ): number {
   const d = geoDistance(arrow.from, arrow.to);
   if (d === 0) return -Infinity;
@@ -265,16 +268,17 @@ function drawArrow(
   if (!l) return -Infinity;
   const ux = (b[0] - a[0]) / l;
   const uy = (b[1] - a[1]) / l;
-  const sx = a[0] + ux * 12;
-  const sy = a[1] + uy * 12;
-  const ex = a[0] + ux * (12 + length);
-  const ey = a[1] + uy * (12 + length);
-  const head = Math.min(14, length * 0.35);
+  const gap = 12 * stroke;
+  const sx = a[0] + ux * gap;
+  const sy = a[1] + uy * gap;
+  const ex = a[0] + ux * (gap + length);
+  const ey = a[1] + uy * (gap + length);
+  const head = Math.min(14 * stroke, length * 0.35);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (const [width, color] of [
-    [9, ink],
-    [5, arrow.color],
+    [9 * stroke, ink],
+    [5 * stroke, arrow.color],
   ] as const) {
     ctx.beginPath();
     ctx.moveTo(sx, sy);
@@ -288,7 +292,7 @@ function drawArrow(
   }
   ctx.lineCap = "butt";
   ctx.lineJoin = "miter";
-  return Math.max(sy, ey, ey - uy * head + Math.abs(ux) * head * 0.7) + 4.5;
+  return Math.max(sy, ey, ey - uy * head + Math.abs(ux) * head * 0.7) + 4.5 * stroke;
 }
 
 /** Throws little shapes out from a point: leaves for a landing, frost for a colder guess, sparks for a warmer one. */
@@ -548,8 +552,11 @@ export default function Globe({
       const ink = cssVar("--ink");
       let arrowBottom = -Infinity;
       if (arrow && !s.flight && isVisible(arrow.from, view)) {
-        const length = Math.min(46, Math.min(width, height) * 0.13);
-        arrowBottom = drawArrow(ctx, projection, { ...arrow, color: resolveColor(arrow.color) }, ink, length);
+        // On a phone-sized globe a full arrow crowds the pins: draw it shorter and thinner.
+        const small = Math.min(width, height) < SMALL_GLOBE;
+        const length = small ? 24 : Math.min(46, Math.min(width, height) * 0.13);
+        const stroke = small ? 0.7 : 1;
+        arrowBottom = drawArrow(ctx, projection, { ...arrow, color: resolveColor(arrow.color) }, ink, length, stroke);
       }
 
       // The balloon's label goes below its point, and below the arrow too.

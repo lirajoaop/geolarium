@@ -42,22 +42,30 @@ type RawCountry = {
 const OBSERVERS = new Set(["VAT", "PSE"]);
 /**
  * PT-BR names where the dataset has the Portugal spelling (acute accent where
- * Brazil uses a circumflex). The old spelling stays as an alias, so guesses
- * typed the Portuguese way keep working.
+ * Brazil uses a circumflex, Irão for Irã) or a typo. The old spelling stays as
+ * an alias, so guesses typed the Portuguese way keep working.
  */
 const PT_BR_NAMES: Record<string, string> = {
   ARM: "Armênia",
+  AZE: "Azerbaijão",
+  BLR: "Bielorrússia",
   EST: "Estônia",
+  IRN: "Irã",
   KEN: "Quênia",
   LVA: "Letônia",
   MCO: "Mônaco",
+  MDG: "Madagascar",
   CZE: "Tchéquia",
   MKD: "Macedônia do Norte",
   PER: "Peru",
   POL: "Polônia",
   ROU: "Romênia",
   SVN: "Eslovênia",
+  TTO: "Trinidad e Tobago",
+  VCT: "São Vicente e Granadinas",
+  VNM: "Vietnã",
   YEM: "Iêmen",
+  ZWE: "Zimbábue",
 };
 const EARTH_RADIUS_KM = 6371;
 /** Fraction of map vertices kept for the distance computation. */

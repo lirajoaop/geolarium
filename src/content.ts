@@ -61,6 +61,7 @@ const pt = {
   },
   hotcold: {
     intro: "Encontre o país secreto. Cada palpite ganha a cor da distância até ele.",
+    about: "Como jogar",
     empty: "Seu primeiro palpite aparece aqui e no globo.",
     closest: "Mais perto primeiro",
     neighbour: "faz fronteira",
@@ -268,6 +269,7 @@ const en: Content = {
   },
   hotcold: {
     intro: "Find the secret country. Each guess takes the colour of its distance to it.",
+    about: "How to play",
     empty: "Your first guess shows up here and on the globe.",
     closest: "Closest first",
     neighbour: "shares a border",

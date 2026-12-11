@@ -237,6 +237,28 @@ h1, h2, .wordmark, .mode-name, .personal-name {
 
 /* ---------- Mode pages ---------- */
 .mode-title { font-size: 1.75rem; font-weight: 800; margin-block: 0.25rem 0.75rem; }
+.mode-heading { position: relative; display: flex; align-items: baseline; gap: 0.625rem; }
+
+/* A small "i" by a title, opening a note below the title. */
+.info-tip { display: inline-flex; align-self: center; margin-bottom: 0.5rem; }
+.info-tip-button {
+  position: relative; width: 1.75rem; height: 1.75rem; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; font-weight: 800; font-size: 0.9375rem; font-style: italic;
+  font-family: Georgia, serif; color: var(--muted); background: transparent; border: 1.5px solid var(--line-strong);
+}
+/* A bigger hit area than the drawn circle. */
+.info-tip-button::after { content: ""; position: absolute; inset: -0.5rem; }
+.info-tip-button[aria-expanded="true"] { color: var(--ink); border-color: var(--ink); }
+.info-tip-bubble {
+  position: absolute; z-index: 20; top: calc(100% - 0.25rem); left: 0;
+  width: max-content; max-width: min(20rem, 100%);
+  padding: 0.625rem 0.875rem; border-radius: 0.875rem; font-size: 0.9375rem; line-height: 1.4;
+  background: var(--panel); color: var(--ink); border: 1.5px solid var(--line-strong);
+  box-shadow: 0 6px 20px rgb(14 26 25 / 0.25);
+}
+.info-tip-bubble[hidden] { display: none; }
+/* Side by side there is room for the intro itself. */
+@media (min-width: 56rem) { .info-tip { display: none; } }
 .mode-layout { display: grid; gap: 1.25rem; }
 @media (min-width: 56rem) {
   .mode-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
