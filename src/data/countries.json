@@ -431,14 +431,15 @@
     "iso2": "az",
     "numeric": "031",
     "name": {
-      "pt": "Azerbeijão",
+      "pt": "Azerbaijão",
       "en": "Azerbaijan"
     },
     "aliases": [
       "Republic of Azerbaijan",
       "República do Azerbaijão",
       "AZ",
-      "Azərbaycan Respublikası"
+      "Azərbaycan Respublikası",
+      "Azerbeijão"
     ],
     "capital": [
       "Baku"
@@ -865,14 +866,15 @@
     "iso2": "by",
     "numeric": "112",
     "name": {
-      "pt": "Bielorússia",
+      "pt": "Bielorrússia",
       "en": "Belarus"
     },
     "aliases": [
       "Republic of Belarus",
       "República da Bielorrússia",
       "BY",
-      "Bielaruś"
+      "Bielaruś",
+      "Bielorússia"
     ],
     "capital": [
       "Minsk"
@@ -3432,7 +3434,7 @@
     "iso2": "ir",
     "numeric": "364",
     "name": {
-      "pt": "Irão",
+      "pt": "Irã",
       "en": "Iran"
     },
     "aliases": [
@@ -3440,7 +3442,8 @@
       "República Islâmica do Irã",
       "IR",
       "Iran, Islamic Republic of",
-      "Jomhuri-ye Eslāmi-ye Irān"
+      "Jomhuri-ye Eslāmi-ye Irān",
+      "Irão"
     ],
     "capital": [
       "Tehran"
@@ -4717,7 +4720,7 @@
     "iso2": "mg",
     "numeric": "450",
     "name": {
-      "pt": "Madagáscar",
+      "pt": "Madagascar",
       "en": "Madagascar"
     },
     "aliases": [
@@ -4725,7 +4728,8 @@
       "República de Madagáscar",
       "MG",
       "Repoblikan'i Madagasikara",
-      "République de Madagascar"
+      "République de Madagascar",
+      "Madagáscar"
     ],
     "capital": [
       "Antananarivo"
@@ -7579,13 +7583,14 @@
     "iso2": "tt",
     "numeric": "780",
     "name": {
-      "pt": "Trinidade e Tobago",
+      "pt": "Trinidad e Tobago",
       "en": "Trinidad and Tobago"
     },
     "aliases": [
       "Republic of Trinidad and Tobago",
       "República de Trinidad e Tobago",
-      "TT"
+      "TT",
+      "Trinidade e Tobago"
     ],
     "capital": [
       "Port of Spain"
@@ -8058,13 +8063,14 @@
     "iso2": "vc",
     "numeric": "670",
     "name": {
-      "pt": "São Vincente e Granadinas",
+      "pt": "São Vicente e Granadinas",
       "en": "Saint Vincent and the Grenadines"
     },
     "aliases": [
       "Saint Vincent and the Grenadines",
       "São Vicente e Granadinas",
-      "VC"
+      "VC",
+      "São Vincente e Granadinas"
     ],
     "capital": [
       "Kingstown"
@@ -8138,7 +8144,7 @@
     "iso2": "vn",
     "numeric": "704",
     "name": {
-      "pt": "Vietname",
+      "pt": "Vietnã",
       "en": "Vietnam"
     },
     "aliases": [
@@ -8146,7 +8152,8 @@
       "República Socialista do Vietname",
       "VN",
       "Cộng hòa Xã hội chủ nghĩa Việt Nam",
-      "Viet Nam"
+      "Viet Nam",
+      "Vietname"
     ],
     "capital": [
       "Hanoi"
@@ -8407,13 +8414,14 @@
     "iso2": "zw",
     "numeric": "716",
     "name": {
-      "pt": "Zimbabwe",
+      "pt": "Zimbábue",
       "en": "Zimbabwe"
     },
     "aliases": [
       "Republic of Zimbabwe",
       "República do Zimbabwe",
-      "ZW"
+      "ZW",
+      "Zimbabwe"
     ],
     "capital": [
       "Harare"

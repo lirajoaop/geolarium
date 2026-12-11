@@ -40,6 +40,8 @@ const REVEAL_ALTITUDE = 0.35;
 const NO_DOTS: never[] = [];
 /** Gap kept above the globe when it is scrolled to the top for the keyboard, in CSS pixels. */
 const KEYBOARD_MARGIN = 8;
+/** After the keyboard opens, when the browser's own scrolling and the globe's shrink are over, in ms. */
+const SETTLE_MS = 600;
 
 /** Today's Hot/Cold challenge. */
 export default function HotCold({ locale }: { locale: Locale }) {
@@ -54,6 +56,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
       onGuess={guess}
       onHint={hint}
       onGiveUp={surrender}
+      introInTitle
       result={
         <ResultPanel
           round={round}
@@ -73,7 +76,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
 }
 
 /** One Hot/Cold round: the globe of guesses coloured by distance, the input and the ranked list. */
-export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, result }: BoardProps) {
+export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, result, introInTitle }: BoardProps) {
   const t = CONTENT[locale];
   const overtime = inOvertime(round, limit);
   const used = round.guesses.length;
@@ -100,7 +103,8 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
         lnglat: lngLat(country),
         color,
         heat: warmth,
-        label: isTarget ? (won ? t.hotcold.found : t.hotcold.wasHere) : t.hotcold.temperature[temperature(d)],
+        // Only the answer gets a tag: a word on every guess crowds the map, and the colour already says how warm.
+        label: isTarget ? (won ? t.hotcold.found : t.hotcold.wasHere) : undefined,
         numeric: country.numeric,
         underBalloon: id === last,
       });
@@ -156,9 +160,25 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
   useEffect(() => {
     const stage = stageRef.current;
     if (!keyboardUp || !stage) return;
-    const top = stage.getBoundingClientRect().top + window.scrollY - KEYBOARD_MARGIN;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
+    const align = (behavior: ScrollBehavior) => {
+      const offset = stage.getBoundingClientRect().top - KEYBOARD_MARGIN;
+      if (Math.abs(offset) > 2) window.scrollTo({ top: window.scrollY + offset, behavior });
+    };
+    align(still ? "instant" : "smooth");
+    // The browser scrolls the focused field into view on its own as the keyboard opens, and can do it
+    // after the glide above, cancelling it while the globe is still big; once the globe has shrunk the
+    // page is left scrolled past it. Check again once all that has settled.
+    const globe = stage.querySelector(".globe");
+    const settle = (e: Event) => {
+      if (e.target === globe) align("smooth");
+    };
+    globe?.addEventListener("transitionend", settle);
+    const late = window.setTimeout(() => align("smooth"), SETTLE_MS);
+    return () => {
+      globe?.removeEventListener("transitionend", settle);
+      window.clearTimeout(late);
+    };
   }, [keyboardUp]);
 
   return (
@@ -202,7 +222,8 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           </>
         ) : (
           <>
-            <p className="hotcold-intro mb-3 text-muted">{t.hotcold.intro}</p>
+            {/* On a phone the daily page has the intro in a tip by the title, to keep the globe and the field in view. */}
+            <p className={`hotcold-intro mb-3 text-muted${introInTitle ? " max-split:hidden" : ""}`}>{t.hotcold.intro}</p>
             <GuessInput
               locale={locale}
               t={t.guess}
