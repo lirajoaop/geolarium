@@ -119,7 +119,8 @@
     "borders": [
       "MNE",
       "GRC",
-      "MKD"
+      "MKD",
+      "UNK"
     ],
     "languages": [
       "sqi"
@@ -4907,6 +4908,7 @@
       "ALB",
       "BGR",
       "GRC",
+      "UNK",
       "SRB"
     ],
     "languages": [
@@ -5079,6 +5081,7 @@
       "ALB",
       "BIH",
       "HRV",
+      "UNK",
       "SRB"
     ],
     "languages": [
@@ -6867,6 +6870,7 @@
       "BGR",
       "HRV",
       "HUN",
+      "UNK",
       "MKD",
       "MNE",
       "ROU"
@@ -7750,6 +7754,48 @@
     "onMap": false
   },
   {
+    "id": "TWN",
+    "iso2": "tw",
+    "numeric": "158",
+    "name": {
+      "pt": "Taiwan",
+      "en": "Taiwan"
+    },
+    "aliases": [
+      "Republic of China (Taiwan)",
+      "República da China",
+      "TW",
+      "Táiwān",
+      "Republic of China",
+      "Zhōnghuá Mínguó",
+      "Chinese Taipei",
+      "Ilha Formosa"
+    ],
+    "capital": [
+      "Taipei"
+    ],
+    "region": "Asia",
+    "subregion": "Eastern Asia",
+    "latlng": [
+      23.5,
+      121
+    ],
+    "areaKm2": 36193,
+    "landlocked": false,
+    "borders": [],
+    "languages": [
+      "zho"
+    ],
+    "currencies": [
+      {
+        "code": "TWD",
+        "name": "New Taiwan dollar",
+        "symbol": "$"
+      }
+    ],
+    "onMap": true
+  },
+  {
     "id": "TZA",
     "iso2": "tz",
     "numeric": "834",
@@ -7885,6 +7931,49 @@
         "code": "UAH",
         "name": "Ukrainian hryvnia",
         "symbol": "₴"
+      }
+    ],
+    "onMap": true
+  },
+  {
+    "id": "UNK",
+    "iso2": "xk",
+    "numeric": "900",
+    "name": {
+      "pt": "Kosovo",
+      "en": "Kosovo"
+    },
+    "aliases": [
+      "Republic of Kosovo",
+      "República do Kosovo",
+      "XK"
+    ],
+    "capital": [
+      "Pristina"
+    ],
+    "region": "Europe",
+    "subregion": "Southeast Europe",
+    "latlng": [
+      42.666667,
+      21.166667
+    ],
+    "areaKm2": 10908,
+    "landlocked": true,
+    "borders": [
+      "ALB",
+      "MKD",
+      "MNE",
+      "SRB"
+    ],
+    "languages": [
+      "sqi",
+      "srp"
+    ],
+    "currencies": [
+      {
+        "code": "EUR",
+        "name": "Euro",
+        "symbol": "€"
       }
     ],
     "onMap": true
