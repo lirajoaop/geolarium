@@ -43,8 +43,9 @@ const LEGEND_SWATCH = `${SWATCH} size-3.5`;
 const VIEW_COUNT = "text-[0.8125rem] tabular-nums opacity-85";
 const TONES = [1, 2, 3, 4, 5] as const;
 const TARGET_COLOR = "var(--verdete)";
-/** A puff of cloud over its shade, for the legend; the globe draws its clouds from the same tokens. */
-const FOG_SWATCH = "radial-gradient(circle at 40% 38%, var(--fog-cloud) 35%, transparent 75%), var(--fog-shade)";
+/** Patches of mist over the veiled ground, for the legend; the globe draws its fog from the same tokens. */
+const FOG_SWATCH =
+  "radial-gradient(circle at 30% 35%, var(--fog-cloud), transparent 55%), radial-gradient(circle at 75% 70%, var(--fog-cloud), transparent 45%), var(--fog-ground)";
 const SHARE_TEXT = "text-[0.8125rem] tabular-nums text-muted";
 /** Enough zoom to show a small country found on the globe, with its neighbours. */
 const FIND_ZOOM = 3;
