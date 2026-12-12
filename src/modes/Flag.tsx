@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { use, useRef } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { heat } from "@/engine/distance";
@@ -12,6 +12,7 @@ import type { Locale } from "@/engine/types";
 import { heatColor } from "@/globe/palette";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
 import { flagSrc, getCountry, km } from "@/lib/game-data";
+import { useKeyboardAlign, useKeyboardRoom } from "@/lib/use-keyboard-room";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
 import { GuessRow } from "@/ui/GuessRow";
@@ -75,10 +76,26 @@ export function FlagBoard({
   const visible = visibleTiles(revealOrder(tileSeed), round);
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
 
+  // On a phone the keyboard covers half the screen: shrink the flag so it still shows above the field,
+  // and glide to it once. 7.5rem is the count of chances, the gap and the field below the flag, plus air.
+  const boardRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const keyboard = useKeyboardRoom(boardRef);
+  useKeyboardAlign(stageRef, keyboard !== null);
+
   return (
-    <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
-      <div className="split:sticky split:top-4">
-        <figure className="relative mx-auto aspect-[4/3] max-w-[30rem] overflow-hidden rounded-xl border-2 border-ink">
+    <div
+      ref={boardRef}
+      className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start max-split:data-keyboard:pb-(--keyboard-covered)"
+      data-keyboard={keyboard ? "" : undefined}
+      style={
+        keyboard
+          ? ({ "--keyboard-visible": `${keyboard.visible}px`, "--keyboard-covered": `${keyboard.covered}px` } as React.CSSProperties)
+          : undefined
+      }
+    >
+      <div ref={stageRef} className="split:sticky split:top-4">
+        <figure className="relative mx-auto aspect-[4/3] w-full max-w-[30rem] overflow-hidden rounded-xl border-2 border-ink transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(9rem,calc((var(--keyboard-visible)-7.5rem)*4/3)))]">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
           <img
             src={flagSrc(target)}
@@ -105,7 +122,9 @@ export function FlagBoard({
           </>
         ) : (
           <>
-            <p className="mb-3 text-muted">{t.flag.intro}</p>
+            <p className="mb-3 max-h-24 overflow-hidden text-muted transition-[max-height,opacity,margin] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:mb-0 max-split:in-data-keyboard:max-h-0 max-split:in-data-keyboard:opacity-0">
+              {t.flag.intro}
+            </p>
             <GuessInput
               locale={locale}
               t={t.guess}

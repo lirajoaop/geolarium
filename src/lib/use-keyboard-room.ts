@@ -55,3 +55,37 @@ export function useKeyboardRoom(root: RefObject<HTMLElement | null>): KeyboardRo
 
   return room;
 }
+
+/** Gap kept above the stage when it is scrolled to the top for the keyboard, in CSS pixels. */
+const KEYBOARD_MARGIN = 8;
+/** After the keyboard opens, when the browser's own scrolling and the stage's shrink are over, in ms. */
+const SETTLE_MS = 600;
+
+/**
+ * Glides the page once so `stage` sits at the top of the screen while the keyboard is up.
+ * The stage is expected to shrink in CSS meanwhile (a width transition).
+ */
+export function useKeyboardAlign(stage: RefObject<HTMLElement | null>, keyboardUp: boolean) {
+  useEffect(() => {
+    const element = stage.current;
+    if (!keyboardUp || !element) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const align = (behavior: ScrollBehavior) => {
+      const offset = element.getBoundingClientRect().top - KEYBOARD_MARGIN;
+      if (Math.abs(offset) > 2) window.scrollTo({ top: window.scrollY + offset, behavior });
+    };
+    align(still ? "instant" : "smooth");
+    // The browser scrolls the focused field into view on its own as the keyboard opens, and can do it
+    // after the glide above, cancelling it while the stage is still big; once the stage has shrunk the
+    // page is left scrolled past it. Check again once all that has settled.
+    const settle = (e: TransitionEvent) => {
+      if (e.propertyName === "width") align("smooth");
+    };
+    element.addEventListener("transitionend", settle);
+    const late = window.setTimeout(() => align("smooth"), SETTLE_MS);
+    return () => {
+      element.removeEventListener("transitionend", settle);
+      window.clearTimeout(late);
+    };
+  }, [stage, keyboardUp]);
+}

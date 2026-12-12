@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { use, useEffect, useMemo, useRef } from "react";
+import { use, useMemo, useRef } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { balloonAltitude, latestTrend, rankGuesses, temperature } from "@/engine/hotcold";
@@ -12,7 +12,7 @@ import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
-import { useKeyboardRoom } from "@/lib/use-keyboard-room";
+import { useKeyboardAlign, useKeyboardRoom } from "@/lib/use-keyboard-room";
 import { countryByNumeric, getCountry, km, lngLat, zoomToFit } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
@@ -38,10 +38,6 @@ const MAX_REVEAL_ZOOM = 5;
 /** Where the balloon hangs over the answer it did not find. */
 const REVEAL_ALTITUDE = 0.35;
 const NO_DOTS: never[] = [];
-/** Gap kept above the globe when it is scrolled to the top for the keyboard, in CSS pixels. */
-const KEYBOARD_MARGIN = 8;
-/** After the keyboard opens, when the browser's own scrolling and the globe's shrink are over, in ms. */
-const SETTLE_MS = 600;
 
 /** Today's Hot/Cold challenge. */
 export default function HotCold({ locale }: { locale: Locale }) {
@@ -154,29 +150,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
   const keyboard = useKeyboardRoom(boardRef);
   const keyboardUp = keyboard !== null;
   // Glide to the globe once, as the keyboard comes up; the globe shrinks in CSS meanwhile.
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!keyboardUp || !stage) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const align = (behavior: ScrollBehavior) => {
-      const offset = stage.getBoundingClientRect().top - KEYBOARD_MARGIN;
-      if (Math.abs(offset) > 2) window.scrollTo({ top: window.scrollY + offset, behavior });
-    };
-    align(still ? "instant" : "smooth");
-    // The browser scrolls the focused field into view on its own as the keyboard opens, and can do it
-    // after the glide above, cancelling it while the globe is still big; once the globe has shrunk the
-    // page is left scrolled past it. Check again once all that has settled.
-    const globe = stage.querySelector(".globe");
-    const settle = (e: Event) => {
-      if (e.target === globe) align("smooth");
-    };
-    globe?.addEventListener("transitionend", settle);
-    const late = window.setTimeout(() => align("smooth"), SETTLE_MS);
-    return () => {
-      globe?.removeEventListener("transitionend", settle);
-      window.clearTimeout(late);
-    };
-  }, [keyboardUp]);
+  useKeyboardAlign(stageRef, keyboardUp);
 
   return (
     <div
