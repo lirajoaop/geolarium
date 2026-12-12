@@ -34,6 +34,9 @@ export const CLOUD =
 
 export const CANVAS = "block size-full cursor-grab touch-none active:cursor-grabbing";
 
+/** The atlas mist, on its own canvas over the globe; taps go through to the globe. */
+export const FOG = "pointer-events-none absolute inset-0 size-full rounded-full";
+
 export const ZOOM_BUTTON =
   "size-11 cursor-pointer rounded-full border-[1.5px] border-line-strong bg-panel text-[1.375rem] font-bold text-ink";
 

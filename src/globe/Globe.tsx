@@ -7,6 +7,7 @@ import {
   geoInterpolate,
   geoOrthographic,
   geoPath,
+  type GeoContext,
   type GeoPermissibleObjects,
   type GeoProjection,
 } from "d3-geo";
@@ -14,7 +15,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { feature, mesh } from "topojson-client";
 import type { Feature, Geometry, MultiLineString } from "geojson";
 import type { Topology } from "topojson-specification";
-import { CLOUD_SPRITES, cloudPuffs, cloudSprite, rotationAxes, type Puff } from "./clouds";
+import { FOG_RADIUS, paintFog, rotationAxes, type FogView } from "./fog";
 import { frame, lean, unlean } from "./horizon";
 import {
   BALLOON,
@@ -23,6 +24,7 @@ import {
   BALLOON_SCARF,
   CANVAS,
   CLOUD,
+  FOG,
   FX,
   GLOBE,
   HORIZON_GLOBE,
@@ -91,7 +93,7 @@ type Props = {
    * brings the horizon back.
    */
   horizon?: boolean;
-  /** When given, clouds cover every country outside it (ISO numeric ids), borders showing through. */
+  /** When given, a drifting mist veils every country outside it (ISO numeric ids), borders showing through. */
   discovered?: ReadonlySet<string>;
   /** Countries whose fog lifts in an animation; a new array plays it again. */
   unveil?: readonly string[];
@@ -140,10 +142,10 @@ const CLOUDS = [
 /** The fog starts lifting once a turn towards the country is mostly done, and takes this long. */
 const UNVEIL_DELAY = 600;
 const UNVEIL_MS = 1400;
-/** Side of a cloud sprite in CSS pixels, before scaling to each puff. */
-const CLOUD_SIDE = 96;
-/** Resolution of the cloud layer against CSS pixels: clouds are soft, so a fraction is plenty. */
-const CLOUD_RESOLUTION = 0.4;
+/** How often the mist repaints as it drifts on its own; it moves a few pixels a second. */
+const FOG_FPS = 12;
+/** Width of the parting in the mist along each border, in CSS pixels. */
+const BORDER_GAP = 2.5;
 /** Small countries are circled by a ring this wide, a pip marking the spot. */
 const RING_RADIUS = 8;
 const SHADOW = "#0e1a19";
@@ -186,32 +188,69 @@ function isVisible(lnglat: [number, number], rotation: Rotation): boolean {
   return facing(lnglat, rotation) > 0;
 }
 
-type CloudArt = { key: string; sprites: HTMLCanvasElement[] };
-const cloudArt = new WeakMap<CanvasRenderingContext2D, CloudArt>();
-
-/** The cloud sprites in the theme's colours; drawn again only when the theme or resolution changes. */
-function cloudSprites(ctx: CanvasRenderingContext2D, resolution: number): CloudArt {
-  const light = cssVar("--fog-cloud");
-  const shade = cssVar("--fog-shade");
-  const key = `${light} ${shade} ${resolution}`;
-  const cached = cloudArt.get(ctx);
-  if (cached?.key === key) return cached;
-  const side = Math.round(CLOUD_SIDE * resolution);
-  const art = { key, sprites: Array.from({ length: CLOUD_SPRITES }, (_, i) => cloudSprite(light, shade, side, i + 1)) };
-  cloudArt.set(ctx, art);
-  return art;
+/** Lets d3 draw into a Path2D, a shape that can be filled again, elsewhere, without projecting it twice. */
+function pathContext(shape: Path2D): GeoContext {
+  return {
+    moveTo: (x, y) => shape.moveTo(x, y),
+    lineTo: (x, y) => shape.lineTo(x, y),
+    closePath: () => shape.closePath(),
+    arc: (x, y, r, start, end, ccw) => shape.arc(x, y, r, start, end, ccw),
+    beginPath: () => {},
+  };
 }
 
-/** Each country's puffs, worked out the first time the fog covers it. */
-const puffCache = new WeakMap<World, Map<string, Puff[]>>();
+/**
+ * The mist over veiled countries, on its own canvas above the globe so its
+ * drift repaints only the mist. The noise is worked out on a small layer
+ * (the noise canvas) and cut to the countries' shapes by a mask at full
+ * resolution, so it never spills into the sea.
+ */
+type Fog = {
+  noise: HTMLCanvasElement | null;
+  pixels: ImageData | null;
+  mask: HTMLCanvasElement | null;
+  /** The globe as the noise layer sees it; null with no mist to draw. */
+  view: FogView | null;
+  /** Device pixels per pixel of the noise layer. */
+  toDevice: number;
+  color: [number, number, number];
+  /** When it was last painted, in performance.now() time. */
+  painted: number;
+  /** Whether the globe is on screen; the drift stops while it is not. */
+  visible: boolean;
+};
 
-function puffsOf(world: World, country: Feature<Geometry>): Puff[] {
-  let byId = puffCache.get(world);
-  if (!byId) puffCache.set(world, (byId = new Map()));
-  const id = String(country.id);
-  let puffs = byId.get(id);
-  if (!puffs) byId.set(id, (puffs = cloudPuffs(country)));
-  return puffs;
+/** Paints the mist as it looks at a given time: the noise, cut to the mask. */
+function paintMist(fog: Fog, overlay: HTMLCanvasElement, now: number): void {
+  const out = overlay.getContext("2d");
+  if (!out) return;
+  out.setTransform(1, 0, 0, 1, 0, 0);
+  out.clearRect(0, 0, overlay.width, overlay.height);
+  fog.painted = now;
+  const { view, mask } = fog;
+  if (!view || !mask) return;
+  const noise = (fog.noise ??= document.createElement("canvas"));
+  if (noise.width !== view.width || noise.height !== view.height) {
+    noise.width = view.width;
+    noise.height = view.height;
+    fog.pixels = null;
+  }
+  const layer = noise.getContext("2d");
+  if (!layer) return;
+  fog.pixels ??= layer.createImageData(view.width, view.height);
+  paintFog(fog.pixels.data, view, fog.color, reducedMotion() ? 0 : now / 1000);
+  layer.putImageData(fog.pixels, 0, 0);
+  out.drawImage(noise, 0, 0, view.width * fog.toDevice, view.height * fog.toDevice);
+  out.globalCompositeOperation = "destination-in";
+  out.drawImage(mask, 0, 0);
+  out.globalCompositeOperation = "source-over";
+}
+
+/** An opaque CSS colour as red, green and blue; the canvas hands it back as #rrggbb. */
+function rgbOf(ctx: CanvasRenderingContext2D, color: string): [number, number, number] {
+  ctx.fillStyle = color;
+  const hex = parseInt(String(ctx.fillStyle).slice(1), 16) || 0;
+  return [hex >> 16, (hex >> 8) & 255, hex & 255];
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -380,6 +419,7 @@ export default function Globe({
   zoomOutLabel,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fogRef = useRef<HTMLCanvasElement>(null);
   const balloonRef = useRef<HTMLDivElement>(null);
   const fxRef = useRef<HTMLDivElement>(null);
   const [world, setWorld] = useState<World | null>(null);
@@ -401,8 +441,7 @@ export default function Globe({
     /** When each lifting fog started to fade, by ISO numeric id. */
     lifting: new Map<string, number>(),
     unveilFrame: 0,
-    /** Off-screen canvas the clouds are drawn on. */
-    cloudLayer: null as HTMLCanvasElement | null,
+    fog: { noise: null, pixels: null, mask: null, view: null, toDevice: 1, color: [0, 0, 0], painted: 0, visible: true } as Fog,
   });
   const drawRef = useRef<() => void>(() => {});
   const [picked, setPicked] = useState<{ name: string; x: number; y: number } | null>(null);
@@ -522,7 +561,7 @@ export default function Globe({
       ctx.lineWidth = 0.6;
       ctx.stroke();
 
-      // Fog: clouds over undiscovered countries, thinning away over those being unveiled, none elsewhere.
+      // Fog: a mist over undiscovered countries, fading away over those being unveiled, none elsewhere.
       const now = performance.now();
       const veiled = (numeric: string) => discovered !== undefined && !discovered.has(numeric);
       const fogOf = (numeric: string): number => {
@@ -534,99 +573,120 @@ export default function Globe({
       const fogged = discovered !== undefined || s.lifting.size > 0;
       const land = cssVar("--land");
 
+      // Veiled countries are projected once, into a shape for the ground under the mist and for its mask.
+      const veil = new Path2D();
+      const veilPath = geoPath(projection, pathContext(veil));
+      const lifting: { shape: Path2D; fog: number }[] = [];
       ctx.beginPath();
-      world.countries.forEach((f) => path(f));
+      for (const f of world.countries) {
+        const numeric = String(f.id);
+        if (veiled(numeric)) {
+          veilPath(f);
+          continue;
+        }
+        path(f);
+        const fog = fogOf(numeric);
+        if (fog > 0) {
+          const shape = new Path2D();
+          geoPath(projection, pathContext(shape))(f);
+          lifting.push({ shape, fog });
+        }
+      }
       ctx.fillStyle = land;
       ctx.fill();
 
       world.countries.forEach((f) => {
-        const color = fills.get(String(f.id));
-        if (!color) return;
+        const numeric = String(f.id);
+        const color = fills.get(numeric);
+        if (!color || veiled(numeric)) return;
         ctx.beginPath();
         path(f);
         ctx.fillStyle = resolveColor(color);
         ctx.fill();
       });
 
-      const borderColor = cssVar("--border-country");
-      ctx.beginPath();
-      path(world.borders);
-      ctx.strokeStyle = borderColor;
+      if (fogged) {
+        // The ground under the mist, darker than the land; it thins away with the mist over a country being unveiled.
+        ctx.save();
+        ctx.fillStyle = cssVar("--fog-ground");
+        ctx.fill(veil);
+        for (const { shape, fog } of lifting) {
+          ctx.globalAlpha = fog;
+          ctx.fill(shape);
+        }
+        ctx.restore();
+      }
+
+      const borders = new Path2D();
+      geoPath(projection, pathContext(borders))(world.borders);
+      ctx.strokeStyle = cssVar("--border-country");
       ctx.lineWidth = 0.5;
-      ctx.stroke();
+      ctx.stroke(borders);
 
       // Outline what has been guessed, so a heat colour never melts into the land.
       ctx.beginPath();
-      world.countries.forEach((f) => fills.has(String(f.id)) && path(f));
+      world.countries.forEach((f) => fills.has(String(f.id)) && !veiled(String(f.id)) && path(f));
       ctx.strokeStyle = cssVar("--guess-edge");
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      if (fogged) {
-        const scale = projection.scale();
-        const [cx, cy] = projection.translate();
-        const [ax, ay, az] = rotationAxes(view);
-        const drawn: { x: number; y: number; r: number; alpha: number; sprite: number }[] = [];
-        const lifting: Feature<Geometry>[] = [];
-        for (const f of world.countries) {
-          const fog = fogOf(String(f.id));
-          if (fog <= 0) continue;
-          if (fog < 1) lifting.push(f);
-          // Lifting clouds swell as they thin out, drifting apart.
-          const swell = 1 + (1 - fog) * 0.6;
-          for (const puff of puffsOf(world, f)) {
-            const [px, py, pz] = puff.xyz;
-            const face = px * ax[0] + py * ay[0] + pz * az[0];
-            if (face <= 0) continue;
-            const x = cx + scale * (px * ax[1] + py * ay[1] + pz * az[1]);
-            const y = cy - scale * (px * ax[2] + py * ay[2] + pz * az[2]);
-            const r = scale * puff.radius * swell;
-            if (x + r < 0 || x - r > width || y + r < 0 || y - r > height) continue;
-            // Clouds near the rim fade, as if seen through more air.
-            drawn.push({ x, y, r, alpha: puff.alpha * fog * Math.min(1, face / 0.2), sprite: puff.sprite });
-          }
-        }
-        // Clouds are soft, so they are drawn on a layer at a fraction of the resolution, then laid on at once.
-        const layer = (s.cloudLayer ??= document.createElement("canvas"));
-        const layerWidth = Math.ceil(width * CLOUD_RESOLUTION);
-        const layerHeight = Math.ceil(height * CLOUD_RESOLUTION);
-        if (layer.width !== layerWidth) layer.width = layerWidth;
-        if (layer.height !== layerHeight) layer.height = layerHeight;
-        const sky = layer.getContext("2d");
-        if (sky) {
-          sky.setTransform(CLOUD_RESOLUTION, 0, 0, CLOUD_RESOLUTION, 0, 0);
-          sky.clearRect(0, 0, width, height);
-          const art = cloudSprites(sky, CLOUD_RESOLUTION);
-          for (const d of drawn) {
-            sky.globalAlpha = d.alpha;
-            sky.drawImage(art.sprites[d.sprite], d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
-          }
-          ctx.save();
-          ctx.beginPath();
-          path(sphere);
-          ctx.clip();
-          ctx.drawImage(layer, 0, 0, width, height);
-          ctx.restore();
-        }
-
-        // Borders show faintly through the clouds, so every country can still be told apart and tapped.
+      if (lifting.length) {
+        // A glow along the border of a country coming out of the mist, brightest halfway.
         ctx.save();
-        ctx.globalAlpha = 0.35;
-        ctx.beginPath();
-        path(world.borders);
-        ctx.strokeStyle = borderColor;
-        ctx.lineWidth = 0.5;
-        ctx.stroke();
-        // A glow along the border of a country coming out of the clouds, brightest halfway.
         ctx.strokeStyle = cssVar("--verdete");
         ctx.lineWidth = 2.5;
-        for (const f of lifting) {
-          ctx.globalAlpha = Math.sin(Math.PI * fogOf(String(f.id)));
-          ctx.beginPath();
-          path(f);
-          ctx.stroke();
+        for (const { shape, fog } of lifting) {
+          ctx.globalAlpha = Math.sin(Math.PI * fog);
+          ctx.stroke(shape);
         }
         ctx.restore();
+      }
+
+      const overlay = fogRef.current;
+      if (overlay) {
+        if (overlay.width !== canvas.width) overlay.width = canvas.width;
+        if (overlay.height !== canvas.height) overlay.height = canvas.height;
+        const fog = s.fog;
+        fog.view = null;
+        if (fogged) {
+          // The mask: veiled countries solid, those being unveiled as thick as their mist.
+          const mask = (fog.mask ??= document.createElement("canvas"));
+          if (mask.width !== canvas.width) mask.width = canvas.width;
+          if (mask.height !== canvas.height) mask.height = canvas.height;
+          const m = mask.getContext("2d");
+          if (m) {
+            m.setTransform(dpr, 0, 0, dpr, 0, 0);
+            m.clearRect(0, 0, width, height);
+            m.fillStyle = "#000";
+            m.fill(veil);
+            for (const { shape, fog: thickness } of lifting) {
+              m.globalAlpha = thickness;
+              m.fill(shape);
+            }
+            m.globalAlpha = 1;
+            // The mist parts along the borders, so every veiled country can still be told apart.
+            m.globalCompositeOperation = "destination-out";
+            m.lineWidth = BORDER_GAP;
+            m.lineJoin = "round";
+            m.stroke(borders);
+            m.globalCompositeOperation = "source-over";
+            // The noise layer spans the canvas with the globe's radius about FOG_RADIUS of its pixels.
+            const scale = projection.scale();
+            const [cx, cy] = projection.translate();
+            const res = Math.min(1, FOG_RADIUS / scale);
+            fog.toDevice = dpr / res;
+            fog.view = {
+              width: Math.ceil(width * res),
+              height: Math.ceil(height * res),
+              cx: cx * res,
+              cy: cy * res,
+              scale: scale * res,
+              axes: rotationAxes(view),
+            };
+            fog.color = rgbOf(m, cssVar("--fog-cloud"));
+          }
+        }
+        paintMist(fog, overlay, now);
       }
 
       // Tiny countries on the visible hemisphere: a filled dot, or a ring around the spot.
@@ -744,6 +804,26 @@ export default function Globe({
     cancelAnimationFrame(s.unveilFrame);
     s.unveilFrame = requestAnimationFrame(step);
   }, [unveil, world]);
+  // The mist drifts on its own, a few frames a second, while the globe is on screen.
+  useEffect(() => {
+    const overlay = fogRef.current;
+    if (!world || !discovered || !overlay || reducedMotion()) return;
+    const fog = state.current.fog;
+    const seen = new IntersectionObserver(([entry]) => {
+      fog.visible = entry.isIntersecting;
+    });
+    seen.observe(overlay);
+    let frame = 0;
+    const tick = (now: number) => {
+      if (fog.visible && now - fog.painted >= 1000 / FOG_FPS) paintMist(fog, overlay, now);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      seen.disconnect();
+    };
+  }, [world, discovered]);
   // A fog still lifting keeps going through prop changes, and stops only when the globe goes.
   useEffect(() => {
     const s = state.current;
@@ -1028,6 +1108,7 @@ export default function Globe({
         tabIndex={0}
         onKeyDown={onKeyDown}
       />
+      {discovered && <canvas ref={fogRef} className={FOG} aria-hidden="true" />}
       {picked && (
         <span className={LABEL} style={{ left: picked.x, top: picked.y }} aria-hidden="true">
           {picked.name}
