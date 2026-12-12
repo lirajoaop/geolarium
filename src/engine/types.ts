@@ -24,10 +24,10 @@ export type Country = {
   onMap: boolean;
 };
 
-/** The four skills a player can master for each country. */
-export type Facet = "flag" | "location" | "shape" | "capital";
+/** The three skills a player can master for each country. */
+export type Facet = "flag" | "location" | "capital";
 
-export const FACETS: readonly Facet[] = ["flag", "location", "shape", "capital"];
+export const FACETS: readonly Facet[] = ["flag", "location", "capital"];
 
 /** Game modes that have a daily challenge. */
-export type DailyMode = "hotcold" | "flag" | "shape";
+export type DailyMode = "hotcold" | "flag";

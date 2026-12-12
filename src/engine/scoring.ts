@@ -25,8 +25,6 @@ const DROP: Record<DailyMode, (progress: number) => number> = {
   hotcold: (p) => p ** 2,
   // Knowing the flag outright is rewarded: the first misses cost most (1000 · 0.5^p).
   flag: (p) => 2 * (1 - 0.5 ** p),
-  // Shape has no screen yet; it starts with Flag's curve.
-  shape: (p) => 2 * (1 - 0.5 ** p),
 };
 
 const roundToTen = (n: number) => Math.round(n / 10) * 10;

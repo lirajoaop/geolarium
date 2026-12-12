@@ -21,11 +21,10 @@ export type Progress = {
 export const MODE_FACET: Record<DailyMode, Facet> = {
   hotcold: "location",
   flag: "flag",
-  shape: "shape",
 };
 
 export function emptyProgress(): Progress {
-  return { version: PROGRESS_VERSION, daily: { hotcold: {}, flag: {}, shape: {} }, cards: {} };
+  return { version: PROGRESS_VERSION, daily: { hotcold: {}, flag: {} }, cards: {} };
 }
 
 export const cardKey = (countryId: string, facet: Facet) => `${countryId}:${facet}`;

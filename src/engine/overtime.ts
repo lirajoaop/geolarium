@@ -10,8 +10,6 @@ import type { DailyMode } from "./types";
 export const GUESS_LIMIT: Record<DailyMode, number> = {
   hotcold: HOTCOLD_GUESS_LIMIT,
   flag: FLAG_GUESS_LIMIT,
-  // Shape has no screen yet; it starts with Flag's limit.
-  shape: FLAG_GUESS_LIMIT,
 };
 
 /** How a finished round ended: won within the limit, won in overtime, or given up. */
