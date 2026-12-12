@@ -1,10 +1,12 @@
 import type { Content } from "@/content";
 import { REGION_PT } from "@/content";
+import { languageName } from "@/engine/languages";
 import type { Country, Locale } from "@/engine/types";
 import { flagSrc, getCountry } from "@/lib/game-data";
 import { TEXT_LINK } from "./styles";
 
 export function displayNames(locale: Locale, type: "language" | "currency", codes: string[]): string {
+  if (type === "language") return codes.map((code) => languageName(code, locale)).join(", ");
   const names = new Intl.DisplayNames([locale === "pt" ? "pt-BR" : "en"], { type, fallback: "code" });
   return codes.map((code) => {
     try {
