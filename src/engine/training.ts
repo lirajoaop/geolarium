@@ -2,7 +2,7 @@ import type { Stamp } from "./events";
 import { isDue, type Card } from "./leitner";
 import { appendEvent, type Progress } from "./progress";
 import { hashString } from "./random";
-import type { Facet } from "./types";
+import { FACETS, type Facet } from "./types";
 
 /**
  * Practice mode: the cards whose Leitner review is due come back, lowest box
@@ -10,8 +10,8 @@ import type { Facet } from "./types";
  * fed by what the daily modes put in the deck, misses first in box 1.
  */
 
-/** Facets practice can ask about; capital joins when it gets its own questions. */
-export const TRAINABLE_FACETS: readonly Facet[] = ["flag", "location"];
+/** Facets practice asks about: all of them. */
+export const TRAINABLE_FACETS: readonly Facet[] = FACETS;
 
 export type TrainingItem = { countryId: string; facet: Facet; box: number };
 

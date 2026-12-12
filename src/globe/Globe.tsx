@@ -86,6 +86,8 @@ type Props = {
   label: string;
   /** Country name by ISO numeric id, shown when the player taps it; null to say nothing. */
   nameOf: (numeric: string) => string | null;
+  /** Called with the ISO numeric id of a tapped country. */
+  onPick?: (numeric: string) => void;
   zoomInLabel: string;
   zoomOutLabel: string;
 };
@@ -320,6 +322,7 @@ export default function Globe({
   focus,
   label,
   nameOf,
+  onPick,
   zoomInLabel,
   zoomOutLabel,
 }: Props) {
@@ -346,9 +349,9 @@ export default function Globe({
   const drawRef = useRef<() => void>(() => {});
   const [picked, setPicked] = useState<{ name: string; x: number; y: number } | null>(null);
   // Read by the pointer handlers and animations, which are attached once.
-  const latest = useRef({ world, dots, pins, nameOf, balloon, horizon });
+  const latest = useRef({ world, dots, pins, nameOf, onPick, balloon, horizon });
   useEffect(() => {
-    latest.current = { world, dots, pins, nameOf, balloon, horizon };
+    latest.current = { world, dots, pins, nameOf, onPick, balloon, horizon };
   });
   // The focus the globe mounted with: arriving there is a restore, not a new guess, so it plays no effect.
   const [mountFocus] = useState(focus);
@@ -740,6 +743,7 @@ export default function Globe({
         const numeric = countryAt(point);
         const name = numeric ? latest.current.nameOf(numeric) : null;
         setPicked(name ? { name, x: point[0], y: point[1] } : null);
+        if (numeric) latest.current.onPick?.(numeric);
       }
       tap = null;
       pointers.delete(e.pointerId);

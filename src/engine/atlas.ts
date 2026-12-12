@@ -48,7 +48,7 @@ export type AtlasTone = null | 1 | 2 | 3 | 4 | 5;
 export const MAX_TONE = 5;
 
 /** Lowest score of each tone in the "all" view, tone 1 first. */
-export const SCORE_BANDS = [1, 4, 7, 10, MAX_SCORE] as const;
+export const SCORE_BANDS = [1, 3, 5, 7, MAX_SCORE] as const;
 
 export function atlasTone(cards: Readonly<Record<string, Card>>, countryId: string, view: AtlasView): AtlasTone {
   if (view !== "all") {

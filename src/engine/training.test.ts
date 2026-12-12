@@ -32,9 +32,9 @@ describe("trainingQueue", () => {
     expect(trainingQueue(cards, 10, TRAINABLE).map((i) => i.countryId)).toEqual(["PER", "BRA", "JPN"]);
   });
 
-  it("keeps only the facets practice can ask about", () => {
-    const cards = { [cardKey("BRA", "capital")]: { box: 1, due: 0 }, [cardKey("BRA", "flag")]: { box: 1, due: 0 } };
-    expect(trainingQueue(cards, 10, TRAINABLE).map((i) => i.facet)).toEqual(["flag"]);
+  it("keeps only the facets asked for", () => {
+    const cards = { [cardKey("BRA", "location")]: { box: 1, due: 0 }, [cardKey("BRA", "flag")]: { box: 1, due: 0 } };
+    expect(trainingQueue(cards, 10, ["flag"]).map((i) => i.facet)).toEqual(["flag"]);
   });
 
   it("shuffles ties by day but keeps the order within a day", () => {

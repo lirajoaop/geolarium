@@ -11,7 +11,7 @@ const cards: Record<string, Card> = {
   [cardKey("BRA", "location")]: box(5),
   [cardKey("ARG", "flag")]: box(1),
   [cardKey("CHL", "flag")]: box(3),
-  [cardKey("CHL", "capital")]: box(4),
+  [cardKey("CHL", "location")]: box(2),
 };
 
 describe("facetState", () => {
@@ -30,13 +30,13 @@ describe("facetBox and countryBoxes", () => {
     expect(facetBox(cards, "ARG", "flag")).toBe(1);
     expect(facetBox(cards, "CHL", "flag")).toBe(3);
     expect(facetBox(cards, "BRA", "location")).toBe(4);
-    expect(countryBoxes(cards, "BRA")).toEqual({ flag: 4, location: 4, capital: 0 });
+    expect(countryBoxes(cards, "BRA")).toEqual({ flag: 4, location: 4 });
   });
 
-  it("sums the boxes into a score from 0 to 12", () => {
-    expect(MAX_SCORE).toBe(12);
+  it("sums the boxes into a score from 0 to 8", () => {
+    expect(MAX_SCORE).toBe(8);
     expect(atlasScore(cards, "PER")).toBe(0);
-    expect(atlasScore(cards, "CHL")).toBe(7);
+    expect(atlasScore(cards, "CHL")).toBe(5);
     expect(atlasScore(cards, "BRA")).toBe(8);
   });
 });
@@ -55,21 +55,19 @@ describe("atlasTone", () => {
   });
 
   it("paints all facets by score bands", () => {
-    const tone = (boxes: [number, number, number]) => {
+    const tone = (boxes: [number, number]) => {
       const own: Record<string, Card> = {};
-      (["flag", "location", "capital"] as const).forEach((f, i) => {
+      (["flag", "location"] as const).forEach((f, i) => {
         if (boxes[i]) own[cardKey("X", f)] = box(boxes[i]);
       });
       return atlasTone(own, "X", "all");
     };
-    expect([1, 3, 4, 6, 7, 9, 10, 11, 12].map((s) => tone([Math.min(s, 4), Math.min(Math.max(s - 4, 0), 4), Math.max(s - 8, 0)]))).toEqual([
-      1, 1, 2, 2, 3, 3, 4, 4, 5,
-    ]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((s) => tone([Math.min(s, 4), Math.max(s - 4, 0)]))).toEqual([1, 1, 2, 2, 3, 3, 4, 5]);
   });
 
   it("gives a country with every facet in one box that box's single-facet tone", () => {
     for (const n of [1, 2, 3, 4, 5]) {
-      const own = Object.fromEntries((["flag", "location", "capital"] as const).map((f) => [cardKey("X", f), box(n)]));
+      const own = Object.fromEntries((["flag", "location"] as const).map((f) => [cardKey("X", f), box(n)]));
       expect(atlasTone(own, "X", "all")).toBe(atlasTone(own, "X", "flag"));
     }
   });
@@ -80,14 +78,14 @@ describe("counts", () => {
 
   it("counts mastered and learning countries per facet", () => {
     expect(facetCount(cards, ids, "flag")).toEqual({ mastered: 1, learning: 2 });
-    expect(facetCount(cards, ids, "capital")).toEqual({ mastered: 1, learning: 0 });
+    expect(facetCount(cards, ids, "location")).toEqual({ mastered: 1, learning: 1 });
     expect(facetCount({}, ids, "flag")).toEqual({ mastered: 0, learning: 0 });
   });
 
   it("totals played countries, mastered facets and fully mastered countries", () => {
-    expect(atlasTotals(cards, ids)).toEqual({ played: 3, facetsMastered: 3, countriesMastered: 0 });
-    const full = Object.fromEntries((["flag", "location", "capital"] as const).map((f) => [cardKey("PER", f), box(4)]));
-    expect(atlasTotals(full, ids)).toEqual({ played: 1, facetsMastered: 3, countriesMastered: 1 });
+    expect(atlasTotals(cards, ids)).toEqual({ played: 3, facetsMastered: 2, countriesMastered: 1 });
+    const full = Object.fromEntries((["flag", "location"] as const).map((f) => [cardKey("PER", f), box(4)]));
+    expect(atlasTotals(full, ids)).toEqual({ played: 1, facetsMastered: 2, countriesMastered: 1 });
   });
 });
 
@@ -107,7 +105,7 @@ describe("dailyOutcome", () => {
   it("is null for countries never met there and for unfinished rounds", () => {
     expect(dailyOutcome(daily, "PER", "location")).toBeNull();
     expect(dailyOutcome(daily, "ITA", "flag")).toBeNull();
-    expect(dailyOutcome(daily, "BRA", "capital")).toBeNull();
+    expect(dailyOutcome(daily, "BRA", "location")).toBeNull();
   });
 
   it("keeps the latest finished round when a country came up twice", () => {
