@@ -44,7 +44,7 @@ export function CountryCard({ country, locale, t }: { country: Country; locale: 
         </div>
       </div>
       <dl className="mb-4 grid gap-2.5">
-        <Fact label={t.fact.capital}>{country.capital.join(", ") || "—"}</Fact>
+        <Fact label={t.fact.capital}>{country.capital[locale].join(", ") || "—"}</Fact>
         <Fact label={t.fact.region}>{country.subregion ? `${region(country.subregion)}, ${region(country.region)}` : region(country.region)}</Fact>
         <Fact label={t.fact.area}>{area} km²</Fact>
         <Fact label={t.fact.languages}>{capitalize(displayNames(locale, "language", country.languages))}</Fact>

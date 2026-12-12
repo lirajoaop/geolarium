@@ -13,9 +13,14 @@
       "AF",
       "Afġānistān"
     ],
-    "capital": [
-      "Kabul"
-    ],
+    "capital": {
+      "pt": [
+        "Cabul"
+      ],
+      "en": [
+        "Kabul"
+      ]
+    },
     "region": "Asia",
     "subregion": "Southern Asia",
     "latlng": [
@@ -60,9 +65,14 @@
       "AO",
       "ʁɛpublika de an'ɡɔla"
     ],
-    "capital": [
-      "Luanda"
-    ],
+    "capital": {
+      "pt": [
+        "Luanda"
+      ],
+      "en": [
+        "Luanda"
+      ]
+    },
     "region": "Africa",
     "subregion": "Middle Africa",
     "latlng": [
@@ -105,9 +115,14 @@
       "Shqipëria",
       "Shqipnia"
     ],
-    "capital": [
-      "Tirana"
-    ],
+    "capital": {
+      "pt": [
+        "Tirana"
+      ],
+      "en": [
+        "Tirana"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southeast Europe",
     "latlng": [
@@ -148,9 +163,14 @@
       "AD",
       "Principat d'Andorra"
     ],
-    "capital": [
-      "Andorra la Vella"
-    ],
+    "capital": {
+      "pt": [
+        "Andorra-a-Velha"
+      ],
+      "en": [
+        "Andorra la Vella"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southern Europe",
     "latlng": [
@@ -190,9 +210,14 @@
       "UAE",
       "Emirates"
     ],
-    "capital": [
-      "Abu Dhabi"
-    ],
+    "capital": {
+      "pt": [
+        "Abu Dhabi"
+      ],
+      "en": [
+        "Abu Dhabi"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -230,9 +255,14 @@
       "República Argentina",
       "AR"
     ],
-    "capital": [
-      "Buenos Aires"
-    ],
+    "capital": {
+      "pt": [
+        "Buenos Aires"
+      ],
+      "en": [
+        "Buenos Aires"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -276,9 +306,14 @@
       "Hayastan",
       "Arménia"
     ],
-    "capital": [
-      "Yerevan"
-    ],
+    "capital": {
+      "pt": [
+        "Ierevan"
+      ],
+      "en": [
+        "Yerevan"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -318,9 +353,14 @@
       "Antigua e Barbuda",
       "AG"
     ],
-    "capital": [
-      "Saint John's"
-    ],
+    "capital": {
+      "pt": [
+        "Saint John's"
+      ],
+      "en": [
+        "Saint John's"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -355,9 +395,14 @@
       "Comunidade da Austrália",
       "AU"
     ],
-    "capital": [
-      "Canberra"
-    ],
+    "capital": {
+      "pt": [
+        "Camberra"
+      ],
+      "en": [
+        "Canberra"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Australia and New Zealand",
     "latlng": [
@@ -394,9 +439,14 @@
       "Osterreich",
       "Oesterreich"
     ],
-    "capital": [
-      "Vienna"
-    ],
+    "capital": {
+      "pt": [
+        "Viena"
+      ],
+      "en": [
+        "Vienna"
+      ]
+    },
     "region": "Europe",
     "subregion": "Central Europe",
     "latlng": [
@@ -442,9 +492,14 @@
       "Azərbaycan Respublikası",
       "Azerbeijão"
     ],
-    "capital": [
-      "Baku"
-    ],
+    "capital": {
+      "pt": [
+        "Baku"
+      ],
+      "en": [
+        "Baku"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -488,9 +543,14 @@
       "Republika y'Uburundi",
       "République du Burundi"
     ],
-    "capital": [
-      "Gitega"
-    ],
+    "capital": {
+      "pt": [
+        "Gitega"
+      ],
+      "en": [
+        "Gitega"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -537,9 +597,14 @@
       "Royaume de Belgique",
       "Königreich Belgien"
     ],
-    "capital": [
-      "Brussels"
-    ],
+    "capital": {
+      "pt": [
+        "Bruxelas"
+      ],
+      "en": [
+        "Brussels"
+      ]
+    },
     "region": "Europe",
     "subregion": "Western Europe",
     "latlng": [
@@ -582,9 +647,14 @@
       "BJ",
       "République du Bénin"
     ],
-    "capital": [
-      "Porto-Novo"
-    ],
+    "capital": {
+      "pt": [
+        "Porto-Novo"
+      ],
+      "en": [
+        "Porto-Novo"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -623,9 +693,14 @@
       "Burkina Faso",
       "BF"
     ],
-    "capital": [
-      "Ouagadougou"
-    ],
+    "capital": {
+      "pt": [
+        "Uagadugu"
+      ],
+      "en": [
+        "Ouagadougou"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -668,9 +743,14 @@
       "BD",
       "Gônôprôjatôntri Bangladesh"
     ],
-    "capital": [
-      "Dhaka"
-    ],
+    "capital": {
+      "pt": [
+        "Daca"
+      ],
+      "en": [
+        "Dhaka"
+      ]
+    },
     "region": "Asia",
     "subregion": "Southern Asia",
     "latlng": [
@@ -708,9 +788,14 @@
       "República da Bulgária",
       "BG"
     ],
-    "capital": [
-      "Sofia"
-    ],
+    "capital": {
+      "pt": [
+        "Sófia"
+      ],
+      "en": [
+        "Sofia"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southeast Europe",
     "latlng": [
@@ -752,9 +837,14 @@
       "BH",
       "Mamlakat al-Baḥrayn"
     ],
-    "capital": [
-      "Manama"
-    ],
+    "capital": {
+      "pt": [
+        "Manama"
+      ],
+      "en": [
+        "Manama"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -789,9 +879,14 @@
       "Comunidade das Bahamas",
       "BS"
     ],
-    "capital": [
-      "Nassau"
-    ],
+    "capital": {
+      "pt": [
+        "Nassau"
+      ],
+      "en": [
+        "Nassau"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -832,9 +927,14 @@
       "BA",
       "Bosnia-Herzegovina"
     ],
-    "capital": [
-      "Sarajevo"
-    ],
+    "capital": {
+      "pt": [
+        "Sarajevo"
+      ],
+      "en": [
+        "Sarajevo"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southeast Europe",
     "latlng": [
@@ -877,9 +977,14 @@
       "Bielaruś",
       "Bielorússia"
     ],
-    "capital": [
-      "Minsk"
-    ],
+    "capital": {
+      "pt": [
+        "Minsk"
+      ],
+      "en": [
+        "Minsk"
+      ]
+    },
     "region": "Europe",
     "subregion": "Eastern Europe",
     "latlng": [
@@ -920,9 +1025,14 @@
       "Belize",
       "BZ"
     ],
-    "capital": [
-      "Belmopan"
-    ],
+    "capital": {
+      "pt": [
+        "Belmopan"
+      ],
+      "en": [
+        "Belmopan"
+      ]
+    },
     "region": "Americas",
     "subregion": "Central America",
     "latlng": [
@@ -969,9 +1079,14 @@
       "Wuliwya Suyu",
       "Tetã Volívia"
     ],
-    "capital": [
-      "Sucre"
-    ],
+    "capital": {
+      "pt": [
+        "Sucre"
+      ],
+      "en": [
+        "Sucre"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -1016,9 +1131,14 @@
       "BR",
       "Brasil"
     ],
-    "capital": [
-      "Brasília"
-    ],
+    "capital": {
+      "pt": [
+        "Brasília"
+      ],
+      "en": [
+        "Brasília"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -1062,9 +1182,14 @@
       "Barbados",
       "BB"
     ],
-    "capital": [
-      "Bridgetown"
-    ],
+    "capital": {
+      "pt": [
+        "Bridgetown"
+      ],
+      "en": [
+        "Bridgetown"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -1102,9 +1227,14 @@
       "Nation of Brunei",
       "the Abode of Peace"
     ],
-    "capital": [
-      "Bandar Seri Begawan"
-    ],
+    "capital": {
+      "pt": [
+        "Bandar Seri Begawan"
+      ],
+      "en": [
+        "Bandar Seri Begawan"
+      ]
+    },
     "region": "Asia",
     "subregion": "South-Eastern Asia",
     "latlng": [
@@ -1146,9 +1276,14 @@
       "Reino do Butão",
       "BT"
     ],
-    "capital": [
-      "Thimphu"
-    ],
+    "capital": {
+      "pt": [
+        "Thimphu"
+      ],
+      "en": [
+        "Thimphu"
+      ]
+    },
     "region": "Asia",
     "subregion": "Southern Asia",
     "latlng": [
@@ -1192,9 +1327,14 @@
       "BW",
       "Lefatshe la Botswana"
     ],
-    "capital": [
-      "Gaborone"
-    ],
+    "capital": {
+      "pt": [
+        "Gaborone"
+      ],
+      "en": [
+        "Gaborone"
+      ]
+    },
     "region": "Africa",
     "subregion": "Southern Africa",
     "latlng": [
@@ -1236,9 +1376,14 @@
       "CF",
       "République centrafricaine"
     ],
-    "capital": [
-      "Bangui"
-    ],
+    "capital": {
+      "pt": [
+        "Bangui"
+      ],
+      "en": [
+        "Bangui"
+      ]
+    },
     "region": "Africa",
     "subregion": "Middle Africa",
     "latlng": [
@@ -1281,9 +1426,14 @@
       "Canadá",
       "CA"
     ],
-    "capital": [
-      "Ottawa"
-    ],
+    "capital": {
+      "pt": [
+        "Ottawa"
+      ],
+      "en": [
+        "Ottawa"
+      ]
+    },
     "region": "Americas",
     "subregion": "North America",
     "latlng": [
@@ -1325,9 +1475,14 @@
       "Svizzera",
       "Svizra"
     ],
-    "capital": [
-      "Bern"
-    ],
+    "capital": {
+      "pt": [
+        "Berna"
+      ],
+      "en": [
+        "Bern"
+      ]
+    },
     "region": "Europe",
     "subregion": "Western Europe",
     "latlng": [
@@ -1372,9 +1527,14 @@
       "CL",
       "República de Chile"
     ],
-    "capital": [
-      "Santiago"
-    ],
+    "capital": {
+      "pt": [
+        "Santiago"
+      ],
+      "en": [
+        "Santiago"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -1417,9 +1577,14 @@
       "Zhonghua",
       "Zhōnghuá Rénmín Gònghéguó"
     ],
-    "capital": [
-      "Beijing"
-    ],
+    "capital": {
+      "pt": [
+        "Pequim"
+      ],
+      "en": [
+        "Beijing"
+      ]
+    },
     "region": "Asia",
     "subregion": "Eastern Asia",
     "latlng": [
@@ -1473,9 +1638,14 @@
       "Ivory Coast",
       "République de Côte d'Ivoire"
     ],
-    "capital": [
-      "Yamoussoukro"
-    ],
+    "capital": {
+      "pt": [
+        "Yamoussoukro"
+      ],
+      "en": [
+        "Yamoussoukro"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -1517,9 +1687,14 @@
       "CM",
       "République du Cameroun"
     ],
-    "capital": [
-      "Yaoundé"
-    ],
+    "capital": {
+      "pt": [
+        "Iaundé"
+      ],
+      "en": [
+        "Yaoundé"
+      ]
+    },
     "region": "Africa",
     "subregion": "Middle Africa",
     "latlng": [
@@ -1567,9 +1742,14 @@
       "Democratic Republic of Congo",
       "DRC"
     ],
-    "capital": [
-      "Kinshasa"
-    ],
+    "capital": {
+      "pt": [
+        "Kinshasa"
+      ],
+      "en": [
+        "Kinshasa"
+      ]
+    },
     "region": "Africa",
     "subregion": "Middle Africa",
     "latlng": [
@@ -1620,9 +1800,14 @@
       "Congo",
       "Congo-Brazzaville"
     ],
-    "capital": [
-      "Brazzaville"
-    ],
+    "capital": {
+      "pt": [
+        "Brazzaville"
+      ],
+      "en": [
+        "Brazzaville"
+      ]
+    },
     "region": "Africa",
     "subregion": "Middle Africa",
     "latlng": [
@@ -1666,9 +1851,14 @@
       "CO",
       "República de Colombia"
     ],
-    "capital": [
-      "Bogotá"
-    ],
+    "capital": {
+      "pt": [
+        "Bogotá"
+      ],
+      "en": [
+        "Bogotá"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -1712,9 +1902,14 @@
       "Udzima wa Komori",
       "al-Ittiḥād al-Qumurī"
     ],
-    "capital": [
-      "Moroni"
-    ],
+    "capital": {
+      "pt": [
+        "Moroni"
+      ],
+      "en": [
+        "Moroni"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -1751,9 +1946,14 @@
       "República de Cabo Verde",
       "CV"
     ],
-    "capital": [
-      "Praia"
-    ],
+    "capital": {
+      "pt": [
+        "Praia"
+      ],
+      "en": [
+        "Praia"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -1789,9 +1989,14 @@
       "CR",
       "República de Costa Rica"
     ],
-    "capital": [
-      "San José"
-    ],
+    "capital": {
+      "pt": [
+        "San José"
+      ],
+      "en": [
+        "San José"
+      ]
+    },
     "region": "Americas",
     "subregion": "Central America",
     "latlng": [
@@ -1829,9 +2034,14 @@
       "República de Cuba",
       "CU"
     ],
-    "capital": [
-      "Havana"
-    ],
+    "capital": {
+      "pt": [
+        "Havana"
+      ],
+      "en": [
+        "Havana"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -1874,9 +2084,14 @@
       "Kıbrıs",
       "Kıbrıs Cumhuriyeti"
     ],
-    "capital": [
-      "Nicosia"
-    ],
+    "capital": {
+      "pt": [
+        "Nicósia"
+      ],
+      "en": [
+        "Nicosia"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southern Europe",
     "latlng": [
@@ -1915,9 +2130,14 @@
       "Česko",
       "Chéquia"
     ],
-    "capital": [
-      "Prague"
-    ],
+    "capital": {
+      "pt": [
+        "Praga"
+      ],
+      "en": [
+        "Prague"
+      ]
+    },
     "region": "Europe",
     "subregion": "Central Europe",
     "latlng": [
@@ -1959,9 +2179,14 @@
       "DE",
       "Bundesrepublik Deutschland"
     ],
-    "capital": [
-      "Berlin"
-    ],
+    "capital": {
+      "pt": [
+        "Berlim"
+      ],
+      "en": [
+        "Berlin"
+      ]
+    },
     "region": "Europe",
     "subregion": "Western Europe",
     "latlng": [
@@ -2011,9 +2236,14 @@
       "Gabuutih Ummuuno",
       "Jamhuuriyadda Jabuuti"
     ],
-    "capital": [
-      "Djibouti"
-    ],
+    "capital": {
+      "pt": [
+        "Djibouti"
+      ],
+      "en": [
+        "Djibouti"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -2054,9 +2284,14 @@
       "DM",
       "Dominique"
     ],
-    "capital": [
-      "Roseau"
-    ],
+    "capital": {
+      "pt": [
+        "Roseau"
+      ],
+      "en": [
+        "Roseau"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -2093,9 +2328,14 @@
       "Danmark",
       "Kongeriget Danmark"
     ],
-    "capital": [
-      "Copenhagen"
-    ],
+    "capital": {
+      "pt": [
+        "Copenhague"
+      ],
+      "en": [
+        "Copenhagen"
+      ]
+    },
     "region": "Europe",
     "subregion": "Northern Europe",
     "latlng": [
@@ -2132,9 +2372,14 @@
       "República Dominicana",
       "DO"
     ],
-    "capital": [
-      "Santo Domingo"
-    ],
+    "capital": {
+      "pt": [
+        "São Domingos"
+      ],
+      "en": [
+        "Santo Domingo"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -2173,9 +2418,14 @@
       "Dzayer",
       "Algérie"
     ],
-    "capital": [
-      "Algiers"
-    ],
+    "capital": {
+      "pt": [
+        "Argel"
+      ],
+      "en": [
+        "Algiers"
+      ]
+    },
     "region": "Africa",
     "subregion": "Northern Africa",
     "latlng": [
@@ -2218,9 +2468,14 @@
       "EC",
       "República del Ecuador"
     ],
-    "capital": [
-      "Quito"
-    ],
+    "capital": {
+      "pt": [
+        "Quito"
+      ],
+      "en": [
+        "Quito"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -2258,9 +2513,14 @@
       "República Árabe do Egipto",
       "EG"
     ],
-    "capital": [
-      "Cairo"
-    ],
+    "capital": {
+      "pt": [
+        "Cairo"
+      ],
+      "en": [
+        "Cairo"
+      ]
+    },
     "region": "Africa",
     "subregion": "Northern Africa",
     "latlng": [
@@ -2302,9 +2562,14 @@
       "Dawlat Iritriyá",
       "Iritriyā"
     ],
-    "capital": [
-      "Asmara"
-    ],
+    "capital": {
+      "pt": [
+        "Asmara"
+      ],
+      "en": [
+        "Asmara"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -2346,9 +2611,14 @@
       "ES",
       "Reino de España"
     ],
-    "capital": [
-      "Madrid"
-    ],
+    "capital": {
+      "pt": [
+        "Madri"
+      ],
+      "en": [
+        "Madrid"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southern Europe",
     "latlng": [
@@ -2391,9 +2661,14 @@
       "Eesti Vabariik",
       "Estónia"
     ],
-    "capital": [
-      "Tallinn"
-    ],
+    "capital": {
+      "pt": [
+        "Tallinn"
+      ],
+      "en": [
+        "Tallinn"
+      ]
+    },
     "region": "Europe",
     "subregion": "Northern Europe",
     "latlng": [
@@ -2431,9 +2706,14 @@
       "República Federal Democrática da Etiópia",
       "ET"
     ],
-    "capital": [
-      "Addis Ababa"
-    ],
+    "capital": {
+      "pt": [
+        "Adis Abeba"
+      ],
+      "en": [
+        "Addis Ababa"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -2478,9 +2758,14 @@
       "Suomen tasavalta",
       "Republiken Finland"
     ],
-    "capital": [
-      "Helsinki"
-    ],
+    "capital": {
+      "pt": [
+        "Helsinque"
+      ],
+      "en": [
+        "Helsinki"
+      ]
+    },
     "region": "Europe",
     "subregion": "Northern Europe",
     "latlng": [
@@ -2523,9 +2808,14 @@
       "Matanitu ko Viti",
       "Fijī Gaṇarājya"
     ],
-    "capital": [
-      "Suva"
-    ],
+    "capital": {
+      "pt": [
+        "Suva"
+      ],
+      "en": [
+        "Suva"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Melanesia",
     "latlng": [
@@ -2563,9 +2853,14 @@
       "FR",
       "République française"
     ],
-    "capital": [
-      "Paris"
-    ],
+    "capital": {
+      "pt": [
+        "Paris"
+      ],
+      "en": [
+        "Paris"
+      ]
+    },
     "region": "Europe",
     "subregion": "Western Europe",
     "latlng": [
@@ -2610,9 +2905,14 @@
       "FM",
       "Micronesia, Federated States of"
     ],
-    "capital": [
-      "Palikir"
-    ],
+    "capital": {
+      "pt": [
+        "Palikir"
+      ],
+      "en": [
+        "Palikir"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Micronesia",
     "latlng": [
@@ -2642,9 +2942,14 @@
       "GA",
       "République Gabonaise"
     ],
-    "capital": [
-      "Libreville"
-    ],
+    "capital": {
+      "pt": [
+        "Libreville"
+      ],
+      "en": [
+        "Libreville"
+      ]
+    },
     "region": "Africa",
     "subregion": "Middle Africa",
     "latlng": [
@@ -2685,9 +2990,14 @@
       "UK",
       "Great Britain"
     ],
-    "capital": [
-      "London"
-    ],
+    "capital": {
+      "pt": [
+        "Londres"
+      ],
+      "en": [
+        "London"
+      ]
+    },
     "region": "Europe",
     "subregion": "Northern Europe",
     "latlng": [
@@ -2724,9 +3034,14 @@
       "GE",
       "Sakartvelo"
     ],
-    "capital": [
-      "Tbilisi"
-    ],
+    "capital": {
+      "pt": [
+        "Tbilisi"
+      ],
+      "en": [
+        "Tbilisi"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -2766,9 +3081,14 @@
       "República do Gana",
       "GH"
     ],
-    "capital": [
-      "Accra"
-    ],
+    "capital": {
+      "pt": [
+        "Acra"
+      ],
+      "en": [
+        "Accra"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -2808,9 +3128,14 @@
       "GN",
       "République de Guinée"
     ],
-    "capital": [
-      "Conakry"
-    ],
+    "capital": {
+      "pt": [
+        "Conacri"
+      ],
+      "en": [
+        "Conakry"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -2852,9 +3177,14 @@
       "República da Gâmbia",
       "GM"
     ],
-    "capital": [
-      "Banjul"
-    ],
+    "capital": {
+      "pt": [
+        "Banjul"
+      ],
+      "en": [
+        "Banjul"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -2891,9 +3221,14 @@
       "República da Guiné-Bissau",
       "GW"
     ],
-    "capital": [
-      "Bissau"
-    ],
+    "capital": {
+      "pt": [
+        "Bissau"
+      ],
+      "en": [
+        "Bissau"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -2934,9 +3269,14 @@
       "República de Guinea Ecuatorial",
       "République de Guinée équatoriale"
     ],
-    "capital": [
-      "Malabo"
-    ],
+    "capital": {
+      "pt": [
+        "Malabo"
+      ],
+      "en": [
+        "Malabo"
+      ]
+    },
     "region": "Africa",
     "subregion": "Middle Africa",
     "latlng": [
@@ -2977,9 +3317,14 @@
       "GR",
       "Elláda"
     ],
-    "capital": [
-      "Athens"
-    ],
+    "capital": {
+      "pt": [
+        "Atenas"
+      ],
+      "en": [
+        "Athens"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southern Europe",
     "latlng": [
@@ -3018,9 +3363,14 @@
       "Grenada",
       "GD"
     ],
-    "capital": [
-      "St. George's"
-    ],
+    "capital": {
+      "pt": [
+        "Saint George's"
+      ],
+      "en": [
+        "St. George's"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -3055,9 +3405,14 @@
       "República da Guatemala",
       "GT"
     ],
-    "capital": [
-      "Guatemala City"
-    ],
+    "capital": {
+      "pt": [
+        "Cidade da Guatemala"
+      ],
+      "en": [
+        "Guatemala City"
+      ]
+    },
     "region": "Americas",
     "subregion": "Central America",
     "latlng": [
@@ -3097,9 +3452,14 @@
       "Co -operative República da Guiana",
       "GY"
     ],
-    "capital": [
-      "Georgetown"
-    ],
+    "capital": {
+      "pt": [
+        "Georgetown"
+      ],
+      "en": [
+        "Georgetown"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -3138,9 +3498,14 @@
       "República de Honduras",
       "HN"
     ],
-    "capital": [
-      "Tegucigalpa"
-    ],
+    "capital": {
+      "pt": [
+        "Tegucigalpa"
+      ],
+      "en": [
+        "Tegucigalpa"
+      ]
+    },
     "region": "Americas",
     "subregion": "Central America",
     "latlng": [
@@ -3181,9 +3546,14 @@
       "Hrvatska",
       "Republika Hrvatska"
     ],
-    "capital": [
-      "Zagreb"
-    ],
+    "capital": {
+      "pt": [
+        "Zagreb"
+      ],
+      "en": [
+        "Zagreb"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southeast Europe",
     "latlng": [
@@ -3226,9 +3596,14 @@
       "République d'Haïti",
       "Repiblik Ayiti"
     ],
-    "capital": [
-      "Port-au-Prince"
-    ],
+    "capital": {
+      "pt": [
+        "Porto Príncipe"
+      ],
+      "en": [
+        "Port-au-Prince"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -3266,9 +3641,14 @@
       "Hungria",
       "HU"
     ],
-    "capital": [
-      "Budapest"
-    ],
+    "capital": {
+      "pt": [
+        "Budapeste"
+      ],
+      "en": [
+        "Budapest"
+      ]
+    },
     "region": "Europe",
     "subregion": "Central Europe",
     "latlng": [
@@ -3312,9 +3692,14 @@
       "ID",
       "Republik Indonesia"
     ],
-    "capital": [
-      "Jakarta"
-    ],
+    "capital": {
+      "pt": [
+        "Jacarta"
+      ],
+      "en": [
+        "Jakarta"
+      ]
+    },
     "region": "Asia",
     "subregion": "South-Eastern Asia",
     "latlng": [
@@ -3355,9 +3740,14 @@
       "Bhārat",
       "Bharat Ganrajya"
     ],
-    "capital": [
-      "New Delhi"
-    ],
+    "capital": {
+      "pt": [
+        "Nova Délhi"
+      ],
+      "en": [
+        "New Delhi"
+      ]
+    },
     "region": "Asia",
     "subregion": "Southern Asia",
     "latlng": [
@@ -3403,9 +3793,14 @@
       "Éire",
       "Poblacht na hÉireann"
     ],
-    "capital": [
-      "Dublin"
-    ],
+    "capital": {
+      "pt": [
+        "Dublin"
+      ],
+      "en": [
+        "Dublin"
+      ]
+    },
     "region": "Europe",
     "subregion": "Northern Europe",
     "latlng": [
@@ -3446,9 +3841,14 @@
       "Jomhuri-ye Eslāmi-ye Irān",
       "Irão"
     ],
-    "capital": [
-      "Tehran"
-    ],
+    "capital": {
+      "pt": [
+        "Teerã"
+      ],
+      "en": [
+        "Tehran"
+      ]
+    },
     "region": "Asia",
     "subregion": "Southern Asia",
     "latlng": [
@@ -3491,9 +3891,14 @@
       "República do Iraque",
       "IQ"
     ],
-    "capital": [
-      "Baghdad"
-    ],
+    "capital": {
+      "pt": [
+        "Bagdá"
+      ],
+      "en": [
+        "Baghdad"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -3540,9 +3945,14 @@
       "Republic of Iceland",
       "Lýðveldið Ísland"
     ],
-    "capital": [
-      "Reykjavik"
-    ],
+    "capital": {
+      "pt": [
+        "Reykjavik"
+      ],
+      "en": [
+        "Reykjavik"
+      ]
+    },
     "region": "Europe",
     "subregion": "Northern Europe",
     "latlng": [
@@ -3578,9 +3988,14 @@
       "IL",
       "Medīnat Yisrā'el"
     ],
-    "capital": [
-      "Jerusalem"
-    ],
+    "capital": {
+      "pt": [
+        "Jerusalém"
+      ],
+      "en": [
+        "Jerusalem"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -3623,9 +4038,14 @@
       "IT",
       "Repubblica italiana"
     ],
-    "capital": [
-      "Rome"
-    ],
+    "capital": {
+      "pt": [
+        "Roma"
+      ],
+      "en": [
+        "Rome"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southern Europe",
     "latlng": [
@@ -3666,9 +4086,14 @@
       "Jamaica",
       "JM"
     ],
-    "capital": [
-      "Kingston"
-    ],
+    "capital": {
+      "pt": [
+        "Kingston"
+      ],
+      "en": [
+        "Kingston"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -3705,9 +4130,14 @@
       "JO",
       "al-Mamlakah al-Urdunīyah al-Hāshimīyah"
     ],
-    "capital": [
-      "Amman"
-    ],
+    "capital": {
+      "pt": [
+        "Amã"
+      ],
+      "en": [
+        "Amman"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -3750,9 +4180,14 @@
       "Nippon",
       "Nihon"
     ],
-    "capital": [
-      "Tokyo"
-    ],
+    "capital": {
+      "pt": [
+        "Tóquio"
+      ],
+      "en": [
+        "Tokyo"
+      ]
+    },
     "region": "Asia",
     "subregion": "Eastern Asia",
     "latlng": [
@@ -3790,9 +4225,14 @@
       "Qazaqstan Respublïkası",
       "Respublika Kazakhstan"
     ],
-    "capital": [
-      "Astana"
-    ],
+    "capital": {
+      "pt": [
+        "Astana"
+      ],
+      "en": [
+        "Astana"
+      ]
+    },
     "region": "Asia",
     "subregion": "Central Asia",
     "latlng": [
@@ -3836,9 +4276,14 @@
       "Jamhuri ya Kenya",
       "Quénia"
     ],
-    "capital": [
-      "Nairobi"
-    ],
+    "capital": {
+      "pt": [
+        "Nairóbi"
+      ],
+      "en": [
+        "Nairobi"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -3881,9 +4326,14 @@
       "KG",
       "Kyrgyz Respublikasy"
     ],
-    "capital": [
-      "Bishkek"
-    ],
+    "capital": {
+      "pt": [
+        "Bishkek"
+      ],
+      "en": [
+        "Bishkek"
+      ]
+    },
     "region": "Asia",
     "subregion": "Central Asia",
     "latlng": [
@@ -3924,9 +4374,14 @@
       "Reino do Camboja",
       "KH"
     ],
-    "capital": [
-      "Phnom Penh"
-    ],
+    "capital": {
+      "pt": [
+        "Phnom Penh"
+      ],
+      "en": [
+        "Phnom Penh"
+      ]
+    },
     "region": "Asia",
     "subregion": "South-Eastern Asia",
     "latlng": [
@@ -3972,9 +4427,14 @@
       "Republic of Kiribati",
       "Ribaberiki Kiribati"
     ],
-    "capital": [
-      "South Tarawa"
-    ],
+    "capital": {
+      "pt": [
+        "Tarawa do Sul"
+      ],
+      "en": [
+        "South Tarawa"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Micronesia",
     "latlng": [
@@ -4015,9 +4475,14 @@
       "Federação de São Cristóvão e Nevis",
       "KN"
     ],
-    "capital": [
-      "Basseterre"
-    ],
+    "capital": {
+      "pt": [
+        "Basseterre"
+      ],
+      "en": [
+        "Basseterre"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -4053,9 +4518,14 @@
       "KR",
       "Korea, Republic of"
     ],
-    "capital": [
-      "Seoul"
-    ],
+    "capital": {
+      "pt": [
+        "Seul"
+      ],
+      "en": [
+        "Seoul"
+      ]
+    },
     "region": "Asia",
     "subregion": "Eastern Asia",
     "latlng": [
@@ -4093,9 +4563,14 @@
       "KW",
       "Dawlat al-Kuwait"
     ],
-    "capital": [
-      "Kuwait City"
-    ],
+    "capital": {
+      "pt": [
+        "Cidade do Kuwait"
+      ],
+      "en": [
+        "Kuwait City"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -4135,9 +4610,14 @@
       "Lao",
       "Sathalanalat Paxathipatai Paxaxon Lao"
     ],
-    "capital": [
-      "Vientiane"
-    ],
+    "capital": {
+      "pt": [
+        "Vientiane"
+      ],
+      "en": [
+        "Vientiane"
+      ]
+    },
     "region": "Asia",
     "subregion": "South-Eastern Asia",
     "latlng": [
@@ -4179,9 +4659,14 @@
       "LB",
       "Al-Jumhūrīyah Al-Libnānīyah"
     ],
-    "capital": [
-      "Beirut"
-    ],
+    "capital": {
+      "pt": [
+        "Beirute"
+      ],
+      "en": [
+        "Beirut"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -4220,9 +4705,14 @@
       "República da Libéria",
       "LR"
     ],
-    "capital": [
-      "Monrovia"
-    ],
+    "capital": {
+      "pt": [
+        "Monróvia"
+      ],
+      "en": [
+        "Monrovia"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -4262,9 +4752,14 @@
       "LY",
       "Dawlat Libya"
     ],
-    "capital": [
-      "Tripoli"
-    ],
+    "capital": {
+      "pt": [
+        "Trípoli"
+      ],
+      "en": [
+        "Tripoli"
+      ]
+    },
     "region": "Africa",
     "subregion": "Northern Africa",
     "latlng": [
@@ -4306,9 +4801,14 @@
       "Santa Lúcia",
       "LC"
     ],
-    "capital": [
-      "Castries"
-    ],
+    "capital": {
+      "pt": [
+        "Castries"
+      ],
+      "en": [
+        "Castries"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -4344,9 +4844,14 @@
       "LI",
       "Fürstentum Liechtenstein"
     ],
-    "capital": [
-      "Vaduz"
-    ],
+    "capital": {
+      "pt": [
+        "Vaduz"
+      ],
+      "en": [
+        "Vaduz"
+      ]
+    },
     "region": "Europe",
     "subregion": "Western Europe",
     "latlng": [
@@ -4385,9 +4890,14 @@
       "LK",
       "ilaṅkai"
     ],
-    "capital": [
-      "Colombo"
-    ],
+    "capital": {
+      "pt": [
+        "Colombo"
+      ],
+      "en": [
+        "Colombo"
+      ]
+    },
     "region": "Asia",
     "subregion": "Southern Asia",
     "latlng": [
@@ -4426,9 +4936,14 @@
       "LS",
       "Muso oa Lesotho"
     ],
-    "capital": [
-      "Maseru"
-    ],
+    "capital": {
+      "pt": [
+        "Maseru"
+      ],
+      "en": [
+        "Maseru"
+      ]
+    },
     "region": "Africa",
     "subregion": "Southern Africa",
     "latlng": [
@@ -4472,9 +4987,14 @@
       "LT",
       "Lietuvos Respublika"
     ],
-    "capital": [
-      "Vilnius"
-    ],
+    "capital": {
+      "pt": [
+        "Vilnius"
+      ],
+      "en": [
+        "Vilnius"
+      ]
+    },
     "region": "Europe",
     "subregion": "Northern Europe",
     "latlng": [
@@ -4517,9 +5037,14 @@
       "Großherzogtum Luxemburg",
       "Groussherzogtum Lëtzebuerg"
     ],
-    "capital": [
-      "Luxembourg"
-    ],
+    "capital": {
+      "pt": [
+        "Luxemburgo"
+      ],
+      "en": [
+        "Luxembourg"
+      ]
+    },
     "region": "Europe",
     "subregion": "Western Europe",
     "latlng": [
@@ -4562,9 +5087,14 @@
       "Latvijas Republika",
       "Letónia"
     ],
-    "capital": [
-      "Riga"
-    ],
+    "capital": {
+      "pt": [
+        "Riga"
+      ],
+      "en": [
+        "Riga"
+      ]
+    },
     "region": "Europe",
     "subregion": "Northern Europe",
     "latlng": [
@@ -4605,9 +5135,14 @@
       "MA",
       "Al-Mamlakah al-Maġribiyah"
     ],
-    "capital": [
-      "Rabat"
-    ],
+    "capital": {
+      "pt": [
+        "Rabat"
+      ],
+      "en": [
+        "Rabat"
+      ]
+    },
     "region": "Africa",
     "subregion": "Northern Africa",
     "latlng": [
@@ -4648,9 +5183,14 @@
       "Principauté de Monaco",
       "Mónaco"
     ],
-    "capital": [
-      "Monaco"
-    ],
+    "capital": {
+      "pt": [
+        "Mônaco"
+      ],
+      "en": [
+        "Monaco"
+      ]
+    },
     "region": "Europe",
     "subregion": "Western Europe",
     "latlng": [
@@ -4689,9 +5229,14 @@
       "Moldova, Republic of",
       "Republica Moldova"
     ],
-    "capital": [
-      "Chișinău"
-    ],
+    "capital": {
+      "pt": [
+        "Chisinau"
+      ],
+      "en": [
+        "Chișinău"
+      ]
+    },
     "region": "Europe",
     "subregion": "Eastern Europe",
     "latlng": [
@@ -4732,9 +5277,14 @@
       "République de Madagascar",
       "Madagáscar"
     ],
-    "capital": [
-      "Antananarivo"
-    ],
+    "capital": {
+      "pt": [
+        "Antananarivo"
+      ],
+      "en": [
+        "Antananarivo"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -4772,9 +5322,14 @@
       "Maldive Islands",
       "Dhivehi Raajjeyge Jumhooriyya"
     ],
-    "capital": [
-      "Malé"
-    ],
+    "capital": {
+      "pt": [
+        "Malé"
+      ],
+      "en": [
+        "Malé"
+      ]
+    },
     "region": "Asia",
     "subregion": "Southern Asia",
     "latlng": [
@@ -4810,9 +5365,14 @@
       "MX",
       "Mexicanos"
     ],
-    "capital": [
-      "Mexico City"
-    ],
+    "capital": {
+      "pt": [
+        "Cidade do México"
+      ],
+      "en": [
+        "Mexico City"
+      ]
+    },
     "region": "Americas",
     "subregion": "North America",
     "latlng": [
@@ -4851,9 +5411,14 @@
       "República das Ilhas Marshall",
       "MH"
     ],
-    "capital": [
-      "Majuro"
-    ],
+    "capital": {
+      "pt": [
+        "Majuro"
+      ],
+      "en": [
+        "Majuro"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Micronesia",
     "latlng": [
@@ -4893,9 +5458,14 @@
       "Macedonia",
       "Macedónia do Norte"
     ],
-    "capital": [
-      "Skopje"
-    ],
+    "capital": {
+      "pt": [
+        "Skopje"
+      ],
+      "en": [
+        "Skopje"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southeast Europe",
     "latlng": [
@@ -4937,9 +5507,14 @@
       "ML",
       "République du Mali"
     ],
-    "capital": [
-      "Bamako"
-    ],
+    "capital": {
+      "pt": [
+        "Bamako"
+      ],
+      "en": [
+        "Bamako"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -4983,9 +5558,14 @@
       "MT",
       "Repubblika ta' Malta"
     ],
-    "capital": [
-      "Valletta"
-    ],
+    "capital": {
+      "pt": [
+        "Valeta"
+      ],
+      "en": [
+        "Valletta"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southern Europe",
     "latlng": [
@@ -5023,9 +5603,14 @@
       "Burma",
       "Pyidaunzu Thanmăda Myăma Nainngandaw"
     ],
-    "capital": [
-      "Naypyidaw"
-    ],
+    "capital": {
+      "pt": [
+        "Naypyidaw"
+      ],
+      "en": [
+        "Naypyidaw"
+      ]
+    },
     "region": "Asia",
     "subregion": "South-Eastern Asia",
     "latlng": [
@@ -5066,9 +5651,14 @@
       "ME",
       "Crna Gora"
     ],
-    "capital": [
-      "Podgorica"
-    ],
+    "capital": {
+      "pt": [
+        "Podgorica"
+      ],
+      "en": [
+        "Podgorica"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southeast Europe",
     "latlng": [
@@ -5109,9 +5699,14 @@
       "Mongólia",
       "MN"
     ],
-    "capital": [
-      "Ulan Bator"
-    ],
+    "capital": {
+      "pt": [
+        "Ulan Bator"
+      ],
+      "en": [
+        "Ulan Bator"
+      ]
+    },
     "region": "Asia",
     "subregion": "Eastern Asia",
     "latlng": [
@@ -5149,9 +5744,14 @@
       "República de Moçambique",
       "MZ"
     ],
-    "capital": [
-      "Maputo"
-    ],
+    "capital": {
+      "pt": [
+        "Maputo"
+      ],
+      "en": [
+        "Maputo"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -5193,9 +5793,14 @@
       "República Islâmica da Mauritânia",
       "MR"
     ],
-    "capital": [
-      "Nouakchott"
-    ],
+    "capital": {
+      "pt": [
+        "Nouakchott"
+      ],
+      "en": [
+        "Nouakchott"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -5235,9 +5840,14 @@
       "MU",
       "République de Maurice"
     ],
-    "capital": [
-      "Port Louis"
-    ],
+    "capital": {
+      "pt": [
+        "Port Louis"
+      ],
+      "en": [
+        "Port Louis"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -5274,9 +5884,14 @@
       "República do Malawi",
       "MW"
     ],
-    "capital": [
-      "Lilongwe"
-    ],
+    "capital": {
+      "pt": [
+        "Lilongwe"
+      ],
+      "en": [
+        "Lilongwe"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -5316,9 +5931,14 @@
       "Malásia",
       "MY"
     ],
-    "capital": [
-      "Kuala Lumpur"
-    ],
+    "capital": {
+      "pt": [
+        "Kuala Lumpur"
+      ],
+      "en": [
+        "Kuala Lumpur"
+      ]
+    },
     "region": "Asia",
     "subregion": "South-Eastern Asia",
     "latlng": [
@@ -5359,9 +5979,14 @@
       "NA",
       "Namibië"
     ],
-    "capital": [
-      "Windhoek"
-    ],
+    "capital": {
+      "pt": [
+        "Windhoek"
+      ],
+      "en": [
+        "Windhoek"
+      ]
+    },
     "region": "Africa",
     "subregion": "Southern Africa",
     "latlng": [
@@ -5415,9 +6040,14 @@
       "NE",
       "Nijar"
     ],
-    "capital": [
-      "Niamey"
-    ],
+    "capital": {
+      "pt": [
+        "Niamey"
+      ],
+      "en": [
+        "Niamey"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -5462,9 +6092,14 @@
       "Nijeriya",
       "Naíjíríà"
     ],
-    "capital": [
-      "Abuja"
-    ],
+    "capital": {
+      "pt": [
+        "Abuja"
+      ],
+      "en": [
+        "Abuja"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -5505,9 +6140,14 @@
       "NI",
       "República de Nicaragua"
     ],
-    "capital": [
-      "Managua"
-    ],
+    "capital": {
+      "pt": [
+        "Manágua"
+      ],
+      "en": [
+        "Managua"
+      ]
+    },
     "region": "Americas",
     "subregion": "Central America",
     "latlng": [
@@ -5548,9 +6188,14 @@
       "Nederland",
       "The Netherlands"
     ],
-    "capital": [
-      "Amsterdam"
-    ],
+    "capital": {
+      "pt": [
+        "Amsterdã"
+      ],
+      "en": [
+        "Amsterdam"
+      ]
+    },
     "region": "Europe",
     "subregion": "Western Europe",
     "latlng": [
@@ -5592,9 +6237,14 @@
       "Kongeriket Norge",
       "Kongeriket Noreg"
     ],
-    "capital": [
-      "Oslo"
-    ],
+    "capital": {
+      "pt": [
+        "Oslo"
+      ],
+      "en": [
+        "Oslo"
+      ]
+    },
     "region": "Europe",
     "subregion": "Northern Europe",
     "latlng": [
@@ -5636,9 +6286,14 @@
       "NP",
       "Loktāntrik Ganatantra Nepāl"
     ],
-    "capital": [
-      "Kathmandu"
-    ],
+    "capital": {
+      "pt": [
+        "Katmandu"
+      ],
+      "en": [
+        "Kathmandu"
+      ]
+    },
     "region": "Asia",
     "subregion": "Southern Asia",
     "latlng": [
@@ -5679,9 +6334,14 @@
       "Pleasant Island",
       "Ripublik Naoero"
     ],
-    "capital": [
-      "Yaren"
-    ],
+    "capital": {
+      "pt": [
+        "Yaren"
+      ],
+      "en": [
+        "Yaren"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Micronesia",
     "latlng": [
@@ -5718,9 +6378,14 @@
       "NZ",
       "Aotearoa"
     ],
-    "capital": [
-      "Wellington"
-    ],
+    "capital": {
+      "pt": [
+        "Wellington"
+      ],
+      "en": [
+        "Wellington"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Australia and New Zealand",
     "latlng": [
@@ -5757,9 +6422,14 @@
       "Sultanato de Omã",
       "OM"
     ],
-    "capital": [
-      "Muscat"
-    ],
+    "capital": {
+      "pt": [
+        "Mascate"
+      ],
+      "en": [
+        "Muscat"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -5800,9 +6470,14 @@
       "Pākistān",
       "Islāmī Jumhūriya'eh Pākistān"
     ],
-    "capital": [
-      "Islamabad"
-    ],
+    "capital": {
+      "pt": [
+        "Islamabad"
+      ],
+      "en": [
+        "Islamabad"
+      ]
+    },
     "region": "Asia",
     "subregion": "Southern Asia",
     "latlng": [
@@ -5844,9 +6519,14 @@
       "PA",
       "República de Panamá"
     ],
-    "capital": [
-      "Panama City"
-    ],
+    "capital": {
+      "pt": [
+        "Cidade do Panamá"
+      ],
+      "en": [
+        "Panama City"
+      ]
+    },
     "region": "Americas",
     "subregion": "Central America",
     "latlng": [
@@ -5891,9 +6571,14 @@
       "República del Perú",
       "Perú"
     ],
-    "capital": [
-      "Lima"
-    ],
+    "capital": {
+      "pt": [
+        "Lima"
+      ],
+      "en": [
+        "Lima"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -5937,9 +6622,14 @@
       "PH",
       "Repúblika ng Pilipinas"
     ],
-    "capital": [
-      "Manila"
-    ],
+    "capital": {
+      "pt": [
+        "Manila"
+      ],
+      "en": [
+        "Manila"
+      ]
+    },
     "region": "Asia",
     "subregion": "South-Eastern Asia",
     "latlng": [
@@ -5976,9 +6666,14 @@
       "PW",
       "Beluu er a Belau"
     ],
-    "capital": [
-      "Ngerulmud"
-    ],
+    "capital": {
+      "pt": [
+        "Ngerulmud"
+      ],
+      "en": [
+        "Ngerulmud"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Micronesia",
     "latlng": [
@@ -6015,9 +6710,14 @@
       "PG",
       "Independen Stet bilong Papua Niugini"
     ],
-    "capital": [
-      "Port Moresby"
-    ],
+    "capital": {
+      "pt": [
+        "Port Moresby"
+      ],
+      "en": [
+        "Port Moresby"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Melanesia",
     "latlng": [
@@ -6058,9 +6758,14 @@
       "Rzeczpospolita Polska",
       "Polónia"
     ],
-    "capital": [
-      "Warsaw"
-    ],
+    "capital": {
+      "pt": [
+        "Varsóvia"
+      ],
+      "en": [
+        "Warsaw"
+      ]
+    },
     "region": "Europe",
     "subregion": "Central Europe",
     "latlng": [
@@ -6106,9 +6811,14 @@
       "Chosŏn Minjujuŭi Inmin Konghwaguk",
       "Korea, Democratic People's Republic of"
     ],
-    "capital": [
-      "Pyongyang"
-    ],
+    "capital": {
+      "pt": [
+        "Pyongyang"
+      ],
+      "en": [
+        "Pyongyang"
+      ]
+    },
     "region": "Asia",
     "subregion": "Eastern Asia",
     "latlng": [
@@ -6149,9 +6859,14 @@
       "Portuguesa",
       "República Portuguesa"
     ],
-    "capital": [
-      "Lisbon"
-    ],
+    "capital": {
+      "pt": [
+        "Lisboa"
+      ],
+      "en": [
+        "Lisbon"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southern Europe",
     "latlng": [
@@ -6190,9 +6905,14 @@
       "República del Paraguay",
       "Tetã Paraguái"
     ],
-    "capital": [
-      "Asunción"
-    ],
+    "capital": {
+      "pt": [
+        "Assunção"
+      ],
+      "en": [
+        "Asunción"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -6234,9 +6954,14 @@
       "Palestine, State of",
       "Dawlat Filasṭin"
     ],
-    "capital": [
-      "Ramallah"
-    ],
+    "capital": {
+      "pt": [
+        "Ramallah"
+      ],
+      "en": [
+        "Ramallah"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -6286,9 +7011,14 @@
       "QA",
       "Dawlat Qaṭar"
     ],
-    "capital": [
-      "Doha"
-    ],
+    "capital": {
+      "pt": [
+        "Doha"
+      ],
+      "en": [
+        "Doha"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -6329,9 +7059,14 @@
       "România",
       "Roménia"
     ],
-    "capital": [
-      "Bucharest"
-    ],
+    "capital": {
+      "pt": [
+        "Bucareste"
+      ],
+      "en": [
+        "Bucharest"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southeast Europe",
     "latlng": [
@@ -6372,9 +7107,14 @@
       "Federação Russa",
       "RU"
     ],
-    "capital": [
-      "Moscow"
-    ],
+    "capital": {
+      "pt": [
+        "Moscou"
+      ],
+      "en": [
+        "Moscow"
+      ]
+    },
     "region": "Europe",
     "subregion": "Eastern Europe",
     "latlng": [
@@ -6426,9 +7166,14 @@
       "Repubulika y'u Rwanda",
       "République du Rwanda"
     ],
-    "capital": [
-      "Kigali"
-    ],
+    "capital": {
+      "pt": [
+        "Kigali"
+      ],
+      "en": [
+        "Kigali"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -6471,9 +7216,14 @@
       "Saudi",
       "SA"
     ],
-    "capital": [
-      "Riyadh"
-    ],
+    "capital": {
+      "pt": [
+        "Riad"
+      ],
+      "en": [
+        "Riyadh"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -6517,9 +7267,14 @@
       "SD",
       "Jumhūrīyat as-Sūdān"
     ],
-    "capital": [
-      "Khartoum"
-    ],
+    "capital": {
+      "pt": [
+        "Cartum"
+      ],
+      "en": [
+        "Khartoum"
+      ]
+    },
     "region": "Africa",
     "subregion": "Northern Africa",
     "latlng": [
@@ -6564,9 +7319,14 @@
       "SN",
       "République du Sénégal"
     ],
-    "capital": [
-      "Dakar"
-    ],
+    "capital": {
+      "pt": [
+        "Dacar"
+      ],
+      "en": [
+        "Dakar"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -6609,9 +7369,14 @@
       "Singapura",
       "Republik Singapura"
     ],
-    "capital": [
-      "Singapore"
-    ],
+    "capital": {
+      "pt": [
+        "Singapura"
+      ],
+      "en": [
+        "Singapore"
+      ]
+    },
     "region": "Asia",
     "subregion": "South-Eastern Asia",
     "latlng": [
@@ -6649,9 +7414,14 @@
       "Ilhas Salomão",
       "SB"
     ],
-    "capital": [
-      "Honiara"
-    ],
+    "capital": {
+      "pt": [
+        "Honiara"
+      ],
+      "en": [
+        "Honiara"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Melanesia",
     "latlng": [
@@ -6686,9 +7456,14 @@
       "República da Serra Leoa",
       "SL"
     ],
-    "capital": [
-      "Freetown"
-    ],
+    "capital": {
+      "pt": [
+        "Freetown"
+      ],
+      "en": [
+        "Freetown"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -6726,9 +7501,14 @@
       "República de El Salvador",
       "SV"
     ],
-    "capital": [
-      "San Salvador"
-    ],
+    "capital": {
+      "pt": [
+        "San Salvador"
+      ],
+      "en": [
+        "San Salvador"
+      ]
+    },
     "region": "Americas",
     "subregion": "Central America",
     "latlng": [
@@ -6768,9 +7548,14 @@
       "Republic of San Marino",
       "Repubblica di San Marino"
     ],
-    "capital": [
-      "City of San Marino"
-    ],
+    "capital": {
+      "pt": [
+        "Cidade de San Marino"
+      ],
+      "en": [
+        "City of San Marino"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southern Europe",
     "latlng": [
@@ -6810,9 +7595,14 @@
       "Jamhuuriyadda Federaalka Soomaaliya",
       "Jumhūriyyat aṣ-Ṣūmāl al-Fiderāliyya"
     ],
-    "capital": [
-      "Mogadishu"
-    ],
+    "capital": {
+      "pt": [
+        "Mogadíscio"
+      ],
+      "en": [
+        "Mogadishu"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -6854,9 +7644,14 @@
       "Srbija",
       "Republika Srbija"
     ],
-    "capital": [
-      "Belgrade"
-    ],
+    "capital": {
+      "pt": [
+        "Belgrado"
+      ],
+      "en": [
+        "Belgrade"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southeast Europe",
     "latlng": [
@@ -6900,9 +7695,14 @@
       "República do Sudão do Sul",
       "SS"
     ],
-    "capital": [
-      "Juba"
-    ],
+    "capital": {
+      "pt": [
+        "Juba"
+      ],
+      "en": [
+        "Juba"
+      ]
+    },
     "region": "Africa",
     "subregion": "Middle Africa",
     "latlng": [
@@ -6945,9 +7745,14 @@
       "ST",
       "Sao Tome and Principe"
     ],
-    "capital": [
-      "São Tomé"
-    ],
+    "capital": {
+      "pt": [
+        "São Tomé"
+      ],
+      "en": [
+        "São Tomé"
+      ]
+    },
     "region": "Africa",
     "subregion": "Middle Africa",
     "latlng": [
@@ -6985,9 +7790,14 @@
       "Sranangron",
       "Republiek Suriname"
     ],
-    "capital": [
-      "Paramaribo"
-    ],
+    "capital": {
+      "pt": [
+        "Paramaribo"
+      ],
+      "en": [
+        "Paramaribo"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -7026,9 +7836,14 @@
       "SK",
       "Slovenská republika"
     ],
-    "capital": [
-      "Bratislava"
-    ],
+    "capital": {
+      "pt": [
+        "Bratislava"
+      ],
+      "en": [
+        "Bratislava"
+      ]
+    },
     "region": "Europe",
     "subregion": "Central Europe",
     "latlng": [
@@ -7071,9 +7886,14 @@
       "Republika Slovenija",
       "Eslovénia"
     ],
-    "capital": [
-      "Ljubljana"
-    ],
+    "capital": {
+      "pt": [
+        "Liubliana"
+      ],
+      "en": [
+        "Ljubljana"
+      ]
+    },
     "region": "Europe",
     "subregion": "Central Europe",
     "latlng": [
@@ -7114,9 +7934,14 @@
       "SE",
       "Konungariket Sverige"
     ],
-    "capital": [
-      "Stockholm"
-    ],
+    "capital": {
+      "pt": [
+        "Estocolmo"
+      ],
+      "en": [
+        "Stockholm"
+      ]
+    },
     "region": "Europe",
     "subregion": "Northern Europe",
     "latlng": [
@@ -7159,9 +7984,14 @@
       "Ngwane",
       "Umbuso weSwatini"
     ],
-    "capital": [
-      "Lobamba"
-    ],
+    "capital": {
+      "pt": [
+        "Lobamba"
+      ],
+      "en": [
+        "Lobamba"
+      ]
+    },
     "region": "Africa",
     "subregion": "Southern Africa",
     "latlng": [
@@ -7207,9 +8037,14 @@
       "Repiblik Sesel",
       "République des Seychelles"
     ],
-    "capital": [
-      "Victoria"
-    ],
+    "capital": {
+      "pt": [
+        "Vitória"
+      ],
+      "en": [
+        "Victoria"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -7246,9 +8081,14 @@
       "República Árabe Síria",
       "SY"
     ],
-    "capital": [
-      "Damascus"
-    ],
+    "capital": {
+      "pt": [
+        "Damasco"
+      ],
+      "en": [
+        "Damascus"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -7291,9 +8131,14 @@
       "Tchad",
       "République du Tchad"
     ],
-    "capital": [
-      "N'Djamena"
-    ],
+    "capital": {
+      "pt": [
+        "N'Djamena"
+      ],
+      "en": [
+        "N'Djamena"
+      ]
+    },
     "region": "Africa",
     "subregion": "Middle Africa",
     "latlng": [
@@ -7338,9 +8183,14 @@
       "Togolese",
       "République Togolaise"
     ],
-    "capital": [
-      "Lomé"
-    ],
+    "capital": {
+      "pt": [
+        "Lomé"
+      ],
+      "en": [
+        "Lomé"
+      ]
+    },
     "region": "Africa",
     "subregion": "Western Africa",
     "latlng": [
@@ -7382,9 +8232,14 @@
       "Thai",
       "Ratcha Anachak Thai"
     ],
-    "capital": [
-      "Bangkok"
-    ],
+    "capital": {
+      "pt": [
+        "Bangkok"
+      ],
+      "en": [
+        "Bangkok"
+      ]
+    },
     "region": "Asia",
     "subregion": "South-Eastern Asia",
     "latlng": [
@@ -7426,9 +8281,14 @@
       "Toçikiston",
       "Çumhuriyi Toçikiston"
     ],
-    "capital": [
-      "Dushanbe"
-    ],
+    "capital": {
+      "pt": [
+        "Duchambe"
+      ],
+      "en": [
+        "Dushanbe"
+      ]
+    },
     "region": "Asia",
     "subregion": "Central Asia",
     "latlng": [
@@ -7469,9 +8329,14 @@
       "Turcomenistão",
       "TM"
     ],
-    "capital": [
-      "Ashgabat"
-    ],
+    "capital": {
+      "pt": [
+        "Asgabate"
+      ],
+      "en": [
+        "Ashgabat"
+      ]
+    },
     "region": "Asia",
     "subregion": "Central Asia",
     "latlng": [
@@ -7517,9 +8382,14 @@
       "Timór Lorosa'e",
       "Timor Lorosae"
     ],
-    "capital": [
-      "Dili"
-    ],
+    "capital": {
+      "pt": [
+        "Díli"
+      ],
+      "en": [
+        "Dili"
+      ]
+    },
     "region": "Asia",
     "subregion": "South-Eastern Asia",
     "latlng": [
@@ -7557,9 +8427,14 @@
       "Reino de Tonga",
       "TO"
     ],
-    "capital": [
-      "Nuku'alofa"
-    ],
+    "capital": {
+      "pt": [
+        "Nuku'alofa"
+      ],
+      "en": [
+        "Nuku'alofa"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Polynesia",
     "latlng": [
@@ -7596,9 +8471,14 @@
       "TT",
       "Trinidade e Tobago"
     ],
-    "capital": [
-      "Port of Spain"
-    ],
+    "capital": {
+      "pt": [
+        "Port of Spain"
+      ],
+      "en": [
+        "Port of Spain"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -7635,9 +8515,14 @@
       "Republic of Tunisia",
       "al-Jumhūriyyah at-Tūnisiyyah"
     ],
-    "capital": [
-      "Tunis"
-    ],
+    "capital": {
+      "pt": [
+        "Túnis"
+      ],
+      "en": [
+        "Tunis"
+      ]
+    },
     "region": "Africa",
     "subregion": "Northern Africa",
     "latlng": [
@@ -7678,9 +8563,14 @@
       "Republic of Turkey",
       "Türkiye Cumhuriyeti"
     ],
-    "capital": [
-      "Ankara"
-    ],
+    "capital": {
+      "pt": [
+        "Ancara"
+      ],
+      "en": [
+        "Ankara"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -7723,9 +8613,14 @@
       "Tuvalu",
       "TV"
     ],
-    "capital": [
-      "Funafuti"
-    ],
+    "capital": {
+      "pt": [
+        "Funafuti"
+      ],
+      "en": [
+        "Funafuti"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Polynesia",
     "latlng": [
@@ -7771,9 +8666,14 @@
       "Chinese Taipei",
       "Ilha Formosa"
     ],
-    "capital": [
-      "Taipei"
-    ],
+    "capital": {
+      "pt": [
+        "Taipé"
+      ],
+      "en": [
+        "Taipei"
+      ]
+    },
     "region": "Asia",
     "subregion": "Eastern Asia",
     "latlng": [
@@ -7810,9 +8710,14 @@
       "Tanzania, United Republic of",
       "Jamhuri ya Muungano wa Tanzania"
     ],
-    "capital": [
-      "Dodoma"
-    ],
+    "capital": {
+      "pt": [
+        "Dodoma"
+      ],
+      "en": [
+        "Dodoma"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -7858,9 +8763,14 @@
       "UG",
       "Jamhuri ya Uganda"
     ],
-    "capital": [
-      "Kampala"
-    ],
+    "capital": {
+      "pt": [
+        "Campala"
+      ],
+      "en": [
+        "Kampala"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -7903,9 +8813,14 @@
       "UA",
       "Ukrayina"
     ],
-    "capital": [
-      "Kyiv"
-    ],
+    "capital": {
+      "pt": [
+        "Kiev"
+      ],
+      "en": [
+        "Kyiv"
+      ]
+    },
     "region": "Europe",
     "subregion": "Eastern Europe",
     "latlng": [
@@ -7948,9 +8863,14 @@
       "República do Kosovo",
       "XK"
     ],
-    "capital": [
-      "Pristina"
-    ],
+    "capital": {
+      "pt": [
+        "Pristina"
+      ],
+      "en": [
+        "Pristina"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southeast Europe",
     "latlng": [
@@ -7992,9 +8912,14 @@
       "UY",
       "República Oriental del Uruguay"
     ],
-    "capital": [
-      "Montevideo"
-    ],
+    "capital": {
+      "pt": [
+        "Montevidéu"
+      ],
+      "en": [
+        "Montevideo"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -8033,9 +8958,14 @@
       "US",
       "USA"
     ],
-    "capital": [
-      "Washington D.C."
-    ],
+    "capital": {
+      "pt": [
+        "Washington, D.C."
+      ],
+      "en": [
+        "Washington D.C."
+      ]
+    },
     "region": "Americas",
     "subregion": "North America",
     "latlng": [
@@ -8073,9 +9003,14 @@
       "República do Usbequistão",
       "UZ"
     ],
-    "capital": [
-      "Tashkent"
-    ],
+    "capital": {
+      "pt": [
+        "Tashkent"
+      ],
+      "en": [
+        "Tashkent"
+      ]
+    },
     "region": "Asia",
     "subregion": "Central Asia",
     "latlng": [
@@ -8120,9 +9055,14 @@
       "Vatican",
       "Stato della Città del Vaticano"
     ],
-    "capital": [
-      "Vatican City"
-    ],
+    "capital": {
+      "pt": [
+        "Cidade do Vaticano"
+      ],
+      "en": [
+        "Vatican City"
+      ]
+    },
     "region": "Europe",
     "subregion": "Southern Europe",
     "latlng": [
@@ -8161,9 +9101,14 @@
       "VC",
       "São Vincente e Granadinas"
     ],
-    "capital": [
-      "Kingstown"
-    ],
+    "capital": {
+      "pt": [
+        "Kingstown"
+      ],
+      "en": [
+        "Kingstown"
+      ]
+    },
     "region": "Americas",
     "subregion": "Caribbean",
     "latlng": [
@@ -8200,9 +9145,14 @@
       "Venezuela, Bolivarian Republic of",
       "República Bolivariana de Venezuela"
     ],
-    "capital": [
-      "Caracas"
-    ],
+    "capital": {
+      "pt": [
+        "Caracas"
+      ],
+      "en": [
+        "Caracas"
+      ]
+    },
     "region": "Americas",
     "subregion": "South America",
     "latlng": [
@@ -8244,9 +9194,14 @@
       "Viet Nam",
       "Vietname"
     ],
-    "capital": [
-      "Hanoi"
-    ],
+    "capital": {
+      "pt": [
+        "Hanói"
+      ],
+      "en": [
+        "Hanoi"
+      ]
+    },
     "region": "Asia",
     "subregion": "South-Eastern Asia",
     "latlng": [
@@ -8287,9 +9242,14 @@
       "Ripablik blong Vanuatu",
       "République de Vanuatu"
     ],
-    "capital": [
-      "Port Vila"
-    ],
+    "capital": {
+      "pt": [
+        "Port Vila"
+      ],
+      "en": [
+        "Port Vila"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Melanesia",
     "latlng": [
@@ -8326,9 +9286,14 @@
       "Estado Independente de Samoa",
       "WS"
     ],
-    "capital": [
-      "Apia"
-    ],
+    "capital": {
+      "pt": [
+        "Apia"
+      ],
+      "en": [
+        "Apia"
+      ]
+    },
     "region": "Oceania",
     "subregion": "Polynesia",
     "latlng": [
@@ -8367,9 +9332,14 @@
       "al-Jumhūriyyah al-Yamaniyyah",
       "Iémen"
     ],
-    "capital": [
-      "Sana'a"
-    ],
+    "capital": {
+      "pt": [
+        "Sanaa"
+      ],
+      "en": [
+        "Sana'a"
+      ]
+    },
     "region": "Asia",
     "subregion": "Western Asia",
     "latlng": [
@@ -8409,11 +9379,18 @@
       "RSA",
       "Suid-Afrika"
     ],
-    "capital": [
-      "Pretoria",
-      "Bloemfontein",
-      "Cape Town"
-    ],
+    "capital": {
+      "pt": [
+        "Pretória",
+        "Bloemfontein",
+        "Cidade do Cabo"
+      ],
+      "en": [
+        "Pretoria",
+        "Bloemfontein",
+        "Cape Town"
+      ]
+    },
     "region": "Africa",
     "subregion": "Southern Africa",
     "latlng": [
@@ -8465,9 +9442,14 @@
       "República da Zâmbia",
       "ZM"
     ],
-    "capital": [
-      "Lusaka"
-    ],
+    "capital": {
+      "pt": [
+        "Lusaka"
+      ],
+      "en": [
+        "Lusaka"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [
@@ -8512,9 +9494,14 @@
       "ZW",
       "Zimbabwe"
     ],
-    "capital": [
-      "Harare"
-    ],
+    "capital": {
+      "pt": [
+        "Harare"
+      ],
+      "en": [
+        "Harare"
+      ]
+    },
     "region": "Africa",
     "subregion": "Eastern Africa",
     "latlng": [

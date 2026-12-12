@@ -10,7 +10,7 @@ export type Country = {
   numeric: string;
   name: Record<Locale, string>;
   aliases: string[];
-  capital: string[];
+  capital: Record<Locale, string[]>;
   region: string;
   subregion: string;
   latlng: [number, number];

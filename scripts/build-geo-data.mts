@@ -14,6 +14,7 @@ import { feature, neighbors, quantize } from "topojson-client";
 import { presimplify, quantile, simplify } from "topojson-simplify";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import type { Feature, Geometry } from "geojson";
+import { PT_CAPITALS } from "./pt-capitals.mts";
 
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -193,6 +194,8 @@ for (let i = 0; i < n; i++) {
 }
 
 // --- Country records.
+const unknownCapitals = Object.keys(PT_CAPITALS).filter((id) => !playableIds.has(id));
+if (unknownCapitals.length) throw new Error(`PT_CAPITALS has unknown countries: ${unknownCapitals.join(", ")}`);
 const isLatin = (s: string) => /^[\p{Script=Latin}\p{N}\s.'’,()-]+$/u.test(s);
 const countries = playable.map((c) => {
   const datasetPt = c.translations.por?.common ?? c.name.common;
@@ -206,13 +209,17 @@ const countries = playable.map((c) => {
       ...(ptName !== datasetPt ? [datasetPt] : []),
     ].filter((s): s is string => Boolean(s) && isLatin(s!) && s!.length >= 2),
   );
+  const ptCapital = PT_CAPITALS[c.cca3];
+  if (ptCapital?.length !== c.capital.length) {
+    throw new Error(`PT_CAPITALS.${c.cca3} must name ${c.capital.length}: ${c.capital.join(", ")}`);
+  }
   return {
     id: c.cca3,
     iso2: c.cca2.toLowerCase(),
     numeric: c.ccn3,
     name: { pt: ptName, en: c.name.common },
     aliases: [...aliases],
-    capital: c.capital,
+    capital: { pt: ptCapital, en: c.capital },
     region: c.region,
     subregion: c.subregion,
     latlng: c.latlng,
