@@ -5,7 +5,7 @@ import Link from "next/link";
 import { use, useMemo, useState } from "react";
 import { browser } from "react-dom";
 import { CONTENT, ROUTES } from "@/content";
-import { atlasTone, atlasTotals, dailyOutcome, facetCount, type AtlasTone, type AtlasView } from "@/engine/atlas";
+import { atlasTone, atlasTotals, dailyOutcome, facetCount, FULL_TONE, type AtlasTone, type AtlasView } from "@/engine/atlas";
 import { cardKey } from "@/engine/progress";
 import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
 import { FACETS, type Locale } from "@/engine/types";
@@ -29,10 +29,9 @@ const TONE_COLOR: Record<Exclude<AtlasTone, null>, string> = {
   1: "var(--atlas-1)",
   2: "var(--atlas-2)",
   3: "var(--atlas-3)",
-  4: "var(--atlas-4)",
 };
 
-/** The player's globe, painted by what they have mastered in one facet or all four. */
+/** The player's globe, painted by what they have mastered in one facet or all of them. */
 export default function Atlas({ locale }: { locale: Locale }) {
   use(browser("The atlas is drawn from progress saved in this browser."));
   const t = CONTENT[locale];
@@ -70,7 +69,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
   function detail(id: string, tone: AtlasTone): string {
     if (view === "all") return t.atlas.facetsOf(tone ?? 0);
     const outcome = progress ? dailyOutcome(progress.daily, id, view) : null;
-    const practice = tone === 4 ? t.atlas.legendMastered : t.atlas.box(cards[cardKey(id, view)]?.box ?? 1);
+    const practice = tone === FULL_TONE ? t.atlas.legendMastered : t.atlas.box(cards[cardKey(id, view)]?.box ?? 1);
     return outcome ? `${t.atlas.daily[outcome]} · ${practice}` : practice;
   }
 
@@ -102,7 +101,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
             {t.atlas.legendLearning}
           </li>
           {view === "all" ? (
-            ([1, 2, 3, 4] as const).map((n) => (
+            ([1, 2, 3] as const).map((n) => (
               <li key={n}>
                 <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[n] }} aria-hidden="true" />
                 {t.atlas.legendFacets(n)}
@@ -110,7 +109,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
             ))
           ) : (
             <li>
-              <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[4] }} aria-hidden="true" />
+              <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[FULL_TONE] }} aria-hidden="true" />
               {t.atlas.legendMastered}
             </li>
           )}
