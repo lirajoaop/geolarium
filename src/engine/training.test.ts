@@ -32,7 +32,7 @@ describe("trainingQueue", () => {
   });
 
   it("keeps only the facets practice can ask about", () => {
-    const cards = { [cardKey("BRA", "shape")]: { box: 1, due: 0 }, [cardKey("BRA", "flag")]: { box: 1, due: 0 } };
+    const cards = { [cardKey("BRA", "capital")]: { box: 1, due: 0 }, [cardKey("BRA", "flag")]: { box: 1, due: 0 } };
     expect(trainingQueue(cards, 10, TRAINABLE).map((i) => i.facet)).toEqual(["flag"]);
   });
 

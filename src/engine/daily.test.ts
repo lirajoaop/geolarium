@@ -53,7 +53,7 @@ describe("dailyCountryId", () => {
   });
 
   it("works for days before the epoch", () => {
-    expect(ids).toContain(dailyCountryId(ids, "shape", -5));
+    expect(ids).toContain(dailyCountryId(ids, "flag", -5));
   });
 });
 

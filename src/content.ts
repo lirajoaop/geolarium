@@ -146,12 +146,12 @@ const pt = {
     more: "Ler mais na Wikipédia",
     wiki: "pt",
   },
-  facets: { flag: "Bandeira", location: "Localização", shape: "Silhueta", capital: "Capital" } as Record<Facet, string>,
+  facets: { flag: "Bandeira", location: "Localização", capital: "Capital" } as Record<Facet, string>,
   atlas: {
     name: "Seu atlas",
     blurb: "O globo do que você já domina, categoria por categoria.",
     intro:
-      "Cada país tem quatro categorias: bandeira, localização, silhueta e capital. Uma categoria fica dominada quando chega à caixa 4 do treino.",
+      "Cada país tem três categorias: bandeira, localização e capital. Uma categoria fica dominada quando chega à caixa 4 do treino.",
     all: "Tudo",
     viewsLabel: "Mostrar no globo",
     count: (mastered: number, total: number) => `${mastered} de ${total}`,
@@ -354,12 +354,12 @@ const en: Content = {
     more: "Read more on Wikipedia",
     wiki: "en",
   },
-  facets: { flag: "Flag", location: "Location", shape: "Shape", capital: "Capital" },
+  facets: { flag: "Flag", location: "Location", capital: "Capital" },
   atlas: {
     name: "Your atlas",
     blurb: "The globe of what you've mastered, one category at a time.",
     intro:
-      "Each country has four categories: flag, location, shape and capital. A category is mastered once it reaches box 4 in practice.",
+      "Each country has three categories: flag, location and capital. A category is mastered once it reaches box 4 in practice.",
     all: "All",
     viewsLabel: "Show on the globe",
     count: (mastered, total) => `${mastered} of ${total}`,

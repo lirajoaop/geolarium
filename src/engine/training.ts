@@ -9,7 +9,7 @@ import type { Facet } from "./types";
  * fed by what the daily modes put in the deck, misses first in box 1.
  */
 
-/** Facets practice can ask about; shape and capital join when they get their own questions. */
+/** Facets practice can ask about; capital joins when it gets its own questions. */
 export const TRAINABLE_FACETS: readonly Facet[] = ["flag", "location"];
 
 export type TrainingItem = { countryId: string; facet: Facet; box: number };

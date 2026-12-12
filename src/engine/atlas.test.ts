@@ -9,7 +9,6 @@ const box = (n: number): Card => ({ box: n, due: 0 });
 const cards: Record<string, Card> = {
   [cardKey("BRA", "flag")]: box(4),
   [cardKey("BRA", "location")]: box(5),
-  [cardKey("BRA", "shape")]: box(2),
   [cardKey("ARG", "flag")]: box(1),
   [cardKey("CHL", "flag")]: box(3),
   [cardKey("CHL", "capital")]: box(4),
@@ -54,8 +53,8 @@ describe("counts", () => {
 
   it("totals played countries, mastered facets and fully mastered countries", () => {
     expect(atlasTotals(cards, ids)).toEqual({ played: 3, facetsMastered: 3, countriesMastered: 0 });
-    const full = Object.fromEntries((["flag", "location", "shape", "capital"] as const).map((f) => [cardKey("PER", f), box(4)]));
-    expect(atlasTotals(full, ids)).toEqual({ played: 1, facetsMastered: 4, countriesMastered: 1 });
+    const full = Object.fromEntries((["flag", "location", "capital"] as const).map((f) => [cardKey("PER", f), box(4)]));
+    expect(atlasTotals(full, ids)).toEqual({ played: 1, facetsMastered: 3, countriesMastered: 1 });
   });
 });
 
@@ -64,7 +63,6 @@ describe("dailyOutcome", () => {
   const daily: Progress["daily"] = {
     flag: { "10": round("JPN", "lost"), "20": round("PER", "won"), "30": round("ITA", "playing") },
     hotcold: { "12": round("JPN", "won") },
-    shape: {},
   };
 
   it("reads the result of the daily mode that trains the facet", () => {
