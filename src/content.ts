@@ -122,6 +122,10 @@ const pt = {
     practiceNote: (when: string) => `Este país volta no seu treino ${when}.`,
     practiceLink: "Ir para o treino",
   },
+  climb: {
+    label: (from: number, to: number) =>
+      to >= 4 && from < 4 ? `Dominado: caixa ${to}.` : from === 0 ? `Entrou na caixa ${to}.` : `Subiu da caixa ${from} para a ${to}.`,
+  },
   shared: {
     kicker: "Resultado compartilhado",
     title: (n: number, mode: string) => `Geolarium nº ${n} · ${mode}`,
@@ -330,6 +334,10 @@ const en: Content = {
     back: "Back to home",
     practiceNote: (when) => `This country comes back in your practice ${when}.`,
     practiceLink: "Go to practice",
+  },
+  climb: {
+    label: (from, to) =>
+      to >= 4 && from < 4 ? `Mastered: box ${to}.` : from === 0 ? `Into box ${to}.` : `Up from box ${from} to ${to}.`,
   },
   shared: {
     kicker: "Shared result",

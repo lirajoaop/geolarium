@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { RESULT_ROUTE, type Content, type PlayableMode } from "@/content";
 import { challengeNumber, dailyCountryId, dateKey, dayIndex } from "@/engine/daily";
+import { boxStep, dailyEventId } from "@/engine/events";
 import { cardKey, MODE_FACET, saveDailyRound } from "@/engine/progress";
 import { GUESS_LIMIT, takeHint } from "@/engine/overtime";
 import { addGuess, giveUp, newRound } from "@/engine/round";
@@ -34,22 +35,25 @@ export function useDailyRound(mode: PlayableMode) {
   function guess(id: string): "repeated" | "finished" | null {
     const result = addGuess(round, id);
     if ("error" in result) return result.error;
-    updateProgress((p) => saveDailyRound(p, mode, day, result.round));
+    updateProgress((p) => saveDailyRound(p, mode, day, result.round, Date.now()));
     return null;
   }
 
   function surrender() {
-    updateProgress((p) => saveDailyRound(p, mode, day, giveUp(round)));
+    updateProgress((p) => saveDailyRound(p, mode, day, giveUp(round), Date.now()));
   }
 
   function hint() {
-    updateProgress((p) => saveDailyRound(p, mode, day, takeHint(round, limit)));
+    updateProgress((p) => saveDailyRound(p, mode, day, takeHint(round, limit), Date.now()));
   }
 
   /** The Leitner card this mode trains for today's country, once the round has ended. */
   const card = progress?.cards[cardKey(target, MODE_FACET[mode])];
 
-  return { day, round, limit, card, guess, surrender, hint };
+  /** The box move today's round made on that card. */
+  const step = progress ? boxStep(progress.events, target, MODE_FACET[mode], dailyEventId(mode, day)) : null;
+
+  return { day, round, limit, card, step, guess, surrender, hint };
 }
 
 export function buildShareText(t: Content, mode: PlayableMode, day: number, round: ReturnType<typeof newRound>, url: string) {

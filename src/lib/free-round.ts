@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { nextFreeRound, parseFreeSession, saveFreeRound, updateFreeRound, type FreeMode, type FreeSession } from "@/engine/free-play";
 import { takeHint, GUESS_LIMIT } from "@/engine/overtime";
+import { boxStep } from "@/engine/events";
 import { cardKey, MODE_FACET } from "@/engine/progress";
 import { addGuess, giveUp, type Round } from "@/engine/round";
 import { useToday } from "./daily-round";
 import { countryIds } from "./game-data";
-import { updateProgress, useProgress } from "./store";
+import { newStamp, updateProgress, useProgress } from "./store";
 
 /** The free-play session of this tab, so a reload or a trip to the atlas doesn't lose the round. */
 const KEY = "geolarium:free";
@@ -45,7 +46,7 @@ export function useFreeRound() {
 
   function play(next: Round) {
     if (next.status !== "playing" && round.status === "playing") {
-      updateProgress((p) => saveFreeRound(p, mode, next, today));
+      updateProgress((p) => saveFreeRound(p, mode, next, today, newStamp()));
     }
     setSession(updateFreeRound(session, next));
   }
@@ -68,6 +69,8 @@ export function useFreeRound() {
     limit,
     /** The card this round trains, to say when the country comes back in practice. */
     card: progress?.cards[cardKey(round.target, MODE_FACET[mode])],
+    /** The box move of the round just finished (its answer is the card's latest). */
+    step: progress && round.status !== "playing" ? boxStep(progress.events, round.target, MODE_FACET[mode]) : null,
     guess,
     surrender: () => play(giveUp(round)),
     hint: () => setSession({ ...session, round: takeHint(round, limit) }),

@@ -4,6 +4,7 @@ import { cardKey, emptyProgress, saveDailyRound, type Progress } from "./progres
 import type { Round } from "./round";
 import { nextReview, saveTrainingAnswer, trainingQueue } from "./training";
 import type { Facet } from "./types";
+import { stamp } from "./test-stamp";
 
 const TRAINABLE: Facet[] = ["flag", "location"];
 const lost = (target: string): Round => ({ target, guesses: ["ARG"], status: "lost", hints: 0 });
@@ -15,7 +16,7 @@ describe("trainingQueue", () => {
   });
 
   it("brings back a daily miss the next day, not before", () => {
-    const p = saveDailyRound(emptyProgress(), "flag", 10, lost("BRA"));
+    const p = saveDailyRound(emptyProgress(), "flag", 10, lost("BRA"), 0);
     expect(trainingQueue(p.cards, 10, TRAINABLE)).toEqual([]);
     expect(trainingQueue(p.cards, 11, TRAINABLE)).toEqual([{ countryId: "BRA", facet: "flag", box: 1 }]);
     expect(trainingQueue(p.cards, 30, TRAINABLE)).toHaveLength(1);
@@ -48,27 +49,27 @@ describe("trainingQueue", () => {
 
 describe("saveTrainingAnswer", () => {
   it("takes a card out of today's queue whether right or wrong", () => {
-    let p: Progress = saveDailyRound(emptyProgress(), "hotcold", 10, lost("BRA"));
+    let p: Progress = saveDailyRound(emptyProgress(), "hotcold", 10, lost("BRA"), 0);
     const item = trainingQueue(p.cards, 11, TRAINABLE)[0];
-    p = saveTrainingAnswer(p, item, false, 11);
+    p = saveTrainingAnswer(p, item, false, 11, stamp());
     expect(p.cards[cardKey("BRA", "location")]).toEqual({ box: 1, due: 12 });
     expect(trainingQueue(p.cards, 11, TRAINABLE)).toEqual([]);
   });
 
   it("masters a missed country after enough right answers on their due days", () => {
-    let p = saveDailyRound(emptyProgress(), "flag", 0, lost("BRA"));
+    let p = saveDailyRound(emptyProgress(), "flag", 0, lost("BRA"), 0);
     let day = 0;
     for (let i = 0; i < MASTERED_BOX; i++) {
       day = p.cards[cardKey("BRA", "flag")].due;
       expect(trainingQueue(p.cards, day, TRAINABLE)).toHaveLength(1);
-      p = saveTrainingAnswer(p, { countryId: "BRA", facet: "flag" }, true, day);
+      p = saveTrainingAnswer(p, { countryId: "BRA", facet: "flag" }, true, day, stamp());
     }
     expect(isMastered(p.cards[cardKey("BRA", "flag")])).toBe(true);
   });
 
   it("sends a mastered card back to box 1 on a miss", () => {
     const p: Progress = { ...emptyProgress(), cards: { [cardKey("BRA", "flag")]: { box: 5, due: 10 } } };
-    const next = saveTrainingAnswer(p, { countryId: "BRA", facet: "flag" }, false, 10);
+    const next = saveTrainingAnswer(p, { countryId: "BRA", facet: "flag" }, false, 10, stamp());
     expect(isMastered(next.cards[cardKey("BRA", "flag")])).toBe(false);
   });
 });
@@ -76,8 +77,8 @@ describe("saveTrainingAnswer", () => {
 describe("nextReview", () => {
   it("is null without cards and finds the next due day otherwise", () => {
     expect(nextReview({}, 10, TRAINABLE)).toBeNull();
-    let p = saveDailyRound(emptyProgress(), "flag", 10, won("BRA"));
-    p = saveDailyRound(p, "hotcold", 10, lost("PER"));
+    let p = saveDailyRound(emptyProgress(), "flag", 10, won("BRA"), 0);
+    p = saveDailyRound(p, "hotcold", 10, lost("PER"), 0);
     expect(nextReview(p.cards, 10, TRAINABLE)).toEqual({ day: 11, count: 1 });
     expect(nextReview(p.cards, 11, TRAINABLE)).toEqual({ day: 12, count: 1 });
     expect(nextReview(p.cards, 12, TRAINABLE)).toBeNull();

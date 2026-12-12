@@ -8,13 +8,15 @@ import { CONTENT, reviewWhen, ROUTES, type Content } from "@/content";
 import { heat } from "@/engine/distance";
 import { MASTERED_BOX } from "@/engine/leitner";
 import { cardKey } from "@/engine/progress";
+import { BoxClimb } from "@/ui/BoxClimb";
+import { boxStep } from "@/engine/events";
 import { nextReview, saveTrainingAnswer, TRAINABLE_FACETS, trainingQueue, type TrainingItem } from "@/engine/training";
 import type { Locale } from "@/engine/types";
 import type { GlobeDot } from "@/globe/Globe";
 import { heatColor } from "@/globe/palette";
 import { useToday } from "@/lib/daily-round";
 import { countryByNumeric, flagSrc, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
-import { updateProgress, useProgress } from "@/lib/store";
+import { newStamp, updateProgress, useProgress } from "@/lib/store";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
 import { BUTTON_PRIMARY, BUTTON_QUIET, TEXT_LINK } from "@/ui/styles";
@@ -86,7 +88,7 @@ export default function Practice({ locale }: { locale: Locale }) {
     const correct = guess === item.countryId;
     setFeedback({ item, guess, correct });
     setAnswers((a) => [...a, correct]);
-    updateProgress((p) => saveTrainingAnswer(p, item, correct, today));
+    updateProgress((p) => saveTrainingAnswer(p, item, correct, today, newStamp()));
   }
 
   if (!item) {
@@ -116,6 +118,7 @@ export default function Practice({ locale }: { locale: Locale }) {
   const country = getCountry(item.countryId);
   const box = feedback ? (cards[cardKey(item.countryId, item.facet)]?.box ?? 1) : item.box;
   const done = answers.length + (feedback ? 0 : 1);
+  const step = feedback && progress ? boxStep(progress.events, item.countryId, item.facet) : null;
 
   return (
     <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
@@ -157,7 +160,13 @@ export default function Practice({ locale }: { locale: Locale }) {
               {!feedback.correct && feedback.guess && (
                 <p className="text-muted">{t.practice.guessed(getCountry(feedback.guess).name[locale])}</p>
               )}
-              <p className="text-muted">{feedback.correct ? t.practice.moved(box) : t.practice.reset}</p>
+              {feedback.correct && step && step.to > step.from ? (
+                <BoxClimb step={step} t={t.climb} />
+              ) : feedback.correct ? (
+                <p className="text-muted">{t.practice.moved(box)}</p>
+              ) : (
+                <p className="text-muted">{t.practice.reset}</p>
+              )}
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={() => setFeedback(null)}>
                   {queue.length ? t.practice.next : t.practice.finish}
