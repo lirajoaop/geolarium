@@ -1,5 +1,6 @@
-import { isDue, review, type Card } from "./leitner";
-import { cardKey, type Progress } from "./progress";
+import type { Stamp } from "./events";
+import { isDue, type Card } from "./leitner";
+import { appendEvent, type Progress } from "./progress";
 import { hashString } from "./random";
 import type { Facet } from "./types";
 
@@ -42,9 +43,10 @@ export function saveTrainingAnswer(
   item: Pick<TrainingItem, "countryId" | "facet">,
   correct: boolean,
   today: number,
+  stamp: Stamp,
 ): Progress {
-  const key = cardKey(item.countryId, item.facet);
-  return { ...progress, cards: { ...progress.cards, [key]: review(progress.cards[key], correct, today) } };
+  const { countryId, facet } = item;
+  return appendEvent(progress, { kind: "answer", ...stamp, day: today, countryId, facet, origin: "practice", correct });
 }
 
 /** The next day with reviews after today, and how many come due that day; null without cards. */

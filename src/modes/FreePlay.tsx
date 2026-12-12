@@ -15,7 +15,7 @@ import { HotColdBoard } from "./HotCold";
 export default function FreePlay({ locale }: { locale: Locale }) {
   use(browser("Free play draws random countries and keeps its session in this browser."));
   const t = CONTENT[locale];
-  const { session, today, limit, card, guess, surrender, hint, next } = useFreeRound();
+  const { session, today, limit, card, step, guess, surrender, hint, next } = useFreeRound();
   const { mode, round } = session;
 
   const board = {
@@ -38,7 +38,9 @@ export default function FreePlay({ locale }: { locale: Locale }) {
           backLabel: t.free.back,
         }}
         practice={card && card.due > today ? { when: reviewWhen(t, card.due - today) } : undefined}
+        step={step}
         t={t.result}
+        climb={t.climb}
       />
     ),
   };

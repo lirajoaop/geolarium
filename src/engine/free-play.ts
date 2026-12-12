@@ -1,5 +1,6 @@
 import { dailyCountryId } from "./daily";
-import { isRound, reviewRound, withHints, type Progress } from "./progress";
+import type { Stamp } from "./events";
+import { appendEvent, isRound, roundEvent, withHints, type Progress } from "./progress";
 import { newRound, type Round } from "./round";
 import type { DailyMode } from "./types";
 
@@ -85,10 +86,10 @@ export function updateFreeRound(session: FreeSession, round: Round): FreeSession
   };
 }
 
-/** Feeds a finished free round into the player's cards; the daily rounds stay as they are. */
-export function saveFreeRound(progress: Progress, mode: FreeMode, round: Round, today: number): Progress {
+/** Logs the answer of a finished free round; the daily rounds stay as they are. */
+export function saveFreeRound(progress: Progress, mode: FreeMode, round: Round, today: number, stamp: Stamp): Progress {
   if (round.status === "playing") return progress;
-  return { ...progress, cards: reviewRound(progress.cards, mode, round, today) };
+  return appendEvent(progress, roundEvent(mode, round, today, "free", stamp));
 }
 
 const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;

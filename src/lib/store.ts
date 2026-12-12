@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { emptyProgress, migrate, type Progress } from "@/engine/progress";
+import type { Stamp } from "@/engine/events";
+import { emptyProgress, migrate, serializeProgress, type Progress } from "@/engine/progress";
 
 /**
  * The player's progress, kept in localStorage and shared by every component
@@ -40,10 +41,15 @@ export function useProgress(): Progress | null {
   return useSyncExternalStore(subscribe, read, () => null);
 }
 
+/** A unique id and the current time for a new event. */
+export function newStamp(): Stamp {
+  return { id: crypto.randomUUID(), at: Date.now() };
+}
+
 export function updateProgress(update: (progress: Progress) => Progress) {
   cache = update(read());
   try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
+    localStorage.setItem(KEY, JSON.stringify(serializeProgress(cache)));
   } catch {
     // Private mode or full storage: the game still works for this visit.
   }

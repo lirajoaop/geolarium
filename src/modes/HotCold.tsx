@@ -48,7 +48,7 @@ const INTRO =
 export default function HotCold({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
-  const { day, round, limit, card, guess, surrender, hint } = useDailyRound("hotcold");
+  const { day, round, limit, card, step, guess, surrender, hint } = useDailyRound("hotcold");
   return (
     <HotColdBoard
       locale={locale}
@@ -69,7 +69,9 @@ export default function HotCold({ locale }: { locale: Locale }) {
             lobbyHref: ROUTES[locale].lobby,
           }}
           practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
+          step={step}
           t={t.result}
+          climb={t.climb}
         />
       }
     />

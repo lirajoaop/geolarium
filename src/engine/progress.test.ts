@@ -24,7 +24,7 @@ const wonInOvertime = (target = "BRA"): Round => ({
 
 function withDays(rounds: Record<number, Round>, mode: "hotcold" | "flag" = "hotcold"): Progress {
   return Object.entries(rounds).reduce(
-    (p, [day, round]) => saveDailyRound(p, mode, Number(day), round),
+    (p, [day, round]) => saveDailyRound(p, mode, Number(day), round, 0),
     emptyProgress(),
   );
 }
@@ -56,28 +56,28 @@ describe("migrate rounds saved before overtime", () => {
 
 describe("saveDailyRound", () => {
   it("reviews the mode's facet once, when the round ends", () => {
-    let p = saveDailyRound(emptyProgress(), "flag", 10, playing());
+    let p = saveDailyRound(emptyProgress(), "flag", 10, playing(), 0);
     expect(p.cards).toEqual({});
-    p = saveDailyRound(p, "flag", 10, won());
+    p = saveDailyRound(p, "flag", 10, won(), 0);
     expect(p.cards[cardKey("BRA", "flag")]).toEqual({ box: 2, due: 12 });
-    p = saveDailyRound(p, "flag", 10, won());
+    p = saveDailyRound(p, "flag", 10, won(), 0);
     expect(p.cards[cardKey("BRA", "flag")].box).toBe(2);
   });
 
   it("sends a win in overtime back to box 1, like giving up", () => {
     const start: Progress = { ...emptyProgress(), cards: { [cardKey("BRA", "location")]: { box: 3, due: 0 } } };
-    const p = saveDailyRound(start, "hotcold", 10, wonInOvertime());
+    const p = saveDailyRound(start, "hotcold", 10, wonInOvertime(), 0);
     expect(p.cards[cardKey("BRA", "location")]).toEqual({ box: 1, due: 11 });
   });
 
   it("moves a known card up from box 2 on a win within the limit", () => {
     const start: Progress = { ...emptyProgress(), cards: { [cardKey("BRA", "location")]: { box: 3, due: 0 } } };
-    expect(saveDailyRound(start, "hotcold", 10, won()).cards[cardKey("BRA", "location")].box).toBe(4);
+    expect(saveDailyRound(start, "hotcold", 10, won(), 0).cards[cardKey("BRA", "location")].box).toBe(4);
   });
 
   it("sends a lost country back to box 1", () => {
     const start: Progress = { ...emptyProgress(), cards: { [cardKey("BRA", "location")]: { box: 3, due: 0 } } };
-    const p = saveDailyRound(start, "hotcold", 10, lost());
+    const p = saveDailyRound(start, "hotcold", 10, lost(), 0);
     expect(p.cards[cardKey("BRA", "location")].box).toBe(1);
   });
 });
@@ -98,7 +98,7 @@ describe("streaks", () => {
   });
 
   it("joins modes: a day counts if any mode was won", () => {
-    const p = saveDailyRound(withDays({ 9: won() }, "hotcold"), "flag", 10, won());
+    const p = saveDailyRound(withDays({ 9: won() }, "hotcold"), "flag", 10, won(), 0);
     expect(currentStreak(p, ["hotcold", "flag"], 10)).toBe(2);
     expect(currentStreak(p, ["hotcold"], 10)).toBe(1);
   });

@@ -14,6 +14,7 @@ import {
 import { addGuess, giveUp } from "./round";
 import { cardKey, emptyProgress, modeStats, currentStreak, type Progress } from "./progress";
 import { createRng } from "./random";
+import { stamp } from "./test-stamp";
 
 const IDS = Array.from({ length: 60 }, (_, i) => `C${String(i).padStart(2, "0")}`);
 const TODAY = 340;
@@ -117,20 +118,20 @@ describe("saveFreeRound", () => {
   const won = { target: "C10", guesses: ["C01", "C10"], status: "won" as const, hints: 0 };
 
   it("reviews the mode's facet like a daily round does", () => {
-    let p = saveFreeRound(emptyProgress(), "flag", won, TODAY);
+    let p = saveFreeRound(emptyProgress(), "flag", won, TODAY, stamp());
     expect(p.cards[cardKey("C10", "flag")]).toEqual({ box: 2, due: TODAY + 2 });
-    p = saveFreeRound(p, "hotcold", { ...won, status: "lost" }, TODAY);
+    p = saveFreeRound(p, "hotcold", { ...won, status: "lost" }, TODAY, stamp());
     expect(p.cards[cardKey("C10", "location")]).toEqual({ box: 1, due: TODAY + 1 });
   });
 
   it("sends a win in overtime back to box 1", () => {
     const start: Progress = { ...emptyProgress(), cards: { [cardKey("C10", "flag")]: { box: 3, due: 0 } } };
     const overtime = { ...won, guesses: [...IDS.slice(0, 6), "C10"] };
-    expect(saveFreeRound(start, "flag", overtime, TODAY).cards[cardKey("C10", "flag")]).toEqual({ box: 1, due: TODAY + 1 });
+    expect(saveFreeRound(start, "flag", overtime, TODAY, stamp()).cards[cardKey("C10", "flag")]).toEqual({ box: 1, due: TODAY + 1 });
   });
 
   it("stays out of the daily rounds, so streaks and stats ignore it", () => {
-    const p = saveFreeRound(emptyProgress(), "hotcold", won, TODAY);
+    const p = saveFreeRound(emptyProgress(), "hotcold", won, TODAY, stamp());
     expect(p.daily).toEqual(emptyProgress().daily);
     expect(modeStats(p, "hotcold")).toEqual({ played: 0, won: 0 });
     expect(currentStreak(p, ["hotcold", "flag"], TODAY)).toBe(0);
@@ -138,7 +139,7 @@ describe("saveFreeRound", () => {
 
   it("leaves the cards alone while the round is in play", () => {
     const p = emptyProgress();
-    expect(saveFreeRound(p, "flag", { ...won, guesses: ["C01"], status: "playing" }, TODAY)).toBe(p);
+    expect(saveFreeRound(p, "flag", { ...won, guesses: ["C01"], status: "playing" }, TODAY, stamp())).toBe(p);
   });
 });
 

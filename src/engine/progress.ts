@@ -1,21 +1,46 @@
-import { review, type Card } from "./leitner";
+import {
+  applyEvent,
+  cardKey,
+  dailyEventId,
+  deriveCards,
+  isEvent,
+  legacyEvents,
+  type AnswerEvent,
+  type Origin,
+  type ProgressEvent,
+  type Stamp,
+} from "./events";
+import type { Card } from "./leitner";
 import { GUESS_LIMIT, roundOutcome } from "./overtime";
 import { wonWithinLimit, type Round } from "./round";
 import type { DailyMode, Facet } from "./types";
 
+export { cardKey } from "./events";
+
 /**
  * Everything the player has done, as saved in the browser. It carries a
  * version so later phases can migrate it (and send it to a server) safely.
+ * Version 2 keeps an event log; version 1 kept only the cards.
  */
-export const PROGRESS_VERSION = 1;
+export const PROGRESS_VERSION = 2;
 
 export type Progress = {
   version: typeof PROGRESS_VERSION;
   /** Daily rounds by mode, then by day index. */
   daily: Record<DailyMode, Record<string, Round>>;
-  /** Leitner cards keyed by `${countryId}:${facet}`. */
+  /** Every answer, the source of truth for the cards. */
+  events: ProgressEvent[];
+  /** Leitner cards keyed by `${countryId}:${facet}`, derived from `events` and never saved. */
   cards: Record<string, Card>;
 };
+
+/** What goes to storage: the cards are left out, since the log rebuilds them. */
+export type SavedProgress = Omit<Progress, "cards">;
+
+export function serializeProgress(progress: Progress): SavedProgress {
+  const { version, daily, events } = progress;
+  return { version, daily, events };
+}
 
 /** The skill each daily mode trains on the player's atlas. */
 export const MODE_FACET: Record<DailyMode, Facet> = {
@@ -24,10 +49,8 @@ export const MODE_FACET: Record<DailyMode, Facet> = {
 };
 
 export function emptyProgress(): Progress {
-  return { version: PROGRESS_VERSION, daily: { hotcold: {}, flag: {} }, cards: {} };
+  return { version: PROGRESS_VERSION, daily: { hotcold: {}, flag: {} }, events: [], cards: {} };
 }
-
-export const cardKey = (countryId: string, facet: Facet) => `${countryId}:${facet}`;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
@@ -57,53 +80,72 @@ function filterRecord<T>(v: unknown, keep: (x: unknown) => x is T): Record<strin
 
 /**
  * Reads saved progress of any version, dropping whatever is malformed, so a
- * corrupted or hand-edited save never breaks the game.
+ * corrupted or hand-edited save never breaks the game. Version 1 cards become
+ * legacy events that replay to the same cards.
  */
 export function migrate(raw: unknown): Progress {
   const progress = emptyProgress();
-  if (!isObject(raw) || raw.version !== PROGRESS_VERSION) return progress;
+  if (!isObject(raw) || (raw.version !== 1 && raw.version !== PROGRESS_VERSION)) return progress;
   const daily = isObject(raw.daily) ? raw.daily : {};
   for (const mode of Object.keys(progress.daily) as DailyMode[]) {
     const rounds = filterRecord(daily[mode], isRound);
     progress.daily[mode] = Object.fromEntries(Object.entries(rounds).map(([day, r]) => [day, withHints(r)]));
   }
-  progress.cards = filterRecord(raw.cards, isCard);
+  progress.events =
+    raw.version === 1
+      ? legacyEvents(filterRecord(raw.cards, isCard))
+      : (Array.isArray(raw.events) ? raw.events : []).filter(isEvent);
+  progress.cards = deriveCards(progress.events);
   return progress;
 }
 
-/** A win within the limit puts a new card straight into this box (back in 2 days). */
-export const WIN_WITHIN_LIMIT_BOX = 2;
-
-/**
- * The Leitner review a finished round gives the mode's facet of its target:
- * a win within the limit promotes it, to box 2 at least; a win in overtime or
- * giving up sends it back to box 1. Cards are unchanged while it is in play.
- */
-export function reviewRound(
-  cards: Readonly<Record<string, Card>>,
-  mode: DailyMode,
-  round: Round,
-  today: number,
-): Record<string, Card> {
-  if (round.status === "playing") return { ...cards };
-  const key = cardKey(round.target, MODE_FACET[mode]);
-  const correct = roundOutcome(round, GUESS_LIMIT[mode]) === "won";
-  return { ...cards, [key]: review(cards[key], correct, today, WIN_WITHIN_LIMIT_BOX) };
+/** Adds an event to the log and moves its card. */
+export function appendEvent(progress: Progress, event: ProgressEvent): Progress {
+  const key = cardKey(event.countryId, event.facet);
+  return {
+    ...progress,
+    events: [...progress.events, event],
+    cards: { ...progress.cards, [key]: applyEvent(progress.cards[key], event) },
+  };
 }
 
 /**
- * Saves the state of a daily round. When the round has just ended, the
- * mode's facet of the target goes through `reviewRound`.
+ * The answer a finished round gives on the mode's facet of its target: right
+ * only for a win within the limit (which enters at box 2 at least); a win in
+ * overtime or giving up is a miss.
  */
-export function saveDailyRound(progress: Progress, mode: DailyMode, day: number, round: Round): Progress {
+export function roundEvent(
+  mode: DailyMode,
+  round: Round,
+  day: number,
+  origin: Extract<Origin, "daily" | "free">,
+  stamp: Stamp,
+): AnswerEvent {
+  return {
+    kind: "answer",
+    ...stamp,
+    day,
+    countryId: round.target,
+    facet: MODE_FACET[mode],
+    origin,
+    correct: roundOutcome(round, GUESS_LIMIT[mode]) === "won",
+  };
+}
+
+/**
+ * Saves the state of a daily round. When the round has just ended, its answer
+ * joins the log, once per mode and day (see `dailyEventId`); `at` is the time.
+ */
+export function saveDailyRound(progress: Progress, mode: DailyMode, day: number, round: Round, at: number): Progress {
   const previous = progress.daily[mode][day];
   const next: Progress = {
     ...progress,
     daily: { ...progress.daily, [mode]: { ...progress.daily[mode], [day]: round } },
   };
   const justEnded = round.status !== "playing" && previous?.status !== round.status;
-  if (justEnded) next.cards = reviewRound(progress.cards, mode, round, day);
-  return next;
+  const id = dailyEventId(mode, day);
+  if (!justEnded || progress.events.some((e) => e.id === id)) return next;
+  return appendEvent(next, roundEvent(mode, round, day, "daily", { id, at }));
 }
 
 /**

@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Content } from "@/content";
+import type { BoxStep } from "@/engine/events";
 import { msUntilNextDay } from "@/engine/daily";
 import { roundOutcome } from "@/engine/overtime";
 import { overtimeGuesses, type Round } from "@/engine/round";
+import { BoxClimb } from "@/ui/BoxClimb";
 import { BUTTON_PRIMARY, BUTTON_QUIET, TEXT_LINK } from "@/ui/styles";
 
 function formatCountdown(ms: number): string {
@@ -27,7 +29,10 @@ type Props = {
   play: Daily | Free;
   /** When the country comes back in practice, and where practice is (no link when it's the page's parent). */
   practice?: { when: string; href?: string };
+  /** The box the round moved its card to, shown as it climbs. */
+  step?: BoxStep | null;
   t: Content["result"];
+  climb: Content["climb"];
 };
 
 function Countdown({ t }: { t: Content["result"] }) {
@@ -73,7 +78,7 @@ function ShareButton({ text, t }: { text: string; t: Content["result"] }) {
 }
 
 /** End of round: outcome and score, then sharing and the wait for tomorrow, or the next free round. */
-export function ResultPanel({ round, limit, score, play, practice, t }: Props) {
+export function ResultPanel({ round, limit, score, play, practice, step = null, t, climb }: Props) {
   const outcome = roundOutcome(round, limit) ?? "gaveUp";
   const won = outcome !== "gaveUp";
   const meta = [
@@ -89,6 +94,7 @@ export function ResultPanel({ round, limit, score, play, practice, t }: Props) {
     >
       <h2 className="text-[1.75rem] font-extrabold">{won ? (outcome === "won" ? t.won : t.overtime) : t.lost}</h2>
       <p className="text-muted">{meta.join(" · ")}</p>
+      <BoxClimb step={step} t={climb} />
       {play.kind === "daily" ? (
         <>
           <pre className="my-3 font-[inherit] text-xl leading-[1.3] whitespace-pre-wrap" aria-hidden="true">
