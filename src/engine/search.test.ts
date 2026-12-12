@@ -47,11 +47,27 @@ describe("PT-BR spelling", () => {
     ["YEM", "Iêmen", "Iémen"],
     ["PER", "Peru", "Perú"],
     ["CZE", "Tchéquia", "Chéquia"],
+    ["BHR", "Barein", "Bahrein"],
+    ["BWA", "Botsuana", "Botswana"],
+    ["DJI", "Djibuti", "Djibouti"],
+    ["MWI", "Malaui", "Malawi"],
+    ["NLD", "Países Baixos", "Holanda"],
+    ["PNG", "Papua-Nova Guiné", "Papua Nova Guiné"],
+    ["TKM", "Turcomenistão", "Turquemenistão"],
   ])("%s is named %s and still accepts %s", (id, ptBr, ptPt) => {
     const country = countries.find((c) => c.id === id) as Country;
     expect(country.name.pt).toBe(ptBr);
     expect(search.find(ptBr)?.id).toBe(id);
     expect(search.find(ptPt)?.id).toBe(id);
+  });
+
+  it.each([
+    ["SWZ", "Essuatíni", "Eswatini", "Suazilândia"],
+    ["CPV", "Cabo Verde", "Cabo Verde", "Cape Verde"],
+  ])("%s uses its current name and still accepts the old one", (id, pt, en, old) => {
+    const country = countries.find((c) => c.id === id) as Country;
+    expect(country.name).toEqual({ pt, en });
+    expect(search.find(old)?.id).toBe(id);
   });
 
   it("suggests the PT-BR name", () => {

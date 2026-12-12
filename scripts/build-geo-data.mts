@@ -54,7 +54,10 @@ const KOSOVO_NUMERIC = "900";
 const PT_BR_NAMES: Record<string, string> = {
   ARM: "Armênia",
   AZE: "Azerbaijão",
+  BHR: "Barein",
   BLR: "Bielorrússia",
+  BWA: "Botsuana",
+  DJI: "Djibuti",
   EST: "Estônia",
   IRN: "Irã",
   KEN: "Quênia",
@@ -63,16 +66,25 @@ const PT_BR_NAMES: Record<string, string> = {
   MDG: "Madagascar",
   CZE: "Tchéquia",
   MKD: "Macedônia do Norte",
+  MWI: "Malaui",
+  NLD: "Países Baixos",
   PER: "Peru",
+  PNG: "Papua-Nova Guiné",
   POL: "Polônia",
   ROU: "Romênia",
   SVN: "Eslovênia",
+  SWZ: "Essuatíni",
+  TKM: "Turcomenistão",
   TTO: "Trinidad e Tobago",
   TWN: "Taiwan",
   VCT: "São Vicente e Granadinas",
   VNM: "Vietnã",
   YEM: "Iêmen",
   ZWE: "Zimbábue",
+};
+/** English names the dataset still gives in a form the country dropped. */
+const EN_NAMES: Record<string, string> = {
+  CPV: "Cabo Verde",
 };
 const EARTH_RADIUS_KM = 6371;
 /** Fraction of map vertices kept for the distance computation. */
@@ -200,6 +212,7 @@ const isLatin = (s: string) => /^[\p{Script=Latin}\p{N}\s.'’,()-]+$/u.test(s);
 const countries = playable.map((c) => {
   const datasetPt = c.translations.por?.common ?? c.name.common;
   const ptName = PT_BR_NAMES[c.cca3] ?? datasetPt;
+  const enName = EN_NAMES[c.cca3] ?? c.name.common;
   const aliases = new Set<string>(
     [
       c.name.official,
@@ -207,6 +220,7 @@ const countries = playable.map((c) => {
       ...c.altSpellings,
       // Keep the Portugal spelling as a guess that still counts.
       ...(ptName !== datasetPt ? [datasetPt] : []),
+      ...(enName !== c.name.common ? [c.name.common] : []),
     ].filter((s): s is string => Boolean(s) && isLatin(s!) && s!.length >= 2),
   );
   const ptCapital = PT_CAPITALS[c.cca3];
@@ -217,7 +231,7 @@ const countries = playable.map((c) => {
     id: c.cca3,
     iso2: c.cca2.toLowerCase(),
     numeric: c.ccn3,
-    name: { pt: ptName, en: c.name.common },
+    name: { pt: ptName, en: enName },
     aliases: [...aliases],
     capital: { pt: ptCapital, en: c.capital },
     region: c.region,
