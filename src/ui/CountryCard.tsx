@@ -1,5 +1,4 @@
-import type { Content } from "@/content";
-import { REGION_PT } from "@/content";
+import { regionName, type Content } from "@/content";
 import { languageName } from "@/engine/languages";
 import type { Country, Locale } from "@/engine/types";
 import { flagSrc, getCountry } from "@/lib/game-data";
@@ -29,7 +28,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 /** The fact sheet shown at the end of every round, win or lose. */
 export function CountryCard({ country, locale, t }: { country: Country; locale: Locale; t: Content }) {
-  const region = (name: string) => (locale === "pt" ? (REGION_PT[name] ?? name) : name);
+  const region = (name: string) => regionName(locale, name);
   const area = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en").format(Math.round(country.areaKm2));
   const neighbours = country.borders.map((id) => getCountry(id).name[locale]).sort((a, b) => a.localeCompare(b, locale));
   const wiki = `https://${t.fact.wiki}.wikipedia.org/wiki/${encodeURIComponent(country.name[locale].replace(/ /g, "_"))}`;

@@ -40,6 +40,9 @@
   --atlas-2: #4c9e85;
   --atlas-3: #2c7f67;
   --atlas-4: #17594a;
+  /* Atlas fog: clouds over countries not yet discovered, lit on top and shaded underneath. */
+  --fog-cloud: #ffffff;
+  --fog-shade: #7f948e;
   color-scheme: light;
 }
 
@@ -75,6 +78,8 @@
   --atlas-2: #7fcbaf;
   --atlas-3: #a2e1c9;
   --atlas-4: #c8f6e4;
+  --fog-cloud: #8aa49e;
+  --fog-shade: #040b0a;
   color-scheme: dark;
 }
 
@@ -110,6 +115,8 @@
     --atlas-2: #7fcbaf;
     --atlas-3: #a2e1c9;
     --atlas-4: #c8f6e4;
+    --fog-cloud: #8aa49e;
+    --fog-shade: #040b0a;
     color-scheme: dark;
   }
 }

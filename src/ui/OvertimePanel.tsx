@@ -1,4 +1,4 @@
-import { REGION_PT, type Content } from "@/content";
+import { regionName, type Content } from "@/content";
 import { canTakeHint, hintsTaken, type Hint } from "@/engine/overtime";
 import type { Round } from "@/engine/round";
 import { HINT_COST } from "@/engine/scoring";
@@ -10,7 +10,7 @@ function hintValue(hint: Hint, country: Country, locale: Locale): string {
   const capitalize = (s: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
   switch (hint) {
     case "region":
-      return locale === "pt" ? (REGION_PT[country.subregion] ?? country.subregion) : country.subregion;
+      return regionName(locale, country.subregion);
     case "language":
       return capitalize(displayNames(locale, "language", country.languages)) || "—";
     case "currency":
