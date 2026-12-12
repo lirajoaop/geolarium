@@ -47,6 +47,12 @@ describe("PT-BR spelling", () => {
     ["YEM", "Iêmen", "Iémen"],
     ["PER", "Peru", "Perú"],
     ["CZE", "Tchéquia", "Chéquia"],
+    ["BHR", "Barein", "Bahrein"],
+    ["BWA", "Botsuana", "Botswana"],
+    ["DJI", "Djibuti", "Djibouti"],
+    ["MWI", "Malaui", "Malawi"],
+    ["PNG", "Papua-Nova Guiné", "Papua Nova Guiné"],
+    ["TKM", "Turcomenistão", "Turquemenistão"],
   ])("%s is named %s and still accepts %s", (id, ptBr, ptPt) => {
     const country = countries.find((c) => c.id === id) as Country;
     expect(country.name.pt).toBe(ptBr);

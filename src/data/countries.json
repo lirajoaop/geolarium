@@ -828,14 +828,15 @@
     "iso2": "bh",
     "numeric": "048",
     "name": {
-      "pt": "Bahrein",
+      "pt": "Barein",
       "en": "Bahrain"
     },
     "aliases": [
       "Kingdom of Bahrain",
       "Reino do Bahrein",
       "BH",
-      "Mamlakat al-Baḥrayn"
+      "Mamlakat al-Baḥrayn",
+      "Bahrein"
     ],
     "capital": {
       "pt": [
@@ -1318,14 +1319,15 @@
     "iso2": "bw",
     "numeric": "072",
     "name": {
-      "pt": "Botswana",
+      "pt": "Botsuana",
       "en": "Botswana"
     },
     "aliases": [
       "Republic of Botswana",
       "República do Botswana",
       "BW",
-      "Lefatshe la Botswana"
+      "Lefatshe la Botswana",
+      "Botswana"
     ],
     "capital": {
       "pt": [
@@ -2224,7 +2226,7 @@
     "iso2": "dj",
     "numeric": "262",
     "name": {
-      "pt": "Djibouti",
+      "pt": "Djibuti",
       "en": "Djibouti"
     },
     "aliases": [
@@ -2235,7 +2237,8 @@
       "Gabuuti",
       "République de Djibouti",
       "Gabuutih Ummuuno",
-      "Jamhuuriyadda Jabuuti"
+      "Jamhuuriyadda Jabuuti",
+      "Djibouti"
     ],
     "capital": {
       "pt": [
@@ -5877,13 +5880,14 @@
     "iso2": "mw",
     "numeric": "454",
     "name": {
-      "pt": "Malawi",
+      "pt": "Malaui",
       "en": "Malawi"
     },
     "aliases": [
       "Republic of Malawi",
       "República do Malawi",
-      "MW"
+      "MW",
+      "Malawi"
     ],
     "capital": {
       "pt": [
@@ -6702,14 +6706,15 @@
     "iso2": "pg",
     "numeric": "598",
     "name": {
-      "pt": "Papua Nova Guiné",
+      "pt": "Papua-Nova Guiné",
       "en": "Papua New Guinea"
     },
     "aliases": [
       "Independent State of Papua New Guinea",
       "Estado Independente da Papua Nova Guiné",
       "PG",
-      "Independen Stet bilong Papua Niugini"
+      "Independen Stet bilong Papua Niugini",
+      "Papua Nova Guiné"
     ],
     "capital": {
       "pt": [
@@ -8323,13 +8328,14 @@
     "iso2": "tm",
     "numeric": "795",
     "name": {
-      "pt": "Turquemenistão",
+      "pt": "Turcomenistão",
       "en": "Turkmenistan"
     },
     "aliases": [
       "Turkmenistan",
       "Turcomenistão",
-      "TM"
+      "TM",
+      "Turquemenistão"
     ],
     "capital": {
       "pt": [
