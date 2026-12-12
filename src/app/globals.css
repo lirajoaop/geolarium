@@ -34,11 +34,12 @@
   --tile-mark: #c6d2cc;
   --focus: #16302b;
   --error: #a3163a;
-  /* Atlas: sand for what is being learned, then verdigris deepening with each mastered facet. */
+  /* Atlas: sand for what is being learned, then verdigris deepening with each Leitner box. */
   --atlas-learning: #e6d6a8;
   --atlas-1: #7cc0a8;
-  --atlas-2: #3f977c;
-  --atlas-3: #1f6f5c;
+  --atlas-2: #4c9e85;
+  --atlas-3: #2c7f67;
+  --atlas-4: #17594a;
   color-scheme: light;
 }
 
@@ -70,9 +71,10 @@
   --focus: #e3ece8;
   --error: #ff8aa5;
   --atlas-learning: #a08a52;
-  --atlas-1: #6fbea2;
-  --atlas-2: #8fd8bc;
-  --atlas-3: #c0f3df;
+  --atlas-1: #5fae93;
+  --atlas-2: #7fcbaf;
+  --atlas-3: #a2e1c9;
+  --atlas-4: #c8f6e4;
   color-scheme: dark;
 }
 
@@ -104,9 +106,10 @@
     --focus: #e3ece8;
     --error: #ff8aa5;
     --atlas-learning: #a08a52;
-    --atlas-1: #6fbea2;
-    --atlas-2: #8fd8bc;
-    --atlas-3: #c0f3df;
+    --atlas-1: #5fae93;
+    --atlas-2: #7fcbaf;
+    --atlas-3: #a2e1c9;
+    --atlas-4: #c8f6e4;
     color-scheme: dark;
   }
 }

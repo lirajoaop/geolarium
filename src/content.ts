@@ -1,7 +1,7 @@
 import type { DailyOutcome } from "@/engine/atlas";
 import type { Temperature } from "@/engine/hotcold";
 import type { Hint } from "@/engine/overtime";
-import { FACETS, type DailyMode, type Facet, type Locale } from "@/engine/types";
+import { type DailyMode, type Facet, type Locale } from "@/engine/types";
 
 export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
 
@@ -151,7 +151,7 @@ const pt = {
     name: "Seu atlas",
     blurb: "O globo do que você já domina, categoria por categoria.",
     intro:
-      "Cada país tem três categorias: bandeira, localização e capital. Uma categoria fica dominada quando chega à caixa 4 do treino.",
+      "Cada país tem três categorias: bandeira, localização e capital. A cor acompanha a caixa de cada uma no treino e ganha força a cada acerto; na caixa 4, a categoria está dominada.",
     all: "Tudo",
     viewsLabel: "Mostrar no globo",
     count: (mastered: number, total: number) => `${mastered} de ${total}`,
@@ -161,13 +161,14 @@ const pt = {
     soon: "em breve",
     daily: { won: "acertou no diário", lost: "não acertou no diário" } as Record<DailyOutcome, string>,
     legendUnseen: "não jogado",
-    legendLearning: "aprendendo",
     legendMastered: "dominado",
-    legendFacets: (n: number) => `${n} ${n === 1 ? "categoria" : "categorias"}`,
+    legendStart: "começando",
+    legendAll: "tudo dominado",
     globeLabel: (view: string, mastered: number) =>
       `Globo do seu atlas, ${view}: ${mastered} ${mastered === 1 ? "país dominado" : "países dominados"}`,
     tapped: (name: string, state: string) => `${name} · ${state}`,
-    facetsOf: (n: number) => `${n} de ${FACETS.length}`,
+    boxOf: (facet: string, box: number) => `${facet} ${box}/4`,
+    ringsLabel: (summary: string) => `Caixas: ${summary}`,
     masteredList: "Dominados",
     learningList: "Aprendendo",
     box: (n: number) => `caixa ${n}`,
@@ -359,7 +360,7 @@ const en: Content = {
     name: "Your atlas",
     blurb: "The globe of what you've mastered, one category at a time.",
     intro:
-      "Each country has three categories: flag, location and capital. A category is mastered once it reaches box 4 in practice.",
+      "Each country has three categories: flag, location and capital. The colour follows each one's practice box and grows stronger with every right answer; at box 4, the category is mastered.",
     all: "All",
     viewsLabel: "Show on the globe",
     count: (mastered, total) => `${mastered} of ${total}`,
@@ -369,13 +370,14 @@ const en: Content = {
     soon: "coming soon",
     daily: { won: "solved in the daily", lost: "missed in the daily" },
     legendUnseen: "not played",
-    legendLearning: "learning",
     legendMastered: "mastered",
-    legendFacets: (n) => `${n} ${n === 1 ? "category" : "categories"}`,
+    legendStart: "starting",
+    legendAll: "all mastered",
     globeLabel: (view, mastered) =>
       `Globe of your atlas, ${view}: ${mastered} ${mastered === 1 ? "country" : "countries"} mastered`,
     tapped: (name, state) => `${name} · ${state}`,
-    facetsOf: (n) => `${n} of ${FACETS.length}`,
+    boxOf: (facet, box) => `${facet} ${box}/4`,
+    ringsLabel: (summary) => `Boxes: ${summary}`,
     masteredList: "Mastered",
     learningList: "Learning",
     box: (n) => `box ${n}`,
