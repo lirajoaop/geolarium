@@ -41,7 +41,14 @@ import {
   type Vec3,
 } from "./versor";
 
-export type GlobeDot = { lnglat: [number, number]; color: string; /** ISO numeric, for tap-to-name. */ numeric: string };
+export type GlobeDot = {
+  lnglat: [number, number];
+  color: string;
+  /** ISO numeric, for tap-to-name. */
+  numeric: string;
+  /** Tappable but not drawn. */
+  hidden?: boolean;
+};
 
 /** A teardrop pin on a guess. */
 export type GlobePin = {
@@ -492,7 +499,8 @@ export default function Globe({
       ctx.stroke();
 
       // Tiny countries: a dot on the visible hemisphere, with a ring to stand out.
-      dots.forEach(({ lnglat, color }) => {
+      dots.forEach(({ lnglat, color, hidden }) => {
+        if (hidden) return;
         const p = projection(lnglat);
         if (!p) return;
         if (!isVisible(lnglat, view)) return;
