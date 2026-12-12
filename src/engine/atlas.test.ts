@@ -32,10 +32,10 @@ describe("atlasTone", () => {
 
   it("paints a single facet as learning or mastered", () => {
     expect(atlasTone(cards, "ARG", "flag")).toBe(0);
-    expect(atlasTone(cards, "BRA", "flag")).toBe(4);
+    expect(atlasTone(cards, "BRA", "flag")).toBe(3);
   });
 
-  it("counts mastered facets when showing all four", () => {
+  it("counts mastered facets when showing all three", () => {
     expect(atlasTone(cards, "ARG", "all")).toBe(0);
     expect(atlasTone(cards, "CHL", "all")).toBe(1);
     expect(atlasTone(cards, "BRA", "all")).toBe(2);

@@ -1,7 +1,7 @@
 import type { DailyOutcome } from "@/engine/atlas";
 import type { Temperature } from "@/engine/hotcold";
 import type { Hint } from "@/engine/overtime";
-import type { DailyMode, Facet, Locale } from "@/engine/types";
+import { FACETS, type DailyMode, type Facet, type Locale } from "@/engine/types";
 
 export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
 
@@ -167,7 +167,7 @@ const pt = {
     globeLabel: (view: string, mastered: number) =>
       `Globo do seu atlas, ${view}: ${mastered} ${mastered === 1 ? "país dominado" : "países dominados"}`,
     tapped: (name: string, state: string) => `${name} · ${state}`,
-    facetsOf: (n: number) => `${n} de 4`,
+    facetsOf: (n: number) => `${n} de ${FACETS.length}`,
     masteredList: "Dominados",
     learningList: "Aprendendo",
     box: (n: number) => `caixa ${n}`,
@@ -375,7 +375,7 @@ const en: Content = {
     globeLabel: (view, mastered) =>
       `Globe of your atlas, ${view}: ${mastered} ${mastered === 1 ? "country" : "countries"} mastered`,
     tapped: (name, state) => `${name} · ${state}`,
-    facetsOf: (n) => `${n} of 4`,
+    facetsOf: (n) => `${n} of ${FACETS.length}`,
     masteredList: "Mastered",
     learningList: "Learning",
     box: (n) => `box ${n}`,

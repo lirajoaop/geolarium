@@ -4,7 +4,7 @@ import { FACETS, type DailyMode, type Facet } from "./types";
 
 /**
  * The player's atlas: how much of each country they know, read from their
- * Leitner cards. It can show one facet at a time or all four together.
+ * Leitner cards. It can show one facet at a time or all of them together.
  */
 export type AtlasView = Facet | "all";
 
@@ -18,17 +18,20 @@ export function facetState(cards: Readonly<Record<string, Card>>, countryId: str
 
 /**
  * How a country is painted. null: never played in this view. 0: played,
- * nothing mastered yet. 1–4: how much is mastered; one facet mastered is
+ * nothing mastered yet. 1–3: how much is mastered; one facet mastered is
  * full strength when the view shows a single facet.
  */
-export type AtlasTone = null | 0 | 1 | 2 | 3 | 4;
+export type AtlasTone = null | 0 | 1 | 2 | 3;
+
+/** The tone of a country with every facet in view mastered. */
+export const FULL_TONE = FACETS.length as Exclude<AtlasTone, null>;
 
 export function atlasTone(cards: Readonly<Record<string, Card>>, countryId: string, view: AtlasView): AtlasTone {
   const facets = view === "all" ? FACETS : [view];
   const states = facets.map((facet) => facetState(cards, countryId, facet));
   if (states.every((s) => s === "unseen")) return null;
   const mastered = states.filter((s) => s === "mastered").length;
-  if (view !== "all") return mastered ? 4 : 0;
+  if (view !== "all") return mastered ? FULL_TONE : 0;
   return mastered as AtlasTone;
 }
 

@@ -36,10 +36,9 @@
   --error: #a3163a;
   /* Atlas: sand for what is being learned, then verdigris deepening with each mastered facet. */
   --atlas-learning: #e6d6a8;
-  --atlas-1: #b5dccd;
-  --atlas-2: #7cc0a8;
-  --atlas-3: #3f977c;
-  --atlas-4: #1f6f5c;
+  --atlas-1: #7cc0a8;
+  --atlas-2: #3f977c;
+  --atlas-3: #1f6f5c;
   color-scheme: light;
 }
 
@@ -71,10 +70,9 @@
   --focus: #e3ece8;
   --error: #ff8aa5;
   --atlas-learning: #a08a52;
-  --atlas-1: #5c9f8a;
-  --atlas-2: #6fbea2;
-  --atlas-3: #8fd8bc;
-  --atlas-4: #c0f3df;
+  --atlas-1: #6fbea2;
+  --atlas-2: #8fd8bc;
+  --atlas-3: #c0f3df;
   color-scheme: dark;
 }
 
@@ -106,10 +104,9 @@
     --focus: #e3ece8;
     --error: #ff8aa5;
     --atlas-learning: #a08a52;
-    --atlas-1: #5c9f8a;
-    --atlas-2: #6fbea2;
-    --atlas-3: #8fd8bc;
-    --atlas-4: #c0f3df;
+    --atlas-1: #6fbea2;
+    --atlas-2: #8fd8bc;
+    --atlas-3: #c0f3df;
     color-scheme: dark;
   }
 }
