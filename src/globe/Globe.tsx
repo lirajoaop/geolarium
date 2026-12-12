@@ -40,6 +40,7 @@ import {
   type Rotation,
   type Vec3,
 } from "./versor";
+import { createRng } from "@/engine/random";
 
 export type GlobeDot = {
   lnglat: [number, number];
@@ -48,6 +49,8 @@ export type GlobeDot = {
   numeric: string;
   /** Tappable but not drawn. */
   hidden?: boolean;
+  /** Drawn as a ring around the spot instead of a filled dot. */
+  ring?: boolean;
 };
 
 /** A teardrop pin on a guess. */
@@ -88,6 +91,10 @@ type Props = {
    * brings the horizon back.
    */
   horizon?: boolean;
+  /** When given, the fog covers every country outside it (ISO numeric ids): hatched over, borders still drawn. */
+  discovered?: ReadonlySet<string>;
+  /** Countries whose fog lifts in an animation; a new array plays it again. */
+  unveil?: readonly string[];
   /** Where to turn (and optionally zoom) to; a new object turns again. */
   focus: { lnglat: [number, number]; zoom?: number } | null;
   label: string;
@@ -130,6 +137,17 @@ const CLOUDS = [
   { width: "15%", top: "30%", seconds: 64, delay: -40, rest: "8cqw" },
   { width: "30%", top: "7%", seconds: 80, delay: -5, rest: "24cqw" },
 ];
+/** The fog starts lifting once a turn towards the country is mostly done, and takes this long. */
+const UNVEIL_DELAY = 600;
+const UNVEIL_MS = 1400;
+/** The fog's texture: side of its tile in CSS pixels, and the puffs of cloud scattered on it. */
+const FOG_TILE = 180;
+const FOG_PUFFS = 70;
+const FOG_PUFF_MIN = 10;
+const FOG_PUFF_MAX = 38;
+const FOG_SEED = 7;
+/** Small countries are circled by a ring this wide, a pip marking the spot. */
+const RING_RADIUS = 8;
 const SHADOW = "#0e1a19";
 const ENVELOPE = "M50 4C82 4 96 28 94 52C92 74 72 90 60 100H40C28 90 8 74 6 52C4 28 18 4 50 4Z";
 const LEAF_COLORS = ["#1f6f5c", "#52c2a3", "#e6d6a8", "#a8743a", "#b5dccd"];
@@ -168,6 +186,61 @@ function facing(lnglat: [number, number], [l, p]: Rotation): number {
 /** Whether a point is on the hemisphere facing the viewer. */
 function isVisible(lnglat: [number, number], rotation: Rotation): boolean {
   return facing(lnglat, rotation) > 0;
+}
+
+const fogCache = new WeakMap<CanvasRenderingContext2D, { key: string; pattern: CanvasPattern | string }>();
+
+/** The fog's texture as a repeating pattern in CSS pixels; made again only when the theme or dpr changes. */
+function fogPattern(ctx: CanvasRenderingContext2D, dpr: number): CanvasPattern | string {
+  const fog = cssVar("--fog");
+  const cloud = cssVar("--fog-cloud");
+  const key = `${fog} ${cloud} ${dpr}`;
+  const cached = fogCache.get(ctx);
+  if (cached?.key === key) return cached.pattern;
+  const pattern = makeFogPattern(ctx, dpr, fog, cloud);
+  fogCache.set(ctx, { key, pattern });
+  return pattern;
+}
+
+/**
+ * Soft drifts of cloud over the fog colour: blurred puffs scattered from a
+ * fixed seed, each drawn again across the edges so the tile repeats seamlessly.
+ */
+function makeFogPattern(ctx: CanvasRenderingContext2D, dpr: number, fog: string, cloud: string): CanvasPattern | string {
+  const size = Math.round(FOG_TILE * dpr);
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = size;
+  const t = tile.getContext("2d");
+  if (!t) return fog;
+  t.fillStyle = fog;
+  t.fillRect(0, 0, size, size);
+  // The canvas hands an opaque colour back as #rrggbb, to which a zero alpha can be added.
+  t.fillStyle = cloud;
+  const solid = String(t.fillStyle);
+  const clear = `${solid}00`;
+  const random = createRng(FOG_SEED);
+  for (let i = 0; i < FOG_PUFFS; i++) {
+    const x = random() * size;
+    const y = random() * size;
+    const r = (FOG_PUFF_MIN + random() * (FOG_PUFF_MAX - FOG_PUFF_MIN)) * dpr;
+    t.globalAlpha = 0.12 + random() * 0.38;
+    for (const dx of [-size, 0, size]) {
+      for (const dy of [-size, 0, size]) {
+        const cx = x + dx;
+        const cy = y + dy;
+        if (cx + r < 0 || cx - r > size || cy + r < 0 || cy - r > size) continue;
+        const puff = t.createRadialGradient(cx, cy, 0, cx, cy, r);
+        puff.addColorStop(0, solid);
+        puff.addColorStop(1, clear);
+        t.fillStyle = puff;
+        t.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+    }
+  }
+  const pattern = ctx.createPattern(tile, "repeat");
+  if (!pattern) return fog;
+  pattern.setTransform(new DOMMatrix().scale(1 / dpr));
+  return pattern;
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -322,6 +395,8 @@ function celebrate(el: HTMLElement, layer: HTMLElement, [x, y]: [number, number]
 export default function Globe({
   fills,
   dots,
+  discovered,
+  unveil,
   pins,
   arrow,
   balloon,
@@ -352,6 +427,9 @@ export default function Globe({
     flight: null as { from: [number, number]; to: [number, number]; t: number; altitude: number } | null,
     /** Basket position in CSS pixels, for effects. */
     basket: [0, 0] as [number, number],
+    /** When each lifting fog started to fade, by ISO numeric id. */
+    lifting: new Map<string, number>(),
+    unveilFrame: 0,
   });
   const drawRef = useRef<() => void>(() => {});
   const [picked, setPicked] = useState<{ name: string; x: number; y: number } | null>(null);
@@ -471,18 +549,46 @@ export default function Globe({
       ctx.lineWidth = 0.6;
       ctx.stroke();
 
+      // Fog: full over undiscovered countries, fading out over those being unveiled, none elsewhere.
+      const now = performance.now();
+      const veiled = (numeric: string) => discovered !== undefined && !discovered.has(numeric);
+      const fogOf = (numeric: string): number => {
+        if (veiled(numeric)) return 1;
+        const begin = s.lifting.get(numeric);
+        if (begin === undefined) return 0;
+        return 1 - easeOut(Math.min(1, Math.max(0, (now - begin) / UNVEIL_MS)));
+      };
+      const fog = discovered || s.lifting.size ? fogPattern(ctx, dpr) : null;
+      const land = cssVar("--land");
+
+      // All land in one pass, under the fog when there is one; discovered countries are cleared below.
       ctx.beginPath();
       world.countries.forEach((f) => path(f));
-      ctx.fillStyle = cssVar("--land");
+      ctx.fillStyle = discovered && fog ? fog : land;
       ctx.fill();
 
+      const verdete = cssVar("--verdete");
       world.countries.forEach((f) => {
-        const color = fills.get(String(f.id));
+        const numeric = String(f.id);
+        if (veiled(numeric)) return;
+        const color = fills.get(numeric) ?? (discovered ? land : null);
         if (!color) return;
         ctx.beginPath();
         path(f);
         ctx.fillStyle = resolveColor(color);
         ctx.fill();
+        const alpha = fog ? fogOf(numeric) : 0;
+        if (!fog || alpha <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = fog;
+        ctx.fill();
+        // A glow along the border while the fog thins, brightest halfway.
+        ctx.globalAlpha = Math.sin(Math.PI * alpha);
+        ctx.strokeStyle = verdete;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
       });
 
       ctx.beginPath();
@@ -498,19 +604,55 @@ export default function Globe({
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Tiny countries: a dot on the visible hemisphere, with a ring to stand out.
-      dots.forEach(({ lnglat, color, hidden }) => {
+      // Tiny countries on the visible hemisphere: a filled dot, or a ring around the spot.
+      const ringEdge = cssVar("--line-strong");
+      dots.forEach(({ lnglat, color, numeric, hidden, ring }) => {
         if (hidden) return;
         const p = projection(lnglat);
         if (!p) return;
         if (!isVisible(lnglat, view)) return;
+        if (!ring) {
+          ctx.beginPath();
+          ctx.arc(p[0], p[1], DOT_RADIUS, 0, Math.PI * 2);
+          ctx.fillStyle = resolveColor(color);
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = cssVar("--ink");
+          ctx.stroke();
+          return;
+        }
+        // A ring circles the place without covering it; its colour is the country's, unless still in fog.
+        // Undiscovered, it is an empty dashed ring; discovered, a tinted solid one, crossfading as the fog lifts.
+        const fill = resolveColor(color);
+        const veil = fog ? fogOf(numeric) : 0;
+        ctx.save();
         ctx.beginPath();
-        ctx.arc(p[0], p[1], DOT_RADIUS, 0, Math.PI * 2);
-        ctx.fillStyle = resolveColor(color);
+        ctx.arc(p[0], p[1], RING_RADIUS, 0, Math.PI * 2);
+        if (veil < 1 && fill !== land) {
+          ctx.globalAlpha = (1 - veil) * 0.3;
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.globalAlpha = 1 - veil;
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = fill;
+          ctx.stroke();
+        } else if (veil < 1) {
+          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = ringEdge;
+          ctx.stroke();
+        }
+        if (veil > 0) {
+          ctx.globalAlpha = veil;
+          ctx.setLineDash([2.5, 2.5]);
+          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = ringEdge;
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = cssVar("--ink");
         ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = cssVar("--ink");
-        ctx.stroke();
       });
 
       ctx.beginPath();
@@ -562,7 +704,27 @@ export default function Globe({
       scheme.removeEventListener("change", onScheme);
       cancelAnimationFrame(s.frame);
     };
-  }, [world, fills, dots, pins, arrow, hasBalloon, horizon]);
+  }, [world, fills, dots, discovered, pins, arrow, hasBalloon, horizon]);
+
+  // Lift the fog off newly discovered countries, frame by frame until it is gone, once the map is there.
+  useEffect(() => {
+    if (!world || !unveil?.length || reducedMotion()) return;
+    const s = state.current;
+    const begin = performance.now() + UNVEIL_DELAY;
+    for (const numeric of unveil) s.lifting.set(numeric, begin);
+    const step = (now: number) => {
+      for (const [numeric, start] of s.lifting) if (now - start >= UNVEIL_MS) s.lifting.delete(numeric);
+      drawRef.current();
+      if (s.lifting.size) s.unveilFrame = requestAnimationFrame(step);
+    };
+    cancelAnimationFrame(s.unveilFrame);
+    s.unveilFrame = requestAnimationFrame(step);
+  }, [unveil, world]);
+  // A fog still lifting keeps going through prop changes, and stops only when the globe goes.
+  useEffect(() => {
+    const s = state.current;
+    return () => cancelAnimationFrame(s.unveilFrame);
+  }, []);
 
   // The balloon can change without a flight: redraw to place it.
   useEffect(() => {

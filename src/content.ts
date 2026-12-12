@@ -161,9 +161,12 @@ const pt = {
     count: (mastered: number, total: number) => `${mastered} de ${total}`,
     totals: (facets: number, countries: number) =>
       `${facets} ${facets === 1 ? "categoria dominada" : "categorias dominadas"} em ${countries} ${countries === 1 ? "país jogado" : "países jogados"}`,
-    empty: "Seu atlas está em branco. Cada país que você joga nos desafios diários ou no jogo livre aparece aqui.",
+    empty: "Seu atlas ainda está coberto de névoa. Cada país que você joga nos desafios diários ou no jogo livre aparece aqui, e sai da névoa no primeiro acerto.",
     daily: { won: "acertou no diário", lost: "não acertou no diário" } as Record<DailyOutcome, string>,
     legendUnseen: "não jogado",
+    legendFog: "na névoa",
+    legendSmall: "país pequeno, dentro do anel",
+    foggy: "na névoa, sem acerto ainda",
     legendMastered: "dominado",
     legendStart: "começando",
     legendAll: "tudo dominado",
@@ -177,6 +180,13 @@ const pt = {
     box: (n: number) => `caixa ${n}`,
     cta: (n: number) => (n ? `Treinar ${n} ${n === 1 ? "revisão" : "revisões"} de hoje` : "Ver o treino"),
     card: (facets: number) => (facets ? `${facets} ${facets === 1 ? "categoria dominada" : "categorias dominadas"}` : "Comece jogando um desafio"),
+  },
+  discovery: {
+    title: "Descoberto",
+    world: (percent: number) => `${percent}% do mundo`,
+    hint: "Um país sai da névoa no primeiro acerto, em qualquer categoria.",
+    share: (found: number, total: number, percent: number) => `${found} de ${total} · ${percent}%`,
+    subregions: (region: string) => `Sub-regiões: ${region}`,
   },
   atlasPlay: {
     tapHint: "Toque num país do globo ou da lista para achar a bandeira dele entre quatro.",
@@ -395,9 +405,12 @@ const en: Content = {
     count: (mastered, total) => `${mastered} of ${total}`,
     totals: (facets, countries) =>
       `${facets} ${facets === 1 ? "category" : "categories"} mastered across ${countries} ${countries === 1 ? "country" : "countries"} played`,
-    empty: "Your atlas is blank. Every country you play in the daily challenges or in free play shows up here.",
+    empty: "Your atlas is still covered in fog. Every country you play in the daily challenges or in free play shows up here, and comes out of the fog with your first right answer.",
     daily: { won: "solved in the daily", lost: "missed in the daily" },
     legendUnseen: "not played",
+    legendFog: "in the fog",
+    legendSmall: "small country, inside the ring",
+    foggy: "in the fog, no right answer yet",
     legendMastered: "mastered",
     legendStart: "starting",
     legendAll: "all mastered",
@@ -411,6 +424,13 @@ const en: Content = {
     box: (n) => `box ${n}`,
     cta: (n) => (n ? `Practise today's ${n} ${n === 1 ? "review" : "reviews"}` : "Open practice"),
     card: (facets) => (facets ? `${facets} ${facets === 1 ? "category" : "categories"} mastered` : "Start by playing a challenge"),
+  },
+  discovery: {
+    title: "Discovered",
+    world: (percent) => `${percent}% of the world`,
+    hint: "A country comes out of the fog with your first right answer, in any category.",
+    share: (found, total, percent) => `${found} of ${total} · ${percent}%`,
+    subregions: (region) => `Subregions: ${region}`,
   },
   atlasPlay: {
     tapHint: "Tap a country on the globe or in the list to pick its flag out of four.",
@@ -487,6 +507,11 @@ export const CONTENT: Record<Locale, Content> = { pt, en };
 /** "tomorrow" or "in N days", for a review that many days ahead. */
 export function reviewWhen(t: Content, days: number): string {
   return days <= 1 ? t.practice.tomorrow : t.practice.inDays(days);
+}
+
+/** A region or subregion name in the locale; English is the dataset's own spelling. */
+export function regionName(locale: Locale, name: string): string {
+  return locale === "pt" ? (REGION_PT[name] ?? name) : name;
 }
 
 /** Region and subregion names as the dataset spells them, in Portuguese. */
