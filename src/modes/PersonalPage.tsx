@@ -14,8 +14,8 @@ export function PersonalPage({ locale, page }: { locale: Locale; page: keyof typ
   const Screen = SCREENS[page];
   return (
     <Shell locale={locale} page={page}>
-      <h1 className="mode-title">{t[page].name}</h1>
-      <Suspense fallback={<p className="loading-note">{t.loading}</p>}>
+      <h1 className="mt-1 mb-3 text-[1.75rem] font-extrabold">{t[page].name}</h1>
+      <Suspense fallback={<p className="text-muted">{t.loading}</p>}>
         <Screen locale={locale} />
       </Suspense>
     </Shell>

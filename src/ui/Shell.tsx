@@ -2,7 +2,10 @@ import Link from "next/link";
 import { CONTENT, ROUTES, type Page } from "@/content";
 import type { Locale } from "@/engine/types";
 import { Wordmark } from "./Logo";
+import { HEADER_ACTION } from "./styles";
 import { ThemeToggle } from "./ThemeToggle";
+
+const COLUMN = "mx-auto w-full max-w-[68rem] px-4";
 
 /** Header and footer shared by every page, in one locale. */
 export function Shell({
@@ -21,20 +24,20 @@ export function Shell({
   const other: Locale = locale === "pt" ? "en" : "pt";
   return (
     <>
-      <header className="site-header">
-        <Link href={ROUTES[locale].lobby} className="home-link" aria-label={`Geolarium, ${t.home}`}>
+      <header className={`${COLUMN} flex items-center justify-between py-3`}>
+        <Link href={ROUTES[locale].lobby} aria-label={`Geolarium, ${t.home}`}>
           <Wordmark />
         </Link>
-        <nav className="header-actions">
+        <nav className="flex items-center gap-1">
           {/* Different root layouts per locale: a plain link does the full reload anyway. */}
-          <a href={otherHref ?? ROUTES[other][page]} hrefLang={CONTENT[other].htmlLang} lang={CONTENT[other].htmlLang} className="locale-link" aria-label={t.otherLocaleLabel}>
+          <a href={otherHref ?? ROUTES[other][page]} hrefLang={CONTENT[other].htmlLang} lang={CONTENT[other].htmlLang} className={HEADER_ACTION} aria-label={t.otherLocaleLabel}>
             {t.otherLocale}
           </a>
           <ThemeToggle labels={t.theme} />
         </nav>
       </header>
-      <main className="site-main">{children}</main>
-      <footer className="site-footer">
+      <main className={`${COLUMN} flex-1 pb-8`}>{children}</main>
+      <footer className={`${COLUMN} border-t border-line pt-6 pb-8 text-[0.8125rem] text-muted`}>
         <p>{t.footer.borders}</p>
         <p>{t.footer.credits}</p>
       </footer>

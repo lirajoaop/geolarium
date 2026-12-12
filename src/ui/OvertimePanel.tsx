@@ -4,6 +4,7 @@ import type { Round } from "@/engine/round";
 import { HINT_COST } from "@/engine/scoring";
 import type { Country, Locale } from "@/engine/types";
 import { displayNames } from "./CountryCard";
+import { BUTTON_QUIET } from "./styles";
 
 function hintValue(hint: Hint, country: Country, locale: Locale): string {
   const capitalize = (s: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
@@ -54,13 +55,13 @@ export function OvertimePanel({ round, limit, target, locale, t, giveUpLabel, on
       )}
       <div className="mt-3 flex flex-col gap-2">
         {canTakeHint(round, limit) ? (
-          <button type="button" className="button-quiet w-full" onClick={onHint}>
+          <button type="button" className={`${BUTTON_QUIET} w-full`} onClick={onHint}>
             {t.hint(HINT_COST)}
           </button>
         ) : (
           <p className="text-[0.9375rem] text-muted">{t.noHints}</p>
         )}
-        <button type="button" className="button-quiet w-full" onClick={onGiveUp}>
+        <button type="button" className={`${BUTTON_QUIET} w-full`} onClick={onGiveUp}>
           {giveUpLabel}
         </button>
       </div>

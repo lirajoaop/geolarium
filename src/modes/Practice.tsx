@@ -17,6 +17,7 @@ import { countryByNumeric, flagSrc, getCountry, km, lngLat, needsDot, zoomToFit 
 import { updateProgress, useProgress } from "@/lib/store";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
+import { BUTTON_PRIMARY, BUTTON_QUIET, TEXT_LINK } from "@/ui/styles";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
@@ -98,13 +99,13 @@ export default function Practice({ locale }: { locale: Locale }) {
         <p>{next ? t.practice.nextReview(reviewWhen(t, next.day - today), next.count) : t.practice.emptyNew}</p>
         <p className="text-muted">{t.practice.freeNote}</p>
         <div className="flex flex-wrap gap-2">
-          <Link href={ROUTES[locale].free} className="button-primary">
+          <Link href={ROUTES[locale].free} className={BUTTON_PRIMARY}>
             {t.practice.free}
           </Link>
-          <Link href={ROUTES[locale].atlas} className="button-quiet">
+          <Link href={ROUTES[locale].atlas} className={BUTTON_QUIET}>
             {t.practice.toAtlas}
           </Link>
-          <Link href={ROUTES[locale].lobby} className="button-quiet">
+          <Link href={ROUTES[locale].lobby} className={BUTTON_QUIET}>
             {t.practice.toLobby}
           </Link>
         </div>
@@ -158,7 +159,7 @@ export default function Practice({ locale }: { locale: Locale }) {
               )}
               <p className="text-muted">{feedback.correct ? t.practice.moved(box) : t.practice.reset}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" className="button-primary" autoFocus onClick={() => setFeedback(null)}>
+                <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={() => setFeedback(null)}>
                   {queue.length ? t.practice.next : t.practice.finish}
                 </button>
               </div>
@@ -177,7 +178,7 @@ export default function Practice({ locale }: { locale: Locale }) {
                 return null;
               }}
             />
-            <button type="button" className="button-quiet mt-4 w-full" onClick={() => answer(null)}>
+            <button type="button" className={`${BUTTON_QUIET} mt-4 w-full`} onClick={() => answer(null)}>
               {t.practice.dontKnow}
             </button>
           </>
@@ -185,7 +186,7 @@ export default function Practice({ locale }: { locale: Locale }) {
 
         <p className="mt-6 border-t border-line pt-4 text-[0.9375rem] text-muted">
           {t.practice.freeNote}{" "}
-          <Link href={ROUTES[locale].free} className="text-link">
+          <Link href={ROUTES[locale].free} className={TEXT_LINK}>
             {t.practice.free}
           </Link>
         </p>

@@ -12,12 +12,12 @@ export function ModePage({ locale, mode }: { locale: Locale; mode: PlayableMode 
   const Game = mode === "hotcold" ? HotCold : Flag;
   return (
     <Shell locale={locale} page={mode}>
-      <div className="mode-heading">
-        <h1 className="mode-title">{t.modes[mode].name}</h1>
+      <div className="relative flex items-baseline gap-2.5">
+        <h1 className="mt-1 mb-3 text-[1.75rem] font-extrabold">{t.modes[mode].name}</h1>
         {/* On a phone the Hot/Cold intro waits here, so the globe and the field fit above the keyboard. */}
         {mode === "hotcold" && <InfoTip label={t.hotcold.about} text={t.hotcold.intro} />}
       </div>
-      <Suspense fallback={<p className="loading-note">{t.loading}</p>}>
+      <Suspense fallback={<p className="text-muted">{t.loading}</p>}>
         <Game locale={locale} />
       </Suspense>
     </Shell>

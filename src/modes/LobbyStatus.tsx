@@ -11,6 +11,7 @@ import type { Locale } from "@/engine/types";
 import { useToday } from "@/lib/daily-round";
 import { countryIds } from "@/lib/game-data";
 import { useProgress } from "@/lib/store";
+import { CARD_CTA, CARD_CTA_QUIET } from "@/ui/styles";
 
 const BROWSER_ONLY = "Depends on today's date and progress saved in this browser.";
 const PLAYABLE: PlayableMode[] = ["hotcold", "flag"];
@@ -33,7 +34,7 @@ export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMod
   const t = CONTENT[locale].card;
   const day = useToday();
   const progress = useProgress();
-  if (!progress) return <span className="mode-cta">{t.play}</span>;
+  if (!progress) return <span className={CARD_CTA}>{t.play}</span>;
   const round = progress.daily[mode][day];
   const stats = modeStats(progress, mode);
   const cta = !round || round.guesses.length === 0
@@ -45,8 +46,8 @@ export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMod
         : t.resume(round.guesses.length);
   return (
     <>
-      <span className={`mode-cta ${round?.status === "won" ? "is-done" : ""}`}>{cta}</span>
-      <span className="mode-stats">{t.stats(stats.won, stats.played)}</span>
+      <span className={`${CARD_CTA} ${round?.status === "won" ? "before:content-['✓_']" : ""}`}>{cta}</span>
+      <span className="text-[0.875rem] text-muted">{t.stats(stats.won, stats.played)}</span>
     </>
   );
 }
@@ -87,8 +88,8 @@ export function PersonalStatus({ locale, page }: { locale: Locale; page: "atlas"
   const progress = useProgress();
   if (!progress) return null;
   if (page === "atlas") {
-    return <span className="mode-cta">{t.atlas.card(atlasTotals(progress.cards, countryIds).facetsMastered)}</span>;
+    return <span className={CARD_CTA}>{t.atlas.card(atlasTotals(progress.cards, countryIds).facetsMastered)}</span>;
   }
   const due = trainingQueue(progress.cards, day, TRAINABLE_FACETS).length;
-  return <span className={`mode-cta${due ? "" : " is-quiet"}`}>{t.practice.card(due)}</span>;
+  return <span className={due ? CARD_CTA : CARD_CTA_QUIET}>{t.practice.card(due)}</span>;
 }

@@ -21,7 +21,7 @@ export function LogoMark({ size = 32, className }: { size?: number; className?: 
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={`wordmark ${className ?? ""}`}>
+    <span className={`inline-flex items-center gap-2 font-display text-[1.375rem] font-bold tracking-[-0.01em] ${className ?? ""}`}>
       <LogoMark size={28} />
       <span>geolarium</span>
     </span>

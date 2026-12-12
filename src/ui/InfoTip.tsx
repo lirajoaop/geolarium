@@ -24,11 +24,13 @@ export function InfoTip({ label, text }: { label: string; text: string }) {
     };
   }, [open]);
 
+  // Side by side there is room for the intro itself, so the tip hides from the split breakpoint up.
   return (
-    <span ref={root} className="info-tip">
+    <span ref={root} className="mb-2 inline-flex self-center split:hidden">
       <button
         type="button"
-        className="info-tip-button"
+        // The ::after gives a bigger hit area than the drawn circle.
+        className="relative grid size-7 cursor-pointer place-items-center rounded-full border-[1.5px] border-line-strong bg-transparent font-[Georgia,serif] text-[0.9375rem] font-extrabold text-muted italic after:absolute after:-inset-2 after:content-[''] aria-expanded:border-ink aria-expanded:text-ink"
         aria-label={label}
         aria-expanded={open}
         aria-controls={id}
@@ -36,7 +38,7 @@ export function InfoTip({ label, text }: { label: string; text: string }) {
       >
         i
       </button>
-      <span id={id} role="note" className="info-tip-bubble" hidden={!open}>
+      <span id={id} role="note" className="absolute top-[calc(100%-0.25rem)] left-0 z-20 w-max max-w-[min(20rem,100%)] rounded-[0.875rem] border-[1.5px] border-line-strong bg-panel px-3.5 py-2.5 text-[0.9375rem] leading-[1.4] text-ink shadow-[0_6px_20px_rgb(14_26_25/0.25)]" hidden={!open}>
         {text}
       </span>
     </span>
