@@ -67,6 +67,7 @@ const PT_BR_NAMES: Record<string, string> = {
   CZE: "Tchéquia",
   MKD: "Macedônia do Norte",
   MWI: "Malaui",
+  NLD: "Países Baixos",
   PER: "Peru",
   PNG: "Papua-Nova Guiné",
   POL: "Polônia",

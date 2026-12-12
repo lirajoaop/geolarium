@@ -51,6 +51,7 @@ describe("PT-BR spelling", () => {
     ["BWA", "Botsuana", "Botswana"],
     ["DJI", "Djibuti", "Djibouti"],
     ["MWI", "Malaui", "Malawi"],
+    ["NLD", "Países Baixos", "Holanda"],
     ["PNG", "Papua-Nova Guiné", "Papua Nova Guiné"],
     ["TKM", "Turcomenistão", "Turquemenistão"],
   ])("%s is named %s and still accepts %s", (id, ptBr, ptPt) => {
