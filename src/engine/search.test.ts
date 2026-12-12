@@ -54,6 +54,15 @@ describe("PT-BR spelling", () => {
     expect(search.find(ptPt)?.id).toBe(id);
   });
 
+  it.each([
+    ["SWZ", "Essuatíni", "Eswatini", "Suazilândia"],
+    ["CPV", "Cabo Verde", "Cabo Verde", "Cape Verde"],
+  ])("%s uses its current name and still accepts the old one", (id, pt, en, old) => {
+    const country = countries.find((c) => c.id === id) as Country;
+    expect(country.name).toEqual({ pt, en });
+    expect(search.find(old)?.id).toBe(id);
+  });
+
   it("suggests the PT-BR name", () => {
     expect(search.suggest("quên", "pt").map((c) => c.name.pt)).toContain("Quênia");
   });

@@ -1939,12 +1939,13 @@
     "numeric": "132",
     "name": {
       "pt": "Cabo Verde",
-      "en": "Cape Verde"
+      "en": "Cabo Verde"
     },
     "aliases": [
       "Republic of Cabo Verde",
       "República de Cabo Verde",
-      "CV"
+      "CV",
+      "Cape Verde"
     ],
     "capital": {
       "pt": [
