@@ -1,4 +1,4 @@
-import { INTERVALS, MAX_BOX, review, type Card } from "./leitner";
+import { INTERVALS, isDue, MAX_BOX, review, type Card } from "./leitner";
 import type { Facet } from "./types";
 
 /**
@@ -41,9 +41,18 @@ export const cardKey = (countryId: string, facet: Facet) => `${countryId}:${face
 /** Id of the event a daily round produces: the same on every device, so it is never counted twice. */
 export const dailyEventId = (mode: string, day: number) => `daily:${mode}:${day}`;
 
+/**
+ * True when an answer is only practice and leaves its card as it was: an
+ * atlas answer on a card that is not due yet. Every other answer moves it.
+ */
+export function isPracticeOnly(card: Card | undefined, origin: Origin, day: number): boolean {
+  return origin === "atlas" && !isDue(card, day);
+}
+
 /** The card after one event. */
 export function applyEvent(card: Card | undefined, event: ProgressEvent): Card {
   if (event.kind === "legacy") return { box: event.box, due: event.due };
+  if (card && isPracticeOnly(card, event.origin, event.day)) return card;
   return review(card, event.correct, event.day, MIN_BOX[event.origin]);
 }
 

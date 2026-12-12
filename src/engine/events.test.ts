@@ -4,6 +4,7 @@ import {
   dailyEventId,
   deriveCards,
   isEvent,
+  isPracticeOnly,
   legacyEvents,
   mergeEvents,
   type AnswerEvent,
@@ -57,6 +58,34 @@ describe("mergeEvents", () => {
     const merged = mergeEvents(a, b);
     expect(merged.map((e) => e.day)).toEqual([1, 3, 5]);
     expect(deriveCards(merged)[cardKey("BRA", "flag")]).toEqual({ box: 3, due: 9 });
+  });
+});
+
+describe("atlas answers", () => {
+  it("move a new or due card like practice", () => {
+    expect(deriveCards([answer(1, true, "atlas")])["BRA:flag"]).toEqual({ box: 1, due: 2 });
+    expect(deriveCards([answer(1, true, "atlas"), answer(2, true, "atlas")])["BRA:flag"]).toEqual({ box: 2, due: 4 });
+    expect(deriveCards([answer(1, true, "daily"), answer(3, false, "atlas")])["BRA:flag"]).toEqual({ box: 1, due: 4 });
+  });
+
+  it("are only practice on a card that is not due yet, right or wrong", () => {
+    const events = [answer(1, true, "daily"), answer(2, true, "atlas"), answer(2, false, "atlas")];
+    expect(deriveCards(events)["BRA:flag"]).toEqual({ box: 2, due: 3 });
+    expect(boxStep(events, "BRA", "flag")).toEqual({ from: 2, to: 2 });
+  });
+
+  it("follow the replay order, so a merged log decides by the day each answer was given", () => {
+    // The daily win is due on day 3: the day 2 answer is practice, the day 3 one moves the card.
+    const events = [answer(3, true, "atlas"), answer(1, true, "daily"), answer(2, true, "atlas")];
+    expect(deriveCards(events)["BRA:flag"]).toEqual({ box: 3, due: 7 });
+  });
+
+  it("is a rule of the atlas only", () => {
+    expect(isPracticeOnly({ box: 2, due: 5 }, "atlas", 4)).toBe(true);
+    expect(isPracticeOnly({ box: 2, due: 5 }, "atlas", 5)).toBe(false);
+    expect(isPracticeOnly(undefined, "atlas", 4)).toBe(false);
+    expect(isPracticeOnly({ box: 2, due: 5 }, "practice", 4)).toBe(false);
+    expect(isPracticeOnly({ box: 2, due: 5 }, "daily", 4)).toBe(false);
   });
 });
 

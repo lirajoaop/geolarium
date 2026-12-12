@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { CONTENT, ROUTES } from "@/content";
 import {
@@ -17,15 +17,19 @@ import {
   type AtlasTone,
   type AtlasView,
 } from "@/engine/atlas";
+import { choiceOptions, pickFindTarget } from "@/engine/atlas-play";
+import { heat } from "@/engine/distance";
 import { MASTERED_BOX } from "@/engine/leitner";
 import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
 import { FACETS, type Facet, type Locale } from "@/engine/types";
 import type { GlobeDot } from "@/globe/Globe";
+import { heatColor } from "@/globe/palette";
 import { useToday } from "@/lib/daily-round";
-import { countries, countryByNumeric, countryIds, getCountry, lngLat, needsDot } from "@/lib/game-data";
+import { countries, countryByNumeric, countryIds, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { useProgress } from "@/lib/store";
 import { GLOBE_LOADING } from "@/globe/styles";
 import { BUTTON_PRIMARY, BUTTON_QUIET, SWATCH } from "@/ui/styles";
+import { answerInAtlas, ChoicePanel, FindPanel, type AtlasPlay } from "./AtlasPlay";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
@@ -36,6 +40,11 @@ const VIEWS: readonly AtlasView[] = ["all", ...FACETS];
 const LEGEND_SWATCH = `${SWATCH} size-3.5`;
 const VIEW_COUNT = "text-[0.8125rem] tabular-nums opacity-85";
 const TONES = [1, 2, 3, 4, 5] as const;
+const TARGET_COLOR = "var(--verdete)";
+/** Enough zoom to show a small country found on the globe, with its neighbours. */
+const FIND_ZOOM = 3;
+/** Countries just asked to find stay out of the draw for this many questions. */
+const FIND_RECENT = 30;
 const TONE_COLOR: Record<Exclude<AtlasTone, null>, string> = {
   1: "var(--atlas-learning)",
   2: "var(--atlas-1)",
@@ -102,7 +111,55 @@ export default function Atlas({ locale }: { locale: Locale }) {
   const today = useToday();
   const progress = useProgress();
   const [view, setView] = useState<AtlasView>("all");
+  const [play, setPlay] = useState<AtlasPlay | null>(null);
+  const [recentFinds, setRecentFinds] = useState<string[]>([]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const globeRef = useRef<HTMLDivElement>(null);
   const cards = useMemo(() => progress?.cards ?? {}, [progress]);
+  const finding = play?.kind === "find" ? play : null;
+  /** Bumped each time a question opens, to bring it into view. */
+  const [opened, setOpened] = useState<{ kind: AtlasPlay["kind"]; n: number } | null>(null);
+
+  // A new question comes into view: the panel for a tapped country, the globe for one to find.
+  useEffect(() => {
+    if (!opened) return;
+    const target = opened.kind === "find" ? globeRef.current : panelRef.current;
+    const rect = target?.getBoundingClientRect();
+    if (target && rect && (rect.top < 0 || rect.bottom > window.innerHeight)) {
+      target.scrollIntoView({ behavior: "smooth", block: opened.kind === "find" ? "start" : "nearest" });
+    }
+  }, [opened]);
+
+  function open(next: AtlasPlay) {
+    setPlay(next);
+    setOpened((o) => ({ kind: next.kind, n: (o?.n ?? 0) + 1 }));
+  }
+
+  function openCountry(countryId: string) {
+    open({ kind: "choice", countryId, facet: null, options: [], picked: null, answer: null });
+  }
+
+  function changeChoice(next: AtlasPlay) {
+    const fresh = next.kind === "choice" && next.facet && next.answer === null && next.options.length === 0;
+    const facetChanged = next.kind === "choice" && play?.kind === "choice" && next.facet !== play.facet;
+    if (next.kind === "choice" && next.facet && (fresh || facetChanged)) {
+      setPlay({ ...next, options: choiceOptions(countries, getCountry(next.countryId), next.facet, Math.random) });
+    } else {
+      setPlay(next);
+    }
+  }
+
+  function startFind() {
+    const countryId = pickFindTarget(countryIds, cards, today, recentFinds, Math.random);
+    setRecentFinds((r) => [...r, countryId].slice(-FIND_RECENT));
+    open({ kind: "find", countryId, picked: null, answer: null });
+  }
+
+  function answerFind(picked: string | null) {
+    if (!finding || finding.answer || !progress) return;
+    const answer = answerInAtlas(progress, finding.countryId, "location", picked === finding.countryId, today);
+    setPlay({ ...finding, picked, answer });
+  }
   const viewName = view === "all" ? t.atlas.all : t.facets[view];
 
   const { fills, dots, mastered, learning } = useMemo(() => {
@@ -124,6 +181,27 @@ export default function Atlas({ locale }: { locale: Locale }) {
     const byProgress = (a: Row, b: Row) => b.tone - a.tone || b.score - a.score || byName(a, b);
     return { fills, dots, mastered: mastered.sort(byName), learning: learning.sort(byProgress) };
   }, [cards, view, locale]);
+
+  /** The globe while finding: blank, with every tiny country tappable; then the answer and the tap. */
+  const findGlobe = useMemo(() => {
+    if (!finding) return null;
+    const fills = new Map<string, string>();
+    const colors = new Map<string, string>();
+    if (finding.answer) {
+      colors.set(finding.countryId, TARGET_COLOR);
+      if (finding.picked && finding.picked !== finding.countryId) {
+        const d = km(finding.picked, finding.countryId);
+        colors.set(finding.picked, heatColor(d === 0 ? 1 : heat(d)));
+      }
+    }
+    for (const [id, color] of colors) fills.set(getCountry(id).numeric, color);
+    const dots: GlobeDot[] = countries
+      .filter(needsDot)
+      .map((c) => ({ lnglat: lngLat(c), color: colors.get(c.id) ?? "var(--land)", numeric: c.numeric }));
+    const target = getCountry(finding.countryId);
+    const focus = finding.answer ? { lnglat: lngLat(target), zoom: zoomToFit(target, FIND_ZOOM) } : null;
+    return { fills, dots, focus };
+  }, [finding]);
 
   const totals = atlasTotals(cards, countryIds);
   const due = trainingQueue(cards, today, TRAINABLE_FACETS).length;
@@ -149,15 +227,23 @@ export default function Atlas({ locale }: { locale: Locale }) {
 
   return (
     <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
-      <div className="split:sticky split:top-4">
+      <div className="split:sticky split:top-4" ref={globeRef}>
         <Globe
-          fills={fills}
-          dots={dots}
-          focus={null}
-          label={t.atlas.globeLabel(viewName, mastered.length)}
+          fills={findGlobe?.fills ?? fills}
+          dots={findGlobe?.dots ?? dots}
+          focus={findGlobe?.focus ?? null}
+          label={finding ? t.atlasPlay.globeFind : t.atlas.globeLabel(viewName, mastered.length)}
+          onPick={(numeric) => {
+            const country = countryByNumeric.get(numeric);
+            if (!country) return;
+            if (!finding) openCountry(country.id);
+            else if (!finding.answer) answerFind(country.id);
+          }}
           nameOf={(numeric) => {
             const country = countryByNumeric.get(numeric);
             if (!country) return null;
+            // While finding, naming countries would give the answer away.
+            if (finding) return finding.answer ? country.name[locale] : null;
             const tone = atlasTone(cards, country.id, view);
             const name = country.name[locale];
             return tone === null ? name : t.atlas.tapped(name, detail(country.id, tone));
@@ -193,32 +279,50 @@ export default function Atlas({ locale }: { locale: Locale }) {
       </div>
 
       <div>
-        <p className="mb-3 text-muted">{t.atlas.intro}</p>
+        {play && progress && (
+          <div ref={panelRef} className="mb-4 scroll-mt-4">
+            {play.kind === "choice" ? (
+              <ChoicePanel
+                play={play}
+                progress={progress}
+                today={today}
+                locale={locale}
+                t={t}
+                onChange={changeChoice}
+                onClose={() => setPlay(null)}
+              />
+            ) : (
+              <FindPanel
+                play={play}
+                progress={progress}
+                today={today}
+                locale={locale}
+                t={t}
+                onDontKnow={() => answerFind(null)}
+                onNext={startFind}
+                onClose={() => setPlay(null)}
+              />
+            )}
+          </div>
+        )}
+
+        <p className="mb-3 text-muted">
+          {t.atlas.intro} {t.atlasPlay.tapHint}
+        </p>
 
         <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-1.5" role="group" aria-label={t.atlas.viewsLabel}>
           {VIEWS.map((v) => {
-            const locked = v !== "all" && !TRAINABLE_FACETS.includes(v);
-            const count = v === "all" || locked ? null : facetCount(cards, countryIds, v);
+            const count = v === "all" ? null : facetCount(cards, countryIds, v);
             return (
               <button
                 key={v}
                 type="button"
-                className="flex min-h-12 cursor-pointer flex-col items-start gap-0.5 rounded-xl border-[1.5px] border-line-strong bg-panel px-3 py-2 text-left text-ink enabled:hover:border-ink aria-pressed:border-verdete aria-pressed:bg-verdete aria-pressed:text-on-verdete disabled:cursor-not-allowed disabled:border-dashed disabled:text-muted"
+                className="flex min-h-12 cursor-pointer flex-col items-start gap-0.5 rounded-xl border-[1.5px] border-line-strong bg-panel px-3 py-2 text-left text-ink hover:border-ink aria-pressed:border-verdete aria-pressed:bg-verdete aria-pressed:text-on-verdete"
                 aria-pressed={view === v}
-                disabled={locked}
                 onClick={() => setView(v)}
               >
                 <span className="font-bold">{v === "all" ? t.atlas.all : t.facets[v]}</span>
                 {count && <span className={VIEW_COUNT}>{t.atlas.count(count.mastered, countryIds.length)}</span>}
-                {locked && (
-                  <span className={`${VIEW_COUNT} inline-flex items-center gap-1`}>
-                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                      <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" />
-                      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                    </svg>
-                    {t.atlas.soon}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -233,6 +337,9 @@ export default function Atlas({ locale }: { locale: Locale }) {
         <Link href={ROUTES[locale].practice} className={`${due ? BUTTON_PRIMARY : BUTTON_QUIET} mt-4 mb-1 w-full`}>
           {t.atlas.cta(due)}
         </Link>
+        <button type="button" className={`${BUTTON_QUIET} mt-2 mb-1 w-full`} onClick={startFind}>
+          {t.atlasPlay.find}
+        </button>
 
         {[
           { title: t.atlas.masteredList, list: mastered },
@@ -246,15 +353,21 @@ export default function Atlas({ locale }: { locale: Locale }) {
                 </h2>
                 <ul className="grid gap-1">
                   {list.map(({ id, tone }) => (
-                    <li key={id} className="flex items-center gap-3 rounded-xl bg-panel px-3 py-2">
-                      <span className={`${SWATCH} size-5`} style={{ background: TONE_COLOR[tone] }} aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold">{getCountry(id).name[locale]}</span>
-                        {view !== "all" && (
-                          <span className="block text-[0.8125rem] text-muted">{detail(id, tone)}</span>
-                        )}
-                      </span>
-                      <FacetRings boxes={countryBoxes(cards, id)} view={view} label={t.atlas.ringsLabel(boxesSummary(id))} />
+                    <li key={id}>
+                      <button
+                        type="button"
+                        className="flex w-full cursor-pointer items-center gap-3 rounded-xl border-0 bg-panel px-3 py-2 text-left text-ink hover:bg-paper-deep"
+                        onClick={() => openCountry(id)}
+                      >
+                        <span className={`${SWATCH} size-5`} style={{ background: TONE_COLOR[tone] }} aria-hidden="true" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold">{getCountry(id).name[locale]}</span>
+                          {view !== "all" && (
+                            <span className="block text-[0.8125rem] text-muted">{detail(id, tone)}</span>
+                          )}
+                        </span>
+                        <FacetRings boxes={countryBoxes(cards, id)} view={view} label={t.atlas.ringsLabel(boxesSummary(id))} />
+                      </button>
                     </li>
                   ))}
                 </ul>
