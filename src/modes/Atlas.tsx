@@ -5,10 +5,21 @@ import Link from "next/link";
 import { use, useMemo, useState } from "react";
 import { browser } from "react-dom";
 import { CONTENT, ROUTES } from "@/content";
-import { atlasTone, atlasTotals, dailyOutcome, facetCount, FULL_TONE, type AtlasTone, type AtlasView } from "@/engine/atlas";
-import { cardKey } from "@/engine/progress";
+import {
+  atlasScore,
+  atlasTone,
+  atlasTotals,
+  countryBoxes,
+  dailyOutcome,
+  facetCount,
+  MAX_TONE,
+  type AtlasBox,
+  type AtlasTone,
+  type AtlasView,
+} from "@/engine/atlas";
+import { MASTERED_BOX } from "@/engine/leitner";
 import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
-import { FACETS, type Locale } from "@/engine/types";
+import { FACETS, type Facet, type Locale } from "@/engine/types";
 import type { GlobeDot } from "@/globe/Globe";
 import { useToday } from "@/lib/daily-round";
 import { countries, countryByNumeric, countryIds, getCountry, lngLat, needsDot } from "@/lib/game-data";
@@ -24,14 +35,67 @@ const Globe = dynamic(() => import("@/globe/Globe"), {
 const VIEWS: readonly AtlasView[] = ["all", ...FACETS];
 const LEGEND_SWATCH = `${SWATCH} size-3.5`;
 const VIEW_COUNT = "text-[0.8125rem] tabular-nums opacity-85";
+const TONES = [1, 2, 3, 4, 5] as const;
 const TONE_COLOR: Record<Exclude<AtlasTone, null>, string> = {
-  0: "var(--atlas-learning)",
-  1: "var(--atlas-1)",
-  2: "var(--atlas-2)",
-  3: "var(--atlas-3)",
+  1: "var(--atlas-learning)",
+  2: "var(--atlas-1)",
+  3: "var(--atlas-2)",
+  4: "var(--atlas-3)",
+  5: "var(--atlas-4)",
 };
 
-/** The player's globe, painted by what they have mastered in one facet or all of them. */
+/** The tone of a single facet in a given box. */
+const boxTone = (box: Exclude<AtlasBox, 0>): Exclude<AtlasTone, null> => (box === MASTERED_BOX ? MAX_TONE : box);
+
+/** Glyphs drawn inside each facet's ring, centred on 12,12. */
+const FACET_GLYPH: Record<Facet, string> = {
+  flag: "M8.75 17V7M8.75 7.5h6.75v4.75H8.75Z",
+  location: "M12 16.5s-3-3.2-3-5.25a3 3 0 0 1 6 0c0 2.05-3 5.25-3 5.25Z",
+  capital: "M12 7.5l1.3 2.7 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4Z",
+};
+
+const RING_R = 10;
+const RING_LENGTH = 2 * Math.PI * RING_R;
+
+/** One ring per facet: filled by how far its box is towards mastery. */
+function FacetRings({ boxes, view, label }: { boxes: Record<Facet, AtlasBox>; view: AtlasView; label: string }) {
+  return (
+    <span className="flex flex-none gap-1" role="img" aria-label={label}>
+      {FACETS.map((facet) => {
+        const box = boxes[facet];
+        const dimmed = view !== "all" && view !== facet;
+        return (
+          <svg key={facet} viewBox="0 0 24 24" className={`size-6 ${dimmed ? "opacity-35" : ""}`} aria-hidden="true">
+            <circle cx="12" cy="12" r={RING_R} fill="none" stroke="var(--tile)" strokeWidth="3" />
+            {box > 0 && (
+              <circle
+                cx="12"
+                cy="12"
+                r={RING_R}
+                fill="none"
+                stroke={TONE_COLOR[boxTone(box as Exclude<AtlasBox, 0>)]}
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={`${(RING_LENGTH * box) / MASTERED_BOX} ${RING_LENGTH}`}
+                transform="rotate(-90 12 12)"
+              />
+            )}
+            <path
+              d={FACET_GLYPH[facet]}
+              fill="currentColor"
+              stroke="currentColor"
+              strokeWidth={facet === "flag" ? 1.4 : 0}
+              strokeLinejoin="round"
+              className={box ? "text-ink" : "text-muted"}
+            />
+          </svg>
+        );
+      })}
+    </span>
+  );
+}
+
+/** The player's globe, painted by the Leitner box of one facet or the sum of all of them. */
 export default function Atlas({ locale }: { locale: Locale }) {
   use(browser("The atlas is drawn from progress saved in this browser."));
   const t = CONTENT[locale];
@@ -44,32 +108,42 @@ export default function Atlas({ locale }: { locale: Locale }) {
   const { fills, dots, mastered, learning } = useMemo(() => {
     const fills = new Map<string, string>();
     const dots: GlobeDot[] = [];
-    const mastered: { id: string; tone: AtlasTone }[] = [];
-    const learning: { id: string; tone: AtlasTone }[] = [];
+    type Row = { id: string; tone: Exclude<AtlasTone, null>; score: number };
+    const mastered: Row[] = [];
+    const learning: Row[] = [];
     for (const country of countries) {
       const tone = atlasTone(cards, country.id, view);
       if (tone === null) continue;
       const color = TONE_COLOR[tone];
       fills.set(country.numeric, color);
       if (needsDot(country)) dots.push({ lnglat: lngLat(country), color, numeric: country.numeric });
-      (tone > 0 ? mastered : learning).push({ id: country.id, tone });
+      (tone === MAX_TONE ? mastered : learning).push({ id: country.id, tone, score: atlasScore(cards, country.id) });
     }
-    const byName = (a: { id: string }, b: { id: string }) =>
-      getCountry(a.id).name[locale].localeCompare(getCountry(b.id).name[locale], locale);
-    return { fills, dots, mastered: mastered.sort(byName), learning: learning.sort(byName) };
+    const name = (id: string) => getCountry(id).name[locale];
+    const byName = (a: Row, b: Row) => name(a.id).localeCompare(name(b.id), locale);
+    const byProgress = (a: Row, b: Row) => b.tone - a.tone || b.score - a.score || byName(a, b);
+    return { fills, dots, mastered: mastered.sort(byName), learning: learning.sort(byProgress) };
   }, [cards, view, locale]);
 
   const totals = atlasTotals(cards, countryIds);
   const due = trainingQueue(cards, today, TRAINABLE_FACETS).length;
 
+  /** Each played facet's box, e.g. "bandeira 2/4 · capital 1/4". */
+  function boxesSummary(id: string): string {
+    const boxes = countryBoxes(cards, id);
+    return FACETS.filter((f) => boxes[f] > 0)
+      .map((f) => t.atlas.boxOf(t.facets[f].toLowerCase(), boxes[f]))
+      .join(" · ");
+  }
+
   /**
-   * What follows a country's name: how many of the four are mastered, or, in a
-   * single facet, how the daily went and where practice has taken it.
+   * What follows a country's name: every facet's box, or, in a single facet,
+   * how the daily went and where practice has taken it.
    */
-  function detail(id: string, tone: AtlasTone): string {
-    if (view === "all") return t.atlas.facetsOf(tone ?? 0);
+  function detail(id: string, tone: Exclude<AtlasTone, null>): string {
+    if (view === "all") return boxesSummary(id);
     const outcome = progress ? dailyOutcome(progress.daily, id, view) : null;
-    const practice = tone === FULL_TONE ? t.atlas.legendMastered : t.atlas.box(cards[cardKey(id, view)]?.box ?? 1);
+    const practice = tone === MAX_TONE ? t.atlas.legendMastered : t.atlas.box(tone);
     return outcome ? `${t.atlas.daily[outcome]} · ${practice}` : practice;
   }
 
@@ -96,22 +170,23 @@ export default function Atlas({ locale }: { locale: Locale }) {
             <span className={LEGEND_SWATCH} style={{ background: "var(--land)" }} aria-hidden="true" />
             {t.atlas.legendUnseen}
           </li>
-          <li>
-            <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[0] }} aria-hidden="true" />
-            {t.atlas.legendLearning}
-          </li>
           {view === "all" ? (
-            ([1, 2, 3] as const).map((n) => (
-              <li key={n}>
-                <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[n] }} aria-hidden="true" />
-                {t.atlas.legendFacets(n)}
+            <li>
+              {t.atlas.legendStart}{" "}
+              <span className="inline-flex gap-0.5" aria-hidden="true">
+                {TONES.map((tone) => (
+                  <span key={tone} className={LEGEND_SWATCH} style={{ background: TONE_COLOR[tone] }} />
+                ))}
+              </span>{" "}
+              {t.atlas.legendAll}
+            </li>
+          ) : (
+            ([1, 2, 3, 4] as const).map((box) => (
+              <li key={box}>
+                <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[boxTone(box)] }} aria-hidden="true" />
+                {box === MASTERED_BOX ? t.atlas.legendMastered : t.atlas.box(box)}
               </li>
             ))
-          ) : (
-            <li>
-              <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[FULL_TONE] }} aria-hidden="true" />
-              {t.atlas.legendMastered}
-            </li>
           )}
         </ul>
         <p className="mt-2 text-center text-[0.8125rem] text-muted pointer-coarse:hidden">{t.globe.hint}</p>
@@ -172,9 +247,14 @@ export default function Atlas({ locale }: { locale: Locale }) {
                 <ul className="grid gap-1">
                   {list.map(({ id, tone }) => (
                     <li key={id} className="flex items-center gap-3 rounded-xl bg-panel px-3 py-2">
-                      <span className={`${SWATCH} size-5`} style={{ background: TONE_COLOR[tone ?? 0] }} aria-hidden="true" />
-                      <span className="flex-1 font-semibold">{getCountry(id).name[locale]}</span>
-                      <span className="text-[0.9375rem] whitespace-nowrap text-muted tabular-nums">{detail(id, tone)}</span>
+                      <span className={`${SWATCH} size-5`} style={{ background: TONE_COLOR[tone] }} aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{getCountry(id).name[locale]}</span>
+                        {view !== "all" && (
+                          <span className="block text-[0.8125rem] text-muted">{detail(id, tone)}</span>
+                        )}
+                      </span>
+                      <FacetRings boxes={countryBoxes(cards, id)} view={view} label={t.atlas.ringsLabel(boxesSummary(id))} />
                     </li>
                   ))}
                 </ul>

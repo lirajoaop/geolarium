@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atlasTone, atlasTotals, dailyOutcome, facetCount, facetState } from "./atlas";
+import { atlasScore, atlasTone, atlasTotals, countryBoxes, dailyOutcome, facetBox, facetCount, facetState, MAX_SCORE } from "./atlas";
 import type { Card } from "./leitner";
 import { cardKey, type Progress } from "./progress";
 import type { Round } from "./round";
@@ -24,21 +24,54 @@ describe("facetState", () => {
   });
 });
 
+describe("facetBox and countryBoxes", () => {
+  it("reads the box, 0 without a card, and caps boxes past mastery at 4", () => {
+    expect(facetBox(cards, "PER", "flag")).toBe(0);
+    expect(facetBox(cards, "ARG", "flag")).toBe(1);
+    expect(facetBox(cards, "CHL", "flag")).toBe(3);
+    expect(facetBox(cards, "BRA", "location")).toBe(4);
+    expect(countryBoxes(cards, "BRA")).toEqual({ flag: 4, location: 4, capital: 0 });
+  });
+
+  it("sums the boxes into a score from 0 to 12", () => {
+    expect(MAX_SCORE).toBe(12);
+    expect(atlasScore(cards, "PER")).toBe(0);
+    expect(atlasScore(cards, "CHL")).toBe(7);
+    expect(atlasScore(cards, "BRA")).toBe(8);
+  });
+});
+
 describe("atlasTone", () => {
   it("leaves countries never played unpainted", () => {
     expect(atlasTone(cards, "PER", "all")).toBeNull();
     expect(atlasTone(cards, "ARG", "location")).toBeNull();
   });
 
-  it("paints a single facet as learning or mastered", () => {
-    expect(atlasTone(cards, "ARG", "flag")).toBe(0);
-    expect(atlasTone(cards, "BRA", "flag")).toBe(3);
+  it("paints a single facet by its box, with mastery at full tone", () => {
+    expect(atlasTone(cards, "ARG", "flag")).toBe(1);
+    expect(atlasTone(cards, "CHL", "flag")).toBe(3);
+    expect(atlasTone(cards, "BRA", "flag")).toBe(5);
+    expect(atlasTone(cards, "BRA", "location")).toBe(5);
   });
 
-  it("counts mastered facets when showing all three", () => {
-    expect(atlasTone(cards, "ARG", "all")).toBe(0);
-    expect(atlasTone(cards, "CHL", "all")).toBe(1);
-    expect(atlasTone(cards, "BRA", "all")).toBe(2);
+  it("paints all facets by score bands", () => {
+    const tone = (boxes: [number, number, number]) => {
+      const own: Record<string, Card> = {};
+      (["flag", "location", "capital"] as const).forEach((f, i) => {
+        if (boxes[i]) own[cardKey("X", f)] = box(boxes[i]);
+      });
+      return atlasTone(own, "X", "all");
+    };
+    expect([1, 3, 4, 6, 7, 9, 10, 11, 12].map((s) => tone([Math.min(s, 4), Math.min(Math.max(s - 4, 0), 4), Math.max(s - 8, 0)]))).toEqual([
+      1, 1, 2, 2, 3, 3, 4, 4, 5,
+    ]);
+  });
+
+  it("gives a country with every facet in one box that box's single-facet tone", () => {
+    for (const n of [1, 2, 3, 4, 5]) {
+      const own = Object.fromEntries((["flag", "location", "capital"] as const).map((f) => [cardKey("X", f), box(n)]));
+      expect(atlasTone(own, "X", "all")).toBe(atlasTone(own, "X", "flag"));
+    }
   });
 });
 

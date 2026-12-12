@@ -1,4 +1,4 @@
-import { isMastered, type Card } from "./leitner";
+import { isMastered, MASTERED_BOX, type Card } from "./leitner";
 import { cardKey, MODE_FACET, type Progress } from "./progress";
 import { FACETS, type DailyMode, type Facet } from "./types";
 
@@ -16,23 +16,49 @@ export function facetState(cards: Readonly<Record<string, Card>>, countryId: str
   return isMastered(card) ? "mastered" : "learning";
 }
 
-/**
- * How a country is painted. null: never played in this view. 0: played,
- * nothing mastered yet. 1–3: how much is mastered; one facet mastered is
- * full strength when the view shows a single facet.
- */
-export type AtlasTone = null | 0 | 1 | 2 | 3;
+/** A facet's box as the atlas shows it: 0 if never played, boxes past mastery count as the mastery box. */
+export type AtlasBox = 0 | 1 | 2 | 3 | 4;
 
-/** The tone of a country with every facet in view mastered. */
-export const FULL_TONE = FACETS.length as Exclude<AtlasTone, null>;
+export function facetBox(cards: Readonly<Record<string, Card>>, countryId: string, facet: Facet): AtlasBox {
+  const card = cards[cardKey(countryId, facet)];
+  return card ? (Math.min(card.box, MASTERED_BOX) as AtlasBox) : 0;
+}
+
+/** The atlas box of every facet of a country. */
+export function countryBoxes(cards: Readonly<Record<string, Card>>, countryId: string): Record<Facet, AtlasBox> {
+  return Object.fromEntries(FACETS.map((facet) => [facet, facetBox(cards, countryId, facet)])) as Record<Facet, AtlasBox>;
+}
+
+/** The highest score a country can reach: every facet mastered. */
+export const MAX_SCORE = FACETS.length * MASTERED_BOX;
+
+/** The sum of a country's atlas boxes, from 0 (never played) to MAX_SCORE. */
+export function atlasScore(cards: Readonly<Record<string, Card>>, countryId: string): number {
+  return FACETS.reduce((sum, facet) => sum + facetBox(cards, countryId, facet), 0);
+}
+
+/**
+ * How a country is painted, from 1 (just started) to 5 (mastered); null if
+ * never played in this view. A single facet paints its box, with mastery
+ * jumping to 5. All facets together paint the score in five bands, so a
+ * country with every facet in the same box shares that box's tone.
+ */
+export type AtlasTone = null | 1 | 2 | 3 | 4 | 5;
+
+export const MAX_TONE = 5;
+
+/** Lowest score of each tone in the "all" view, tone 1 first. */
+export const SCORE_BANDS = [1, 4, 7, 10, MAX_SCORE] as const;
 
 export function atlasTone(cards: Readonly<Record<string, Card>>, countryId: string, view: AtlasView): AtlasTone {
-  const facets = view === "all" ? FACETS : [view];
-  const states = facets.map((facet) => facetState(cards, countryId, facet));
-  if (states.every((s) => s === "unseen")) return null;
-  const mastered = states.filter((s) => s === "mastered").length;
-  if (view !== "all") return mastered ? FULL_TONE : 0;
-  return mastered as AtlasTone;
+  if (view !== "all") {
+    const box = facetBox(cards, countryId, view);
+    if (box === 0) return null;
+    return box === MASTERED_BOX ? MAX_TONE : box;
+  }
+  const score = atlasScore(cards, countryId);
+  if (score === 0) return null;
+  return SCORE_BANDS.filter((min) => score >= min).length as AtlasTone;
 }
 
 export type FacetCount = { mastered: number; learning: number };
@@ -53,11 +79,12 @@ export function atlasTotals(cards: Readonly<Record<string, Card>>, countryIds: r
   let facetsMastered = 0;
   let countriesMastered = 0;
   for (const id of countryIds) {
-    const tone = atlasTone(cards, id, "all");
-    if (tone === null) continue;
+    const states = FACETS.map((facet) => facetState(cards, id, facet));
+    if (states.every((s) => s === "unseen")) continue;
+    const mastered = states.filter((s) => s === "mastered").length;
     played++;
-    facetsMastered += tone;
-    if (tone === FACETS.length) countriesMastered++;
+    facetsMastered += mastered;
+    if (mastered === FACETS.length) countriesMastered++;
   }
   return { played, facetsMastered, countriesMastered };
 }

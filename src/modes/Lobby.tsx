@@ -40,7 +40,7 @@ function PersonalArt({ page }: { page: "atlas" | "practice" }) {
     return (
       <svg viewBox="0 0 48 48" className="size-12 flex-none" aria-hidden="true">
         <circle cx="24" cy="24" r="20" fill="var(--ocean)" />
-        <path d="M14 15c5-3 10-1 11 3s-3 6-7 7-6-6-4-10Z" fill="var(--atlas-3)" />
+        <path d="M14 15c5-3 10-1 11 3s-3 6-7 7-6-6-4-10Z" fill="var(--atlas-4)" />
         <path d="M27 29c4-1 8 1 8 4s-4 5-7 4-4-7-1-8Z" fill="var(--atlas-1)" />
         <path d="M30 12c3 0 6 2 5 4s-5 1-6-1 0-3 1-3Z" fill="var(--atlas-learning)" />
         <circle cx="24" cy="24" r="20" fill="none" stroke="var(--ink)" strokeWidth="2" />
