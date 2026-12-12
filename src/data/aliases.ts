@@ -19,4 +19,6 @@ export const EXTRA_ALIASES: Record<string, readonly string[]> = {
   VAT: ["Vaticano", "Vatican"],
   TLS: ["Timor-Leste", "East Timor"],
   CPV: ["Cabo Verde", "Cape Verde"],
+  TWN: ["Formosa", "Taiwã"],
+  UNK: ["Kossovo"],
 };

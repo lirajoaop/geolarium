@@ -38,12 +38,17 @@ type RawCountry = {
   currencies: Record<string, { name: string; symbol?: string }>;
 };
 
-/** UN member states plus the two permanent observer states. */
-const OBSERVERS = new Set(["VAT", "PSE"]);
+/** Playable besides UN members: the two permanent observer states, Taiwan and Kosovo. */
+const EXTRA_PLAYABLE = new Set(["VAT", "PSE", "TWN", "UNK"]);
+/**
+ * Kosovo has no ISO 3166-1 numeric code: give it one from the user-assigned
+ * range (900-999), on both the country and its world-atlas shape.
+ */
+const KOSOVO_NUMERIC = "900";
 /**
  * PT-BR names where the dataset has the Portugal spelling (acute accent where
- * Brazil uses a circumflex, Irão for Irã) or a typo. The old spelling stays as
- * an alias, so guesses typed the Portuguese way keep working.
+ * Brazil uses a circumflex, Irão for Irã), a typo or a name Brazil does not use
+ * (Ilha Formosa). The old name stays as an alias, so guesses keep working.
  */
 const PT_BR_NAMES: Record<string, string> = {
   ARM: "Armênia",
@@ -62,6 +67,7 @@ const PT_BR_NAMES: Record<string, string> = {
   ROU: "Romênia",
   SVN: "Eslovênia",
   TTO: "Trinidad e Tobago",
+  TWN: "Taiwan",
   VCT: "São Vicente e Granadinas",
   VNM: "Vietnã",
   YEM: "Iêmen",
@@ -78,8 +84,15 @@ const topology = require("world-atlas/countries-50m.json") as Topology<{
   countries: GeometryCollection<{ name: string }>;
 }>;
 
+for (const g of topology.objects.countries.geometries) {
+  if (g.properties && "name" in g.properties && g.properties.name === "Kosovo") g.id = KOSOVO_NUMERIC;
+}
+for (const c of rawCountries) {
+  if (c.cca3 === "UNK") c.ccn3 = KOSOVO_NUMERIC;
+}
+
 const playable = rawCountries
-  .filter((c) => c.unMember || OBSERVERS.has(c.cca3))
+  .filter((c) => c.unMember || EXTRA_PLAYABLE.has(c.cca3))
   .sort((a, b) => a.cca3.localeCompare(b.cca3));
 const playableIds = new Set(playable.map((c) => c.cca3));
 
