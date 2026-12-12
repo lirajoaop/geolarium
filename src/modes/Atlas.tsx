@@ -13,13 +13,17 @@ import type { GlobeDot } from "@/globe/Globe";
 import { useToday } from "@/lib/daily-round";
 import { countries, countryByNumeric, countryIds, getCountry, lngLat, needsDot } from "@/lib/game-data";
 import { useProgress } from "@/lib/store";
+import { GLOBE_LOADING } from "@/globe/styles";
+import { BUTTON_PRIMARY, BUTTON_QUIET, SWATCH } from "@/ui/styles";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
-  loading: () => <div className="globe globe-loading" />,
+  loading: () => <div className={GLOBE_LOADING} />,
 });
 
 const VIEWS: readonly AtlasView[] = ["all", ...FACETS];
+const LEGEND_SWATCH = `${SWATCH} size-3.5`;
+const VIEW_COUNT = "text-[0.8125rem] tabular-nums opacity-85";
 const TONE_COLOR: Record<Exclude<AtlasTone, null>, string> = {
   0: "var(--atlas-learning)",
   1: "var(--atlas-1)",
@@ -71,8 +75,8 @@ export default function Atlas({ locale }: { locale: Locale }) {
   }
 
   return (
-    <div className="mode-layout">
-      <div className="mode-stage">
+    <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
+      <div className="split:sticky split:top-4">
         <Globe
           fills={fills}
           dots={dots}
@@ -88,36 +92,36 @@ export default function Atlas({ locale }: { locale: Locale }) {
           zoomInLabel={t.globe.zoomIn}
           zoomOutLabel={t.globe.zoomOut}
         />
-        <ul className="atlas-legend" aria-label={viewName}>
+        <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted *:inline-flex *:items-center *:gap-1.5" aria-label={viewName}>
           <li>
-            <span className="swatch" style={{ background: "var(--land)" }} aria-hidden="true" />
+            <span className={LEGEND_SWATCH} style={{ background: "var(--land)" }} aria-hidden="true" />
             {t.atlas.legendUnseen}
           </li>
           <li>
-            <span className="swatch" style={{ background: TONE_COLOR[0] }} aria-hidden="true" />
+            <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[0] }} aria-hidden="true" />
             {t.atlas.legendLearning}
           </li>
           {view === "all" ? (
             ([1, 2, 3, 4] as const).map((n) => (
               <li key={n}>
-                <span className="swatch" style={{ background: TONE_COLOR[n] }} aria-hidden="true" />
+                <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[n] }} aria-hidden="true" />
                 {t.atlas.legendFacets(n)}
               </li>
             ))
           ) : (
             <li>
-              <span className="swatch" style={{ background: TONE_COLOR[4] }} aria-hidden="true" />
+              <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[4] }} aria-hidden="true" />
               {t.atlas.legendMastered}
             </li>
           )}
         </ul>
-        <p className="globe-hint">{t.globe.hint}</p>
+        <p className="mt-2 text-center text-[0.8125rem] text-muted pointer-coarse:hidden">{t.globe.hint}</p>
       </div>
 
-      <div className="mode-panel">
-        <p className="mode-intro">{t.atlas.intro}</p>
+      <div>
+        <p className="mb-3 text-muted">{t.atlas.intro}</p>
 
-        <div className="atlas-views" role="group" aria-label={t.atlas.viewsLabel}>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-1.5" role="group" aria-label={t.atlas.viewsLabel}>
           {VIEWS.map((v) => {
             const locked = v !== "all" && !TRAINABLE_FACETS.includes(v);
             const count = v === "all" || locked ? null : facetCount(cards, countryIds, v);
@@ -125,15 +129,15 @@ export default function Atlas({ locale }: { locale: Locale }) {
               <button
                 key={v}
                 type="button"
-                className="atlas-view"
+                className="flex min-h-12 cursor-pointer flex-col items-start gap-0.5 rounded-xl border-[1.5px] border-line-strong bg-panel px-3 py-2 text-left text-ink enabled:hover:border-ink aria-pressed:border-verdete aria-pressed:bg-verdete aria-pressed:text-on-verdete disabled:cursor-not-allowed disabled:border-dashed disabled:text-muted"
                 aria-pressed={view === v}
                 disabled={locked}
                 onClick={() => setView(v)}
               >
-                <span className="atlas-view-name">{v === "all" ? t.atlas.all : t.facets[v]}</span>
-                {count && <span className="atlas-view-count">{t.atlas.count(count.mastered, countryIds.length)}</span>}
+                <span className="font-bold">{v === "all" ? t.atlas.all : t.facets[v]}</span>
+                {count && <span className={VIEW_COUNT}>{t.atlas.count(count.mastered, countryIds.length)}</span>}
                 {locked && (
-                  <span className="atlas-view-count atlas-view-soon">
+                  <span className={`${VIEW_COUNT} inline-flex items-center gap-1`}>
                     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
                       <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" />
                       <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" strokeWidth="1.6" />
@@ -147,12 +151,12 @@ export default function Atlas({ locale }: { locale: Locale }) {
         </div>
 
         {totals.played === 0 ? (
-          <p className="empty-note">{t.atlas.empty}</p>
+          <p className="mt-4 text-muted">{t.atlas.empty}</p>
         ) : (
-          <p className="atlas-totals">{t.atlas.totals(totals.facetsMastered, totals.played)}</p>
+          <p className="mt-4 font-semibold">{t.atlas.totals(totals.facetsMastered, totals.played)}</p>
         )}
 
-        <Link href={ROUTES[locale].practice} className={due ? "button-primary atlas-cta" : "button-quiet atlas-cta"}>
+        <Link href={ROUTES[locale].practice} className={`${due ? BUTTON_PRIMARY : BUTTON_QUIET} mt-4 mb-1 w-full`}>
           {t.atlas.cta(due)}
         </Link>
 
@@ -163,15 +167,15 @@ export default function Atlas({ locale }: { locale: Locale }) {
           ({ title, list }) =>
             list.length > 0 && (
               <section key={title} aria-label={`${title} · ${viewName}`}>
-                <h2 className="list-title">
+                <h2 className="mt-3 mb-2 text-[0.9375rem] font-bold text-muted">
                   {title} · {list.length}
                 </h2>
-                <ul className="atlas-list">
+                <ul className="grid gap-1">
                   {list.map(({ id, tone }) => (
-                    <li key={id}>
-                      <span className="swatch" style={{ background: TONE_COLOR[tone ?? 0] }} aria-hidden="true" />
-                      <span className="guess-name">{getCountry(id).name[locale]}</span>
-                      <span className="guess-km">{detail(id, tone)}</span>
+                    <li key={id} className="flex items-center gap-3 rounded-xl bg-panel px-3 py-2">
+                      <span className={`${SWATCH} size-5`} style={{ background: TONE_COLOR[tone ?? 0] }} aria-hidden="true" />
+                      <span className="flex-1 font-semibold">{getCountry(id).name[locale]}</span>
+                      <span className="text-[0.9375rem] whitespace-nowrap text-muted tabular-nums">{detail(id, tone)}</span>
                     </li>
                   ))}
                 </ul>

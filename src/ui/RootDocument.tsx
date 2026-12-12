@@ -28,12 +28,12 @@ export const viewport: Viewport = {
 /** <html> for one locale. Each locale is its own root layout so `lang` is right. */
 export function RootDocument({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   return (
-    <html lang={CONTENT[locale].htmlLang} className={fontVariables} suppressHydrationWarning>
+    <html lang={CONTENT[locale].htmlLang} className={`${fontVariables} bg-paper text-ink`} suppressHydrationWarning>
       {/* eslint-disable-next-line @next/next/no-head-element -- App Router root layout owns <head>; the theme script must run before paint */}
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );
 }

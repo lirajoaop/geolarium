@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import type { Content } from "@/content";
 import type { Country, Locale } from "@/engine/types";
 import { search } from "@/lib/game-data";
+import { BUTTON_PRIMARY } from "./styles";
 
 type Props = {
   locale: Locale;
@@ -64,8 +65,8 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
       <div className="flex gap-2">
         <input
           id={`${id}-input`}
-          // 17px text, so iOS doesn't zoom in. rounded-xl needs "!" to beat the radius of the global :focus-visible.
-          className="min-h-12 min-w-0 flex-1 appearance-none rounded-xl! border-[1.5px] border-line-strong bg-panel px-4 text-[1.0625rem] text-ink focus:border-ink [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+          // 17px text, so iOS doesn't zoom in.
+          className="min-h-12 min-w-0 flex-1 appearance-none rounded-xl border-[1.5px] border-line-strong bg-panel px-4 text-[1.0625rem] text-ink focus:border-ink [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
           // A search field, so Chrome on Android may leave out its password, card and address bar above the keyboard.
           type="search"
           role="combobox"
@@ -89,7 +90,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
           }}
           onKeyDown={onKeyDown}
         />
-        <button type="submit" className="button-primary">
+        <button type="submit" className={BUTTON_PRIMARY}>
           {t.submit}
         </button>
       </div>

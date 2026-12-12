@@ -21,14 +21,16 @@ import { HeadingArrow } from "@/ui/HeadingArrow";
 import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
 import type { GlobeArrow, GlobeBalloon, GlobePin } from "@/globe/Globe";
+import { BUTTON_QUIET } from "@/ui/styles";
+import { GLOBE, HORIZON_GLOBE, SKY } from "@/globe/styles";
 import type { BoardProps } from "./board";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
   // The empty sky of the horizon view, until the globe loads.
   loading: () => (
-    <div className="globe" data-horizon="">
-      <div className="globe-sky" />
+    <div className={`${GLOBE} ${HORIZON_GLOBE}`}>
+      <div className={SKY} />
     </div>
   ),
 });
@@ -38,6 +40,9 @@ const MAX_REVEAL_ZOOM = 5;
 /** Where the balloon hangs over the answer it did not find. */
 const REVEAL_ALTITUDE = 0.35;
 const NO_DOTS: never[] = [];
+/** Below the split breakpoint the intro folds away when the phone keyboard comes up. */
+const INTRO =
+  "mb-3 text-muted max-split:max-h-24 max-split:overflow-hidden max-split:[transition:max-height_320ms_cubic-bezier(0.2,0,0,1),opacity_200ms_ease,margin_320ms_cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:mb-0 max-split:in-data-keyboard:max-h-0 max-split:in-data-keyboard:opacity-0";
 
 /** Today's Hot/Cold challenge. */
 export default function HotCold({ locale }: { locale: Locale }) {
@@ -155,7 +160,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
   return (
     <div
       ref={boardRef}
-      className="hotcold grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start"
+      className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start max-split:data-keyboard:pb-(--keyboard-covered)"
       data-keyboard={keyboard ? "" : undefined}
       style={
         keyboard
@@ -163,7 +168,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           : undefined
       }
     >
-      <div ref={stageRef} className="hotcold-stage split:sticky split:top-4">
+      <div ref={stageRef} className="split:sticky split:top-4">
         <Globe
           fills={fills}
           dots={NO_DOTS}
@@ -178,8 +183,11 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           zoomOutLabel={t.globe.zoomOut}
         />
         {lastId && (
-          <p className="hotcold-caption" aria-hidden="true">
-            <span className="hotcold-caption-dot" style={{ background: lastColor }} />
+          <p
+            className="mt-2.5 flex items-center gap-2 rounded-full border-[1.5px] border-line-strong bg-panel px-3.5 py-2 text-[0.875rem] leading-[1.35] font-bold whitespace-nowrap text-ink"
+            aria-hidden="true"
+          >
+            <span className="size-3 flex-none rounded-full" style={{ background: lastColor }} />
             <span className="truncate">
               <BalloonLabel id={lastId} target={round.target} won={won} locale={locale} />
             </span>
@@ -202,7 +210,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
         ) : (
           <>
             {/* On a phone the daily page has the intro in a tip by the title, to keep the globe and the field in view. */}
-            <p className={`hotcold-intro mb-3 text-muted${introInTitle ? " max-split:hidden" : ""}`}>{t.hotcold.intro}</p>
+            <p className={`${INTRO} ${introInTitle ? "max-split:hidden" : ""}`}>{t.hotcold.intro}</p>
             <GuessInput
               locale={locale}
               t={t.guess}
@@ -253,7 +261,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
         )}
 
         {!finished && !overtime && used > 0 && (
-          <button type="button" className="button-quiet mt-4 w-full" onClick={onGiveUp}>
+          <button type="button" className={`${BUTTON_QUIET} mt-4 w-full`} onClick={onGiveUp}>
             {t.hotcold.giveUp}
           </button>
         )}

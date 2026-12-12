@@ -118,6 +118,7 @@
   --font-sans: var(--font-body), system-ui, sans-serif;
   --font-display: var(--font-display), var(--font-body), sans-serif;
   --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-verdete: var(--verdete);
@@ -130,325 +131,51 @@
   --color-line-strong: var(--line-strong);
   /* Two-column mode pages (stage and panel side by side) start here. */
   --breakpoint-split: 56rem;
+
+  /* Hot/Cold balloon, positioned every frame by the globe: these only move it in place. */
+  --animate-balloon-bob: balloon-bob 3.2s ease-in-out infinite;
+  --animate-balloon-sway: balloon-sway 0.7s ease-in-out infinite alternate;
+  --animate-balloon-shiver: balloon-shiver 0.09s linear 6;
+  --animate-balloon-land: balloon-land 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+  --animate-balloon-flicker: balloon-flicker 0.18s ease-in-out infinite alternate;
+  --animate-balloon-roar: balloon-roar 0.5s ease-out 2;
+  --animate-balloon-wave: balloon-wave 0.5s ease-in-out infinite alternate;
+  /* Duration and delay are set per cloud. */
+  --animate-cloud-drift: cloud-drift linear infinite;
+
+  @keyframes balloon-bob { 50% { transform: translateY(-6px) rotate(1.5deg); } }
+  @keyframes balloon-sway { from { transform: rotate(-5deg); } to { transform: rotate(4deg) translateY(-3px); } }
+  @keyframes balloon-shiver { 50% { transform: translateX(3px); } }
+  @keyframes balloon-land { 40% { transform: scale(1.08, 0.9); } }
+  @keyframes balloon-flicker { to { transform: scale(0.82, 1.12); } }
+  @keyframes balloon-roar { 50% { transform: scale(1.7, 2.4); } }
+  @keyframes balloon-wave { to { transform: skewY(-12deg) scaleX(1.15); } }
+  @keyframes cloud-drift { from { translate: 100cqw; } to { translate: -100%; } }
 }
 
-/* ---------- Base ---------- */
-html {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-body), system-ui, sans-serif;
-  -webkit-text-size-adjust: 100%;
-}
-body {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  font-size: 1rem;
-  line-height: 1.5;
-}
-h1, h2, .wordmark, .mode-name, .personal-name {
-  font-family: var(--font-display), sans-serif;
-  letter-spacing: -0.01em;
-}
-:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-}
-/* The theme button shows the icon of the theme it switches to. */
-.when-dark { display: none; }
-[data-theme="dark"] .when-light { display: none; }
-[data-theme="dark"] .when-dark { display: inline-flex; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .when-light { display: none; }
-  :root:not([data-theme="light"]) .when-dark { display: inline-flex; }
-}
-
-/* ---------- Shell ---------- */
-.site-header, .site-main, .site-footer {
-  width: 100%;
-  max-width: 68rem;
-  margin-inline: auto;
-  padding-inline: 1rem;
-}
-.site-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding-block: 0.75rem;
-}
-.home-link { text-decoration: none; color: inherit; }
-.wordmark { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.375rem; font-weight: 700; }
-.header-actions { display: flex; align-items: center; gap: 0.25rem; }
-.locale-link, .icon-button {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 2.75rem; min-width: 2.75rem; padding-inline: 0.75rem;
-  border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 600;
-  background: transparent; border: 0; cursor: pointer;
-}
-.locale-link:hover, .icon-button:hover { background: var(--paper-deep); }
-.site-main { flex: 1; padding-bottom: 2rem; }
-.site-footer {
-  padding-block: 1.5rem 2rem; color: var(--muted); font-size: 0.8125rem;
-  border-top: 1px solid var(--line);
-}
-
-/* ---------- Buttons and links ---------- */
-.button-primary, .button-quiet {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 3rem; padding-inline: 1.25rem; border-radius: 0.75rem;
-  font-weight: 700; font-size: 1rem; cursor: pointer; text-decoration: none;
-}
-.button-primary { background: var(--verdete); color: var(--on-verdete); border: 0; }
-.button-primary:hover { filter: brightness(1.08); }
-.button-quiet { background: transparent; color: var(--ink); border: 1.5px solid var(--line-strong); }
-.button-quiet:hover { border-color: var(--ink); }
-.text-link { color: var(--verdete); font-weight: 600; text-underline-offset: 3px; }
-
-/* ---------- Lobby ---------- */
-.lobby { max-width: 40rem; margin-inline: auto; }
-.hero { padding-block: 2rem 1.75rem; }
-.hero-mark { margin-bottom: 1.25rem; }
-.hero-title {
-  font-size: clamp(2.25rem, 8vw, 3.5rem); line-height: 1.02; font-weight: 800;
-  max-width: 16ch; text-wrap: balance;
-}
-.hero-day { margin-top: 1rem; color: var(--muted); font-size: 1.0625rem; min-height: 1.6em; }
-.hero-day::first-letter { text-transform: uppercase; }
-
-.mode-cards { display: grid; gap: 0.75rem; list-style: none; padding: 0; margin: 0; }
-.mode-card {
-  display: flex; gap: 1rem; align-items: flex-start;
-  padding: 1.125rem; border-radius: 1.25rem; text-decoration: none; color: inherit;
-  background: var(--panel); border: 1.5px solid var(--line);
-}
-.mode-card:hover { border-color: var(--ink); }
-.mode-art { width: 4rem; height: 4rem; flex: none; }
-.mode-text { display: flex; flex-direction: column; gap: 0.25rem; }
-.mode-name { font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
-.mode-blurb { color: var(--muted); }
-.mode-cta { margin-top: 0.5rem; font-weight: 700; color: var(--verdete); }
-.mode-cta.is-done::before { content: "✓ "; }
-.mode-stats { font-size: 0.875rem; color: var(--muted); }
-
-.day-note { margin-top: 1rem; color: var(--muted); font-size: 0.875rem; }
-
-/* ---------- Mode pages ---------- */
-.mode-title { font-size: 1.75rem; font-weight: 800; margin-block: 0.25rem 0.75rem; }
-.mode-heading { position: relative; display: flex; align-items: baseline; gap: 0.625rem; }
-
-/* A small "i" by a title, opening a note below the title. */
-.info-tip { display: inline-flex; align-self: center; margin-bottom: 0.5rem; }
-.info-tip-button {
-  position: relative; width: 1.75rem; height: 1.75rem; border-radius: 50%; cursor: pointer;
-  display: grid; place-items: center; font-weight: 800; font-size: 0.9375rem; font-style: italic;
-  font-family: Georgia, serif; color: var(--muted); background: transparent; border: 1.5px solid var(--line-strong);
-}
-/* A bigger hit area than the drawn circle. */
-.info-tip-button::after { content: ""; position: absolute; inset: -0.5rem; }
-.info-tip-button[aria-expanded="true"] { color: var(--ink); border-color: var(--ink); }
-.info-tip-bubble {
-  position: absolute; z-index: 20; top: calc(100% - 0.25rem); left: 0;
-  width: max-content; max-width: min(20rem, 100%);
-  padding: 0.625rem 0.875rem; border-radius: 0.875rem; font-size: 0.9375rem; line-height: 1.4;
-  background: var(--panel); color: var(--ink); border: 1.5px solid var(--line-strong);
-  box-shadow: 0 6px 20px rgb(14 26 25 / 0.25);
-}
-.info-tip-bubble[hidden] { display: none; }
-/* Side by side there is room for the intro itself. */
-@media (min-width: 56rem) { .info-tip { display: none; } }
-.mode-layout { display: grid; gap: 1.25rem; }
-@media (min-width: 56rem) {
-  .mode-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
-  .mode-stage { position: sticky; top: 1rem; }
-}
-.mode-intro { color: var(--muted); margin-bottom: 0.75rem; }
-.loading-note, .empty-note { color: var(--muted); }
-.empty-note { margin-top: 1rem; }
-
-.globe { position: relative; width: 100%; aspect-ratio: 1; max-height: 70dvh; margin-inline: auto; }
-.globe-loading { border-radius: 50%; background: var(--ocean); max-width: 70dvh; }
-.globe-canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; border-radius: 50%; }
-.globe-canvas:active { cursor: grabbing; }
-.globe-zoom { position: absolute; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 0.375rem; }
-.globe-zoom button {
-  width: 2.75rem; height: 2.75rem; border-radius: 50%; font-size: 1.375rem; font-weight: 700;
-  background: var(--panel); color: var(--ink); border: 1.5px solid var(--line-strong); cursor: pointer;
-}
-.globe-hint { color: var(--muted); font-size: 0.8125rem; text-align: center; margin-top: 0.5rem; }
-@media (pointer: coarse) {
-  .globe-hint { display: none; }
-  /* Leave room for the input above the fold, keyboard included. */
-  .globe { max-height: 48dvh; }
-}
-
-/*
- * Hot/Cold with the phone keyboard up: a smaller globe, the legend and the field
- * fit in what is left of the screen.
- * 7.5rem is the legend, the gap and the field below the globe, plus a little air.
- */
-@media (width < 56rem) {
-  .hotcold .globe { transition: width 320ms cubic-bezier(0.2, 0, 0, 1); }
-  .hotcold-intro {
-    max-height: 6rem; overflow: hidden;
-    transition: max-height 320ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms ease, margin 320ms cubic-bezier(0.2, 0, 0, 1);
+/* The theme picked in the header, or the system one when none was picked. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
   }
-  .hotcold[data-keyboard] { padding-bottom: var(--keyboard-covered); }
-  .hotcold[data-keyboard] .hotcold-intro { max-height: 0; opacity: 0; margin-bottom: 0; }
-  .hotcold[data-keyboard] .globe {
-    width: min(100%, max(9rem, calc(var(--keyboard-visible) - 7.5rem)));
-    max-height: none;
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
   }
 }
 
-/* Guess results */
-.list-title { font-size: 0.9375rem; font-weight: 700; color: var(--muted); margin-block: 0.75rem 0.5rem; }
-.swatch { width: 1.25rem; height: 1.25rem; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1.5px var(--guess-edge); }
-.guess-name { flex: 1; font-weight: 600; }
-.guess-km { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.9375rem; }
-
-/* Globe: name of the tapped country */
-.globe-label {
-  position: absolute; transform: translate(-50%, calc(-100% - 10px)); pointer-events: none;
-  padding: 0.375rem 0.75rem; border-radius: 999px; white-space: nowrap;
-  background: var(--ink); color: var(--paper); font-weight: 700; font-size: 0.9375rem;
-  box-shadow: 0 4px 14px rgb(14 26 25 / 0.25);
+@layer base {
+  h1, h2 {
+    font-family: var(--font-display), sans-serif;
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
 }
-
-/* Fact sheet */
-.fact-card { margin-top: 1rem; padding: 1.25rem; border-radius: 1.25rem; background: var(--verdete-soft); }
-.fact-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
-.fact-flag { border-radius: 0.375rem; border: 1px solid var(--line); width: 4.5rem; height: auto; }
-.fact-kicker { font-size: 0.875rem; color: var(--muted); }
-.fact-card h2 { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
-.fact-list { display: grid; gap: 0.625rem; margin-bottom: 1rem; }
-.fact-list dt { font-size: 0.8125rem; color: var(--muted); }
-.fact-list dd { font-weight: 600; }
-
-
-/* Lobby: atlas and practice */
-.personal-cards { display: grid; gap: 0.75rem; list-style: none; padding: 0; margin: 0.75rem 0 0; }
-@media (min-width: 36rem) { .personal-cards { grid-template-columns: 1fr 1fr; } }
-.personal-card {
-  display: flex; gap: 0.875rem; align-items: flex-start; height: 100%;
-  padding: 1rem; border-radius: 1.25rem; text-decoration: none; color: inherit;
-  background: var(--panel); border: 1.5px dashed var(--line-strong);
-}
-.personal-card:hover { border-color: var(--ink); border-style: solid; }
-.personal-art { width: 3rem; height: 3rem; flex: none; }
-.personal-name { font-size: 1.25rem; font-weight: 700; line-height: 1.1; }
-.mode-cta.is-quiet { color: var(--muted); }
-
-/* Atlas */
-.atlas-legend {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.375rem 1rem;
-  list-style: none; padding: 0; margin: 0.75rem 0 0; font-size: 0.8125rem; color: var(--muted);
-}
-.atlas-legend li { display: inline-flex; align-items: center; gap: 0.375rem; }
-.atlas-legend .swatch { width: 0.875rem; height: 0.875rem; }
-.atlas-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.375rem; }
-.atlas-view {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem;
-  min-height: 3rem; padding: 0.5rem 0.75rem; border-radius: 0.75rem; cursor: pointer; text-align: left;
-  font: inherit; color: var(--ink); background: var(--panel); border: 1.5px solid var(--line-strong);
-}
-.atlas-view:not(:disabled):hover { border-color: var(--ink); }
-.atlas-view[aria-pressed="true"] { background: var(--verdete); border-color: var(--verdete); color: var(--on-verdete); }
-.atlas-view-name { font-weight: 700; }
-.atlas-view-count { font-size: 0.8125rem; font-variant-numeric: tabular-nums; opacity: 0.85; }
-.atlas-view:disabled { cursor: not-allowed; border-style: dashed; color: var(--muted); }
-.atlas-view-soon { display: inline-flex; align-items: center; gap: 0.25rem; }
-.atlas-totals { margin-top: 1rem; font-weight: 600; }
-.atlas-cta { margin-block: 1rem 0.25rem; width: 100%; }
-.atlas-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.25rem; }
-.atlas-list li {
-  display: flex; align-items: center; gap: 0.75rem;
-  padding: 0.5rem 0.75rem; border-radius: 0.75rem; background: var(--panel);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-}
-
-/*
- * Hot/Cold balloon: it flies to each guess, floats lower as guesses warm and
- * lands on the answer. Positioned every frame by the globe, so no transitions
- * on transform here.
- */
-.globe-balloon {
-  position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity;
-  /* Sized and shown by the globe once it has drawn. */
-  width: 0; height: 0; opacity: 0;
-  filter: drop-shadow(0 6px 8px rgb(14 26 25 / 0.25));
-}
-.globe-balloon-bob { width: 100%; height: 100%; transform-origin: 50% 100%; animation: balloon-bob 3.2s ease-in-out infinite; }
-.globe-balloon.is-flying .globe-balloon-bob { animation: balloon-sway 0.7s ease-in-out infinite alternate; }
-.globe-balloon.is-shivering .globe-balloon-bob { animation: balloon-shiver 0.09s linear 6; }
-.globe-balloon.is-landed .globe-balloon-bob { animation: balloon-land 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
-.globe-balloon-flame { transform-origin: 50px 116px; animation: balloon-flicker 0.18s ease-in-out infinite alternate; transition: fill 0.6s; }
-.globe-balloon.is-roaring .globe-balloon-flame { animation: balloon-roar 0.5s ease-out 2; }
-.globe-balloon-scarf { transform-origin: 47px 118px; animation: balloon-wave 0.5s ease-in-out infinite alternate; }
-@keyframes balloon-bob { 50% { transform: translateY(-6px) rotate(1.5deg); } }
-@keyframes balloon-sway { from { transform: rotate(-5deg); } to { transform: rotate(4deg) translateY(-3px); } }
-@keyframes balloon-shiver { 50% { transform: translateX(3px); } }
-@keyframes balloon-land { 40% { transform: scale(1.08, 0.9); } }
-@keyframes balloon-flicker { to { transform: scale(0.82, 1.12); } }
-@keyframes balloon-roar { 50% { transform: scale(1.7, 2.4); } }
-@keyframes balloon-wave { to { transform: skewY(-12deg) scaleX(1.15); } }
-.globe-fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
-.globe-fx i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 0 100%; }
-@media (prefers-reduced-motion: reduce) {
-  .globe-balloon-bob, .globe-balloon-flame, .globe-balloon-scarf { animation: none !important; }
-}
-
-/*
- * Hot/Cold's horizon camera: a sky behind the globe, warming from below as the
- * guesses close in (--warmth, 0 to 1, set by the globe from the balloon's height).
- */
-.globe[data-horizon] { --sky-radius: 1.5rem; isolation: isolate; }
-.globe[data-horizon] .globe-canvas { border-radius: var(--sky-radius); }
-.globe[data-horizon] .globe-zoom { top: 0.5rem; right: 0.5rem; bottom: auto; }
-.globe-sky {
-  position: absolute; inset: 0; z-index: -1; overflow: hidden; container-type: size; isolation: isolate;
-  border-radius: var(--sky-radius); border: 1px solid var(--line);
-  background: linear-gradient(var(--sky-top), var(--sky-bottom) 70%);
-}
-.globe-sky::before, .globe-sky::after { content: ""; position: absolute; inset: 0; z-index: -1; }
-.globe-sky::before {
-  background-image:
-    radial-gradient(1.4px 1.4px at 12% 18%, var(--star), transparent),
-    radial-gradient(1px 1px at 33% 9%, var(--star), transparent),
-    radial-gradient(1.6px 1.6px at 71% 22%, var(--star), transparent),
-    radial-gradient(1px 1px at 86% 12%, var(--star), transparent),
-    radial-gradient(1.2px 1.2px at 52% 30%, var(--star), transparent),
-    radial-gradient(1px 1px at 22% 38%, var(--star), transparent),
-    radial-gradient(1.2px 1.2px at 93% 34%, var(--star), transparent),
-    radial-gradient(1px 1px at 6% 30%, var(--star), transparent);
-}
-.globe-sky::after {
-  background: radial-gradient(120% 70% at 50% 100%, oklch(0.83 0.13 70 / 0.55), transparent 70%);
-  opacity: var(--warmth, 0); transition: opacity 1.2s;
-}
-.globe-cloud {
-  position: absolute; left: 0; height: 7%; min-height: 1rem; border-radius: 999px;
-  background: var(--cloud); filter: blur(1px); animation: cloud-drift linear infinite;
-}
-.globe-cloud::before {
-  content: ""; position: absolute; width: 55%; height: 180%; left: 18%; bottom: 20%;
-  border-radius: 50%; background: inherit;
-}
-@keyframes cloud-drift { from { translate: 100cqw; } to { translate: -100%; } }
-@media (prefers-reduced-motion: reduce) {
-  .globe-cloud { animation: none !important; translate: var(--rest); }
-}
-
-/* Hot/Cold: the latest guess as a caption under the globe, off the map so it never hides a country. */
-.hotcold-caption {
-  display: flex; align-items: center; gap: 0.5rem; margin-top: 0.625rem;
-  padding: 0.5rem 0.875rem; border-radius: 999px;
-  background: var(--panel); color: var(--ink); border: 1.5px solid var(--line-strong);
-  font-size: 0.875rem; font-weight: 700; line-height: 1.35; white-space: nowrap;
-}
-.hotcold-caption-dot { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; }

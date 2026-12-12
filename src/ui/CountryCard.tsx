@@ -2,6 +2,7 @@ import type { Content } from "@/content";
 import { REGION_PT } from "@/content";
 import type { Country, Locale } from "@/engine/types";
 import { flagSrc, getCountry } from "@/lib/game-data";
+import { TEXT_LINK } from "./styles";
 
 export function displayNames(locale: Locale, type: "language" | "currency", codes: string[]): string {
   const names = new Intl.DisplayNames([locale === "pt" ? "pt-BR" : "en"], { type, fallback: "code" });
@@ -14,6 +15,16 @@ export function displayNames(locale: Locale, type: "language" | "currency", code
   }).join(", ");
 }
 
+/** One line of the fact sheet: a small label over its value. */
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-[0.8125rem] text-muted">{label}</dt>
+      <dd className="font-semibold">{children}</dd>
+    </div>
+  );
+}
+
 /** The fact sheet shown at the end of every round, win or lose. */
 export function CountryCard({ country, locale, t }: { country: Country; locale: Locale; t: Content }) {
   const region = (name: string) => (locale === "pt" ? (REGION_PT[name] ?? name) : name);
@@ -23,45 +34,27 @@ export function CountryCard({ country, locale, t }: { country: Country; locale: 
   const capitalize = (s: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
 
   return (
-    <section className="fact-card" aria-labelledby="fact-title">
-      <div className="fact-head">
+    <section className="mt-4 rounded-[1.25rem] bg-verdete-soft p-5" aria-labelledby="fact-title">
+      <div className="mb-4 flex items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
-        <img src={flagSrc(country)} alt="" width={72} height={54} className="fact-flag" />
+        <img src={flagSrc(country)} alt="" width={72} height={54} className="h-auto w-[4.5rem] rounded-md border border-line" />
         <div>
-          <p className="fact-kicker">{t.fact.title}</p>
-          <h2 id="fact-title">{country.name[locale]}</h2>
+          <p className="text-[0.875rem] text-muted">{t.fact.title}</p>
+          <h2 id="fact-title" className="text-[1.5rem] leading-[1.1] font-extrabold">{country.name[locale]}</h2>
         </div>
       </div>
-      <dl className="fact-list">
-        <div>
-          <dt>{t.fact.capital}</dt>
-          <dd>{country.capital.join(", ") || "—"}</dd>
-        </div>
-        <div>
-          <dt>{t.fact.region}</dt>
-          <dd>{country.subregion ? `${region(country.subregion)}, ${region(country.region)}` : region(country.region)}</dd>
-        </div>
-        <div>
-          <dt>{t.fact.area}</dt>
-          <dd>{area} km²</dd>
-        </div>
-        <div>
-          <dt>{t.fact.languages}</dt>
-          <dd>{capitalize(displayNames(locale, "language", country.languages))}</dd>
-        </div>
-        <div>
-          <dt>{t.fact.currencies}</dt>
-          <dd>{capitalize(displayNames(locale, "currency", country.currencies.map((c) => c.code))) || "—"}</dd>
-        </div>
-        <div>
-          <dt>{t.fact.neighbours}</dt>
-          <dd>
-            {neighbours.length ? neighbours.join(", ") : t.fact.noNeighbours}
-            {country.landlocked ? ` ${t.fact.landlocked}` : ""}
-          </dd>
-        </div>
+      <dl className="mb-4 grid gap-2.5">
+        <Fact label={t.fact.capital}>{country.capital.join(", ") || "—"}</Fact>
+        <Fact label={t.fact.region}>{country.subregion ? `${region(country.subregion)}, ${region(country.region)}` : region(country.region)}</Fact>
+        <Fact label={t.fact.area}>{area} km²</Fact>
+        <Fact label={t.fact.languages}>{capitalize(displayNames(locale, "language", country.languages))}</Fact>
+        <Fact label={t.fact.currencies}>{capitalize(displayNames(locale, "currency", country.currencies.map((c) => c.code))) || "—"}</Fact>
+        <Fact label={t.fact.neighbours}>
+          {neighbours.length ? neighbours.join(", ") : t.fact.noNeighbours}
+          {country.landlocked ? ` ${t.fact.landlocked}` : ""}
+        </Fact>
       </dl>
-      <a href={wiki} className="text-link" target="_blank" rel="noreferrer">
+      <a href={wiki} className={TEXT_LINK} target="_blank" rel="noreferrer">
         {t.fact.more}
       </a>
     </section>

@@ -15,6 +15,7 @@ Bilingual (PT-BR first, EN) geography game: daily challenges by location and fla
 - Game screens read the date and localStorage, so they render only in the browser (`use(browser())` inside `<Suspense>`).
 - Daily challenge days turn over at midnight America/Sao_Paulo (`src/engine/daily.ts`).
 - Visual identity is the game's own, not the portfolio's.
+- Styling is Tailwind only. `src/app/globals.css` holds the colour tokens, the `@theme`, the `dark` variant and the base layer; class lists shared by several components live in `src/ui/styles.ts` and `src/globe/styles.ts`. No new plain CSS classes.
 
 ## Before finishing
 Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`.

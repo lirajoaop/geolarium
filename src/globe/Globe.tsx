@@ -16,6 +16,20 @@ import type { Feature, Geometry, MultiLineString } from "geojson";
 import type { Topology } from "topojson-specification";
 import { frame, lean, unlean } from "./horizon";
 import {
+  BALLOON,
+  BALLOON_BOB,
+  BALLOON_FLAME,
+  BALLOON_SCARF,
+  CANVAS,
+  CLOUD,
+  FX,
+  GLOBE,
+  HORIZON_GLOBE,
+  LABEL,
+  SKY,
+  ZOOM_BUTTON,
+} from "./styles";
+import {
   cartesian,
   delta,
   fromRotation,
@@ -782,8 +796,7 @@ export default function Globe({
 
   return (
     <div
-      className="globe"
-      data-horizon={horizon ? "" : undefined}
+      className={`${GLOBE} ${horizon ? HORIZON_GLOBE : ""}`}
       style={
         horizon && balloon
           ? ({ "--warmth": String(1 - Math.min(1, Math.max(0, balloon.altitude))) } as React.CSSProperties)
@@ -791,11 +804,11 @@ export default function Globe({
       }
     >
       {horizon && (
-        <div className="globe-sky" aria-hidden="true">
+        <div className={SKY} aria-hidden="true">
           {CLOUDS.map((c) => (
             <i
               key={c.top}
-              className="globe-cloud"
+              className={CLOUD}
               style={
                 {
                   width: c.width,
@@ -811,14 +824,14 @@ export default function Globe({
       )}
       <canvas
         ref={canvasRef}
-        className="globe-canvas"
+        className={`${CANVAS} ${horizon ? "rounded-3xl" : "rounded-full"}`}
         role="img"
         aria-label={label}
         tabIndex={0}
         onKeyDown={onKeyDown}
       />
       {picked && (
-        <span className="globe-label" style={{ left: picked.x, top: picked.y }} aria-hidden="true">
+        <span className={LABEL} style={{ left: picked.x, top: picked.y }} aria-hidden="true">
           {picked.name}
         </span>
       )}
@@ -827,9 +840,9 @@ export default function Globe({
       </span>
       {balloon && (
         <>
-          <div ref={fxRef} className="globe-fx" aria-hidden="true" />
-          <div ref={balloonRef} className="globe-balloon" aria-hidden="true">
-            <div className="globe-balloon-bob">
+          <div ref={fxRef} className={FX} aria-hidden="true" />
+          <div ref={balloonRef} className={BALLOON} aria-hidden="true">
+            <div className={BALLOON_BOB}>
               <svg viewBox="0 0 100 140" width="100%" height="100%">
                 <defs>
                   <radialGradient id={shadeId} cx="35%" cy="30%" r="75%">
@@ -854,8 +867,8 @@ export default function Globe({
                 <path d={ENVELOPE} fill="none" stroke="#16302b" strokeWidth="2" />
                 <path d="M40 100H60L57 108H43Z" fill="#a8743a" stroke="#16302b" strokeWidth="1.5" />
                 <path d="M43 108L41 122M57 108L59 122M50 108V114" stroke="#16302b" strokeWidth="1.3" />
-                <ellipse className="globe-balloon-flame" cx="50" cy="114" rx="3.5" ry="6" style={{ fill: balloon.flame }} />
-                <path className="globe-balloon-scarf" d="M46 118L36 115L38 120Z" fill="#a3163a" />
+                <ellipse className={BALLOON_FLAME} cx="50" cy="114" rx="3.5" ry="6" style={{ fill: balloon.flame }} />
+                <path className={BALLOON_SCARF} d="M46 118L36 115L38 120Z" fill="#a3163a" />
                 <circle cx="50" cy="118" r="4.2" fill="#e6c49a" stroke="#16302b" strokeWidth="1.2" />
                 <path d="M45.6 116.5Q50 111 54.4 116.5Z" fill="#16302b" />
                 <rect x="39" y="121" width="22" height="15" rx="2.5" fill="#8a5a2b" stroke="#16302b" strokeWidth="1.5" />
@@ -870,11 +883,11 @@ export default function Globe({
           </div>
         </>
       )}
-      <div className="globe-zoom">
-        <button type="button" onClick={() => zoomBy(1.6)} aria-label={zoomInLabel}>
+      <div className={`absolute flex flex-col gap-1.5 ${horizon ? "top-2 right-2" : "right-0 bottom-0"}`}>
+        <button type="button" className={ZOOM_BUTTON} onClick={() => zoomBy(1.6)} aria-label={zoomInLabel}>
           +
         </button>
-        <button type="button" onClick={() => zoomBy(1 / 1.6)} aria-label={zoomOutLabel}>
+        <button type="button" className={ZOOM_BUTTON} onClick={() => zoomBy(1 / 1.6)} aria-label={zoomOutLabel}>
           −
         </button>
       </div>

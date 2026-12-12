@@ -1,6 +1,7 @@
 "use client";
 
 import type { Content } from "@/content";
+import { HEADER_ACTION } from "./styles";
 
 const KEY = "geolarium:theme";
 
@@ -21,17 +22,17 @@ export function ThemeToggle({ labels }: { labels: Content["theme"] }) {
       localStorage.setItem(KEY, next);
     } catch {}
   }
-  // Both labels are rendered and CSS shows the one for the active theme, so
+  // Both labels are rendered and the dark variant shows the one for the active theme, so
   // the server HTML is right before React knows the theme.
   return (
-    <button type="button" className="icon-button theme-toggle" onClick={toggle}>
-      <span className="when-light">
+    <button type="button" className={HEADER_ACTION} onClick={toggle}>
+      <span className="dark:hidden">
         <span className="sr-only">{labels.toDark}</span>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor" />
         </svg>
       </span>
-      <span className="when-dark">
+      <span className="hidden dark:inline-flex">
         <span className="sr-only">{labels.toLight}</span>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <circle cx="12" cy="12" r="4.5" fill="currentColor" />

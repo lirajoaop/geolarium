@@ -6,6 +6,7 @@ import type { Content } from "@/content";
 import { msUntilNextDay } from "@/engine/daily";
 import { roundOutcome } from "@/engine/overtime";
 import { overtimeGuesses, type Round } from "@/engine/round";
+import { BUTTON_PRIMARY, BUTTON_QUIET, TEXT_LINK } from "@/ui/styles";
 
 function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -65,7 +66,7 @@ function ShareButton({ text, t }: { text: string; t: Content["result"] }) {
   }
 
   return (
-    <button type="button" className="button-primary" onClick={share}>
+    <button type="button" className={BUTTON_PRIMARY} onClick={share}>
       {copied ? t.copied : t.share}
     </button>
   );
@@ -95,7 +96,7 @@ export function ResultPanel({ round, limit, score, play, practice, t }: Props) {
           </pre>
           <div className="flex flex-wrap gap-2">
             <ShareButton text={play.shareText} t={t} />
-            <Link href={play.lobbyHref} className="button-quiet">
+            <Link href={play.lobbyHref} className={BUTTON_QUIET}>
               {t.back}
             </Link>
           </div>
@@ -104,10 +105,10 @@ export function ResultPanel({ round, limit, score, play, practice, t }: Props) {
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           {/* Endless rounds: the next one is a keypress away. */}
-          <button type="button" className="button-primary" autoFocus onClick={play.onNext}>
+          <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={play.onNext}>
             {play.nextLabel}
           </button>
-          <Link href={play.backHref} className="button-quiet">
+          <Link href={play.backHref} className={BUTTON_QUIET}>
             {play.backLabel}
           </Link>
         </div>
@@ -118,7 +119,7 @@ export function ResultPanel({ round, limit, score, play, practice, t }: Props) {
           {practice.href && (
             <>
               {" "}
-              <Link href={practice.href} className="text-link">
+              <Link href={practice.href} className={TEXT_LINK}>
                 {t.practiceLink}
               </Link>
             </>

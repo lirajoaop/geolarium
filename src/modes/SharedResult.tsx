@@ -8,6 +8,7 @@ import type { Locale } from "@/engine/types";
 import { LEVEL_HEX } from "@/globe/palette";
 import { sharedHeadline } from "@/lib/shared-headline";
 import { Shell } from "@/ui/Shell";
+import { BUTTON_PRIMARY, BUTTON_QUIET } from "@/ui/styles";
 
 export async function sharedMetadata(locale: Locale, params: Promise<{ code: string }>): Promise<Metadata> {
   const { code } = await params;
@@ -72,10 +73,10 @@ async function SharedResult({ locale, params }: { locale: Locale; params: Promis
         )}
         <p className="mb-3 text-muted">{t.shared.invite}</p>
         <div className="flex flex-wrap gap-2">
-          <Link href={result ? ROUTES[locale][result.mode] : ROUTES[locale].lobby} className="button-primary">
+          <Link href={result ? ROUTES[locale][result.mode] : ROUTES[locale].lobby} className={BUTTON_PRIMARY}>
             {t.shared.play}
           </Link>
-          <Link href={ROUTES[locale].lobby} className="button-quiet">
+          <Link href={ROUTES[locale].lobby} className={BUTTON_QUIET}>
             {t.shared.lobby}
           </Link>
         </div>
