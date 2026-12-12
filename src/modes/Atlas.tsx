@@ -172,7 +172,10 @@ export default function Atlas({ locale }: { locale: Locale }) {
     return { fills, dots, mastered: mastered.sort(byName), learning: learning.sort(byProgress) };
   }, [cards, view, locale]);
 
-  /** The globe while finding: blank, with every tiny country tappable; then the answer and the tap. */
+  /**
+   * The globe while finding: blank, with every tiny country tappable but unmarked so the
+   * markers give nothing away; then the answer and the tap.
+   */
   const findGlobe = useMemo(() => {
     if (!finding) return null;
     const fills = new Map<string, string>();
@@ -187,7 +190,10 @@ export default function Atlas({ locale }: { locale: Locale }) {
     for (const [id, color] of colors) fills.set(getCountry(id).numeric, color);
     const dots: GlobeDot[] = countries
       .filter(needsDot)
-      .map((c) => ({ lnglat: lngLat(c), color: colors.get(c.id) ?? "var(--land)", numeric: c.numeric }));
+      .map((c) => {
+        const color = colors.get(c.id);
+        return { lnglat: lngLat(c), color: color ?? "var(--land)", numeric: c.numeric, hidden: !color };
+      });
     const target = getCountry(finding.countryId);
     const focus = finding.answer ? { lnglat: lngLat(target), zoom: zoomToFit(target, FIND_ZOOM) } : null;
     return { fills, dots, focus };
