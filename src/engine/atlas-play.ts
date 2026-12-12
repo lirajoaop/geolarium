@@ -6,37 +6,21 @@ import { shuffle } from "./random";
 import type { Country, Facet } from "./types";
 
 /**
- * Playing from the atlas: tapping a country asks its flag or capital among
- * four choices, and "find on the globe" asks for a country drawn by the atlas.
+ * Playing from the atlas: tapping a country asks its flag among four choices,
+ * and "find on the globe" asks for a country drawn by the atlas.
  * An answer on a due or new card moves it like practice; on a card that is
  * not due yet it is only practice (see `isPracticeOnly` in `events.ts`).
  */
 
-/** Facets asked with choices; location is asked by finding the country on the globe. */
-export type ChoiceFacet = Extract<Facet, "flag" | "capital">;
-
-export const CHOICE_FACETS: readonly ChoiceFacet[] = ["flag", "capital"];
-
 export const CHOICE_COUNT = 4;
 
-/** A country's capitals as one answer, e.g. "Pretória / Bloemfontein / Cidade do Cabo". */
-export const capitalAnswer = (country: Country, locale: "pt" | "en") => country.capital[locale].join(" / ");
-
 /**
- * The target and three other countries, in random order. The others come from
- * the same subregion first, then the same region, then anywhere, so the
- * choices are close enough to make the player think. A capital choice never
- * repeats the target's capital.
+ * The flags to choose from: the target's and three others, in random order.
+ * The others come from the same subregion first, then the same region, then
+ * anywhere, so the flags are close enough to make the player think.
  */
-export function choiceOptions(
-  countries: readonly Country[],
-  target: Country,
-  facet: ChoiceFacet,
-  rng: () => number,
-): string[] {
-  const others = countries.filter(
-    (c) => c.id !== target.id && (facet !== "capital" || capitalAnswer(c, "en") !== capitalAnswer(target, "en")),
-  );
+export function flagOptions(countries: readonly Country[], target: Country, rng: () => number): string[] {
+  const others = countries.filter((c) => c.id !== target.id);
   const tiers = [
     others.filter((c) => c.subregion === target.subregion),
     others.filter((c) => c.subregion !== target.subregion && c.region === target.region),

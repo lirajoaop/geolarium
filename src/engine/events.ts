@@ -1,5 +1,5 @@
 import { INTERVALS, isDue, MAX_BOX, review, type Card } from "./leitner";
-import type { Facet } from "./types";
+import { FACETS, type Facet } from "./types";
 
 /**
  * The player's history as an append-only log. Cards (and later XP, fog and
@@ -11,7 +11,6 @@ import type { Facet } from "./types";
 export type Origin = "daily" | "free" | "practice" | "atlas";
 
 const ORIGINS: readonly Origin[] = ["daily", "free", "practice", "atlas"];
-const FACETS: readonly Facet[] = ["flag", "location", "capital"];
 
 /** Unique id and wall-clock time of an event, supplied by the caller. */
 export type Stamp = { id: string; at: number };
@@ -101,9 +100,11 @@ export function boxStep(
 /**
  * Turns version 1 cards into legacy events. The day of the last review is
  * recovered from the due date, so the replay gives back the same cards.
+ * Cards of facets the game no longer has are dropped.
  */
 export function legacyEvents(cards: Readonly<Record<string, Card>>): LegacyEvent[] {
-  return Object.entries(cards).map(([key, card]) => {
+  const known = Object.entries(cards).filter(([key]) => FACETS.includes(key.split(":")[1] as Facet));
+  return known.map(([key, card]) => {
     const [countryId, facet] = key.split(":");
     return {
       kind: "legacy",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "../data/countries.json";
-import { capitalAnswer, CHOICE_COUNT, choiceOptions, pickFindTarget, saveAtlasAnswer } from "./atlas-play";
+import { CHOICE_COUNT, flagOptions, pickFindTarget, saveAtlasAnswer } from "./atlas-play";
 import { boxStep } from "./events";
 import { dailyTargets } from "./free-play";
 import { emptyProgress } from "./progress";
@@ -13,10 +13,10 @@ const byId = (id: string) => countries.find((c) => c.id === id) as Country;
 const ids = countries.map((c) => c.id);
 const TODAY = 400;
 
-describe("choiceOptions", () => {
+describe("flagOptions", () => {
   it("gives the target and three other countries, each once", () => {
     for (let seed = 0; seed < 50; seed++) {
-      const options = choiceOptions(countries, byId("BRA"), "flag", createRng(seed));
+      const options = flagOptions(countries, byId("BRA"), createRng(seed));
       expect(options).toHaveLength(CHOICE_COUNT);
       expect(new Set(options).size).toBe(CHOICE_COUNT);
       expect(options).toContain("BRA");
@@ -24,29 +24,21 @@ describe("choiceOptions", () => {
   });
 
   it("takes the others from the same subregion first", () => {
-    const options = choiceOptions(countries, byId("BRA"), "flag", createRng(1));
+    const options = flagOptions(countries, byId("BRA"), createRng(1));
     for (const id of options) expect(byId(id).subregion).toBe("South America");
   });
 
   it("falls back to the region, then anywhere, when the subregion is small", () => {
     const target = countries.find((c) => countries.filter((o) => o.subregion === c.subregion).length === 1);
     if (!target) return;
-    const options = choiceOptions(countries, target, "flag", createRng(2));
+    const options = flagOptions(countries, target, createRng(2));
     expect(options).toHaveLength(CHOICE_COUNT);
     expect(options).toContain(target.id);
   });
 
-  it("never offers the target's capital twice", () => {
-    for (const target of countries) {
-      const options = choiceOptions(countries, target, "capital", createRng(3));
-      const answers = options.map((id) => capitalAnswer(byId(id), "pt"));
-      expect(new Set(answers).size).toBe(CHOICE_COUNT);
-    }
-  });
-
   it("puts the answer in different places", () => {
     const places = new Set(
-      Array.from({ length: 40 }, (_, seed) => choiceOptions(countries, byId("JPN"), "flag", createRng(seed)).indexOf("JPN")),
+      Array.from({ length: 40 }, (_, seed) => flagOptions(countries, byId("JPN"), createRng(seed)).indexOf("JPN")),
     );
     expect(places.size).toBe(CHOICE_COUNT);
   });
@@ -88,11 +80,11 @@ describe("pickFindTarget", () => {
 
 describe("saveAtlasAnswer", () => {
   it("puts a new country in box 1, right or wrong", () => {
-    const right = saveAtlasAnswer(emptyProgress(), "BRA", "capital", true, TODAY, stamp());
-    expect(right.cards["BRA:capital"]).toEqual({ box: 1, due: TODAY + 1 });
-    expect(right.events[0]).toMatchObject({ origin: "atlas", facet: "capital", correct: true });
-    const wrong = saveAtlasAnswer(emptyProgress(), "BRA", "capital", false, TODAY, stamp());
-    expect(wrong.cards["BRA:capital"]).toEqual({ box: 1, due: TODAY + 1 });
+    const right = saveAtlasAnswer(emptyProgress(), "BRA", "location", true, TODAY, stamp());
+    expect(right.cards["BRA:location"]).toEqual({ box: 1, due: TODAY + 1 });
+    expect(right.events[0]).toMatchObject({ origin: "atlas", facet: "location", correct: true });
+    const wrong = saveAtlasAnswer(emptyProgress(), "BRA", "location", false, TODAY, stamp());
+    expect(wrong.cards["BRA:location"]).toEqual({ box: 1, due: TODAY + 1 });
   });
 
   it("keeps the box of a card that is not due, and moves it once it is", () => {

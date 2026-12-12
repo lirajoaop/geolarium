@@ -1,7 +1,7 @@
 "use client";
 
 import { reviewWhen, type Content } from "@/content";
-import { capitalAnswer, CHOICE_FACETS, saveAtlasAnswer, type ChoiceFacet } from "@/engine/atlas-play";
+import { saveAtlasAnswer } from "@/engine/atlas-play";
 import { boxStep, isPracticeOnly } from "@/engine/events";
 import type { Card } from "@/engine/leitner";
 import { cardKey, type Progress } from "@/engine/progress";
@@ -14,9 +14,9 @@ import { BUTTON_PRIMARY, BUTTON_QUIET } from "@/ui/styles";
 /** An answer given in the atlas, as the panels need it after saving. */
 export type AtlasAnswer = { correct: boolean; eventId: string; practiceOnly: boolean };
 
-/** A question opened from the atlas: a tapped country's flag or capital, or a country to find. */
+/** A question opened from the atlas: a tapped country's flag, or a country to find. */
 export type AtlasPlay =
-  | { kind: "choice"; countryId: string; facet: ChoiceFacet | null; options: string[]; picked: string | null; answer: AtlasAnswer | null }
+  | { kind: "flag"; countryId: string; options: string[]; picked: string | null; answer: AtlasAnswer | null }
   | { kind: "find"; countryId: string; picked: string | null; answer: AtlasAnswer | null };
 
 /** Saves an atlas answer and tells whether it was only practice. */
@@ -91,15 +91,15 @@ const OPTION =
   "relative flex cursor-pointer items-center justify-center rounded-xl border-2 bg-panel text-ink enabled:hover:border-ink disabled:cursor-default";
 
 /** Border of an option once answered: the right one in green, a wrong pick in red. */
-function optionTone(id: string, play: Extract<AtlasPlay, { kind: "choice" }>): string {
+function optionTone(id: string, play: Extract<AtlasPlay, { kind: "flag" }>): string {
   if (!play.answer) return "border-line-strong";
   if (id === play.countryId) return "border-verdete shadow-[0_0_0_2px_var(--verdete)]";
   if (id === play.picked) return "border-(--error)";
   return "border-line opacity-60";
 }
 
-/** A tapped country: pick flag or capital, then choose among four. */
-export function ChoicePanel({
+/** A tapped country: which of four flags is its own. */
+export function FlagPanel({
   play,
   progress,
   today,
@@ -108,7 +108,7 @@ export function ChoicePanel({
   onChange,
   onClose,
 }: {
-  play: Extract<AtlasPlay, { kind: "choice" }>;
+  play: Extract<AtlasPlay, { kind: "flag" }>;
   progress: Progress;
   today: number;
   locale: Locale;
@@ -117,74 +117,42 @@ export function ChoicePanel({
   onClose: () => void;
 }) {
   const country = getCountry(play.countryId);
-  const { facet } = play;
-
-  if (!facet) {
-    return (
-      <section className={`${PANEL} border-line`} aria-label={country.name[locale]}>
-        <PanelHead title={country.name[locale]} onClose={onClose} t={t} />
-        <p className="mt-1 mb-3 text-muted">{t.atlasPlay.pick}</p>
-        <div className="grid gap-2">
-          {CHOICE_FACETS.map((f) => (
-            <button
-              key={f}
-              type="button"
-              className="flex min-h-12 cursor-pointer flex-col items-start rounded-xl border-[1.5px] border-line-strong bg-panel px-4 py-2 text-left text-ink hover:border-ink"
-              onClick={() => onChange({ ...play, facet: f })}
-            >
-              <span className="font-bold">{t.facets[f]}</span>
-              <span className="text-[0.8125rem] text-muted">{stake(progress.cards[cardKey(country.id, f)], today, t)}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-    );
-  }
-
   const answered = play.answer !== null;
-  const other = CHOICE_FACETS.find((f) => f !== facet) as ChoiceFacet;
 
   return (
     <section
       className={`${PANEL} ${play.answer?.correct ? "border-verdete" : "border-line"}`}
-      aria-label={`${country.name[locale]} · ${t.facets[facet]}`}
+      aria-label={`${country.name[locale]} · ${t.facets.flag}`}
     >
       <PanelHead title={country.name[locale]} onClose={onClose} t={t} />
-      <p className="mt-1 font-bold">{t.atlasPlay.ask[facet]}</p>
+      <p className="mt-1 font-bold">{t.atlasPlay.ask}</p>
       {!answered && (
-        <p className="mb-3 text-[0.8125rem] text-muted">
-          {t.facets[facet]} · {stake(progress.cards[cardKey(country.id, facet)], today, t)}
+        <p className="text-[0.8125rem] text-muted">
+          {t.facets.flag} · {stake(progress.cards[cardKey(country.id, "flag")], today, t)}
         </p>
       )}
-      <ul
-        className={`mt-3 grid gap-2 ${facet === "flag" ? "grid-cols-2" : "grid-cols-1"}`}
-        aria-label={t.atlasPlay.choicesLabel}
-      >
+      <ul className="mt-3 grid grid-cols-2 gap-2" aria-label={t.atlasPlay.choicesLabel}>
         {play.options.map((id, i) => {
           const option = getCountry(id);
           return (
             <li key={id}>
               <button
                 type="button"
-                className={`${OPTION} ${optionTone(id, play)} w-full ${facet === "flag" ? "aspect-[4/3] overflow-hidden p-1.5" : "min-h-12 px-4 py-2 font-semibold"}`}
+                className={`${OPTION} ${optionTone(id, play)} aspect-[4/3] w-full overflow-hidden p-1.5`}
                 disabled={answered}
                 aria-pressed={play.picked === id}
                 onClick={() => {
-                  const answer = answerInAtlas(progress, play.countryId, facet, id === play.countryId, today);
+                  const answer = answerInAtlas(progress, play.countryId, "flag", id === play.countryId, today);
                   onChange({ ...play, picked: id, answer });
                 }}
               >
-                {facet === "flag" ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- static SVG flags
-                  <img
-                    src={flagSrc(option)}
-                    alt={answered ? t.flag.altFull(option.name[locale]) : t.atlasPlay.flagOption(i + 1)}
-                    className="block h-full w-full object-contain select-none"
-                    draggable={false}
-                  />
-                ) : (
-                  capitalAnswer(option, locale)
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
+                <img
+                  src={flagSrc(option)}
+                  alt={answered ? t.flag.altFull(option.name[locale]) : t.atlasPlay.flagOption(i + 1)}
+                  className="block h-full w-full object-contain select-none"
+                  draggable={false}
+                />
               </button>
             </li>
           );
@@ -194,21 +162,12 @@ export function ChoicePanel({
       {play.answer && (
         <div aria-live="polite">
           <h3 className="mt-4 font-display text-[1.375rem] font-extrabold">
-            {play.answer.correct
-              ? t.atlasPlay.right
-              : facet === "flag"
-                ? t.atlasPlay.wrongFlag
-                : t.atlasPlay.wrongCapital(capitalAnswer(country, locale))}
+            {play.answer.correct ? t.atlasPlay.right : t.atlasPlay.wrongFlag}
           </h3>
-          <Outcome progress={progress} countryId={country.id} facet={facet} answer={play.answer} today={today} t={t} />
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={() => onChange({ ...play, facet: other, picked: null, answer: null })}>
-              {t.atlasPlay.otherFacet(t.facets[other].toLowerCase())}
-            </button>
-            <button type="button" className={BUTTON_QUIET} onClick={onClose}>
-              {t.atlasPlay.close}
-            </button>
-          </div>
+          <Outcome progress={progress} countryId={country.id} facet="flag" answer={play.answer} today={today} t={t} />
+          <button type="button" className={`${BUTTON_PRIMARY} mt-3`} autoFocus onClick={onClose}>
+            {t.atlasPlay.close}
+          </button>
         </div>
       )}
     </section>

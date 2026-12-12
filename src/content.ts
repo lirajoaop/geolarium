@@ -1,5 +1,4 @@
 import type { DailyOutcome } from "@/engine/atlas";
-import type { ChoiceFacet } from "@/engine/atlas-play";
 import type { Temperature } from "@/engine/hotcold";
 import type { Hint } from "@/engine/overtime";
 import { type DailyMode, type Facet, type Locale } from "@/engine/types";
@@ -151,12 +150,12 @@ const pt = {
     more: "Ler mais na Wikipédia",
     wiki: "pt",
   },
-  facets: { flag: "Bandeira", location: "Localização", capital: "Capital" } as Record<Facet, string>,
+  facets: { flag: "Bandeira", location: "Localização" } as Record<Facet, string>,
   atlas: {
     name: "Seu atlas",
     blurb: "O globo do que você já domina, categoria por categoria.",
     intro:
-      "Cada país tem três categorias: bandeira, localização e capital. A cor acompanha a caixa de cada uma no treino e ganha força a cada acerto; na caixa 4, a categoria está dominada.",
+      "Cada país tem duas categorias: bandeira e localização. A cor acompanha a caixa de cada uma no treino e ganha força a cada acerto; na caixa 4, a categoria está dominada.",
     all: "Tudo",
     viewsLabel: "Mostrar no globo",
     count: (mastered: number, total: number) => `${mastered} de ${total}`,
@@ -180,11 +179,10 @@ const pt = {
     card: (facets: number) => (facets ? `${facets} ${facets === 1 ? "categoria dominada" : "categorias dominadas"}` : "Comece jogando um desafio"),
   },
   atlasPlay: {
-    tapHint: "Toque num país do globo ou da lista para responder a bandeira e a capital dele.",
+    tapHint: "Toque num país do globo ou da lista para achar a bandeira dele entre quatro.",
     find: "Achar um país no globo",
     close: "Fechar",
-    pick: "O que você quer responder?",
-    ask: { flag: "Qual destas é a bandeira?", capital: "Qual destas é a capital?" } as Record<ChoiceFacet, string>,
+    ask: "Qual destas é a bandeira?",
     choicesLabel: "Alternativas",
     flagOption: (n: number) => `Bandeira ${n}`,
     findAsk: (name: string) => `Ache no globo: ${name}`,
@@ -193,7 +191,6 @@ const pt = {
     dontKnow: "Não sei",
     right: "Acertou!",
     wrongFlag: "Era a bandeira marcada em verde.",
-    wrongCapital: (capital: string) => `A capital é ${capital}.`,
     wrongFind: (name: string) => `${name} está marcado em verde.`,
     tappedGuess: (name: string, km: string | null) => (km ? `Você tocou em ${name}, a ${km} km.` : `Você tocou em ${name}, na fronteira.`),
     stakeNew: "novo, entra na caixa 1",
@@ -201,7 +198,6 @@ const pt = {
     stakePractice: (box: number, when: string) => `caixa ${box}, só prática (revisão ${when})`,
     practiceRight: (box: number, when: string) => `Só prática: continua na caixa ${box}, que volta a contar ${when}.`,
     practiceWrong: (box: number) => `Só prática: continua na caixa ${box}.`,
-    otherFacet: (facet: string) => `Responder a ${facet}`,
     nextFind: "Outro país",
   },
   practice: {
@@ -388,12 +384,12 @@ const en: Content = {
     more: "Read more on Wikipedia",
     wiki: "en",
   },
-  facets: { flag: "Flag", location: "Location", capital: "Capital" },
+  facets: { flag: "Flag", location: "Location" },
   atlas: {
     name: "Your atlas",
     blurb: "The globe of what you've mastered, one category at a time.",
     intro:
-      "Each country has three categories: flag, location and capital. The colour follows each one's practice box and grows stronger with every right answer; at box 4, the category is mastered.",
+      "Each country has two categories: flag and location. The colour follows each one's practice box and grows stronger with every right answer; at box 4, the category is mastered.",
     all: "All",
     viewsLabel: "Show on the globe",
     count: (mastered, total) => `${mastered} of ${total}`,
@@ -417,11 +413,10 @@ const en: Content = {
     card: (facets) => (facets ? `${facets} ${facets === 1 ? "category" : "categories"} mastered` : "Start by playing a challenge"),
   },
   atlasPlay: {
-    tapHint: "Tap a country on the globe or in the list to answer its flag and capital.",
+    tapHint: "Tap a country on the globe or in the list to pick its flag out of four.",
     find: "Find a country on the globe",
     close: "Close",
-    pick: "What do you want to answer?",
-    ask: { flag: "Which of these is its flag?", capital: "Which of these is its capital?" },
+    ask: "Which of these is its flag?",
     choicesLabel: "Choices",
     flagOption: (n) => `Flag ${n}`,
     findAsk: (name) => `Find on the globe: ${name}`,
@@ -430,7 +425,6 @@ const en: Content = {
     dontKnow: "I don't know",
     right: "Right!",
     wrongFlag: "It was the flag marked in green.",
-    wrongCapital: (capital) => `The capital is ${capital}.`,
     wrongFind: (name) => `${name} is marked in green.`,
     tappedGuess: (name, km) => (km ? `You tapped ${name}, ${km} km away.` : `You tapped ${name}, right on the border.`),
     stakeNew: "new, goes into box 1",
@@ -438,7 +432,6 @@ const en: Content = {
     stakePractice: (box, when) => `box ${box}, practice only (review ${when})`,
     practiceRight: (box, when) => `Practice only: it stays in box ${box}, which counts again ${when}.`,
     practiceWrong: (box) => `Practice only: it stays in box ${box}.`,
-    otherFacet: (facet) => `Answer the ${facet}`,
     nextFind: "Another country",
   },
   practice: {

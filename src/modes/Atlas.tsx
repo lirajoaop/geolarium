@@ -17,7 +17,7 @@ import {
   type AtlasTone,
   type AtlasView,
 } from "@/engine/atlas";
-import { choiceOptions, pickFindTarget } from "@/engine/atlas-play";
+import { flagOptions, pickFindTarget } from "@/engine/atlas-play";
 import { heat } from "@/engine/distance";
 import { MASTERED_BOX } from "@/engine/leitner";
 import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
@@ -29,7 +29,7 @@ import { countries, countryByNumeric, countryIds, getCountry, km, lngLat, needsD
 import { useProgress } from "@/lib/store";
 import { GLOBE_LOADING } from "@/globe/styles";
 import { BUTTON_PRIMARY, BUTTON_QUIET, SWATCH } from "@/ui/styles";
-import { answerInAtlas, ChoicePanel, FindPanel, type AtlasPlay } from "./AtlasPlay";
+import { answerInAtlas, FindPanel, FlagPanel, type AtlasPlay } from "./AtlasPlay";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
@@ -60,7 +60,6 @@ const boxTone = (box: Exclude<AtlasBox, 0>): Exclude<AtlasTone, null> => (box ==
 const FACET_GLYPH: Record<Facet, string> = {
   flag: "M8.75 17V7M8.75 7.5h6.75v4.75H8.75Z",
   location: "M12 16.5s-3-3.2-3-5.25a3 3 0 0 1 6 0c0 2.05-3 5.25-3 5.25Z",
-  capital: "M12 7.5l1.3 2.7 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4Z",
 };
 
 const RING_R = 10;
@@ -136,17 +135,8 @@ export default function Atlas({ locale }: { locale: Locale }) {
   }
 
   function openCountry(countryId: string) {
-    open({ kind: "choice", countryId, facet: null, options: [], picked: null, answer: null });
-  }
-
-  function changeChoice(next: AtlasPlay) {
-    const fresh = next.kind === "choice" && next.facet && next.answer === null && next.options.length === 0;
-    const facetChanged = next.kind === "choice" && play?.kind === "choice" && next.facet !== play.facet;
-    if (next.kind === "choice" && next.facet && (fresh || facetChanged)) {
-      setPlay({ ...next, options: choiceOptions(countries, getCountry(next.countryId), next.facet, Math.random) });
-    } else {
-      setPlay(next);
-    }
+    const options = flagOptions(countries, getCountry(countryId), Math.random);
+    open({ kind: "flag", countryId, options, picked: null, answer: null });
   }
 
   function startFind() {
@@ -206,7 +196,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
   const totals = atlasTotals(cards, countryIds);
   const due = trainingQueue(cards, today, TRAINABLE_FACETS).length;
 
-  /** Each played facet's box, e.g. "bandeira 2/4 · capital 1/4". */
+  /** Each played facet's box, e.g. "bandeira 2/4 · localização 1/4". */
   function boxesSummary(id: string): string {
     const boxes = countryBoxes(cards, id);
     return FACETS.filter((f) => boxes[f] > 0)
@@ -281,14 +271,14 @@ export default function Atlas({ locale }: { locale: Locale }) {
       <div>
         {play && progress && (
           <div ref={panelRef} className="mb-4 scroll-mt-4">
-            {play.kind === "choice" ? (
-              <ChoicePanel
+            {play.kind === "flag" ? (
+              <FlagPanel
                 play={play}
                 progress={progress}
                 today={today}
                 locale={locale}
                 t={t}
-                onChange={changeChoice}
+                onChange={setPlay}
                 onClose={() => setPlay(null)}
               />
             ) : (

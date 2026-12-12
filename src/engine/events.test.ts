@@ -109,9 +109,17 @@ describe("isEvent", () => {
     expect(isEvent(legacyEvents({ "BRA:flag": { box: 3, due: 9 } })[0])).toBe(true);
     expect(isEvent({ ...answer(1, true), origin: "guess" })).toBe(false);
     expect(isEvent({ ...answer(1, true), facet: "shape" })).toBe(false);
+    expect(isEvent({ ...answer(1, true), facet: "capital" })).toBe(false);
     expect(isEvent({ ...answer(1, true), day: 1.5 })).toBe(false);
     expect(isEvent({ ...legacyEvents({ "BRA:flag": { box: 3, due: 9 } })[0], box: 9 })).toBe(false);
     expect(isEvent(null)).toBe(false);
+  });
+});
+
+describe("legacyEvents", () => {
+  it("drops cards of facets the game no longer has", () => {
+    const events = legacyEvents({ "BRA:flag": { box: 2, due: 9 }, "BRA:capital": { box: 3, due: 9 } });
+    expect(events.map((e) => e.facet)).toEqual(["flag"]);
   });
 });
 
