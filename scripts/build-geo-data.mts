@@ -67,6 +67,7 @@ const PT_BR_NAMES: Record<string, string> = {
   POL: "Polônia",
   ROU: "Romênia",
   SVN: "Eslovênia",
+  SWZ: "Essuatíni",
   TTO: "Trinidad e Tobago",
   TWN: "Taiwan",
   VCT: "São Vicente e Granadinas",
