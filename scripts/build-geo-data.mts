@@ -14,6 +14,7 @@ import { feature, neighbors, quantize } from "topojson-client";
 import { presimplify, quantile, simplify } from "topojson-simplify";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import type { Feature, Geometry } from "geojson";
+import { CURRENCY_NAMES, LANGUAGE_NAMES } from "./fact-names.mts";
 import { PT_CAPITALS } from "./pt-capitals.mts";
 
 const require = createRequire(import.meta.url);
@@ -206,6 +207,34 @@ for (let i = 0; i < n; i++) {
 }
 
 // --- Country records.
+// Language and currency names are resolved here, with Node's full ICU data,
+// because phone browsers ship trimmed locale data and fall back to raw codes.
+const INTL_TAGS = { pt: "pt-BR", en: "en" } as const;
+const unnamed = new Set<string>();
+function factName(type: "language" | "currency", code: string, manual: typeof LANGUAGE_NAMES) {
+  const names = { pt: "", en: "" };
+  for (const locale of ["pt", "en"] as const) {
+    const intl = new Intl.DisplayNames([INTL_TAGS[locale]], { type, fallback: "none" });
+    let canonical: string | undefined;
+    try {
+      canonical = type === "language" ? Intl.getCanonicalLocales(code)[0] : code;
+    } catch {
+      canonical = code;
+    }
+    let name = manual[code]?.[locale] ?? (canonical ? manual[canonical]?.[locale] : undefined);
+    if (!name) {
+      try {
+        const fromIntl = intl.of(code);
+        if (fromIntl && fromIntl !== code && fromIntl !== canonical) name = fromIntl;
+      } catch {
+        // Not a valid code for Intl: left unnamed.
+      }
+    }
+    if (!name) unnamed.add(`${type} ${code} (${locale})`);
+    names[locale] = name ?? code;
+  }
+  return names;
+}
 const unknownCapitals = Object.keys(PT_CAPITALS).filter((id) => !playableIds.has(id));
 if (unknownCapitals.length) throw new Error(`PT_CAPITALS has unknown countries: ${unknownCapitals.join(", ")}`);
 const isLatin = (s: string) => /^[\p{Script=Latin}\p{N}\s.'’,()-]+$/u.test(s);
@@ -240,16 +269,20 @@ const countries = playable.map((c) => {
     areaKm2: c.area,
     landlocked: c.landlocked,
     borders: c.borders.filter((b) => playableIds.has(b)),
-    // ISO 639-3 codes; the UI names them with Intl.DisplayNames in each locale.
-    languages: Object.keys(c.languages),
+    languages: Object.keys(c.languages).map((code) => ({
+      code,
+      name: factName("language", code, LANGUAGE_NAMES),
+    })),
     currencies: Object.entries(c.currencies).map(([code, cur]) => ({
       code,
-      name: cur.name,
+      name: factName("currency", code, CURRENCY_NAMES),
       symbol: cur.symbol ?? null,
     })),
     onMap: geometryIndexByNumeric.has(c.ccn3),
   };
 });
+
+if (unnamed.size) throw new Error(`Add to scripts/fact-names.mts: ${[...unnamed].join(", ")}`);
 
 // --- Drawn map: simplified, stripped of names (they would spoil the answer)
 // and re-quantized so the file stays small.

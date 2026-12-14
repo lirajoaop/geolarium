@@ -38,14 +38,35 @@
       "CHN"
     ],
     "languages": [
-      "prs",
-      "pus",
-      "tuk"
+      {
+        "code": "prs",
+        "name": {
+          "pt": "dari",
+          "en": "Dari"
+        }
+      },
+      {
+        "code": "pus",
+        "name": {
+          "pt": "pashto",
+          "en": "Pashto"
+        }
+      },
+      {
+        "code": "tuk",
+        "name": {
+          "pt": "turcomeno",
+          "en": "Turkmen"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "AFN",
-        "name": "Afghan afghani",
+        "name": {
+          "pt": "Afegane afegão",
+          "en": "Afghan Afghani"
+        },
         "symbol": "؋"
       }
     ],
@@ -88,12 +109,21 @@
       "NAM"
     ],
     "languages": [
-      "por"
+      {
+        "code": "por",
+        "name": {
+          "pt": "português",
+          "en": "Portuguese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "AOA",
-        "name": "Angolan kwanza",
+        "name": {
+          "pt": "Kwanza angolano",
+          "en": "Angolan Kwanza"
+        },
         "symbol": "Kz"
       }
     ],
@@ -138,12 +168,21 @@
       "UNK"
     ],
     "languages": [
-      "sqi"
+      {
+        "code": "sqi",
+        "name": {
+          "pt": "albanês",
+          "en": "Albanian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "ALL",
-        "name": "Albanian lek",
+        "name": {
+          "pt": "Lek albanês",
+          "en": "Albanian Lek"
+        },
         "symbol": "L"
       }
     ],
@@ -184,12 +223,21 @@
       "ESP"
     ],
     "languages": [
-      "cat"
+      {
+        "code": "cat",
+        "name": {
+          "pt": "catalão",
+          "en": "Catalan"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -231,12 +279,21 @@
       "SAU"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "AED",
-        "name": "United Arab Emirates dirham",
+        "name": {
+          "pt": "Dirham dos Emirados Árabes Unidos",
+          "en": "United Arab Emirates Dirham"
+        },
         "symbol": "د.إ"
       }
     ],
@@ -279,13 +336,28 @@
       "URY"
     ],
     "languages": [
-      "grn",
-      "spa"
+      {
+        "code": "grn",
+        "name": {
+          "pt": "guarani",
+          "en": "Guarani"
+        }
+      },
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "ARS",
-        "name": "Argentine peso",
+        "name": {
+          "pt": "Peso argentino",
+          "en": "Argentine Peso"
+        },
         "symbol": "$"
       }
     ],
@@ -329,12 +401,21 @@
       "TUR"
     ],
     "languages": [
-      "hye"
+      {
+        "code": "hye",
+        "name": {
+          "pt": "armênio",
+          "en": "Armenian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "AMD",
-        "name": "Armenian dram",
+        "name": {
+          "pt": "Dram armênio",
+          "en": "Armenian Dram"
+        },
         "symbol": "֏"
       }
     ],
@@ -371,12 +452,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XCD",
-        "name": "Eastern Caribbean dollar",
+        "name": {
+          "pt": "Dólar do Caribe Oriental",
+          "en": "East Caribbean Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -413,12 +503,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "AUD",
-        "name": "Australian dollar",
+        "name": {
+          "pt": "Dólar australiano",
+          "en": "Australian Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -466,12 +565,21 @@
       "CHE"
     ],
     "languages": [
-      "bar"
+      {
+        "code": "bar",
+        "name": {
+          "pt": "bávaro",
+          "en": "Bavarian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -516,13 +624,28 @@
       "TUR"
     ],
     "languages": [
-      "aze",
-      "rus"
+      {
+        "code": "aze",
+        "name": {
+          "pt": "azerbaijano",
+          "en": "Azerbaijani"
+        }
+      },
+      {
+        "code": "rus",
+        "name": {
+          "pt": "russo",
+          "en": "Russian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "AZN",
-        "name": "Azerbaijani manat",
+        "name": {
+          "pt": "Manat azeri",
+          "en": "Azerbaijani Manat"
+        },
         "symbol": "₼"
       }
     ],
@@ -565,13 +688,28 @@
       "TZA"
     ],
     "languages": [
-      "fra",
-      "run"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "run",
+        "name": {
+          "pt": "rundi",
+          "en": "Rundi"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BIF",
-        "name": "Burundian franc",
+        "name": {
+          "pt": "Franco burundiano",
+          "en": "Burundian Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -620,14 +758,35 @@
       "NLD"
     ],
     "languages": [
-      "deu",
-      "fra",
-      "nld"
+      {
+        "code": "deu",
+        "name": {
+          "pt": "alemão",
+          "en": "German"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "nld",
+        "name": {
+          "pt": "holandês",
+          "en": "Dutch"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -670,12 +829,21 @@
       "TGO"
     ],
     "languages": [
-      "fra"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XOF",
-        "name": "West African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BCEAO",
+          "en": "West African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -718,12 +886,21 @@
       "TGO"
     ],
     "languages": [
-      "fra"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XOF",
-        "name": "West African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BCEAO",
+          "en": "West African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -764,12 +941,21 @@
       "IND"
     ],
     "languages": [
-      "ben"
+      {
+        "code": "ben",
+        "name": {
+          "pt": "bengali",
+          "en": "Bangla"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BDT",
-        "name": "Bangladeshi taka",
+        "name": {
+          "pt": "Taka bengali",
+          "en": "Bangladeshi Taka"
+        },
         "symbol": "৳"
       }
     ],
@@ -812,12 +998,21 @@
       "TUR"
     ],
     "languages": [
-      "bul"
+      {
+        "code": "bul",
+        "name": {
+          "pt": "búlgaro",
+          "en": "Bulgarian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BGN",
-        "name": "Bulgarian lev",
+        "name": {
+          "pt": "Lev búlgaro",
+          "en": "Bulgarian Lev"
+        },
         "symbol": "лв"
       }
     ],
@@ -856,12 +1051,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BHD",
-        "name": "Bahraini dinar",
+        "name": {
+          "pt": "Dinar bareinita",
+          "en": "Bahraini Dinar"
+        },
         "symbol": ".د.ب"
       }
     ],
@@ -898,17 +1102,29 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BSD",
-        "name": "Bahamian dollar",
+        "name": {
+          "pt": "Dólar bahamense",
+          "en": "Bahamian Dollar"
+        },
         "symbol": "$"
       },
       {
         "code": "USD",
-        "name": "United States dollar",
+        "name": {
+          "pt": "Dólar americano",
+          "en": "US Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -950,14 +1166,35 @@
       "SRB"
     ],
     "languages": [
-      "bos",
-      "hrv",
-      "srp"
+      {
+        "code": "bos",
+        "name": {
+          "pt": "bósnio",
+          "en": "Bosnian"
+        }
+      },
+      {
+        "code": "hrv",
+        "name": {
+          "pt": "croata",
+          "en": "Croatian"
+        }
+      },
+      {
+        "code": "srp",
+        "name": {
+          "pt": "sérvio",
+          "en": "Serbian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BAM",
-        "name": "Bosnia and Herzegovina convertible mark",
+        "name": {
+          "pt": "Marco conversível da Bósnia e Herzegovina",
+          "en": "Bosnia-Herzegovina Convertible Mark"
+        },
         "symbol": "KM"
       }
     ],
@@ -1002,13 +1239,28 @@
       "UKR"
     ],
     "languages": [
-      "bel",
-      "rus"
+      {
+        "code": "bel",
+        "name": {
+          "pt": "bielorrusso",
+          "en": "Belarusian"
+        }
+      },
+      {
+        "code": "rus",
+        "name": {
+          "pt": "russo",
+          "en": "Russian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BYN",
-        "name": "Belarusian ruble",
+        "name": {
+          "pt": "Rublo bielorrusso",
+          "en": "Belarusian Ruble"
+        },
         "symbol": "Br"
       }
     ],
@@ -1047,14 +1299,35 @@
       "MEX"
     ],
     "languages": [
-      "bjz",
-      "eng",
-      "spa"
+      {
+        "code": "bjz",
+        "name": {
+          "pt": "crioulo beliziano",
+          "en": "Belizean Creole"
+        }
+      },
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BZD",
-        "name": "Belize dollar",
+        "name": {
+          "pt": "Dólar belizenho",
+          "en": "Belize Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -1104,15 +1377,42 @@
       "PER"
     ],
     "languages": [
-      "aym",
-      "grn",
-      "que",
-      "spa"
+      {
+        "code": "aym",
+        "name": {
+          "pt": "aimará",
+          "en": "Aymara"
+        }
+      },
+      {
+        "code": "grn",
+        "name": {
+          "pt": "guarani",
+          "en": "Guarani"
+        }
+      },
+      {
+        "code": "que",
+        "name": {
+          "pt": "quíchua",
+          "en": "Quechua"
+        }
+      },
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BOB",
-        "name": "Bolivian boliviano",
+        "name": {
+          "pt": "Boliviano da Bolívia",
+          "en": "Bolivian Boliviano"
+        },
         "symbol": "Bs."
       }
     ],
@@ -1160,12 +1460,21 @@
       "VEN"
     ],
     "languages": [
-      "por"
+      {
+        "code": "por",
+        "name": {
+          "pt": "português",
+          "en": "Portuguese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BRL",
-        "name": "Brazilian real",
+        "name": {
+          "pt": "Real brasileiro",
+          "en": "Brazilian Real"
+        },
         "symbol": "R$"
       }
     ],
@@ -1201,12 +1510,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BBD",
-        "name": "Barbadian dollar",
+        "name": {
+          "pt": "Dólar barbadense",
+          "en": "Barbadian Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -1248,17 +1566,29 @@
       "MYS"
     ],
     "languages": [
-      "msa"
+      {
+        "code": "msa",
+        "name": {
+          "pt": "malaio",
+          "en": "Malay"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BND",
-        "name": "Brunei dollar",
+        "name": {
+          "pt": "Dólar bruneano",
+          "en": "Brunei Dollar"
+        },
         "symbol": "$"
       },
       {
         "code": "SGD",
-        "name": "Singapore dollar",
+        "name": {
+          "pt": "Dólar singapuriano",
+          "en": "Singapore Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -1298,17 +1628,29 @@
       "IND"
     ],
     "languages": [
-      "dzo"
+      {
+        "code": "dzo",
+        "name": {
+          "pt": "dzonga",
+          "en": "Dzongkha"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BTN",
-        "name": "Bhutanese ngultrum",
+        "name": {
+          "pt": "Ngultrum butanês",
+          "en": "Bhutanese Ngultrum"
+        },
         "symbol": "Nu."
       },
       {
         "code": "INR",
-        "name": "Indian rupee",
+        "name": {
+          "pt": "Rupia indiana",
+          "en": "Indian Rupee"
+        },
         "symbol": "₹"
       }
     ],
@@ -1352,13 +1694,28 @@
       "ZWE"
     ],
     "languages": [
-      "eng",
-      "tsn"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "tsn",
+        "name": {
+          "pt": "tswana",
+          "en": "Tswana"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BWP",
-        "name": "Botswana pula",
+        "name": {
+          "pt": "Pula botsuanesa",
+          "en": "Botswanan Pula"
+        },
         "symbol": "P"
       }
     ],
@@ -1403,13 +1760,28 @@
       "SDN"
     ],
     "languages": [
-      "fra",
-      "sag"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "sag",
+        "name": {
+          "pt": "sango",
+          "en": "Sango"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XAF",
-        "name": "Central African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BEAC",
+          "en": "Central African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -1448,13 +1820,28 @@
       "USA"
     ],
     "languages": [
-      "eng",
-      "fra"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "CAD",
-        "name": "Canadian dollar",
+        "name": {
+          "pt": "Dólar canadense",
+          "en": "Canadian Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -1501,15 +1888,42 @@
       "DEU"
     ],
     "languages": [
-      "fra",
-      "gsw",
-      "ita",
-      "roh"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "gsw",
+        "name": {
+          "pt": "alemão (Suíça)",
+          "en": "Swiss German"
+        }
+      },
+      {
+        "code": "ita",
+        "name": {
+          "pt": "italiano",
+          "en": "Italian"
+        }
+      },
+      {
+        "code": "roh",
+        "name": {
+          "pt": "romanche",
+          "en": "Romansh"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "CHF",
-        "name": "Swiss franc",
+        "name": {
+          "pt": "Franco suíço",
+          "en": "Swiss Franc"
+        },
         "symbol": "Fr."
       }
     ],
@@ -1551,12 +1965,21 @@
       "PER"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "CLP",
-        "name": "Chilean peso",
+        "name": {
+          "pt": "Peso chileno",
+          "en": "Chilean Peso"
+        },
         "symbol": "$"
       }
     ],
@@ -1612,12 +2035,21 @@
       "VNM"
     ],
     "languages": [
-      "zho"
+      {
+        "code": "zho",
+        "name": {
+          "pt": "chinês",
+          "en": "Chinese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "CNY",
-        "name": "Chinese yuan",
+        "name": {
+          "pt": "Yuan chinês",
+          "en": "Chinese Yuan"
+        },
         "symbol": "¥"
       }
     ],
@@ -1664,12 +2096,21 @@
       "MLI"
     ],
     "languages": [
-      "fra"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XOF",
-        "name": "West African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BCEAO",
+          "en": "West African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -1714,13 +2155,28 @@
       "NGA"
     ],
     "languages": [
-      "eng",
-      "fra"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XAF",
-        "name": "Central African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BEAC",
+          "en": "Central African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -1772,16 +2228,49 @@
       "ZMB"
     ],
     "languages": [
-      "fra",
-      "kon",
-      "lin",
-      "lua",
-      "swa"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "kon",
+        "name": {
+          "pt": "congolês",
+          "en": "Kongo"
+        }
+      },
+      {
+        "code": "lin",
+        "name": {
+          "pt": "lingala",
+          "en": "Lingala"
+        }
+      },
+      {
+        "code": "lua",
+        "name": {
+          "pt": "luba-lulua",
+          "en": "Luba-Lulua"
+        }
+      },
+      {
+        "code": "swa",
+        "name": {
+          "pt": "suaíli",
+          "en": "Swahili"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "CDF",
-        "name": "Congolese franc",
+        "name": {
+          "pt": "Franco congolês",
+          "en": "Congolese Franc"
+        },
         "symbol": "FC"
       }
     ],
@@ -1826,14 +2315,35 @@
       "GAB"
     ],
     "languages": [
-      "fra",
-      "kon",
-      "lin"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "kon",
+        "name": {
+          "pt": "congolês",
+          "en": "Kongo"
+        }
+      },
+      {
+        "code": "lin",
+        "name": {
+          "pt": "lingala",
+          "en": "Lingala"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XAF",
-        "name": "Central African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BEAC",
+          "en": "Central African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -1877,12 +2387,21 @@
       "VEN"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "COP",
-        "name": "Colombian peso",
+        "name": {
+          "pt": "Peso colombiano",
+          "en": "Colombian Peso"
+        },
         "symbol": "$"
       }
     ],
@@ -1922,14 +2441,35 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "ara",
-      "fra",
-      "zdj"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "zdj",
+        "name": {
+          "pt": "comorense",
+          "en": "Comorian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "KMF",
-        "name": "Comorian franc",
+        "name": {
+          "pt": "Franco comoriano",
+          "en": "Comorian Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -1967,12 +2507,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "por"
+      {
+        "code": "por",
+        "name": {
+          "pt": "português",
+          "en": "Portuguese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "CVE",
-        "name": "Cape Verdean escudo",
+        "name": {
+          "pt": "Escudo cabo-verdiano",
+          "en": "Cape Verdean Escudo"
+        },
         "symbol": "Esc"
       }
     ],
@@ -2013,12 +2562,21 @@
       "PAN"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "CRC",
-        "name": "Costa Rican colón",
+        "name": {
+          "pt": "Colón costarriquenho",
+          "en": "Costa Rican Colón"
+        },
         "symbol": "₡"
       }
     ],
@@ -2055,17 +2613,29 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "CUC",
-        "name": "Cuban convertible peso",
+        "name": {
+          "pt": "Peso cubano conversível",
+          "en": "Cuban Convertible Peso"
+        },
         "symbol": "$"
       },
       {
         "code": "CUP",
-        "name": "Cuban peso",
+        "name": {
+          "pt": "Peso cubano",
+          "en": "Cuban Peso"
+        },
         "symbol": "$"
       }
     ],
@@ -2105,13 +2675,28 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "ell",
-      "tur"
+      {
+        "code": "ell",
+        "name": {
+          "pt": "grego",
+          "en": "Greek"
+        }
+      },
+      {
+        "code": "tur",
+        "name": {
+          "pt": "turco",
+          "en": "Turkish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -2156,13 +2741,28 @@
       "SVK"
     ],
     "languages": [
-      "ces",
-      "slk"
+      {
+        "code": "ces",
+        "name": {
+          "pt": "tcheco",
+          "en": "Czech"
+        }
+      },
+      {
+        "code": "slk",
+        "name": {
+          "pt": "eslovaco",
+          "en": "Slovak"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "CZK",
-        "name": "Czech koruna",
+        "name": {
+          "pt": "Coroa tcheca",
+          "en": "Czech Koruna"
+        },
         "symbol": "Kč"
       }
     ],
@@ -2210,12 +2810,21 @@
       "CHE"
     ],
     "languages": [
-      "deu"
+      {
+        "code": "deu",
+        "name": {
+          "pt": "alemão",
+          "en": "German"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -2262,13 +2871,28 @@
       "SOM"
     ],
     "languages": [
-      "ara",
-      "fra"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "DJF",
-        "name": "Djiboutian franc",
+        "name": {
+          "pt": "Franco djiboutiano",
+          "en": "Djiboutian Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -2306,12 +2930,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XCD",
-        "name": "Eastern Caribbean dollar",
+        "name": {
+          "pt": "Dólar do Caribe Oriental",
+          "en": "East Caribbean Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -2352,12 +2985,21 @@
       "DEU"
     ],
     "languages": [
-      "dan"
+      {
+        "code": "dan",
+        "name": {
+          "pt": "dinamarquês",
+          "en": "Danish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "DKK",
-        "name": "Danish krone",
+        "name": {
+          "pt": "Coroa dinamarquesa",
+          "en": "Danish Krone"
+        },
         "symbol": "kr"
       }
     ],
@@ -2396,12 +3038,21 @@
       "HTI"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "DOP",
-        "name": "Dominican peso",
+        "name": {
+          "pt": "Peso dominicano",
+          "en": "Dominican Peso"
+        },
         "symbol": "$"
       }
     ],
@@ -2447,12 +3098,21 @@
       "MAR"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "DZD",
-        "name": "Algerian dinar",
+        "name": {
+          "pt": "Dinar argelino",
+          "en": "Algerian Dinar"
+        },
         "symbol": "د.ج"
       }
     ],
@@ -2493,12 +3153,21 @@
       "PER"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "USD",
-        "name": "United States dollar",
+        "name": {
+          "pt": "Dólar americano",
+          "en": "US Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -2540,12 +3209,21 @@
       "SDN"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EGP",
-        "name": "Egyptian pound",
+        "name": {
+          "pt": "Libra egípcia",
+          "en": "Egyptian Pound"
+        },
         "symbol": "£"
       }
     ],
@@ -2588,14 +3266,35 @@
       "SDN"
     ],
     "languages": [
-      "ara",
-      "eng",
-      "tir"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      },
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "tir",
+        "name": {
+          "pt": "tigrínia",
+          "en": "Tigrinya"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "ERN",
-        "name": "Eritrean nakfa",
+        "name": {
+          "pt": "Nakfa da Eritreia",
+          "en": "Eritrean Nakfa"
+        },
         "symbol": "Nfk"
       }
     ],
@@ -2638,12 +3337,21 @@
       "MAR"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -2686,12 +3394,21 @@
       "RUS"
     ],
     "languages": [
-      "est"
+      {
+        "code": "est",
+        "name": {
+          "pt": "estoniano",
+          "en": "Estonian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -2735,12 +3452,21 @@
       "SDN"
     ],
     "languages": [
-      "amh"
+      {
+        "code": "amh",
+        "name": {
+          "pt": "amárico",
+          "en": "Amharic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "ETB",
-        "name": "Ethiopian birr",
+        "name": {
+          "pt": "Birr etíope",
+          "en": "Ethiopian Birr"
+        },
         "symbol": "Br"
       }
     ],
@@ -2784,13 +3510,28 @@
       "RUS"
     ],
     "languages": [
-      "fin",
-      "swe"
+      {
+        "code": "fin",
+        "name": {
+          "pt": "finlandês",
+          "en": "Finnish"
+        }
+      },
+      {
+        "code": "swe",
+        "name": {
+          "pt": "sueco",
+          "en": "Swedish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -2830,14 +3571,35 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "fij",
-      "hif"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "fij",
+        "name": {
+          "pt": "fijiano",
+          "en": "Fijian"
+        }
+      },
+      {
+        "code": "hif",
+        "name": {
+          "pt": "hindi de Fiji",
+          "en": "Fiji Hindi"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "FJD",
-        "name": "Fijian dollar",
+        "name": {
+          "pt": "Dólar fijiano",
+          "en": "Fijian Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -2884,12 +3646,21 @@
       "CHE"
     ],
     "languages": [
-      "fra"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -2927,7 +3698,13 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [],
     "onMap": true
@@ -2968,12 +3745,21 @@
       "GNQ"
     ],
     "languages": [
-      "fra"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XAF",
-        "name": "Central African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BEAC",
+          "en": "Central African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -3014,12 +3800,21 @@
       "IRL"
     ],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "GBP",
-        "name": "British pound",
+        "name": {
+          "pt": "Libra esterlina",
+          "en": "British Pound"
+        },
         "symbol": "£"
       }
     ],
@@ -3061,12 +3856,21 @@
       "TUR"
     ],
     "languages": [
-      "kat"
+      {
+        "code": "kat",
+        "name": {
+          "pt": "georgiano",
+          "en": "Georgian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "GEL",
-        "name": "lari",
+        "name": {
+          "pt": "Lari georgiano",
+          "en": "Georgian Lari"
+        },
         "symbol": "₾"
       }
     ],
@@ -3107,12 +3911,21 @@
       "TGO"
     ],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "GHS",
-        "name": "Ghanaian cedi",
+        "name": {
+          "pt": "Cedi ganês",
+          "en": "Ghanaian Cedi"
+        },
         "symbol": "₵"
       }
     ],
@@ -3157,12 +3970,21 @@
       "SLE"
     ],
     "languages": [
-      "fra"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "GNF",
-        "name": "Guinean franc",
+        "name": {
+          "pt": "Franco guineano",
+          "en": "Guinean Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -3201,12 +4023,21 @@
       "SEN"
     ],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "GMD",
-        "name": "dalasi",
+        "name": {
+          "pt": "Dalasi gambiano",
+          "en": "Gambian Dalasi"
+        },
         "symbol": "D"
       }
     ],
@@ -3246,13 +4077,28 @@
       "SEN"
     ],
     "languages": [
-      "por",
-      "pov"
+      {
+        "code": "por",
+        "name": {
+          "pt": "português",
+          "en": "Portuguese"
+        }
+      },
+      {
+        "code": "pov",
+        "name": {
+          "pt": "crioulo da Guiné-Bissau",
+          "en": "Upper Guinea Creole"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XOF",
-        "name": "West African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BCEAO",
+          "en": "West African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -3294,14 +4140,35 @@
       "GAB"
     ],
     "languages": [
-      "fra",
-      "por",
-      "spa"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "por",
+        "name": {
+          "pt": "português",
+          "en": "Portuguese"
+        }
+      },
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XAF",
-        "name": "Central African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BEAC",
+          "en": "Central African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -3344,12 +4211,21 @@
       "MKD"
     ],
     "languages": [
-      "ell"
+      {
+        "code": "ell",
+        "name": {
+          "pt": "grego",
+          "en": "Greek"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -3385,12 +4261,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XCD",
-        "name": "Eastern Caribbean dollar",
+        "name": {
+          "pt": "Dólar do Caribe Oriental",
+          "en": "East Caribbean Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -3432,12 +4317,21 @@
       "MEX"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "GTQ",
-        "name": "Guatemalan quetzal",
+        "name": {
+          "pt": "Quetzal guatemalteco",
+          "en": "Guatemalan Quetzal"
+        },
         "symbol": "Q"
       }
     ],
@@ -3478,12 +4372,21 @@
       "VEN"
     ],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "GYD",
-        "name": "Guyanese dollar",
+        "name": {
+          "pt": "Dólar guianense",
+          "en": "Guyanaese Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -3524,12 +4427,21 @@
       "NIC"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "HNL",
-        "name": "Honduran lempira",
+        "name": {
+          "pt": "Lempira hondurenha",
+          "en": "Honduran Lempira"
+        },
         "symbol": "L"
       }
     ],
@@ -3574,12 +4486,21 @@
       "SVN"
     ],
     "languages": [
-      "hrv"
+      {
+        "code": "hrv",
+        "name": {
+          "pt": "croata",
+          "en": "Croatian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -3620,13 +4541,28 @@
       "DOM"
     ],
     "languages": [
-      "fra",
-      "hat"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "hat",
+        "name": {
+          "pt": "haitiano",
+          "en": "Haitian Creole"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "HTG",
-        "name": "Haitian gourde",
+        "name": {
+          "pt": "Gourde haitiano",
+          "en": "Haitian Gourde"
+        },
         "symbol": "G"
       }
     ],
@@ -3671,12 +4607,21 @@
       "UKR"
     ],
     "languages": [
-      "hun"
+      {
+        "code": "hun",
+        "name": {
+          "pt": "húngaro",
+          "en": "Hungarian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "HUF",
-        "name": "Hungarian forint",
+        "name": {
+          "pt": "Florim húngaro",
+          "en": "Hungarian Forint"
+        },
         "symbol": "Ft"
       }
     ],
@@ -3718,12 +4663,21 @@
       "PNG"
     ],
     "languages": [
-      "ind"
+      {
+        "code": "ind",
+        "name": {
+          "pt": "indonésio",
+          "en": "Indonesian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "IDR",
-        "name": "Indonesian rupiah",
+        "name": {
+          "pt": "Rupia indonésia",
+          "en": "Indonesian Rupiah"
+        },
         "symbol": "Rp"
       }
     ],
@@ -3769,14 +4723,35 @@
       "PAK"
     ],
     "languages": [
-      "eng",
-      "hin",
-      "tam"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "hin",
+        "name": {
+          "pt": "hindi",
+          "en": "Hindi"
+        }
+      },
+      {
+        "code": "tam",
+        "name": {
+          "pt": "tâmil",
+          "en": "Tamil"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "INR",
-        "name": "Indian rupee",
+        "name": {
+          "pt": "Rupia indiana",
+          "en": "Indian Rupee"
+        },
         "symbol": "₹"
       }
     ],
@@ -3817,13 +4792,28 @@
       "GBR"
     ],
     "languages": [
-      "eng",
-      "gle"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "gle",
+        "name": {
+          "pt": "irlandês",
+          "en": "Irish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -3871,12 +4861,21 @@
       "TKM"
     ],
     "languages": [
-      "fas"
+      {
+        "code": "fas",
+        "name": {
+          "pt": "persa",
+          "en": "Persian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "IRR",
-        "name": "Iranian rial",
+        "name": {
+          "pt": "Rial iraniano",
+          "en": "Iranian Rial"
+        },
         "symbol": "﷼"
       }
     ],
@@ -3920,14 +4919,35 @@
       "TUR"
     ],
     "languages": [
-      "ara",
-      "arc",
-      "ckb"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      },
+      {
+        "code": "arc",
+        "name": {
+          "pt": "aramaico",
+          "en": "Aramaic"
+        }
+      },
+      {
+        "code": "ckb",
+        "name": {
+          "pt": "curdo central",
+          "en": "Central Kurdish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "IQD",
-        "name": "Iraqi dinar",
+        "name": {
+          "pt": "Dinar iraquiano",
+          "en": "Iraqi Dinar"
+        },
         "symbol": "ع.د"
       }
     ],
@@ -3967,12 +4987,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "isl"
+      {
+        "code": "isl",
+        "name": {
+          "pt": "islandês",
+          "en": "Icelandic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "ISK",
-        "name": "Icelandic króna",
+        "name": {
+          "pt": "Coroa islandesa",
+          "en": "Icelandic Króna"
+        },
         "symbol": "kr"
       }
     ],
@@ -4016,13 +5045,28 @@
       "SYR"
     ],
     "languages": [
-      "ara",
-      "heb"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      },
+      {
+        "code": "heb",
+        "name": {
+          "pt": "hebraico",
+          "en": "Hebrew"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "ILS",
-        "name": "Israeli new shekel",
+        "name": {
+          "pt": "Novo shekel israelense",
+          "en": "Israeli New Shekel"
+        },
         "symbol": "₪"
       }
     ],
@@ -4067,12 +5111,21 @@
       "VAT"
     ],
     "languages": [
-      "ita"
+      {
+        "code": "ita",
+        "name": {
+          "pt": "italiano",
+          "en": "Italian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -4108,13 +5161,28 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "jam"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "jam",
+        "name": {
+          "pt": "crioulo jamaicano",
+          "en": "Jamaican Creole English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "JMD",
-        "name": "Jamaican dollar",
+        "name": {
+          "pt": "Dólar jamaicano",
+          "en": "Jamaican Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -4158,12 +5226,21 @@
       "SYR"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "JOD",
-        "name": "Jordanian dinar",
+        "name": {
+          "pt": "Dinar jordaniano",
+          "en": "Jordanian Dinar"
+        },
         "symbol": "د.ا"
       }
     ],
@@ -4202,12 +5279,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "jpn"
+      {
+        "code": "jpn",
+        "name": {
+          "pt": "japonês",
+          "en": "Japanese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "JPY",
-        "name": "Japanese yen",
+        "name": {
+          "pt": "Iene japonês",
+          "en": "Japanese Yen"
+        },
         "symbol": "¥"
       }
     ],
@@ -4253,13 +5339,28 @@
       "UZB"
     ],
     "languages": [
-      "kaz",
-      "rus"
+      {
+        "code": "kaz",
+        "name": {
+          "pt": "cazaque",
+          "en": "Kazakh"
+        }
+      },
+      {
+        "code": "rus",
+        "name": {
+          "pt": "russo",
+          "en": "Russian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "KZT",
-        "name": "Kazakhstani tenge",
+        "name": {
+          "pt": "Tenge cazaque",
+          "en": "Kazakhstani Tenge"
+        },
         "symbol": "₸"
       }
     ],
@@ -4304,13 +5405,28 @@
       "UGA"
     ],
     "languages": [
-      "eng",
-      "swa"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "swa",
+        "name": {
+          "pt": "suaíli",
+          "en": "Swahili"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "KES",
-        "name": "Kenyan shilling",
+        "name": {
+          "pt": "Xelim queniano",
+          "en": "Kenyan Shilling"
+        },
         "symbol": "Sh"
       }
     ],
@@ -4353,13 +5469,28 @@
       "UZB"
     ],
     "languages": [
-      "kir",
-      "rus"
+      {
+        "code": "kir",
+        "name": {
+          "pt": "quirguiz",
+          "en": "Kyrgyz"
+        }
+      },
+      {
+        "code": "rus",
+        "name": {
+          "pt": "russo",
+          "en": "Russian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "KGS",
-        "name": "Kyrgyzstani som",
+        "name": {
+          "pt": "Som quirguiz",
+          "en": "Kyrgyz Som"
+        },
         "symbol": "с"
       }
     ],
@@ -4400,17 +5531,29 @@
       "VNM"
     ],
     "languages": [
-      "khm"
+      {
+        "code": "khm",
+        "name": {
+          "pt": "khmer",
+          "en": "Khmer"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "KHR",
-        "name": "Cambodian riel",
+        "name": {
+          "pt": "Riel cambojano",
+          "en": "Cambodian Riel"
+        },
         "symbol": "៛"
       },
       {
         "code": "USD",
-        "name": "United States dollar",
+        "name": {
+          "pt": "Dólar americano",
+          "en": "US Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -4449,18 +5592,36 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "gil"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "gil",
+        "name": {
+          "pt": "gilbertês",
+          "en": "Gilbertese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "AUD",
-        "name": "Australian dollar",
+        "name": {
+          "pt": "Dólar australiano",
+          "en": "Australian Dollar"
+        },
         "symbol": "$"
       },
       {
         "code": "KID",
-        "name": "Kiribati dollar",
+        "name": {
+          "pt": "Dólar de Kiribati",
+          "en": "Kiribati Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -4497,12 +5658,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XCD",
-        "name": "Eastern Caribbean dollar",
+        "name": {
+          "pt": "Dólar do Caribe Oriental",
+          "en": "East Caribbean Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -4542,12 +5712,21 @@
       "PRK"
     ],
     "languages": [
-      "kor"
+      {
+        "code": "kor",
+        "name": {
+          "pt": "coreano",
+          "en": "Korean"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "KRW",
-        "name": "South Korean won",
+        "name": {
+          "pt": "Won sul-coreano",
+          "en": "South Korean Won"
+        },
         "symbol": "₩"
       }
     ],
@@ -4588,12 +5767,21 @@
       "SAU"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "KWD",
-        "name": "Kuwaiti dinar",
+        "name": {
+          "pt": "Dinar kuwaitiano",
+          "en": "Kuwaiti Dinar"
+        },
         "symbol": "د.ك"
       }
     ],
@@ -4638,12 +5826,21 @@
       "VNM"
     ],
     "languages": [
-      "lao"
+      {
+        "code": "lao",
+        "name": {
+          "pt": "laosiano",
+          "en": "Lao"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "LAK",
-        "name": "Lao kip",
+        "name": {
+          "pt": "Kip laosiano",
+          "en": "Laotian Kip"
+        },
         "symbol": "₭"
       }
     ],
@@ -4684,13 +5881,28 @@
       "SYR"
     ],
     "languages": [
-      "ara",
-      "fra"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "LBP",
-        "name": "Lebanese pound",
+        "name": {
+          "pt": "Libra libanesa",
+          "en": "Lebanese Pound"
+        },
         "symbol": "ل.ل"
       }
     ],
@@ -4731,12 +5943,21 @@
       "SLE"
     ],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "LRD",
-        "name": "Liberian dollar",
+        "name": {
+          "pt": "Dólar liberiano",
+          "en": "Liberian Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -4781,12 +6002,21 @@
       "TUN"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "LYD",
-        "name": "Libyan dinar",
+        "name": {
+          "pt": "Dinar líbio",
+          "en": "Libyan Dinar"
+        },
         "symbol": "ل.د"
       }
     ],
@@ -4823,12 +6053,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XCD",
-        "name": "Eastern Caribbean dollar",
+        "name": {
+          "pt": "Dólar do Caribe Oriental",
+          "en": "East Caribbean Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -4869,12 +6108,21 @@
       "CHE"
     ],
     "languages": [
-      "deu"
+      {
+        "code": "deu",
+        "name": {
+          "pt": "alemão",
+          "en": "German"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "CHF",
-        "name": "Swiss franc",
+        "name": {
+          "pt": "Franco suíço",
+          "en": "Swiss Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -4914,13 +6162,28 @@
       "IND"
     ],
     "languages": [
-      "sin",
-      "tam"
+      {
+        "code": "sin",
+        "name": {
+          "pt": "cingalês",
+          "en": "Sinhala"
+        }
+      },
+      {
+        "code": "tam",
+        "name": {
+          "pt": "tâmil",
+          "en": "Tamil"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "LKR",
-        "name": "Sri Lankan rupee",
+        "name": {
+          "pt": "Rupia cingalesa",
+          "en": "Sri Lankan Rupee"
+        },
         "symbol": "Rs  රු"
       }
     ],
@@ -4960,18 +6223,36 @@
       "ZAF"
     ],
     "languages": [
-      "eng",
-      "sot"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "sot",
+        "name": {
+          "pt": "soto do sul",
+          "en": "Southern Sotho"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "LSL",
-        "name": "Lesotho loti",
+        "name": {
+          "pt": "Loti lesotiano",
+          "en": "Lesotho Loti"
+        },
         "symbol": "L"
       },
       {
         "code": "ZAR",
-        "name": "South African rand",
+        "name": {
+          "pt": "Rand sul-africano",
+          "en": "South African Rand"
+        },
         "symbol": "R"
       }
     ],
@@ -5014,12 +6295,21 @@
       "RUS"
     ],
     "languages": [
-      "lit"
+      {
+        "code": "lit",
+        "name": {
+          "pt": "lituano",
+          "en": "Lithuanian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -5063,14 +6353,35 @@
       "DEU"
     ],
     "languages": [
-      "deu",
-      "fra",
-      "ltz"
+      {
+        "code": "deu",
+        "name": {
+          "pt": "alemão",
+          "en": "German"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "ltz",
+        "name": {
+          "pt": "luxemburguês",
+          "en": "Luxembourgish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -5114,12 +6425,21 @@
       "RUS"
     ],
     "languages": [
-      "lav"
+      {
+        "code": "lav",
+        "name": {
+          "pt": "letão",
+          "en": "Latvian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -5160,13 +6480,28 @@
       "ESP"
     ],
     "languages": [
-      "ara",
-      "ber"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      },
+      {
+        "code": "ber",
+        "name": {
+          "pt": "berbere",
+          "en": "Berber"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MAD",
-        "name": "Moroccan dirham",
+        "name": {
+          "pt": "Dirham marroquino",
+          "en": "Moroccan Dirham"
+        },
         "symbol": "د.م."
       }
     ],
@@ -5207,12 +6542,21 @@
       "FRA"
     ],
     "languages": [
-      "fra"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -5254,12 +6598,21 @@
       "UKR"
     ],
     "languages": [
-      "ron"
+      {
+        "code": "ron",
+        "name": {
+          "pt": "romeno",
+          "en": "Romanian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MDL",
-        "name": "Moldovan leu",
+        "name": {
+          "pt": "Leu moldávio",
+          "en": "Moldovan Leu"
+        },
         "symbol": "L"
       }
     ],
@@ -5299,13 +6652,28 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "fra",
-      "mlg"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "mlg",
+        "name": {
+          "pt": "malgaxe",
+          "en": "Malagasy"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MGA",
-        "name": "Malagasy ariary",
+        "name": {
+          "pt": "Ariary malgaxe",
+          "en": "Malagasy Ariary"
+        },
         "symbol": "Ar"
       }
     ],
@@ -5344,12 +6712,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "div"
+      {
+        "code": "div",
+        "name": {
+          "pt": "divehi",
+          "en": "Divehi"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MVR",
-        "name": "Maldivian rufiyaa",
+        "name": {
+          "pt": "Rupia maldivana",
+          "en": "Maldivian Rufiyaa"
+        },
         "symbol": ".ރ"
       }
     ],
@@ -5391,12 +6768,21 @@
       "USA"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MXN",
-        "name": "Mexican peso",
+        "name": {
+          "pt": "Peso mexicano",
+          "en": "Mexican Peso"
+        },
         "symbol": "$"
       }
     ],
@@ -5433,13 +6819,28 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "mah"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "mah",
+        "name": {
+          "pt": "marshalês",
+          "en": "Marshallese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "USD",
-        "name": "United States dollar",
+        "name": {
+          "pt": "Dólar americano",
+          "en": "US Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -5486,12 +6887,21 @@
       "SRB"
     ],
     "languages": [
-      "mkd"
+      {
+        "code": "mkd",
+        "name": {
+          "pt": "macedônio",
+          "en": "Macedonian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MKD",
-        "name": "denar",
+        "name": {
+          "pt": "Dinar macedônio",
+          "en": "Macedonian Denar"
+        },
         "symbol": "den"
       }
     ],
@@ -5537,12 +6947,21 @@
       "SEN"
     ],
     "languages": [
-      "fra"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XOF",
-        "name": "West African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BCEAO",
+          "en": "West African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -5580,13 +6999,28 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "mlt"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "mlt",
+        "name": {
+          "pt": "maltês",
+          "en": "Maltese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -5631,12 +7065,21 @@
       "THA"
     ],
     "languages": [
-      "mya"
+      {
+        "code": "mya",
+        "name": {
+          "pt": "birmanês",
+          "en": "Burmese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MMK",
-        "name": "Burmese kyat",
+        "name": {
+          "pt": "Quiate mianmarense",
+          "en": "Myanmar Kyat"
+        },
         "symbol": "Ks"
       }
     ],
@@ -5679,12 +7122,21 @@
       "SRB"
     ],
     "languages": [
-      "cnr"
+      {
+        "code": "cnr",
+        "name": {
+          "pt": "sérvio (Montenegro)",
+          "en": "Montenegrin"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -5724,12 +7176,21 @@
       "RUS"
     ],
     "languages": [
-      "mon"
+      {
+        "code": "mon",
+        "name": {
+          "pt": "mongol",
+          "en": "Mongolian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MNT",
-        "name": "Mongolian tögrög",
+        "name": {
+          "pt": "Tugrik mongol",
+          "en": "Mongolian Tugrik"
+        },
         "symbol": "₮"
       }
     ],
@@ -5773,12 +7234,21 @@
       "ZWE"
     ],
     "languages": [
-      "por"
+      {
+        "code": "por",
+        "name": {
+          "pt": "português",
+          "en": "Portuguese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MZN",
-        "name": "Mozambican metical",
+        "name": {
+          "pt": "Metical moçambicano",
+          "en": "Mozambican Metical"
+        },
         "symbol": "MT"
       }
     ],
@@ -5819,12 +7289,21 @@
       "SEN"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MRU",
-        "name": "Mauritanian ouguiya",
+        "name": {
+          "pt": "Ouguiya mauritana",
+          "en": "Mauritanian Ouguiya"
+        },
         "symbol": "UM"
       }
     ],
@@ -5862,14 +7341,35 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "fra",
-      "mfe"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "mfe",
+        "name": {
+          "pt": "morisyen",
+          "en": "Morisyen"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MUR",
-        "name": "Mauritian rupee",
+        "name": {
+          "pt": "Rupia mauriciana",
+          "en": "Mauritian Rupee"
+        },
         "symbol": "₨"
       }
     ],
@@ -5911,13 +7411,28 @@
       "ZMB"
     ],
     "languages": [
-      "eng",
-      "nya"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "nya",
+        "name": {
+          "pt": "nianja",
+          "en": "Nyanja"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MWK",
-        "name": "Malawian kwacha",
+        "name": {
+          "pt": "Kwacha malauiana",
+          "en": "Malawian Kwacha"
+        },
         "symbol": "MK"
       }
     ],
@@ -5958,13 +7473,28 @@
       "THA"
     ],
     "languages": [
-      "eng",
-      "msa"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "msa",
+        "name": {
+          "pt": "malaio",
+          "en": "Malay"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "MYR",
-        "name": "Malaysian ringgit",
+        "name": {
+          "pt": "Ringgit malaio",
+          "en": "Malaysian Ringgit"
+        },
         "symbol": "RM"
       }
     ],
@@ -6007,25 +7537,85 @@
       "ZMB"
     ],
     "languages": [
-      "afr",
-      "deu",
-      "eng",
-      "her",
-      "hgm",
-      "kwn",
-      "loz",
-      "ndo",
-      "tsn"
+      {
+        "code": "afr",
+        "name": {
+          "pt": "africâner",
+          "en": "Afrikaans"
+        }
+      },
+      {
+        "code": "deu",
+        "name": {
+          "pt": "alemão",
+          "en": "German"
+        }
+      },
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "her",
+        "name": {
+          "pt": "herero",
+          "en": "Herero"
+        }
+      },
+      {
+        "code": "hgm",
+        "name": {
+          "pt": "haillom",
+          "en": "Haillom"
+        }
+      },
+      {
+        "code": "kwn",
+        "name": {
+          "pt": "cuangali",
+          "en": "Kwangali"
+        }
+      },
+      {
+        "code": "loz",
+        "name": {
+          "pt": "lozi",
+          "en": "Lozi"
+        }
+      },
+      {
+        "code": "ndo",
+        "name": {
+          "pt": "dongo",
+          "en": "Ndonga"
+        }
+      },
+      {
+        "code": "tsn",
+        "name": {
+          "pt": "tswana",
+          "en": "Tswana"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "NAD",
-        "name": "Namibian dollar",
+        "name": {
+          "pt": "Dólar namibiano",
+          "en": "Namibian Dollar"
+        },
         "symbol": "$"
       },
       {
         "code": "ZAR",
-        "name": "South African rand",
+        "name": {
+          "pt": "Rand sul-africano",
+          "en": "South African Rand"
+        },
         "symbol": "R"
       }
     ],
@@ -6071,12 +7661,21 @@
       "NGA"
     ],
     "languages": [
-      "fra"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XOF",
-        "name": "West African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BCEAO",
+          "en": "West African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -6120,12 +7719,21 @@
       "NER"
     ],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "NGN",
-        "name": "Nigerian naira",
+        "name": {
+          "pt": "Naira nigeriana",
+          "en": "Nigerian Naira"
+        },
         "symbol": "₦"
       }
     ],
@@ -6166,12 +7774,21 @@
       "HND"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "NIO",
-        "name": "Nicaraguan córdoba",
+        "name": {
+          "pt": "Córdoba nicaraguense",
+          "en": "Nicaraguan Córdoba"
+        },
         "symbol": "C$"
       }
     ],
@@ -6214,12 +7831,21 @@
       "DEU"
     ],
     "languages": [
-      "nld"
+      {
+        "code": "nld",
+        "name": {
+          "pt": "holandês",
+          "en": "Dutch"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -6264,14 +7890,35 @@
       "RUS"
     ],
     "languages": [
-      "nno",
-      "nob",
-      "smi"
+      {
+        "code": "nno",
+        "name": {
+          "pt": "nynorsk norueguês",
+          "en": "Norwegian Nynorsk"
+        }
+      },
+      {
+        "code": "nob",
+        "name": {
+          "pt": "bokmål norueguês",
+          "en": "Norwegian Bokmål"
+        }
+      },
+      {
+        "code": "smi",
+        "name": {
+          "pt": "línguas sami",
+          "en": "Sami languages"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "NOK",
-        "name": "Norwegian krone",
+        "name": {
+          "pt": "Coroa norueguesa",
+          "en": "Norwegian Krone"
+        },
         "symbol": "kr"
       }
     ],
@@ -6312,12 +7959,21 @@
       "IND"
     ],
     "languages": [
-      "nep"
+      {
+        "code": "nep",
+        "name": {
+          "pt": "nepalês",
+          "en": "Nepali"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "NPR",
-        "name": "Nepalese rupee",
+        "name": {
+          "pt": "Rupia nepalesa",
+          "en": "Nepalese Rupee"
+        },
         "symbol": "₨"
       }
     ],
@@ -6357,13 +8013,28 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "nau"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "nau",
+        "name": {
+          "pt": "nauruano",
+          "en": "Nauru"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "AUD",
-        "name": "Australian dollar",
+        "name": {
+          "pt": "Dólar australiano",
+          "en": "Australian Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -6401,14 +8072,35 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "mri",
-      "nzs"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "mri",
+        "name": {
+          "pt": "maori",
+          "en": "Māori"
+        }
+      },
+      {
+        "code": "nzs",
+        "name": {
+          "pt": "língua de sinais da Nova Zelândia",
+          "en": "New Zealand Sign Language"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "NZD",
-        "name": "New Zealand dollar",
+        "name": {
+          "pt": "Dólar neozelandês",
+          "en": "New Zealand Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -6449,12 +8141,21 @@
       "YEM"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "OMR",
-        "name": "Omani rial",
+        "name": {
+          "pt": "Rial omanense",
+          "en": "Omani Rial"
+        },
         "symbol": "ر.ع."
       }
     ],
@@ -6498,13 +8199,28 @@
       "IRN"
     ],
     "languages": [
-      "eng",
-      "urd"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "urd",
+        "name": {
+          "pt": "urdu",
+          "en": "Urdu"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "PKR",
-        "name": "Pakistani rupee",
+        "name": {
+          "pt": "Rupia paquistanesa",
+          "en": "Pakistani Rupee"
+        },
         "symbol": "₨"
       }
     ],
@@ -6545,17 +8261,29 @@
       "CRI"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "PAB",
-        "name": "Panamanian balboa",
+        "name": {
+          "pt": "Balboa panamenho",
+          "en": "Panamanian Balboa"
+        },
         "symbol": "B/."
       },
       {
         "code": "USD",
-        "name": "United States dollar",
+        "name": {
+          "pt": "Dólar americano",
+          "en": "US Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -6600,14 +8328,35 @@
       "ECU"
     ],
     "languages": [
-      "aym",
-      "que",
-      "spa"
+      {
+        "code": "aym",
+        "name": {
+          "pt": "aimará",
+          "en": "Aymara"
+        }
+      },
+      {
+        "code": "que",
+        "name": {
+          "pt": "quíchua",
+          "en": "Quechua"
+        }
+      },
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "PEN",
-        "name": "Peruvian sol",
+        "name": {
+          "pt": "Novo sol peruano",
+          "en": "Peruvian Sol"
+        },
         "symbol": "S/."
       }
     ],
@@ -6645,13 +8394,28 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "fil"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "fil",
+        "name": {
+          "pt": "filipino",
+          "en": "Filipino"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "PHP",
-        "name": "Philippine peso",
+        "name": {
+          "pt": "Peso filipino",
+          "en": "Philippine Peso"
+        },
         "symbol": "₱"
       }
     ],
@@ -6689,13 +8453,28 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "pau"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "pau",
+        "name": {
+          "pt": "palauano",
+          "en": "Palauan"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "USD",
-        "name": "United States dollar",
+        "name": {
+          "pt": "Dólar americano",
+          "en": "US Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -6736,14 +8515,35 @@
       "IDN"
     ],
     "languages": [
-      "eng",
-      "hmo",
-      "tpi"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "hmo",
+        "name": {
+          "pt": "hiri motu",
+          "en": "Hiri Motu"
+        }
+      },
+      {
+        "code": "tpi",
+        "name": {
+          "pt": "tok pisin",
+          "en": "Tok Pisin"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "PGK",
-        "name": "Papua New Guinean kina",
+        "name": {
+          "pt": "Kina papuásia",
+          "en": "Papua New Guinean Kina"
+        },
         "symbol": "K"
       }
     ],
@@ -6790,12 +8590,21 @@
       "UKR"
     ],
     "languages": [
-      "pol"
+      {
+        "code": "pol",
+        "name": {
+          "pt": "polonês",
+          "en": "Polish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "PLN",
-        "name": "Polish złoty",
+        "name": {
+          "pt": "Zloty polonês",
+          "en": "Polish Zloty"
+        },
         "symbol": "zł"
       }
     ],
@@ -6839,12 +8648,21 @@
       "RUS"
     ],
     "languages": [
-      "kor"
+      {
+        "code": "kor",
+        "name": {
+          "pt": "coreano",
+          "en": "Korean"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "KPW",
-        "name": "North Korean won",
+        "name": {
+          "pt": "Won norte-coreano",
+          "en": "North Korean Won"
+        },
         "symbol": "₩"
       }
     ],
@@ -6885,12 +8703,21 @@
       "ESP"
     ],
     "languages": [
-      "por"
+      {
+        "code": "por",
+        "name": {
+          "pt": "português",
+          "en": "Portuguese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -6933,13 +8760,28 @@
       "BRA"
     ],
     "languages": [
-      "grn",
-      "spa"
+      {
+        "code": "grn",
+        "name": {
+          "pt": "guarani",
+          "en": "Guarani"
+        }
+      },
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "PYG",
-        "name": "Paraguayan guaraní",
+        "name": {
+          "pt": "Guarani paraguaio",
+          "en": "Paraguayan Guarani"
+        },
         "symbol": "₲"
       }
     ],
@@ -6982,22 +8824,37 @@
       "JOR"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EGP",
-        "name": "Egyptian pound",
+        "name": {
+          "pt": "Libra egípcia",
+          "en": "Egyptian Pound"
+        },
         "symbol": "E£"
       },
       {
         "code": "ILS",
-        "name": "Israeli new shekel",
+        "name": {
+          "pt": "Novo shekel israelense",
+          "en": "Israeli New Shekel"
+        },
         "symbol": "₪"
       },
       {
         "code": "JOD",
-        "name": "Jordanian dinar",
+        "name": {
+          "pt": "Dinar jordaniano",
+          "en": "Jordanian Dinar"
+        },
         "symbol": "JD"
       }
     ],
@@ -7037,12 +8894,21 @@
       "SAU"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "QAR",
-        "name": "Qatari riyal",
+        "name": {
+          "pt": "Rial catariano",
+          "en": "Qatari Riyal"
+        },
         "symbol": "ر.ق"
       }
     ],
@@ -7089,12 +8955,21 @@
       "UKR"
     ],
     "languages": [
-      "ron"
+      {
+        "code": "ron",
+        "name": {
+          "pt": "romeno",
+          "en": "Romanian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "RON",
-        "name": "Romanian leu",
+        "name": {
+          "pt": "Leu romeno",
+          "en": "Romanian Leu"
+        },
         "symbol": "lei"
       }
     ],
@@ -7146,12 +9021,21 @@
       "UKR"
     ],
     "languages": [
-      "rus"
+      {
+        "code": "rus",
+        "name": {
+          "pt": "russo",
+          "en": "Russian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "RUB",
-        "name": "Russian ruble",
+        "name": {
+          "pt": "Rublo russo",
+          "en": "Russian Ruble"
+        },
         "symbol": "₽"
       }
     ],
@@ -7195,14 +9079,35 @@
       "UGA"
     ],
     "languages": [
-      "eng",
-      "fra",
-      "kin"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      },
+      {
+        "code": "kin",
+        "name": {
+          "pt": "quiniaruanda",
+          "en": "Kinyarwanda"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "RWF",
-        "name": "Rwandan franc",
+        "name": {
+          "pt": "Franco ruandês",
+          "en": "Rwandan Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -7248,12 +9153,21 @@
       "YEM"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SAR",
-        "name": "Saudi riyal",
+        "name": {
+          "pt": "Riyal saudita",
+          "en": "Saudi Riyal"
+        },
         "symbol": "ر.س"
       }
     ],
@@ -7299,13 +9213,28 @@
       "SSD"
     ],
     "languages": [
-      "ara",
-      "eng"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      },
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SDG",
-        "name": "Sudanese pound",
+        "name": {
+          "pt": "Libra sudanesa",
+          "en": "Sudanese Pound"
+        },
         "symbol": "PT"
       }
     ],
@@ -7349,12 +9278,21 @@
       "MRT"
     ],
     "languages": [
-      "fra"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XOF",
-        "name": "West African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BCEAO",
+          "en": "West African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -7393,15 +9331,42 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "msa",
-      "tam",
-      "zho"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "msa",
+        "name": {
+          "pt": "malaio",
+          "en": "Malay"
+        }
+      },
+      {
+        "code": "tam",
+        "name": {
+          "pt": "tâmil",
+          "en": "Tamil"
+        }
+      },
+      {
+        "code": "zho",
+        "name": {
+          "pt": "chinês",
+          "en": "Chinese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SGD",
-        "name": "Singapore dollar",
+        "name": {
+          "pt": "Dólar singapuriano",
+          "en": "Singapore Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -7438,12 +9403,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SBD",
-        "name": "Solomon Islands dollar",
+        "name": {
+          "pt": "Dólar das Ilhas Salomão",
+          "en": "Solomon Islands Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -7483,12 +9457,21 @@
       "LBR"
     ],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SLL",
-        "name": "Sierra Leonean leone",
+        "name": {
+          "pt": "Leone de Serra Leoa (1964—2022)",
+          "en": "Sierra Leonean Leone (1964—2022)"
+        },
         "symbol": "Le"
       }
     ],
@@ -7528,12 +9511,21 @@
       "HND"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "USD",
-        "name": "United States dollar",
+        "name": {
+          "pt": "Dólar americano",
+          "en": "US Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -7574,12 +9566,21 @@
       "ITA"
     ],
     "languages": [
-      "ita"
+      {
+        "code": "ita",
+        "name": {
+          "pt": "italiano",
+          "en": "Italian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -7623,13 +9624,28 @@
       "KEN"
     ],
     "languages": [
-      "ara",
-      "som"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      },
+      {
+        "code": "som",
+        "name": {
+          "pt": "somali",
+          "en": "Somali"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SOS",
-        "name": "Somali shilling",
+        "name": {
+          "pt": "Xelim somali",
+          "en": "Somali Shilling"
+        },
         "symbol": "Sh"
       }
     ],
@@ -7677,12 +9693,21 @@
       "ROU"
     ],
     "languages": [
-      "srp"
+      {
+        "code": "srp",
+        "name": {
+          "pt": "sérvio",
+          "en": "Serbian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "RSD",
-        "name": "Serbian dinar",
+        "name": {
+          "pt": "Dinar sérvio",
+          "en": "Serbian Dinar"
+        },
         "symbol": "дин."
       }
     ],
@@ -7726,12 +9751,21 @@
       "UGA"
     ],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SSP",
-        "name": "South Sudanese pound",
+        "name": {
+          "pt": "Libra sul-sudanesa",
+          "en": "South Sudanese Pound"
+        },
         "symbol": "£"
       }
     ],
@@ -7769,12 +9803,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "por"
+      {
+        "code": "por",
+        "name": {
+          "pt": "português",
+          "en": "Portuguese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "STN",
-        "name": "São Tomé and Príncipe dobra",
+        "name": {
+          "pt": "Dobra de São Tomé e Príncipe",
+          "en": "São Tomé & Príncipe Dobra"
+        },
         "symbol": "Db"
       }
     ],
@@ -7817,12 +9860,21 @@
       "GUY"
     ],
     "languages": [
-      "nld"
+      {
+        "code": "nld",
+        "name": {
+          "pt": "holandês",
+          "en": "Dutch"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SRD",
-        "name": "Surinamese dollar",
+        "name": {
+          "pt": "Dólar surinamês",
+          "en": "Surinamese Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -7866,12 +9918,21 @@
       "UKR"
     ],
     "languages": [
-      "slk"
+      {
+        "code": "slk",
+        "name": {
+          "pt": "eslovaco",
+          "en": "Slovak"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -7915,12 +9976,21 @@
       "HUN"
     ],
     "languages": [
-      "slv"
+      {
+        "code": "slv",
+        "name": {
+          "pt": "esloveno",
+          "en": "Slovenian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -7961,12 +10031,21 @@
       "NOR"
     ],
     "languages": [
-      "swe"
+      {
+        "code": "swe",
+        "name": {
+          "pt": "sueco",
+          "en": "Swedish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SEK",
-        "name": "Swedish krona",
+        "name": {
+          "pt": "Coroa sueca",
+          "en": "Swedish Krona"
+        },
         "symbol": "kr"
       }
     ],
@@ -8012,18 +10091,36 @@
       "ZAF"
     ],
     "languages": [
-      "eng",
-      "ssw"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "ssw",
+        "name": {
+          "pt": "suázi",
+          "en": "Swati"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SZL",
-        "name": "Swazi lilangeni",
+        "name": {
+          "pt": "Lilangeni suazi",
+          "en": "Swazi Lilangeni"
+        },
         "symbol": "L"
       },
       {
         "code": "ZAR",
-        "name": "South African rand",
+        "name": {
+          "pt": "Rand sul-africano",
+          "en": "South African Rand"
+        },
         "symbol": "R"
       }
     ],
@@ -8062,14 +10159,35 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "crs",
-      "eng",
-      "fra"
+      {
+        "code": "crs",
+        "name": {
+          "pt": "crioulo francês seichelense",
+          "en": "Seselwa Creole French"
+        }
+      },
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SCR",
-        "name": "Seychellois rupee",
+        "name": {
+          "pt": "Rupia seichelense",
+          "en": "Seychellois Rupee"
+        },
         "symbol": "₨"
       }
     ],
@@ -8112,12 +10230,21 @@
       "TUR"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "SYP",
-        "name": "Syrian pound",
+        "name": {
+          "pt": "Libra síria",
+          "en": "Syrian Pound"
+        },
         "symbol": "£"
       }
     ],
@@ -8163,13 +10290,28 @@
       "SDN"
     ],
     "languages": [
-      "ara",
-      "fra"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XAF",
-        "name": "Central African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BEAC",
+          "en": "Central African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -8212,12 +10354,21 @@
       "GHA"
     ],
     "languages": [
-      "fra"
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XOF",
-        "name": "West African CFA franc",
+        "name": {
+          "pt": "Franco CFA de BCEAO",
+          "en": "West African CFA Franc"
+        },
         "symbol": "Fr"
       }
     ],
@@ -8262,12 +10413,21 @@
       "MYS"
     ],
     "languages": [
-      "tha"
+      {
+        "code": "tha",
+        "name": {
+          "pt": "tailandês",
+          "en": "Thai"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "THB",
-        "name": "Thai baht",
+        "name": {
+          "pt": "Baht tailandês",
+          "en": "Thai Baht"
+        },
         "symbol": "฿"
       }
     ],
@@ -8311,13 +10471,28 @@
       "UZB"
     ],
     "languages": [
-      "rus",
-      "tgk"
+      {
+        "code": "rus",
+        "name": {
+          "pt": "russo",
+          "en": "Russian"
+        }
+      },
+      {
+        "code": "tgk",
+        "name": {
+          "pt": "tadjique",
+          "en": "Tajik"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "TJS",
-        "name": "Tajikistani somoni",
+        "name": {
+          "pt": "Somoni tadjique",
+          "en": "Tajikistani Somoni"
+        },
         "symbol": "ЅМ"
       }
     ],
@@ -8360,13 +10535,28 @@
       "UZB"
     ],
     "languages": [
-      "rus",
-      "tuk"
+      {
+        "code": "rus",
+        "name": {
+          "pt": "russo",
+          "en": "Russian"
+        }
+      },
+      {
+        "code": "tuk",
+        "name": {
+          "pt": "turcomeno",
+          "en": "Turkmen"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "TMT",
-        "name": "Turkmenistan manat",
+        "name": {
+          "pt": "Manat turcomeno",
+          "en": "Turkmenistani Manat"
+        },
         "symbol": "m"
       }
     ],
@@ -8410,13 +10600,28 @@
       "IDN"
     ],
     "languages": [
-      "por",
-      "tet"
+      {
+        "code": "por",
+        "name": {
+          "pt": "português",
+          "en": "Portuguese"
+        }
+      },
+      {
+        "code": "tet",
+        "name": {
+          "pt": "tétum",
+          "en": "Tetum"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "USD",
-        "name": "United States dollar",
+        "name": {
+          "pt": "Dólar americano",
+          "en": "US Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -8453,13 +10658,28 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "ton"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "ton",
+        "name": {
+          "pt": "tonganês",
+          "en": "Tongan"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "TOP",
-        "name": "Tongan paʻanga",
+        "name": {
+          "pt": "Paʻanga tonganesa",
+          "en": "Tongan Paʻanga"
+        },
         "symbol": "T$"
       }
     ],
@@ -8497,12 +10717,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "TTD",
-        "name": "Trinidad and Tobago dollar",
+        "name": {
+          "pt": "Dólar de Trinidad e Tobago",
+          "en": "Trinidad & Tobago Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -8544,12 +10773,21 @@
       "LBY"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "TND",
-        "name": "Tunisian dinar",
+        "name": {
+          "pt": "Dinar tunisiano",
+          "en": "Tunisian Dinar"
+        },
         "symbol": "د.ت"
       }
     ],
@@ -8598,12 +10836,21 @@
       "SYR"
     ],
     "languages": [
-      "tur"
+      {
+        "code": "tur",
+        "name": {
+          "pt": "turco",
+          "en": "Turkish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "TRY",
-        "name": "Turkish lira",
+        "name": {
+          "pt": "Lira turca",
+          "en": "Turkish Lira"
+        },
         "symbol": "₺"
       }
     ],
@@ -8639,18 +10886,36 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "tvl"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "tvl",
+        "name": {
+          "pt": "tuvaluano",
+          "en": "Tuvalu"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "AUD",
-        "name": "Australian dollar",
+        "name": {
+          "pt": "Dólar australiano",
+          "en": "Australian Dollar"
+        },
         "symbol": "$"
       },
       {
         "code": "TVD",
-        "name": "Tuvaluan dollar",
+        "name": {
+          "pt": "Dólar tuvaluano",
+          "en": "Tuvaluan Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -8692,12 +10957,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "zho"
+      {
+        "code": "zho",
+        "name": {
+          "pt": "chinês",
+          "en": "Chinese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "TWD",
-        "name": "New Taiwan dollar",
+        "name": {
+          "pt": "Novo dólar taiwanês",
+          "en": "New Taiwan Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -8745,13 +11019,28 @@
       "ZMB"
     ],
     "languages": [
-      "eng",
-      "swa"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "swa",
+        "name": {
+          "pt": "suaíli",
+          "en": "Swahili"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "TZS",
-        "name": "Tanzanian shilling",
+        "name": {
+          "pt": "Xelim tanzaniano",
+          "en": "Tanzanian Shilling"
+        },
         "symbol": "Sh"
       }
     ],
@@ -8795,13 +11084,28 @@
       "TZA"
     ],
     "languages": [
-      "eng",
-      "swa"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "swa",
+        "name": {
+          "pt": "suaíli",
+          "en": "Swahili"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "UGX",
-        "name": "Ugandan shilling",
+        "name": {
+          "pt": "Xelim ugandense",
+          "en": "Ugandan Shilling"
+        },
         "symbol": "Sh"
       }
     ],
@@ -8847,12 +11151,21 @@
       "SVK"
     ],
     "languages": [
-      "ukr"
+      {
+        "code": "ukr",
+        "name": {
+          "pt": "ucraniano",
+          "en": "Ukrainian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "UAH",
-        "name": "Ukrainian hryvnia",
+        "name": {
+          "pt": "Hryvnia ucraniano",
+          "en": "Ukrainian Hryvnia"
+        },
         "symbol": "₴"
       }
     ],
@@ -8894,13 +11207,28 @@
       "SRB"
     ],
     "languages": [
-      "sqi",
-      "srp"
+      {
+        "code": "sqi",
+        "name": {
+          "pt": "albanês",
+          "en": "Albanian"
+        }
+      },
+      {
+        "code": "srp",
+        "name": {
+          "pt": "sérvio",
+          "en": "Serbian"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -8941,12 +11269,21 @@
       "BRA"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "UYU",
-        "name": "Uruguayan peso",
+        "name": {
+          "pt": "Peso uruguaio",
+          "en": "Uruguayan Peso"
+        },
         "symbol": "$"
       }
     ],
@@ -8987,12 +11324,21 @@
       "MEX"
     ],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "USD",
-        "name": "United States dollar",
+        "name": {
+          "pt": "Dólar americano",
+          "en": "US Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -9035,13 +11381,28 @@
       "TKM"
     ],
     "languages": [
-      "rus",
-      "uzb"
+      {
+        "code": "rus",
+        "name": {
+          "pt": "russo",
+          "en": "Russian"
+        }
+      },
+      {
+        "code": "uzb",
+        "name": {
+          "pt": "uzbeque",
+          "en": "Uzbek"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "UZS",
-        "name": "Uzbekistani soʻm",
+        "name": {
+          "pt": "Som uzbeque",
+          "en": "Uzbekistani Som"
+        },
         "symbol": "so'm"
       }
     ],
@@ -9083,13 +11444,28 @@
       "ITA"
     ],
     "languages": [
-      "ita",
-      "lat"
+      {
+        "code": "ita",
+        "name": {
+          "pt": "italiano",
+          "en": "Italian"
+        }
+      },
+      {
+        "code": "lat",
+        "name": {
+          "pt": "latim",
+          "en": "Latin"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       }
     ],
@@ -9127,12 +11503,21 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "XCD",
-        "name": "Eastern Caribbean dollar",
+        "name": {
+          "pt": "Dólar do Caribe Oriental",
+          "en": "East Caribbean Dollar"
+        },
         "symbol": "$"
       }
     ],
@@ -9175,12 +11560,21 @@
       "GUY"
     ],
     "languages": [
-      "spa"
+      {
+        "code": "spa",
+        "name": {
+          "pt": "espanhol",
+          "en": "Spanish"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "VES",
-        "name": "Venezuelan bolívar soberano",
+        "name": {
+          "pt": "Bolívar venezuelano",
+          "en": "Venezuelan Bolívar"
+        },
         "symbol": "Bs.S."
       }
     ],
@@ -9224,12 +11618,21 @@
       "LAO"
     ],
     "languages": [
-      "vie"
+      {
+        "code": "vie",
+        "name": {
+          "pt": "vietnamita",
+          "en": "Vietnamese"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "VND",
-        "name": "Vietnamese đồng",
+        "name": {
+          "pt": "Dong vietnamita",
+          "en": "Vietnamese Dong"
+        },
         "symbol": "₫"
       }
     ],
@@ -9268,14 +11671,35 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "bis",
-      "eng",
-      "fra"
+      {
+        "code": "bis",
+        "name": {
+          "pt": "bislamá",
+          "en": "Bislama"
+        }
+      },
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "fra",
+        "name": {
+          "pt": "francês",
+          "en": "French"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "VUV",
-        "name": "Vanuatu vatu",
+        "name": {
+          "pt": "Vatu de Vanuatu",
+          "en": "Vanuatu Vatu"
+        },
         "symbol": "Vt"
       }
     ],
@@ -9312,13 +11736,28 @@
     "landlocked": false,
     "borders": [],
     "languages": [
-      "eng",
-      "smo"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "smo",
+        "name": {
+          "pt": "samoano",
+          "en": "Samoan"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "WST",
-        "name": "Samoan tālā",
+        "name": {
+          "pt": "Tala samoano",
+          "en": "Samoan Tala"
+        },
         "symbol": "T"
       }
     ],
@@ -9361,12 +11800,21 @@
       "SAU"
     ],
     "languages": [
-      "ara"
+      {
+        "code": "ara",
+        "name": {
+          "pt": "árabe",
+          "en": "Arabic"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "YER",
-        "name": "Yemeni rial",
+        "name": {
+          "pt": "Rial iemenita",
+          "en": "Yemeni Rial"
+        },
         "symbol": "﷼"
       }
     ],
@@ -9416,22 +11864,91 @@
       "ZWE"
     ],
     "languages": [
-      "afr",
-      "eng",
-      "nbl",
-      "nso",
-      "sot",
-      "ssw",
-      "tsn",
-      "tso",
-      "ven",
-      "xho",
-      "zul"
+      {
+        "code": "afr",
+        "name": {
+          "pt": "africâner",
+          "en": "Afrikaans"
+        }
+      },
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "nbl",
+        "name": {
+          "pt": "ndebele do sul",
+          "en": "South Ndebele"
+        }
+      },
+      {
+        "code": "nso",
+        "name": {
+          "pt": "soto setentrional",
+          "en": "Northern Sotho"
+        }
+      },
+      {
+        "code": "sot",
+        "name": {
+          "pt": "soto do sul",
+          "en": "Southern Sotho"
+        }
+      },
+      {
+        "code": "ssw",
+        "name": {
+          "pt": "suázi",
+          "en": "Swati"
+        }
+      },
+      {
+        "code": "tsn",
+        "name": {
+          "pt": "tswana",
+          "en": "Tswana"
+        }
+      },
+      {
+        "code": "tso",
+        "name": {
+          "pt": "tsonga",
+          "en": "Tsonga"
+        }
+      },
+      {
+        "code": "ven",
+        "name": {
+          "pt": "venda",
+          "en": "Venda"
+        }
+      },
+      {
+        "code": "xho",
+        "name": {
+          "pt": "xhosa",
+          "en": "Xhosa"
+        }
+      },
+      {
+        "code": "zul",
+        "name": {
+          "pt": "zulu",
+          "en": "Zulu"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "ZAR",
-        "name": "South African rand",
+        "name": {
+          "pt": "Rand sul-africano",
+          "en": "South African Rand"
+        },
         "symbol": "R"
       }
     ],
@@ -9477,12 +11994,21 @@
       "ZWE"
     ],
     "languages": [
-      "eng"
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "ZMW",
-        "name": "Zambian kwacha",
+        "name": {
+          "pt": "Kwacha zambiano",
+          "en": "Zambian Kwacha"
+        },
         "symbol": "ZK"
       }
     ],
@@ -9525,66 +12051,183 @@
       "ZMB"
     ],
     "languages": [
-      "bwg",
-      "eng",
-      "kck",
-      "khi",
-      "ndc",
-      "nde",
-      "nya",
-      "sna",
-      "sot",
-      "toi",
-      "tsn",
-      "tso",
-      "ven",
-      "xho",
-      "zib"
+      {
+        "code": "bwg",
+        "name": {
+          "pt": "barwe",
+          "en": "Barwe"
+        }
+      },
+      {
+        "code": "eng",
+        "name": {
+          "pt": "inglês",
+          "en": "English"
+        }
+      },
+      {
+        "code": "kck",
+        "name": {
+          "pt": "calanga",
+          "en": "Kalanga"
+        }
+      },
+      {
+        "code": "khi",
+        "name": {
+          "pt": "línguas khoisan",
+          "en": "Khoisan languages"
+        }
+      },
+      {
+        "code": "ndc",
+        "name": {
+          "pt": "ndau",
+          "en": "Ndau"
+        }
+      },
+      {
+        "code": "nde",
+        "name": {
+          "pt": "ndebele do norte",
+          "en": "North Ndebele"
+        }
+      },
+      {
+        "code": "nya",
+        "name": {
+          "pt": "nianja",
+          "en": "Nyanja"
+        }
+      },
+      {
+        "code": "sna",
+        "name": {
+          "pt": "xona",
+          "en": "Shona"
+        }
+      },
+      {
+        "code": "sot",
+        "name": {
+          "pt": "soto do sul",
+          "en": "Southern Sotho"
+        }
+      },
+      {
+        "code": "toi",
+        "name": {
+          "pt": "tonga (Zâmbia)",
+          "en": "Tonga (Zambia)"
+        }
+      },
+      {
+        "code": "tsn",
+        "name": {
+          "pt": "tswana",
+          "en": "Tswana"
+        }
+      },
+      {
+        "code": "tso",
+        "name": {
+          "pt": "tsonga",
+          "en": "Tsonga"
+        }
+      },
+      {
+        "code": "ven",
+        "name": {
+          "pt": "venda",
+          "en": "Venda"
+        }
+      },
+      {
+        "code": "xho",
+        "name": {
+          "pt": "xhosa",
+          "en": "Xhosa"
+        }
+      },
+      {
+        "code": "zib",
+        "name": {
+          "pt": "língua de sinais do Zimbábue",
+          "en": "Zimbabwe Sign Language"
+        }
+      }
     ],
     "currencies": [
       {
         "code": "BWP",
-        "name": "Botswana pula",
+        "name": {
+          "pt": "Pula botsuanesa",
+          "en": "Botswanan Pula"
+        },
         "symbol": "P"
       },
       {
         "code": "CNY",
-        "name": "Chinese yuan",
+        "name": {
+          "pt": "Yuan chinês",
+          "en": "Chinese Yuan"
+        },
         "symbol": "¥"
       },
       {
         "code": "EUR",
-        "name": "Euro",
+        "name": {
+          "pt": "Euro",
+          "en": "Euro"
+        },
         "symbol": "€"
       },
       {
         "code": "GBP",
-        "name": "British pound",
+        "name": {
+          "pt": "Libra esterlina",
+          "en": "British Pound"
+        },
         "symbol": "£"
       },
       {
         "code": "INR",
-        "name": "Indian rupee",
+        "name": {
+          "pt": "Rupia indiana",
+          "en": "Indian Rupee"
+        },
         "symbol": "₹"
       },
       {
         "code": "JPY",
-        "name": "Japanese yen",
+        "name": {
+          "pt": "Iene japonês",
+          "en": "Japanese Yen"
+        },
         "symbol": "¥"
       },
       {
         "code": "USD",
-        "name": "United States dollar",
+        "name": {
+          "pt": "Dólar americano",
+          "en": "US Dollar"
+        },
         "symbol": "$"
       },
       {
         "code": "ZAR",
-        "name": "South African rand",
+        "name": {
+          "pt": "Rand sul-africano",
+          "en": "South African Rand"
+        },
         "symbol": "Rs"
       },
       {
         "code": "ZWB",
-        "name": "Zimbabwean bonds",
+        "name": {
+          "pt": "Bônus do Zimbábue",
+          "en": "Zimbabwean Bonds"
+        },
         "symbol": "$"
       }
     ],

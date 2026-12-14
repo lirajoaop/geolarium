@@ -1,10 +1,12 @@
-import type { Locale } from "../engine/types";
-
 /**
- * Language codes that Intl.DisplayNames can't name, or names it only as the raw code.
- * Keyed by the code in countries.json (ISO 639-3) or a 2-letter code.
+ * Language and currency codes that Intl.DisplayNames can't name, or names only
+ * as the raw code. Read by build-geo-data.mts, which fails on any code that
+ * ends up with no name.
  */
-export const LANGUAGE_NAMES: Record<string, Record<Locale, string>> = {
+type Names = Record<string, { pt: string; en: string }>;
+
+/** Keyed by the code in world-countries (ISO 639-3) or the 2-letter code Intl canonicalizes it to. */
+export const LANGUAGE_NAMES: Names = {
   bar: { pt: "bávaro", en: "Bavarian" },
   bjz: { pt: "crioulo beliziano", en: "Belizean Creole" },
   ber: { pt: "berbere", en: "Berber" },
@@ -26,4 +28,11 @@ export const LANGUAGE_NAMES: Record<string, Record<Locale, string>> = {
   ve: { pt: "venda", en: "Venda" },
   zdj: { pt: "comorense", en: "Comorian" },
   zib: { pt: "língua de sinais do Zimbábue", en: "Zimbabwe Sign Language" },
+};
+
+/** Keyed by ISO 4217 code (or the dataset's code for currencies outside it), capitalized like Intl's names. */
+export const CURRENCY_NAMES: Names = {
+  KID: { pt: "Dólar de Kiribati", en: "Kiribati Dollar" },
+  TVD: { pt: "Dólar tuvaluano", en: "Tuvaluan Dollar" },
+  ZWB: { pt: "Bônus do Zimbábue", en: "Zimbabwean Bonds" },
 };
