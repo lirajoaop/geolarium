@@ -3,18 +3,17 @@ import { canTakeHint, hintsTaken, type Hint } from "@/engine/overtime";
 import type { Round } from "@/engine/round";
 import { HINT_COST } from "@/engine/scoring";
 import type { Country, Locale } from "@/engine/types";
-import { displayNames } from "./CountryCard";
+import { factList } from "./CountryCard";
 import { BUTTON_QUIET } from "./styles";
 
 function hintValue(hint: Hint, country: Country, locale: Locale): string {
-  const capitalize = (s: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
   switch (hint) {
     case "region":
       return regionName(locale, country.subregion);
     case "language":
-      return capitalize(displayNames(locale, "language", country.languages)) || "—";
+      return factList(locale, country.languages);
     case "currency":
-      return capitalize(displayNames(locale, "currency", country.currencies.map((c) => c.code))) || "—";
+      return factList(locale, country.currencies);
     case "initial":
       return country.name[locale].charAt(0).toLocaleUpperCase(locale);
   }
