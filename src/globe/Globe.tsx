@@ -21,6 +21,7 @@ import {
   BALLOON,
   BALLOON_BOB,
   BALLOON_FLAME,
+  BALLOON_FRAME,
   BALLOON_SCARF,
   CANVAS,
   CLOUD,
@@ -1120,44 +1121,46 @@ export default function Globe({
       {balloon && (
         <>
           <div ref={fxRef} className={FX} aria-hidden="true" />
-          <div ref={balloonRef} className={BALLOON} aria-hidden="true">
-            <div className={BALLOON_BOB}>
-              <svg viewBox="0 0 100 140" width="100%" height="100%">
-                <defs>
-                  <radialGradient id={shadeId} cx="35%" cy="30%" r="75%">
-                    <stop offset="0" stopColor="#fff" stopOpacity=".45" />
-                    <stop offset=".55" stopColor="#fff" stopOpacity="0" />
-                    <stop offset="1" stopColor="#000" stopOpacity=".28" />
-                  </radialGradient>
-                  <clipPath id={envelopeId}>
-                    <path d={ENVELOPE} />
-                  </clipPath>
-                </defs>
-                <g clipPath={`url(#${envelopeId})`}>
-                  <rect width="100" height="104" fill="#1f6f5c" />
-                  <path d="M50 2C40 30 40 70 45 102H55C60 70 60 30 50 2Z" fill="#eef1ec" />
+          <div className={BALLOON_FRAME} aria-hidden="true">
+            <div ref={balloonRef} className={BALLOON}>
+              <div className={BALLOON_BOB}>
+                <svg viewBox="0 0 100 140" width="100%" height="100%">
+                  <defs>
+                    <radialGradient id={shadeId} cx="35%" cy="30%" r="75%">
+                      <stop offset="0" stopColor="#fff" stopOpacity=".45" />
+                      <stop offset=".55" stopColor="#fff" stopOpacity="0" />
+                      <stop offset="1" stopColor="#000" stopOpacity=".28" />
+                    </radialGradient>
+                    <clipPath id={envelopeId}>
+                      <path d={ENVELOPE} />
+                    </clipPath>
+                  </defs>
+                  <g clipPath={`url(#${envelopeId})`}>
+                    <rect width="100" height="104" fill="#1f6f5c" />
+                    <path d="M50 2C40 30 40 70 45 102H55C60 70 60 30 50 2Z" fill="#eef1ec" />
+                    <path
+                      d="M50 2C22 18 14 62 30 102H36C26 64 32 26 50 2ZM50 2C78 18 86 62 70 102H64C74 64 68 26 50 2Z"
+                      fill="#e6d6a8"
+                    />
+                    <path d="M0 58Q50 70 100 58V64Q50 76 0 64Z" fill="#a8743a" />
+                    <rect width="100" height="104" fill={`url(#${shadeId})`} />
+                  </g>
+                  <path d={ENVELOPE} fill="none" stroke="#16302b" strokeWidth="2" />
+                  <path d="M40 100H60L57 108H43Z" fill="#a8743a" stroke="#16302b" strokeWidth="1.5" />
+                  <path d="M43 108L41 122M57 108L59 122M50 108V114" stroke="#16302b" strokeWidth="1.3" />
+                  <ellipse className={BALLOON_FLAME} cx="50" cy="114" rx="3.5" ry="6" style={{ fill: balloon.flame }} />
+                  <path className={BALLOON_SCARF} d="M46 118L36 115L38 120Z" fill="#a3163a" />
+                  <circle cx="50" cy="118" r="4.2" fill="#e6c49a" stroke="#16302b" strokeWidth="1.2" />
+                  <path d="M45.6 116.5Q50 111 54.4 116.5Z" fill="#16302b" />
+                  <rect x="39" y="121" width="22" height="15" rx="2.5" fill="#8a5a2b" stroke="#16302b" strokeWidth="1.5" />
                   <path
-                    d="M50 2C22 18 14 62 30 102H36C26 64 32 26 50 2ZM50 2C78 18 86 62 70 102H64C74 64 68 26 50 2Z"
-                    fill="#e6d6a8"
+                    d="M39 126H61M39 131H61M45 121V136M50 121V136M55 121V136"
+                    stroke="#16302b"
+                    strokeWidth=".7"
+                    opacity=".55"
                   />
-                  <path d="M0 58Q50 70 100 58V64Q50 76 0 64Z" fill="#a8743a" />
-                  <rect width="100" height="104" fill={`url(#${shadeId})`} />
-                </g>
-                <path d={ENVELOPE} fill="none" stroke="#16302b" strokeWidth="2" />
-                <path d="M40 100H60L57 108H43Z" fill="#a8743a" stroke="#16302b" strokeWidth="1.5" />
-                <path d="M43 108L41 122M57 108L59 122M50 108V114" stroke="#16302b" strokeWidth="1.3" />
-                <ellipse className={BALLOON_FLAME} cx="50" cy="114" rx="3.5" ry="6" style={{ fill: balloon.flame }} />
-                <path className={BALLOON_SCARF} d="M46 118L36 115L38 120Z" fill="#a3163a" />
-                <circle cx="50" cy="118" r="4.2" fill="#e6c49a" stroke="#16302b" strokeWidth="1.2" />
-                <path d="M45.6 116.5Q50 111 54.4 116.5Z" fill="#16302b" />
-                <rect x="39" y="121" width="22" height="15" rx="2.5" fill="#8a5a2b" stroke="#16302b" strokeWidth="1.5" />
-                <path
-                  d="M39 126H61M39 131H61M45 121V136M50 121V136M55 121V136"
-                  stroke="#16302b"
-                  strokeWidth=".7"
-                  opacity=".55"
-                />
-              </svg>
+                </svg>
+              </div>
             </div>
           </div>
         </>
