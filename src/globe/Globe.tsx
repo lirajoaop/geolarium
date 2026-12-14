@@ -11,11 +11,10 @@ import {
   type GeoPermissibleObjects,
   type GeoProjection,
 } from "d3-geo";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { feature, mesh } from "topojson-client";
 import type { Feature, Geometry, MultiLineString } from "geojson";
 import type { Topology } from "topojson-specification";
-import { FOG_RADIUS, paintFog, rotationAxes, type FogView } from "./fog";
 import { frame, lean, unlean } from "./horizon";
 import {
   BALLOON,
@@ -25,7 +24,6 @@ import {
   BALLOON_SCARF,
   CANVAS,
   CLOUD,
-  FOG,
   FX,
   GLOBE,
   HORIZON_GLOBE,
@@ -94,9 +92,9 @@ type Props = {
    * brings the horizon back.
    */
   horizon?: boolean;
-  /** When given, a drifting mist veils every country outside it (ISO numeric ids), borders showing through. */
+  /** When given, every country outside it (ISO numeric ids) is left as blank paper with a dashed outline. */
   discovered?: ReadonlySet<string>;
-  /** Countries whose fog lifts in an animation; a new array plays it again. */
+  /** Countries that colour in with an animation; a new array plays it again. */
   unveil?: readonly string[];
   /** Where to turn (and optionally zoom) to; a new object turns again. */
   focus: { lnglat: [number, number]; zoom?: number } | null;
@@ -109,7 +107,12 @@ type Props = {
   zoomOutLabel: string;
 };
 
-type World = { countries: Feature<Geometry>[]; borders: MultiLineString };
+type World = {
+  countries: Feature<Geometry>[];
+  borders: MultiLineString;
+  /** Coastlines and borders that touch a country for which `blank` holds, each line once. */
+  outline: (blank: (numeric: string) => boolean) => MultiLineString;
+};
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 14;
@@ -140,13 +143,11 @@ const CLOUDS = [
   { width: "15%", top: "30%", seconds: 64, delay: -40, rest: "8cqw" },
   { width: "30%", top: "7%", seconds: 80, delay: -5, rest: "24cqw" },
 ];
-/** The fog starts lifting once a turn towards the country is mostly done, and takes this long. */
+/** A country starts colouring in once a turn towards it is mostly done, and takes this long. */
 const UNVEIL_DELAY = 600;
 const UNVEIL_MS = 1400;
-/** How often the mist repaints as it drifts on its own; it moves a few pixels a second. */
-const FOG_FPS = 12;
-/** Width of the parting in the mist along each border, in CSS pixels. */
-const BORDER_GAP = 2.5;
+/** Dash and gap of the outline around blank countries, in CSS pixels. */
+const BLANK_DASH = [3, 2.5];
 /** Small countries are circled by a ring this wide, a pip marking the spot. */
 const RING_RADIUS = 8;
 const SHADOW = "#0e1a19";
@@ -162,7 +163,12 @@ function loadWorld(): Promise<World> {
     const topology = module.default as unknown as Topology;
     const object = topology.objects.countries;
     const collection = feature(topology, object) as unknown as { features: Feature<Geometry>[] };
-    return { countries: collection.features, borders: mesh(topology, object as never, (a, b) => a !== b) };
+    const id = (geometry: { id?: string | number }) => String(geometry.id);
+    return {
+      countries: collection.features,
+      borders: mesh(topology, object as never, (a, b) => a !== b),
+      outline: (blank) => mesh(topology, object as never, (a, b) => blank(id(a)) || blank(id(b))),
+    };
   });
   return worldPromise;
 }
@@ -198,60 +204,6 @@ function pathContext(shape: Path2D): GeoContext {
     arc: (x, y, r, start, end, ccw) => shape.arc(x, y, r, start, end, ccw),
     beginPath: () => {},
   };
-}
-
-/**
- * The mist over veiled countries, on its own canvas above the globe so its
- * drift repaints only the mist. The noise is worked out on a small layer
- * (the noise canvas) and cut to the countries' shapes by a mask at full
- * resolution, so it never spills into the sea.
- */
-type Fog = {
-  noise: HTMLCanvasElement | null;
-  pixels: ImageData | null;
-  mask: HTMLCanvasElement | null;
-  /** The globe as the noise layer sees it; null with no mist to draw. */
-  view: FogView | null;
-  /** Device pixels per pixel of the noise layer. */
-  toDevice: number;
-  color: [number, number, number];
-  /** When it was last painted, in performance.now() time. */
-  painted: number;
-  /** Whether the globe is on screen; the drift stops while it is not. */
-  visible: boolean;
-};
-
-/** Paints the mist as it looks at a given time: the noise, cut to the mask. */
-function paintMist(fog: Fog, overlay: HTMLCanvasElement, now: number): void {
-  const out = overlay.getContext("2d");
-  if (!out) return;
-  out.setTransform(1, 0, 0, 1, 0, 0);
-  out.clearRect(0, 0, overlay.width, overlay.height);
-  fog.painted = now;
-  const { view, mask } = fog;
-  if (!view || !mask) return;
-  const noise = (fog.noise ??= document.createElement("canvas"));
-  if (noise.width !== view.width || noise.height !== view.height) {
-    noise.width = view.width;
-    noise.height = view.height;
-    fog.pixels = null;
-  }
-  const layer = noise.getContext("2d");
-  if (!layer) return;
-  fog.pixels ??= layer.createImageData(view.width, view.height);
-  paintFog(fog.pixels.data, view, fog.color, reducedMotion() ? 0 : now / 1000);
-  layer.putImageData(fog.pixels, 0, 0);
-  out.drawImage(noise, 0, 0, view.width * fog.toDevice, view.height * fog.toDevice);
-  out.globalCompositeOperation = "destination-in";
-  out.drawImage(mask, 0, 0);
-  out.globalCompositeOperation = "source-over";
-}
-
-/** An opaque CSS colour as red, green and blue; the canvas hands it back as #rrggbb. */
-function rgbOf(ctx: CanvasRenderingContext2D, color: string): [number, number, number] {
-  ctx.fillStyle = color;
-  const hex = parseInt(String(ctx.fillStyle).slice(1), 16) || 0;
-  return [hex >> 16, (hex >> 8) & 255, hex & 255];
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -420,10 +372,13 @@ export default function Globe({
   zoomOutLabel,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const fogRef = useRef<HTMLCanvasElement>(null);
   const balloonRef = useRef<HTMLDivElement>(null);
   const fxRef = useRef<HTMLDivElement>(null);
   const [world, setWorld] = useState<World | null>(null);
+  const outline = useMemo(
+    () => (world && discovered ? world.outline((numeric) => !discovered.has(numeric)) : null),
+    [world, discovered],
+  );
   const state = useRef({
     rotation: [20, -15, 0] as Rotation,
     zoom: 1,
@@ -439,10 +394,9 @@ export default function Globe({
     flight: null as { from: [number, number]; to: [number, number]; t: number; altitude: number } | null,
     /** Basket position in CSS pixels, for effects. */
     basket: [0, 0] as [number, number],
-    /** When each lifting fog started to fade, by ISO numeric id. */
+    /** When each country colouring in started, by ISO numeric id. */
     lifting: new Map<string, number>(),
     unveilFrame: 0,
-    fog: { noise: null, pixels: null, mask: null, view: null, toDevice: 1, color: [0, 0, 0], painted: 0, visible: true } as Fog,
   });
   const drawRef = useRef<() => void>(() => {});
   const [picked, setPicked] = useState<{ name: string; x: number; y: number } | null>(null);
@@ -562,35 +516,34 @@ export default function Globe({
       ctx.lineWidth = 0.6;
       ctx.stroke();
 
-      // Fog: a mist over undiscovered countries, fading away over those being unveiled, none elsewhere.
+      // Undiscovered countries stay blank paper; those colouring in lose their paper as they go.
       const now = performance.now();
-      const veiled = (numeric: string) => discovered !== undefined && !discovered.has(numeric);
-      const fogOf = (numeric: string): number => {
-        if (veiled(numeric)) return 1;
+      const blank = (numeric: string) => discovered !== undefined && !discovered.has(numeric);
+      const blankness = (numeric: string): number => {
+        if (blank(numeric)) return 1;
         const begin = s.lifting.get(numeric);
         if (begin === undefined) return 0;
         return 1 - easeOut(Math.min(1, Math.max(0, (now - begin) / UNVEIL_MS)));
       };
-      const fogged = discovered !== undefined || s.lifting.size > 0;
+      const charted = discovered !== undefined || s.lifting.size > 0;
       const land = cssVar("--land");
 
-      // Veiled countries are projected once, into a shape for the ground under the mist and for its mask.
-      const veil = new Path2D();
-      const veilPath = geoPath(projection, pathContext(veil));
-      const lifting: { shape: Path2D; fog: number }[] = [];
+      const paper = new Path2D();
+      const paperPath = geoPath(projection, pathContext(paper));
+      const colouring: { shape: Path2D; blank: number }[] = [];
       ctx.beginPath();
       for (const f of world.countries) {
         const numeric = String(f.id);
-        if (veiled(numeric)) {
-          veilPath(f);
+        if (blank(numeric)) {
+          paperPath(f);
           continue;
         }
         path(f);
-        const fog = fogOf(numeric);
-        if (fog > 0) {
+        const amount = blankness(numeric);
+        if (amount > 0) {
           const shape = new Path2D();
           geoPath(projection, pathContext(shape))(f);
-          lifting.push({ shape, fog });
+          colouring.push({ shape, blank: amount });
         }
       }
       ctx.fillStyle = land;
@@ -599,24 +552,12 @@ export default function Globe({
       world.countries.forEach((f) => {
         const numeric = String(f.id);
         const color = fills.get(numeric);
-        if (!color || veiled(numeric)) return;
+        if (!color || blank(numeric)) return;
         ctx.beginPath();
         path(f);
         ctx.fillStyle = resolveColor(color);
         ctx.fill();
       });
-
-      if (fogged) {
-        // The ground under the mist, darker than the land; it thins away with the mist over a country being unveiled.
-        ctx.save();
-        ctx.fillStyle = cssVar("--fog-ground");
-        ctx.fill(veil);
-        for (const { shape, fog } of lifting) {
-          ctx.globalAlpha = fog;
-          ctx.fill(shape);
-        }
-        ctx.restore();
-      }
 
       const borders = new Path2D();
       geoPath(projection, pathContext(borders))(world.borders);
@@ -626,68 +567,47 @@ export default function Globe({
 
       // Outline what has been guessed, so a heat colour never melts into the land.
       ctx.beginPath();
-      world.countries.forEach((f) => fills.has(String(f.id)) && !veiled(String(f.id)) && path(f));
+      world.countries.forEach((f) => fills.has(String(f.id)) && !blank(String(f.id)) && path(f));
       ctx.strokeStyle = cssVar("--guess-edge");
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      if (lifting.length) {
-        // A glow along the border of a country coming out of the mist, brightest halfway.
+      if (charted) {
+        // Blank paper over undiscovered countries, covering their solid borders, then a dashed outline.
         ctx.save();
-        ctx.strokeStyle = cssVar("--verdete");
-        ctx.lineWidth = 2.5;
-        for (const { shape, fog } of lifting) {
-          ctx.globalAlpha = Math.sin(Math.PI * fog);
+        ctx.fillStyle = cssVar("--blank");
+        ctx.fill(paper);
+        for (const { shape, blank: amount } of colouring) {
+          ctx.globalAlpha = amount;
+          ctx.fill(shape);
+        }
+        ctx.strokeStyle = cssVar("--blank-edge");
+        ctx.lineWidth = Number.parseFloat(cssVar("--blank-edge-width")) || 1;
+        ctx.lineJoin = "round";
+        ctx.setLineDash(BLANK_DASH);
+        if (outline) {
+          ctx.globalAlpha = 1;
+          const edges = new Path2D();
+          geoPath(projection, pathContext(edges))(outline);
+          ctx.stroke(edges);
+        }
+        for (const { shape, blank: amount } of colouring) {
+          ctx.globalAlpha = amount;
           ctx.stroke(shape);
         }
         ctx.restore();
       }
 
-      const overlay = fogRef.current;
-      if (overlay) {
-        if (overlay.width !== canvas.width) overlay.width = canvas.width;
-        if (overlay.height !== canvas.height) overlay.height = canvas.height;
-        const fog = s.fog;
-        fog.view = null;
-        if (fogged) {
-          // The mask: veiled countries solid, those being unveiled as thick as their mist.
-          const mask = (fog.mask ??= document.createElement("canvas"));
-          if (mask.width !== canvas.width) mask.width = canvas.width;
-          if (mask.height !== canvas.height) mask.height = canvas.height;
-          const m = mask.getContext("2d");
-          if (m) {
-            m.setTransform(dpr, 0, 0, dpr, 0, 0);
-            m.clearRect(0, 0, width, height);
-            m.fillStyle = "#000";
-            m.fill(veil);
-            for (const { shape, fog: thickness } of lifting) {
-              m.globalAlpha = thickness;
-              m.fill(shape);
-            }
-            m.globalAlpha = 1;
-            // The mist parts along the borders, so every veiled country can still be told apart.
-            m.globalCompositeOperation = "destination-out";
-            m.lineWidth = BORDER_GAP;
-            m.lineJoin = "round";
-            m.stroke(borders);
-            m.globalCompositeOperation = "source-over";
-            // The noise layer spans the canvas with the globe's radius about FOG_RADIUS of its pixels.
-            const scale = projection.scale();
-            const [cx, cy] = projection.translate();
-            const res = Math.min(1, FOG_RADIUS / scale);
-            fog.toDevice = dpr / res;
-            fog.view = {
-              width: Math.ceil(width * res),
-              height: Math.ceil(height * res),
-              cx: cx * res,
-              cy: cy * res,
-              scale: scale * res,
-              axes: rotationAxes(view),
-            };
-            fog.color = rgbOf(m, cssVar("--fog-cloud"));
-          }
+      if (colouring.length) {
+        // A glow along the border of a country colouring in, brightest halfway.
+        ctx.save();
+        ctx.strokeStyle = cssVar("--verdete");
+        ctx.lineWidth = 2.5;
+        for (const { shape, blank: amount } of colouring) {
+          ctx.globalAlpha = Math.sin(Math.PI * amount);
+          ctx.stroke(shape);
         }
-        paintMist(fog, overlay, now);
+        ctx.restore();
       }
 
       // Tiny countries on the visible hemisphere: a filled dot, or a ring around the spot.
@@ -707,9 +627,9 @@ export default function Globe({
           ctx.stroke();
           return;
         }
-        // Undiscovered, it is an empty dashed ring; discovered, a tinted solid one, crossfading as the fog lifts.
+        // Undiscovered, it is an empty dashed ring; discovered, a tinted solid one, crossfading as it colours in.
         const fill = resolveColor(color);
-        const veil = fogged ? fogOf(numeric) : 0;
+        const veil = charted ? blankness(numeric) : 0;
         ctx.save();
         ctx.beginPath();
         ctx.arc(p[0], p[1], RING_RADIUS, 0, Math.PI * 2);
@@ -789,9 +709,9 @@ export default function Globe({
       scheme.removeEventListener("change", onScheme);
       cancelAnimationFrame(s.frame);
     };
-  }, [world, fills, dots, discovered, pins, arrow, hasBalloon, horizon]);
+  }, [world, outline, fills, dots, discovered, pins, arrow, hasBalloon, horizon]);
 
-  // Lift the fog off newly discovered countries, frame by frame until it is gone, once the map is there.
+  // Colour in newly discovered countries, frame by frame until they are done, once the map is there.
   useEffect(() => {
     if (!world || !unveil?.length || reducedMotion()) return;
     const s = state.current;
@@ -805,27 +725,7 @@ export default function Globe({
     cancelAnimationFrame(s.unveilFrame);
     s.unveilFrame = requestAnimationFrame(step);
   }, [unveil, world]);
-  // The mist drifts on its own, a few frames a second, while the globe is on screen.
-  useEffect(() => {
-    const overlay = fogRef.current;
-    if (!world || !discovered || !overlay || reducedMotion()) return;
-    const fog = state.current.fog;
-    const seen = new IntersectionObserver(([entry]) => {
-      fog.visible = entry.isIntersecting;
-    });
-    seen.observe(overlay);
-    let frame = 0;
-    const tick = (now: number) => {
-      if (fog.visible && now - fog.painted >= 1000 / FOG_FPS) paintMist(fog, overlay, now);
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame);
-      seen.disconnect();
-    };
-  }, [world, discovered]);
-  // A fog still lifting keeps going through prop changes, and stops only when the globe goes.
+  // A country still colouring in keeps going through prop changes, and stops only when the globe goes.
   useEffect(() => {
     const s = state.current;
     return () => cancelAnimationFrame(s.unveilFrame);
@@ -1109,7 +1009,6 @@ export default function Globe({
         tabIndex={0}
         onKeyDown={onKeyDown}
       />
-      {discovered && <canvas ref={fogRef} className={FOG} aria-hidden="true" />}
       {picked && (
         <span className={LABEL} style={{ left: picked.x, top: picked.y }} aria-hidden="true">
           {picked.name}

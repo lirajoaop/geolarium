@@ -2,7 +2,7 @@ import { INTERVALS, isDue, MAX_BOX, review, type Card } from "./leitner";
 import { FACETS, type Facet } from "./types";
 
 /**
- * The player's history as an append-only log. Cards (and later XP, fog and
+ * The player's history as an append-only log. Cards (and later XP, discovery and
  * titles) are derived by replaying it, so two devices can merge their logs by
  * event id and recompute everything.
  */
