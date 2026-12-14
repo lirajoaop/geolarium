@@ -52,7 +52,8 @@ export function CountryCard({ country, locale, t }: { country: Country; locale: 
         <Fact label={t.fact.currencies}>{capitalize(displayNames(locale, "currency", country.currencies.map((c) => c.code))) || "—"}</Fact>
         <Fact label={t.fact.neighbours}>
           {neighbours.length ? neighbours.join(", ") : t.fact.noNeighbours}
-          {country.landlocked ? ` ${t.fact.landlocked}` : ""}
+          {/* On a line of its own, or it reads as if the last neighbour were the landlocked one. */}
+          {country.landlocked && <span className="block font-normal text-muted">{t.fact.landlocked}</span>}
         </Fact>
       </dl>
       <a href={wiki} className={TEXT_LINK} target="_blank" rel="noreferrer">
