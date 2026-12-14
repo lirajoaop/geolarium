@@ -1,6 +1,7 @@
 "use client";
 
-import { use, useRef } from "react";
+import dynamic from "next/dynamic";
+import { use, useMemo, useRef } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { heat } from "@/engine/distance";
@@ -9,9 +10,11 @@ import { bearing, compassPoint } from "@/engine/geo";
 import { inOvertime } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
+import type { GlobeDot } from "@/globe/Globe";
 import { heatColor } from "@/globe/palette";
+import { GLOBE_LOADING } from "@/globe/styles";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
-import { flagSrc, getCountry, km } from "@/lib/game-data";
+import { countryByNumeric, flagSrc, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { useKeyboardAlign, useKeyboardRoom } from "@/lib/use-keyboard-room";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
@@ -23,6 +26,15 @@ import type { BoardProps } from "./board";
 /** A tile of the flag veil, hatched like the paper it hides under. */
 const TILE =
   "border border-paper bg-tile bg-[repeating-linear-gradient(45deg,transparent_0_10px,var(--tile-mark)_10px_12px)] transition-opacity duration-[450ms] ease-[ease]";
+
+const Globe = dynamic(() => import("@/globe/Globe"), {
+  ssr: false,
+  loading: () => <div className={GLOBE_LOADING} />,
+});
+
+const TARGET_COLOR = "var(--verdete)";
+/** Enough zoom to make a small country plain to see while keeping its neighbours in view. */
+const MAX_REVEAL_ZOOM = 3;
 
 const ARROWS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", W: "←", NW: "↖" } as const;
 
@@ -57,6 +69,46 @@ export default function Flag({ locale }: { locale: Locale }) {
         />
       }
     />
+  );
+}
+
+/** Once the round ends, where the flag's country lies, with the misses coloured by distance. */
+function WhereItIs({ round, locale }: { round: BoardProps["round"]; locale: Locale }) {
+  const t = CONTENT[locale];
+  const target = getCountry(round.target);
+  const { fills, dots, focus } = useMemo(() => {
+    const fills = new Map<string, string>();
+    const dots: GlobeDot[] = [];
+    for (const id of round.guesses) {
+      if (id === round.target) continue;
+      const country = getCountry(id);
+      const d = km(id, round.target);
+      const color = heatColor(d === 0 ? 1 : heat(d));
+      fills.set(country.numeric, color);
+      if (needsDot(country)) dots.push({ lnglat: lngLat(country), color, numeric: country.numeric });
+    }
+    fills.set(target.numeric, TARGET_COLOR);
+    if (needsDot(target)) dots.push({ lnglat: lngLat(target), color: TARGET_COLOR, numeric: target.numeric });
+    return { fills, dots, focus: { lnglat: lngLat(target), zoom: zoomToFit(target, MAX_REVEAL_ZOOM) } };
+  }, [round.guesses, round.target, target]);
+
+  return (
+    <section className="mt-4" aria-labelledby="where-title">
+      <h2 id="where-title" className="mb-2 text-[0.9375rem] font-bold text-muted">
+        {t.flag.whereTitle}
+      </h2>
+      <div className="mx-auto max-w-[26rem]">
+        <Globe
+          fills={fills}
+          dots={dots}
+          focus={focus}
+          label={t.flag.globeLabel(target.name[locale])}
+          nameOf={(numeric) => countryByNumeric.get(numeric)?.name[locale] ?? null}
+          zoomInLabel={t.globe.zoomIn}
+          zoomOutLabel={t.globe.zoomOut}
+        />
+      </div>
+    </section>
   );
 }
 
@@ -120,6 +172,7 @@ export function FlagBoard({
         {finished ? (
           <>
             {result}
+            <WhereItIs round={round} locale={locale} />
             <CountryCard country={target} locale={locale} t={t} />
           </>
         ) : (

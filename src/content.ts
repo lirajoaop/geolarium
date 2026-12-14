@@ -91,6 +91,8 @@ const pt = {
     altFull: (name: string) => `Bandeira de ${name}`,
     direction: (km: string, dir: string) => `${km} km, siga para ${dir}`,
     empty: "Seus palpites aparecem aqui, com a distância e a direção do país certo.",
+    whereTitle: "Onde fica",
+    globeLabel: (name: string) => `Globo com ${name} marcado e os palpites coloridos pela distância`,
   },
   compass: { N: "norte", NE: "nordeste", E: "leste", SE: "sudeste", S: "sul", SW: "sudoeste", W: "oeste", NW: "noroeste" },
   globe: {
@@ -335,6 +337,8 @@ const en: Content = {
     altFull: (name) => `Flag of ${name}`,
     direction: (km, dir) => `${km} km, head ${dir}`,
     empty: "Your guesses show up here, with the distance and direction to the right country.",
+    whereTitle: "Where it is",
+    globeLabel: (name) => `Globe with ${name} marked and the guesses coloured by distance`,
   },
   compass: { N: "north", NE: "north-east", E: "east", SE: "south-east", S: "south", SW: "south-west", W: "west", NW: "north-west" },
   globe: {
