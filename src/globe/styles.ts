@@ -53,6 +53,8 @@ export const FX = "pointer-events-none absolute inset-0 overflow-visible *:absol
  * nothing here transitions the transform. The globe also sets the mood classes
  * (is-flying, is-shivering, is-landed, is-roaring) that pick the animations below.
  */
+/** Clips the balloon to the sky, so a point dragged towards the edge does not carry it out of the frame. */
+export const BALLOON_FRAME = "pointer-events-none absolute inset-0 overflow-hidden rounded-3xl";
 export const BALLOON =
   "pointer-events-none absolute top-0 left-0 size-0 opacity-0 drop-shadow-[0_6px_8px_rgb(14_26_25/0.25)] will-change-[transform,opacity]";
 export const BALLOON_BOB =
