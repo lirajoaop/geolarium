@@ -32,6 +32,7 @@ import { useProgress } from "@/lib/store";
 import { GLOBE_LOADING } from "@/globe/styles";
 import { BUTTON_PRIMARY, BUTTON_QUIET, SWATCH } from "@/ui/styles";
 import { answerInAtlas, FindPanel, FlagPanel, type AtlasPlay } from "./AtlasPlay";
+import { StandingSummary } from "./Profile";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
@@ -393,6 +394,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
       </div>
 
       <div>
+        <StandingSummary locale={locale} />
         {play && progress && (
           <div ref={panelRef} className="mb-4 scroll-mt-4">
             {play.kind === "flag" ? (

@@ -1,16 +1,18 @@
 import type { DailyOutcome } from "@/engine/atlas";
 import type { Temperature } from "@/engine/hotcold";
 import type { Hint } from "@/engine/overtime";
+import type { Milestone, Rung, Scope } from "@/engine/titles";
 import { type DailyMode, type Facet, type Locale } from "@/engine/types";
+import type { Gender } from "@/lib/profile";
 
 export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
 
 /** Every page with a fixed route, in both locales. */
-export type Page = "lobby" | PlayableMode | "atlas" | "practice" | "free";
+export type Page = "lobby" | PlayableMode | "atlas" | "practice" | "free" | "profile";
 
 export const ROUTES: Record<Locale, Record<Page, string>> = {
-  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", atlas: "/atlas", practice: "/treino", free: "/treino/livre" },
-  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", atlas: "/en/atlas", practice: "/en/practice", free: "/en/practice/free" },
+  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", atlas: "/atlas", practice: "/treino", free: "/treino/livre", profile: "/perfil" },
+  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", atlas: "/en/atlas", practice: "/en/practice", free: "/en/practice/free", profile: "/en/profile" },
 };
 
 /** Base of the shared result pages: `${RESULT_ROUTE[locale]}/${code}`. */
@@ -252,6 +254,68 @@ const pt = {
       played ? `Nesta sessão: ${won} de ${played} ${played === 1 ? "acertada" : "acertadas"}` : "Nenhuma partida terminada nesta sessão",
     next: "Próximo país",
     back: "Voltar ao treino",
+  },
+  profile: {
+    name: "Perfil",
+    level: (n: number) => `Nível ${n}`,
+    xp: (into: number, needed: number) => `${into} de ${needed} XP`,
+    totalXp: (xp: number) => `${xp} XP no total`,
+    xpLabel: (n: number, into: number, needed: number) => `Nível ${n}, ${into} de ${needed} XP para o próximo`,
+    noTitle: "Sem título escolhido",
+    toProfile: (earned: number, total: number) => `Títulos: ${earned} de ${total}`,
+    xpRules:
+      "XP vem do que você aprende: 10 por caixa que um país sobe, 50 na primeira vez que domina uma categoria, 20 por desafio diário acertado dentro do limite e 2 por acerto só de prática no Atlas. Errar não tira XP.",
+    genderLabel: "Escrever os títulos no",
+    genders: { neutral: "neutro", f: "feminino", m: "masculino" } as Record<Gender, string>,
+    ladderTitle: "Por continente",
+    world: "Mundo",
+    ladderHint:
+      "Viajante: descubra todos os países. Conhecedor/a: domine a mesma categoria em todos. Cartógrafo/a: domine as duas em todos.",
+    milestonesTitle: "Marcos",
+    show: "Mostrar no atlas",
+    shown: "No atlas",
+    earned: "Conquistado",
+    progress: (have: number, need: number) => `${have} de ${need}`,
+    unlocked: (n: number) => (n === 1 ? "Título novo" : `${n} títulos novos`),
+    levelUp: (n: number) => `Subiu para o nível ${n}`,
+    seeProfile: "Ver no perfil",
+    dismiss: "Fechar aviso",
+  },
+  titles: {
+    rungs: {
+      traveller: { neutral: "Viajante", f: "Viajante", m: "Viajante" },
+      connoisseur: { neutral: "Conhecedor/a", f: "Conhecedora", m: "Conhecedor" },
+      cartographer: { neutral: "Cartógrafo/a", f: "Cartógrafa", m: "Cartógrafo" },
+    } as Record<Rung, Record<Gender, string>>,
+    scopes: {
+      Africa: "da África",
+      Americas: "das Américas",
+      Asia: "da Ásia",
+      Europe: "da Europa",
+      Oceania: "da Oceania",
+      world: "do Mundo",
+    } as Record<Scope, string>,
+    ladder: (rung: Rung, place: string) =>
+      rung === "traveller"
+        ? `Descubra todos os países ${place}.`
+        : rung === "connoisseur"
+          ? `Domine a mesma categoria em todos os países ${place}.`
+          : `Domine bandeira e localização em todos os países ${place}.`,
+    milestones: {
+      firstColour: ["Primeira cor", "Descubra o primeiro país."],
+      roundTheWorld: ["Volta ao mundo", "Descubra um país em cada continente."],
+      neighbourhood: ["Vizinhança completa", "Descubra todos os países de uma sub-região."],
+      halfTheWorld: ["Meio mundo", "Descubra metade dos países do mundo."],
+      flagEye: ["Olho de bandeira", "Domine 25 bandeiras."],
+      innerCompass: ["Bússola interna", "Domine 25 localizações."],
+      onTheRoad: ["Pé na estrada", "Acerte desafios diários 7 dias seguidos."],
+      atlasHabit: ["Hábito de atlas", "Acerte desafios diários 30 dias seguidos."],
+      bullseye: ["Na mosca", "Acerte o Quente ou frio diário em até 3 palpites."],
+      flagFirst: ["Bandeira de primeira", "Acerte a Bandeira diária no 1º palpite 10 vezes."],
+      archipelago: ["Arquipélago", "Descubra todos os países do Caribe, da Melanésia, da Micronésia e da Polinésia."],
+      solidGround: ["Terra firme", "Descubra todos os países sem saída para o mar."],
+      smallWonders: ["Grandes pequenos", "Descubra todos os países pequenos, os que o atlas marca com anel."],
+    } as Record<Milestone, [string, string]>,
   },
   footer: {
     borders: "Fronteiras de referência do Natural Earth, não posição política.",
@@ -498,6 +562,71 @@ const en: Content = {
       played ? `This session: ${won} of ${played} solved` : "No rounds finished this session",
     next: "Next country",
     back: "Back to practice",
+  },
+  profile: {
+    name: "Profile",
+    level: (n) => `Level ${n}`,
+    xp: (into, needed) => `${into} of ${needed} XP`,
+    totalXp: (xp) => `${xp} XP in all`,
+    xpLabel: (n, into, needed) => `Level ${n}, ${into} of ${needed} XP to the next`,
+    noTitle: "No title picked",
+    toProfile: (earned, total) => `Titles: ${earned} of ${total}`,
+    xpRules:
+      "XP comes from what you learn: 10 for each box a country climbs, 50 the first time you master a category, 20 for a daily challenge won within the limit and 2 for a right answer that is only practice in the atlas. Missing never takes XP away.",
+    genderLabel: "Write titles in the",
+    genders: { neutral: "neutral", f: "feminine", m: "masculine" },
+    ladderTitle: "By continent",
+    world: "World",
+    ladderHint:
+      "Traveller: discover every country. Connoisseur: master the same category in all of them. Cartographer: master both in all of them.",
+    milestonesTitle: "Milestones",
+    show: "Show on the atlas",
+    shown: "On the atlas",
+    earned: "Unlocked",
+    progress: (have, need) => `${have} of ${need}`,
+    unlocked: (n) => (n === 1 ? "New title" : `${n} new titles`),
+    levelUp: (n) => `Up to level ${n}`,
+    seeProfile: "See on the profile",
+    dismiss: "Close notice",
+  },
+  titles: {
+    rungs: {
+      traveller: { neutral: "Traveller", f: "Traveller", m: "Traveller" },
+      connoisseur: { neutral: "Connoisseur", f: "Connoisseur", m: "Connoisseur" },
+      cartographer: { neutral: "Cartographer", f: "Cartographer", m: "Cartographer" },
+    },
+    scopes: {
+      Africa: "of Africa",
+      Americas: "of the Americas",
+      Asia: "of Asia",
+      Europe: "of Europe",
+      Oceania: "of Oceania",
+      world: "of the World",
+    },
+    // Titles say "of Africa"; the goals read better as "in Africa".
+    ladder: (rung, scope) => {
+      const place = scope.replace(/^of /, "in ");
+      return rung === "traveller"
+        ? `Discover every country ${place}.`
+        : rung === "connoisseur"
+          ? `Master the same category in every country ${place}.`
+          : `Master flag and location in every country ${place}.`;
+    },
+    milestones: {
+      firstColour: ["First Colour", "Discover your first country."],
+      roundTheWorld: ["Round the World", "Discover a country on every continent."],
+      neighbourhood: ["Whole Neighbourhood", "Discover every country in a subregion."],
+      halfTheWorld: ["Half the World", "Discover half the countries of the world."],
+      flagEye: ["Flag Eye", "Master 25 flags."],
+      innerCompass: ["Inner Compass", "Master 25 locations."],
+      onTheRoad: ["On the Road", "Win daily challenges 7 days in a row."],
+      atlasHabit: ["Atlas Habit", "Win daily challenges 30 days in a row."],
+      bullseye: ["Bullseye", "Win the daily Hot or cold in 3 guesses or fewer."],
+      flagFirst: ["Flag at First Sight", "Win the daily Flag on the first guess 10 times."],
+      archipelago: ["Archipelago", "Discover every country of the Caribbean, Melanesia, Micronesia and Polynesia."],
+      solidGround: ["Solid Ground", "Discover every landlocked country."],
+      smallWonders: ["Small Wonders", "Discover every small country, the ones the atlas marks with a ring."],
+    },
   },
   footer: {
     borders: "Reference borders from Natural Earth, not a political position.",
