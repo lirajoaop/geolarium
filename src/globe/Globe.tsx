@@ -13,6 +13,7 @@ import {
 } from "d3-geo";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { feature, mesh } from "topojson-client";
+import { presimplify, quantile, simplify } from "topojson-simplify";
 import type { Feature, Geometry, MultiLineString } from "geojson";
 import type { Topology } from "topojson-specification";
 import { frame, lean, unlean } from "./horizon";
@@ -107,13 +108,22 @@ type Props = {
   zoomOutLabel: string;
 };
 
-type World = {
+type Shapes = {
   countries: Feature<Geometry>[];
   borders: MultiLineString;
   /** Coastlines and borders that touch a country for which `blank` holds, each line once. */
   outline: (blank: (numeric: string) => boolean) => MultiLineString;
 };
 
+/** The map as drawn at rest, and a coarser copy drawn while the globe moves. */
+type World = Shapes & { coarse: Shapes };
+
+/** Share of the map's inner vertices kept in the copy drawn while the globe moves (arc ends always stay). */
+const COARSE_SHARE = 0.1;
+/** Past this zoom the coarse copy would show, so the globe keeps its detail. */
+const COARSE_MAX_ZOOM = 3;
+/** Once the globe has been still this long, in ms, it is drawn again in full detail. */
+const SETTLE_MS = 150;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 14;
 const KEY_STEP = 10;
@@ -157,18 +167,25 @@ const FROST_COLORS = ["#e8eef5", "#c9d6e3", "#b9c6d6"];
 
 let worldPromise: Promise<World> | null = null;
 
+function shapesOf(topology: Topology): Shapes {
+  const object = topology.objects.countries;
+  const collection = feature(topology, object) as unknown as { features: Feature<Geometry>[] };
+  const id = (geometry: { id?: string | number }) => String(geometry.id);
+  return {
+    countries: collection.features,
+    borders: mesh(topology, object as never, (a, b) => a !== b),
+    outline: (blank) => mesh(topology, object as never, (a, b) => blank(id(a)) || blank(id(b))),
+  };
+}
+
 /** The map is fetched once, as its own chunk, only on screens with a globe. */
 function loadWorld(): Promise<World> {
   worldPromise ??= import("@/data/world.json").then((module) => {
     const topology = module.default as unknown as Topology;
-    const object = topology.objects.countries;
-    const collection = feature(topology, object) as unknown as { features: Feature<Geometry>[] };
-    const id = (geometry: { id?: string | number }) => String(geometry.id);
-    return {
-      countries: collection.features,
-      borders: mesh(topology, object as never, (a, b) => a !== b),
-      outline: (blank) => mesh(topology, object as never, (a, b) => blank(id(a)) || blank(id(b))),
-    };
+    // Simplifying keeps the arcs shared, so neighbours still meet along the same line.
+    const weighted = presimplify(topology as never);
+    const coarse = simplify(weighted, quantile(weighted, COARSE_SHARE)) as unknown as Topology;
+    return { ...shapesOf(topology), coarse: shapesOf(coarse) };
   });
   return worldPromise;
 }
@@ -220,8 +237,21 @@ function projectionFor(width: number, height: number, { rotation, zoom, tilt }: 
   return { projection: geoOrthographic().scale(f.radius).translate(f.centre).rotate(view), view, lean: f.lean };
 }
 
+/**
+ * Marks the globe as moving, so it is drawn with the coarse map, and draws it
+ * again in detail once it has been still for a moment.
+ */
+function moving(s: { moving: boolean; settle: number }, redraw: () => void) {
+  s.moving = true;
+  clearTimeout(s.settle);
+  s.settle = window.setTimeout(() => {
+    s.moving = false;
+    redraw();
+  }, SETTLE_MS);
+}
+
 /** Eases between the full globe (0) and the horizon (1). */
-function tiltTo(s: { tilt: number; tiltAnimation: number }, to: number, redraw: () => void) {
+function tiltTo(s: { tilt: number; tiltAnimation: number; moving: boolean; settle: number }, to: number, redraw: () => void) {
   cancelAnimationFrame(s.tiltAnimation);
   const from = s.tilt;
   if (from === to) return;
@@ -234,6 +264,7 @@ function tiltTo(s: { tilt: number; tiltAnimation: number }, to: number, redraw: 
   const step = (now: number) => {
     const t = Math.min(1, Math.max(0, (now - begin) / TILT_MS));
     s.tilt = from + (to - from) * easeInOut(t);
+    moving(s, redraw);
     redraw();
     if (t < 1) s.tiltAnimation = requestAnimationFrame(step);
   };
@@ -375,10 +406,11 @@ export default function Globe({
   const balloonRef = useRef<HTMLDivElement>(null);
   const fxRef = useRef<HTMLDivElement>(null);
   const [world, setWorld] = useState<World | null>(null);
-  const outline = useMemo(
-    () => (world && discovered ? world.outline((numeric) => !discovered.has(numeric)) : null),
-    [world, discovered],
-  );
+  const outline = useMemo(() => {
+    if (!world || !discovered) return null;
+    const blank = (numeric: string) => !discovered.has(numeric);
+    return { full: world.outline(blank), coarse: world.coarse.outline(blank) };
+  }, [world, discovered]);
   const state = useRef({
     rotation: [20, -15, 0] as Rotation,
     zoom: 1,
@@ -397,6 +429,9 @@ export default function Globe({
     /** When each country colouring in started, by ISO numeric id. */
     lifting: new Map<string, number>(),
     unveilFrame: 0,
+    /** True while the globe turns or zooms: it is drawn with the coarse map. */
+    moving: false,
+    settle: 0,
   });
   const drawRef = useRef<() => void>(() => {});
   const [picked, setPicked] = useState<{ name: string; x: number; y: number } | null>(null);
@@ -483,6 +518,9 @@ export default function Globe({
 
       const { projection, view } = projectionFor(width, height, s);
       projection.precision(0.4);
+      const coarse = s.moving && s.zoom < COARSE_MAX_ZOOM;
+      const map = coarse ? world.coarse : world;
+      const edges = coarse ? outline?.coarse : outline?.full;
       const path = geoPath(projection, ctx);
       const sphere = { type: "Sphere" } as GeoPermissibleObjects;
 
@@ -532,7 +570,7 @@ export default function Globe({
       const paperPath = geoPath(projection, pathContext(paper));
       const colouring: { shape: Path2D; blank: number }[] = [];
       ctx.beginPath();
-      for (const f of world.countries) {
+      for (const f of map.countries) {
         const numeric = String(f.id);
         if (blank(numeric)) {
           paperPath(f);
@@ -549,7 +587,7 @@ export default function Globe({
       ctx.fillStyle = land;
       ctx.fill();
 
-      world.countries.forEach((f) => {
+      map.countries.forEach((f) => {
         const numeric = String(f.id);
         const color = fills.get(numeric);
         if (!color || blank(numeric)) return;
@@ -560,14 +598,14 @@ export default function Globe({
       });
 
       const borders = new Path2D();
-      geoPath(projection, pathContext(borders))(world.borders);
+      geoPath(projection, pathContext(borders))(map.borders);
       ctx.strokeStyle = cssVar("--border-country");
       ctx.lineWidth = 0.5;
       ctx.stroke(borders);
 
       // Outline what has been guessed, so a heat colour never melts into the land.
       ctx.beginPath();
-      world.countries.forEach((f) => fills.has(String(f.id)) && !blank(String(f.id)) && path(f));
+      map.countries.forEach((f) => fills.has(String(f.id)) && !blank(String(f.id)) && path(f));
       ctx.strokeStyle = cssVar("--guess-edge");
       ctx.lineWidth = 1;
       ctx.stroke();
@@ -585,11 +623,11 @@ export default function Globe({
         ctx.lineWidth = Number.parseFloat(cssVar("--blank-edge-width")) || 1;
         ctx.lineJoin = "round";
         ctx.setLineDash(BLANK_DASH);
-        if (outline) {
+        if (edges) {
           ctx.globalAlpha = 1;
-          const edges = new Path2D();
-          geoPath(projection, pathContext(edges))(outline);
-          ctx.stroke(edges);
+          const dashed = new Path2D();
+          geoPath(projection, pathContext(dashed))(edges);
+          ctx.stroke(dashed);
         }
         for (const { shape, blank: amount } of colouring) {
           ctx.globalAlpha = amount;
@@ -725,10 +763,14 @@ export default function Globe({
     cancelAnimationFrame(s.unveilFrame);
     s.unveilFrame = requestAnimationFrame(step);
   }, [unveil, world]);
-  // A country still colouring in keeps going through prop changes, and stops only when the globe goes.
+  // A country still colouring in keeps going through prop changes, and stops only when the globe goes;
+  // so does the detailed redraw after a move.
   useEffect(() => {
     const s = state.current;
-    return () => cancelAnimationFrame(s.unveilFrame);
+    return () => {
+      cancelAnimationFrame(s.unveilFrame);
+      clearTimeout(s.settle);
+    };
   }, []);
 
   // The balloon can change without a flight: redraw to place it.
@@ -794,6 +836,7 @@ export default function Globe({
         s.flight.t = eased;
         s.altitude = altitudeFrom + (altitudeTo - altitudeFrom) * eased + Math.sin(Math.PI * t) * arc;
       }
+      moving(s, () => drawRef.current());
       drawRef.current();
       if (t < 1) s.animation = requestAnimationFrame(step);
       else if (ride) arrive();
@@ -896,6 +939,7 @@ export default function Globe({
         const [a, b] = [...pointers.values()];
         const distance = Math.hypot(a[0] - b[0], a[1] - b[1]);
         s.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (pinch.zoom * distance) / pinch.distance));
+        moving(s, redraw);
         drawRef.current();
         return;
       }
@@ -910,6 +954,7 @@ export default function Globe({
       if (!lnglat) return;
       s.rotation = unlean(multiply(drag.q0, delta(drag.v0, cartesian(lnglat))), f.lean);
       drag.at = point;
+      moving(s, redraw);
       drawRef.current();
     };
     const onUp = (e: PointerEvent) => {
@@ -929,6 +974,7 @@ export default function Globe({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       s.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, s.zoom * Math.exp(-e.deltaY * 0.002)));
+      moving(s, redraw);
       drawRef.current();
     };
 
@@ -966,6 +1012,7 @@ export default function Globe({
       s.rotation = moves[e.key];
       // Steering by hand leaves the horizon, as a drag does.
       tiltTo(s, 0, () => drawRef.current());
+      moving(s, () => drawRef.current());
       drawRef.current();
     } else if (e.key === "+" || e.key === "=") zoomBy(1.4);
     else if (e.key === "-" || e.key === "_") zoomBy(1 / 1.4);
