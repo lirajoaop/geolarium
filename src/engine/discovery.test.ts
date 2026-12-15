@@ -18,7 +18,7 @@ const answer = (countryId: string, correct: boolean, day = 1, facet: Facet = "fl
 });
 
 describe("discoveryOrder", () => {
-  it("lifts the fog on the first right answer, in any facet", () => {
+  it("discovers a country on the first right answer, in any facet", () => {
     const events = [answer("BRA", false), answer("ARG", true), answer("BRA", true, 2, "location"), answer("CHL", false)];
     expect(discoveryOrder(events)).toEqual(["ARG", "BRA"]);
   });
@@ -35,7 +35,7 @@ describe("discoveryOrder", () => {
     expect(discoveryOrder(legacyEvents({ "ITA:flag": { box: 1, due: 4 } }))).toEqual(["ITA"]);
   });
 
-  it("leaves an empty log all in fog", () => {
+  it("leaves an empty log all blank", () => {
     expect(discoveryOrder([])).toEqual([]);
   });
 });

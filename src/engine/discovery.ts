@@ -2,12 +2,12 @@ import { compareEvents, type ProgressEvent } from "./events";
 import type { Country } from "./types";
 
 /**
- * The fog over the atlas: a country stays veiled until the player's first
+ * The blank map of the atlas: a country stays blank until the player's first
  * right answer about it, in any facet. Derived from the event log, like cards.
  */
 
 /**
- * Countries out of the fog, in the order they came out. Legacy events count:
+ * Countries discovered, in the order they were found. Legacy events count:
  * their history was not kept, but the player did play the country.
  */
 export function discoveryOrder(events: readonly ProgressEvent[]): string[] {
@@ -23,7 +23,7 @@ export function newlyDiscovered(order: readonly string[], revealed: ReadonlySet<
   return order.filter((id) => !revealed.has(id));
 }
 
-/** How many countries of a group are out of the fog. */
+/** How many countries of a group are discovered. */
 export type Share = { found: number; total: number };
 
 export type SubregionShare = Share & { subregion: string };

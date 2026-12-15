@@ -1,5 +1,5 @@
 /**
- * Countries the atlas has already shown out of the fog, so it knows which ones
+ * Countries the atlas has already shown coloured in, so it knows which ones
  * to unveil with an animation next time. Only a display cache: the event log
  * says what is discovered.
  */
@@ -19,6 +19,6 @@ export function saveRevealed(ids: Iterable<string>) {
   try {
     localStorage.setItem(KEY, JSON.stringify([...ids]));
   } catch {
-    // Private mode or full storage: the fog lifts again on the next visit.
+    // Private mode or full storage: they colour in again on the next visit.
   }
 }

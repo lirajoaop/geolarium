@@ -40,9 +40,10 @@
   --atlas-2: #4c9e85;
   --atlas-3: #2c7f67;
   --atlas-4: #17594a;
-  /* Atlas fog: a mist (--fog-cloud) drifting over a ground darker than the land (--fog-ground), on countries not yet discovered. */
-  --fog-cloud: #ffffff;
-  --fog-ground: #dde5e1;
+  /* Atlas: undiscovered countries as blank paper with a dashed outline. */
+  --blank: #fdfcf6;
+  --blank-edge: #9fb2ac;
+  --blank-edge-width: 0.9;
   color-scheme: light;
 }
 
@@ -78,8 +79,9 @@
   --atlas-2: #7fcbaf;
   --atlas-3: #a2e1c9;
   --atlas-4: #c8f6e4;
-  --fog-cloud: #8aa49e;
-  --fog-ground: #1f302d;
+  --blank: #16211f;
+  --blank-edge: #7f9a93;
+  --blank-edge-width: 1;
   color-scheme: dark;
 }
 
@@ -115,8 +117,9 @@
     --atlas-2: #7fcbaf;
     --atlas-3: #a2e1c9;
     --atlas-4: #c8f6e4;
-    --fog-cloud: #8aa49e;
-    --fog-ground: #1f302d;
+    --blank: #16211f;
+    --blank-edge: #7f9a93;
+    --blank-edge-width: 1;
     color-scheme: dark;
   }
 }

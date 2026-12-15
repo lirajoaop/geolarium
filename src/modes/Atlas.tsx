@@ -40,12 +40,11 @@ const Globe = dynamic(() => import("@/globe/Globe"), {
 
 const VIEWS: readonly AtlasView[] = ["all", ...FACETS];
 const LEGEND_SWATCH = `${SWATCH} size-3.5`;
+/** Blank paper with a dashed edge, as the globe draws undiscovered countries. */
+const BLANK_SWATCH = "size-3.5 flex-none rounded-full border border-dashed border-(--blank-edge) bg-(--blank)";
 const VIEW_COUNT = "text-[0.8125rem] tabular-nums opacity-85";
 const TONES = [1, 2, 3, 4, 5] as const;
 const TARGET_COLOR = "var(--verdete)";
-/** Patches of mist over the veiled ground, for the legend; the globe draws its fog from the same tokens. */
-const FOG_SWATCH =
-  "radial-gradient(circle at 30% 35%, var(--fog-cloud), transparent 55%), radial-gradient(circle at 75% 70%, var(--fog-cloud), transparent 45%), var(--fog-ground)";
 const SHARE_TEXT = "text-[0.8125rem] tabular-nums text-muted";
 /** Enough zoom to show a small country found on the globe, with its neighbours. */
 const FIND_ZOOM = 3;
@@ -109,7 +108,7 @@ function FacetRings({ boxes, view, label }: { boxes: Record<Facet, AtlasBox>; vi
   );
 }
 
-/** A thin bar filled by the share of countries out of the fog. */
+/** A thin bar filled by the share of countries discovered. */
 function ShareBar({ share }: { share: Share }) {
   return (
     <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-tile" aria-hidden="true">
@@ -121,7 +120,7 @@ function ShareBar({ share }: { share: Share }) {
   );
 }
 
-/** How much of the world is out of the fog: per continent, each opening on its subregions. */
+/** How much of the world is discovered: per continent, each opening on its subregions. */
 function Discovery({ discovered, locale, t }: { discovered: ReadonlySet<string>; locale: Locale; t: Content }) {
   const { world, regions } = useMemo(() => discoveryByRegion(countries, discovered), [discovered]);
   const name = (key: string) => regionName(locale, key);
@@ -195,12 +194,12 @@ export default function Atlas({ locale }: { locale: Locale }) {
   const order = useMemo(() => (progress ? discoveryOrder(progress.events) : null), [progress]);
   const discovered = useMemo(() => new Set(order ?? []), [order]);
   const discoveredNumerics = useMemo(() => new Set([...discovered].map((id) => getCountry(id).numeric)), [discovered]);
-  /** What the globe has shown out of the fog, and the countries it is unveiling now. */
+  /** What the globe has shown coloured in, and the countries colouring in now. */
   const [shown, setShown] = useState<{ order: readonly string[] | null; unveil: readonly string[] }>({
     order: null,
     unveil: [],
   });
-  // New discoveries are unveiled once the globe shows the fog again (finding hides it). On the
+  // New discoveries are unveiled once the globe shows the blank map again (finding hides it). On the
   // first visit nothing has been revealed yet, so every discovered country unveils.
   if (order && !finding && shown.order !== order) {
     const before = shown.order ? new Set(shown.order) : (loadRevealed() ?? new Set<string>());
@@ -210,7 +209,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
     if (shown.order) saveRevealed(shown.order);
   }, [shown.order]);
   const unveil = useMemo(() => shown.unveil.map((id) => getCountry(id).numeric), [shown.unveil]);
-  /** Turn to the latest country unveiled, so its fog lifts in view. */
+  /** Turn to the latest country unveiled, so it colours in within view. */
   const unveilFocus = useMemo(() => {
     const last = shown.unveil.at(-1);
     return last ? { lnglat: lngLat(getCountry(last)) } : null;
@@ -259,7 +258,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
     const learning: Row[] = [];
     for (const country of countries) {
       const tone = atlasTone(cards, country.id, view);
-      // The fog hides a country's colour until it is discovered; every tiny country gets a dot to tap.
+      // The blank map hides a country's colour until it is discovered; every tiny country gets a dot to tap.
       const color = tone !== null && discovered.has(country.id) ? TONE_COLOR[tone] : null;
       if (color) fills.set(country.numeric, color);
       if (needsDot(country)) {
@@ -347,15 +346,15 @@ export default function Atlas({ locale }: { locale: Locale }) {
             const tone = atlasTone(cards, country.id, view);
             const name = country.name[locale];
             if (tone !== null) return t.atlas.tapped(name, detail(country.id, tone));
-            return discovered.has(country.id) ? name : t.atlas.tapped(name, t.atlas.foggy);
+            return discovered.has(country.id) ? name : t.atlas.tapped(name, t.atlas.blank);
           }}
           zoomInLabel={t.globe.zoomIn}
           zoomOutLabel={t.globe.zoomOut}
         />
         <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted *:inline-flex *:items-center *:gap-1.5" aria-label={viewName}>
           <li>
-            <span className={LEGEND_SWATCH} style={{ background: FOG_SWATCH }} aria-hidden="true" />
-            {t.atlas.legendFog}
+            <span className={BLANK_SWATCH} aria-hidden="true" />
+            {t.atlas.legendBlank}
           </li>
           <li>
             <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true">
