@@ -34,7 +34,7 @@ export function UnlockNotice({ locale, page }: { locale: Locale; page: Page }) {
     <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-4">
       <section
         role="status"
-        className="pointer-events-auto w-full max-w-[26rem] animate-notice-in rounded-[1.25rem] border-2 border-verdete bg-panel p-4 shadow-[0_0.5rem_1.5rem_rgb(0_0_0/0.18)] motion-reduce:animate-none"
+        className="pointer-events-auto w-fit max-w-[26rem] animate-notice-in rounded-[1.25rem] border-2 border-verdete bg-panel p-4 shadow-[0_0.5rem_1.5rem_rgb(0_0_0/0.18)] motion-reduce:animate-none"
       >
         <div className="flex items-start gap-3">
           <svg viewBox="0 0 24 24" className="mt-0.5 size-6 flex-none text-verdete" aria-hidden="true">
