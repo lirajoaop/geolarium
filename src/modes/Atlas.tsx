@@ -45,6 +45,8 @@ const LEGEND_SWATCH = `${SWATCH} size-3.5`;
 const BLANK_SWATCH = "size-3.5 flex-none rounded-full border border-dashed border-(--blank-edge) bg-(--blank)";
 const VIEW_COUNT = "text-[0.8125rem] tabular-nums opacity-85";
 const TONES = [1, 2, 3, 4, 5] as const;
+/** Countries a list shows before "Show all". */
+const LIST_PREVIEW = 10;
 const TARGET_COLOR = "var(--verdete)";
 const SHARE_TEXT = "text-[0.8125rem] tabular-nums text-muted";
 /** Enough zoom to show a small country found on the globe, with its neighbours. */
@@ -185,6 +187,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
   const [view, setView] = useState<AtlasView>("all");
   const [play, setPlay] = useState<AtlasPlay | null>(null);
   const [recentFinds, setRecentFinds] = useState<string[]>([]);
+  const [expandedLists, setExpandedLists] = useState<ReadonlySet<string>>(new Set());
   const panelRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<HTMLDivElement>(null);
   const cards = useMemo(() => progress?.cards ?? {}, [progress]);
@@ -242,6 +245,14 @@ export default function Atlas({ locale }: { locale: Locale }) {
     const countryId = pickFindTarget(countryIds, cards, today, recentFinds, Math.random);
     setRecentFinds((r) => [...r, countryId].slice(-FIND_RECENT));
     open({ kind: "find", countryId, picked: null, answer: null });
+  }
+
+  function toggleList(key: string) {
+    setExpandedLists((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
   }
 
   function answerFind(picked: string | null) {
@@ -460,38 +471,51 @@ export default function Atlas({ locale }: { locale: Locale }) {
         <Discovery discovered={discovered} locale={locale} t={t} />
 
         {[
-          { title: t.atlas.masteredList, list: mastered },
-          { title: t.atlas.learningList, list: learning },
-        ].map(
-          ({ title, list }) =>
-            list.length > 0 && (
-              <section key={title} aria-label={`${title} · ${viewName}`}>
-                <h2 className="mt-3 mb-2 text-[0.9375rem] font-bold text-muted">
-                  {title} · {list.length}
-                </h2>
-                <ul className="grid gap-1">
-                  {list.map(({ id, tone }) => (
-                    <li key={id}>
-                      <button
-                        type="button"
-                        className="flex w-full cursor-pointer items-center gap-3 rounded-xl border-0 bg-panel px-3 py-2 text-left text-ink hover:bg-paper-deep"
-                        onClick={() => openCountry(id)}
-                      >
-                        <span className={`${SWATCH} size-5`} style={{ background: TONE_COLOR[tone] }} aria-hidden="true" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-semibold">{getCountry(id).name[locale]}</span>
-                          {view !== "all" && (
-                            <span className="block text-[0.8125rem] text-muted">{detail(id, tone)}</span>
-                          )}
-                        </span>
-                        <FacetRings boxes={countryBoxes(cards, id)} view={view} label={t.atlas.ringsLabel(boxesSummary(id))} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ),
-        )}
+          { key: "mastered", title: t.atlas.masteredList, list: mastered },
+          { key: "learning", title: t.atlas.learningList, list: learning },
+        ].map(({ key, title, list }) => {
+          if (list.length === 0) return null;
+          const expandable = list.length > LIST_PREVIEW;
+          const expanded = expandedLists.has(key);
+          const visible = expandable && !expanded ? list.slice(0, LIST_PREVIEW) : list;
+          const listId = `atlas-list-${key}`;
+          return (
+            <section key={key} aria-label={`${title} · ${viewName}`}>
+              <h2 className="mt-3 mb-2 text-[0.9375rem] font-bold text-muted">
+                {title} · {list.length}
+              </h2>
+              <ul id={listId} className="grid gap-1">
+                {visible.map(({ id, tone }) => (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-xl border-0 bg-panel px-3 py-2 text-left text-ink hover:bg-paper-deep"
+                      onClick={() => openCountry(id)}
+                    >
+                      <span className={`${SWATCH} size-5`} style={{ background: TONE_COLOR[tone] }} aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{getCountry(id).name[locale]}</span>
+                        {view !== "all" && <span className="block text-[0.8125rem] text-muted">{detail(id, tone)}</span>}
+                      </span>
+                      <FacetRings boxes={countryBoxes(cards, id)} view={view} label={t.atlas.ringsLabel(boxesSummary(id))} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {expandable && (
+                <button
+                  type="button"
+                  className={`${BUTTON_QUIET} mt-2 w-full`}
+                  aria-expanded={expanded}
+                  aria-controls={listId}
+                  onClick={() => toggleList(key)}
+                >
+                  {expanded ? t.atlas.showLess(LIST_PREVIEW) : t.atlas.showAll(list.length)}
+                </button>
+              )}
+            </section>
+          );
+        })}
       </div>
     </div>
   );
