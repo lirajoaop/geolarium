@@ -85,6 +85,7 @@ const pt = {
     giveUp: "Desistir e ver a resposta",
     globeLabel: (n: number) =>
       n ? `Globo com ${n} ${n === 1 ? "país chutado" : "países chutados"} coloridos pela distância` : "Globo terrestre",
+    globeHint: "Arraste para girar e clique num país que você já chutou para ver o nome. Pelo teclado, use as setas e + ou −.",
   },
   flag: {
     intro: "Que país tem esta bandeira? Cada erro mostra mais um pedaço.",
@@ -395,6 +396,7 @@ const en: Content = {
     giveUp: "Give up and see the answer",
     globeLabel: (n) =>
       n ? `Globe with ${n} guessed ${n === 1 ? "country" : "countries"} coloured by distance` : "Globe",
+    globeHint: "Drag to spin and click a country you have guessed to see its name. On a keyboard, use the arrow keys and + or −.",
   },
   flag: {
     intro: "Which country flies this flag? Each miss shows one more piece.",
