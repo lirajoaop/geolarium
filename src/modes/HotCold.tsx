@@ -180,7 +180,12 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           horizon
           focus={focus}
           label={t.hotcold.globeLabel(round.guesses.length)}
-          nameOf={(numeric) => countryByNumeric.get(numeric)?.name[locale] ?? null}
+          // While playing, only countries already guessed are named on tap: naming the rest would give the answer away.
+          nameOf={(numeric) => {
+            const country = countryByNumeric.get(numeric);
+            if (!country) return null;
+            return finished || round.guesses.includes(country.id) ? country.name[locale] : null;
+          }}
           zoomInLabel={t.globe.zoomIn}
           zoomOutLabel={t.globe.zoomOut}
         />
@@ -200,7 +205,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           <span className="h-2 flex-1 rounded-full" style={{ background: HEAT_GRADIENT }} />
           <span>{t.hotcold.legendHot}</span>
         </div>
-        <p className="mt-2 text-center text-[0.8125rem] text-muted pointer-coarse:hidden">{t.globe.hint}</p>
+        <p className="mt-2 text-center text-[0.8125rem] text-muted pointer-coarse:hidden">{t.hotcold.globeHint}</p>
       </div>
 
       <div>
