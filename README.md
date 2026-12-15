@@ -2,6 +2,11 @@
 
 A bilingual geography game that remembers what you don't know: daily challenges by location and flag, and a personal atlas that fills in as you master each country.
 
+**Play:** https://geolarium.vercel.app
+
+## Stack
+Next.js, React, TypeScript and Tailwind CSS; the globe is drawn with d3-geo on canvas. The game rules live in `src/engine/`, plain TypeScript tested with Vitest. Static site: progress stays in the browser (localStorage).
+
 ## Development
 
 ```bash
@@ -20,3 +25,6 @@ npm run build
 - Flags: [flag-icons](https://github.com/lipis/flag-icons) (MIT)
 
 Borders are reference borders from Natural Earth, not a political position.
+
+## License
+Code under the [MIT License](LICENSE). The generated country data (`src/data/countries.json`, `src/data/distances.json`) derives from world-countries and is under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
