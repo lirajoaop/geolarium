@@ -4,6 +4,7 @@ import type { Locale } from "@/engine/types";
 import { Wordmark } from "./Logo";
 import { HEADER_ACTION } from "./styles";
 import { ThemeToggle } from "./ThemeToggle";
+import { UnlockNotice } from "./UnlockNotice";
 
 const COLUMN = "mx-auto w-full max-w-[68rem] px-4";
 
@@ -37,6 +38,7 @@ export function Shell({
         </nav>
       </header>
       <main className={`${COLUMN} flex-1 pb-8`}>{children}</main>
+      <UnlockNotice locale={locale} page={page} />
       <footer className={`${COLUMN} border-t border-line pt-6 pb-8 text-[0.8125rem] text-muted`}>
         <p>{t.footer.borders}</p>
         <p>{t.footer.credits}</p>
