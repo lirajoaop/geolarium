@@ -12,7 +12,8 @@ const KEY = "geolarium:progress";
 const listeners = new Set<() => void>();
 let cache: Progress | null = null;
 
-function read(): Progress {
+/** Progress as saved now, for code outside React. */
+export function readProgress(): Progress {
   if (cache) return cache;
   try {
     cache = migrate(JSON.parse(localStorage.getItem(KEY) ?? "null"));
@@ -22,7 +23,8 @@ function read(): Progress {
   return cache;
 }
 
-function subscribe(listener: () => void) {
+/** Calls `listener` whenever progress changes, in this tab or another. */
+export function subscribeProgress(listener: () => void) {
   listeners.add(listener);
   const onStorage = (event: StorageEvent) => {
     if (event.key !== KEY) return;
@@ -38,7 +40,7 @@ function subscribe(listener: () => void) {
 
 /** Saved progress, or null while rendering on the server. */
 export function useProgress(): Progress | null {
-  return useSyncExternalStore(subscribe, read, () => null);
+  return useSyncExternalStore(subscribeProgress, readProgress, () => null);
 }
 
 /** A unique id and the current time for a new event. */
@@ -47,7 +49,7 @@ export function newStamp(): Stamp {
 }
 
 export function updateProgress(update: (progress: Progress) => Progress) {
-  cache = update(read());
+  cache = update(readProgress());
   try {
     localStorage.setItem(KEY, JSON.stringify(serializeProgress(cache)));
   } catch {
