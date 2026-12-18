@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CONTENT, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
-import { ACCOUNTS_ENABLED, sendCode, signOut, useAccount, verifyCode } from "@/lib/account";
+import { ACCOUNTS_ENABLED, deleteAccount, sendCode, signOut, useAccount, verifyCode } from "@/lib/account";
 import { BUTTON_PRIMARY, BUTTON_QUIET, TEXT_LINK } from "@/ui/styles";
 
 const FIELD =
@@ -105,6 +105,51 @@ function SignInForm({ t }: { t: Content }) {
   );
 }
 
+/** Asks twice before erasing the account: the first button only reveals the warning. */
+function DeleteAccount({ t }: { t: Content }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function confirm() {
+    setBusy(true);
+    setFailed(false);
+    const ok = await deleteAccount();
+    // On success the panel switches to the signed-out view and this unmounts.
+    if (!ok) {
+      setBusy(false);
+      setFailed(true);
+    }
+  }
+
+  if (!asking) {
+    return (
+      <button type="button" onClick={() => setAsking(true)} className={`${TEXT_LINK} mt-3 min-h-11 cursor-pointer`}>
+        {t.account.delete}
+      </button>
+    );
+  }
+
+  return (
+    <div role="group" aria-label={t.account.delete} className="mt-3 border-t-[1.5px] border-line pt-3">
+      <p className="max-w-[44rem] text-[0.9375rem]">{t.account.deleteWarning}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={() => void confirm()} disabled={busy} className={`${BUTTON_PRIMARY} disabled:opacity-60`}>
+          {busy ? t.account.deleting : t.account.deleteConfirm}
+        </button>
+        <button type="button" onClick={() => setAsking(false)} disabled={busy} className={BUTTON_QUIET}>
+          {t.account.deleteCancel}
+        </button>
+      </div>
+      {failed && (
+        <p role="alert" className="mt-2 text-[0.875rem]">
+          {t.account.deleteFailed}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Optional sign-in on the profile, and how the sync is going once signed in. */
 export default function AccountPanel({ locale, titleClass }: { locale: Locale; titleClass: string }) {
   const t = CONTENT[locale];
@@ -145,6 +190,7 @@ export default function AccountPanel({ locale, titleClass }: { locale: Locale; t
               </button>
               <span className="text-[0.875rem] text-muted">{t.account.signOutHint}</span>
             </div>
+            <DeleteAccount t={t} />
           </>
         )}
       </div>

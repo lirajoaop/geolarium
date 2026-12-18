@@ -321,6 +321,13 @@ const pt = {
     offline: "Sem conexão com o servidor. Seu progresso fica salvo aqui e sobe quando a conexão voltar.",
     signOut: "Sair",
     signOutHint: "Ao sair, o progresso continua neste navegador.",
+    delete: "Apagar conta",
+    deleteWarning:
+      "Isso apaga sua conta e todo o progresso guardado na nuvem, e não dá para desfazer. O progresso salvo neste navegador continua aqui.",
+    deleteConfirm: "Apagar de vez",
+    deleting: "Apagando…",
+    deleteCancel: "Cancelar",
+    deleteFailed: "Não deu para apagar a conta agora. Tente de novo em instantes.",
   },
   titles: {
     rungs: {
@@ -669,6 +676,13 @@ const en: Content = {
     offline: "Can't reach the server. Your progress stays saved here and goes up when the connection is back.",
     signOut: "Sign out",
     signOutHint: "Signing out keeps your progress in this browser.",
+    delete: "Delete account",
+    deleteWarning:
+      "This deletes your account and all the progress stored in the cloud, and it can't be undone. Progress saved in this browser stays here.",
+    deleteConfirm: "Delete for good",
+    deleting: "Deleting…",
+    deleteCancel: "Cancel",
+    deleteFailed: "Couldn't delete the account right now. Try again in a moment.",
   },
   titles: {
     rungs: {

@@ -21,3 +21,16 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      # Only Postgres is needed to run the pgTAP tests, so the other services stay off.
+      - name: Start the database and apply the migrations
+        run: supabase db start
+      - name: pgTAP tests
+        run: supabase test db
