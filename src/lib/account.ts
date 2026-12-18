@@ -283,3 +283,26 @@ export async function signOut() {
   writeJson(SIGNED_IN_KEY, null);
   setAccount({ status: "signed-out" });
 }
+
+/**
+ * Erases the account and everything the server holds for it, then signs out of
+ * this browser. Progress stays here, and the forgotten sync state lets the
+ * next account adopt all of it. Returns false if the server did not confirm.
+ */
+export async function deleteAccount(): Promise<boolean> {
+  try {
+    await sync().catch(() => {});
+    const supabase = await client();
+    const { error } = await supabase.rpc("delete_account");
+    if (error) return false;
+    await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+    stopWatching?.();
+    known = null;
+    writeJson(SYNC_KEY, null);
+    writeJson(SIGNED_IN_KEY, null);
+    setAccount({ status: "signed-out" });
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -277,6 +277,14 @@ describe("startSync", () => {
     expect(startSync(known, "u1")).toEqual({ known, resetLocal: false });
   });
 
+  it("keeps all local progress for a new account once the deleted account's state is forgotten", () => {
+    // Deleting an account clears its sync state, so the next sign-in does not strip what the dead account "had".
+    const result = startSync(null, "u2");
+    expect(result.resetLocal).toBe(false);
+    const progress = withEvents(answer(1, true));
+    expect(pendingChanges(progress, result.known).events).toHaveLength(1);
+  });
+
   it("never hands one account's progress to another", () => {
     const known: SyncState = { owner: "u1", eventIds: ["a"], roundKeys: [] };
     expect(startSync(known, "u2")).toEqual({ known: { owner: "u2", eventIds: [], roundKeys: [] }, resetLocal: true });

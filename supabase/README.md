@@ -4,7 +4,8 @@ Optional sign-in (6-digit email code) and progress sync. The game works without 
 `NEXT_PUBLIC_SUPABASE_*` variables there is no account and the Supabase client is never loaded.
 
 - `migrations/`: tables `progress_events` and `daily_rounds`, row-level security, the row quota
-  and `push_progress`, the function a sync pushes through.
+  and `push_progress`, the function a sync pushes through; `delete_account`, which erases the
+  caller's own account (LGPD) and, by `on delete cascade`, their rows.
 - `tests/`: pgTAP tests of the security rules and idempotency.
 - `templates/code.html`: the sign-in email, which must carry `{{ .Token }}`.
 
@@ -14,7 +15,8 @@ Needs Docker. Ports are in the 553xx range so another local Supabase project can
 
 ```bash
 npx supabase start          # applies the migrations; prints the URL and publishable key
-npx supabase test db        # runs tests/
+npx supabase migration up   # applies new migrations to a running stack
+npx supabase test db        # runs tests/ (CI runs it after `supabase db start`)
 npx supabase stop
 ```
 
