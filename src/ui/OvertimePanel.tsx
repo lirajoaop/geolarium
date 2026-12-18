@@ -1,10 +1,28 @@
 import { regionName, type Content } from "@/content";
 import { canTakeHint, hintsTaken, type Hint } from "@/engine/overtime";
-import type { Round } from "@/engine/round";
+import type { HintFact, Round } from "@/engine/round";
 import { HINT_COST } from "@/engine/scoring";
 import type { Country, Locale } from "@/engine/types";
+import { currencyByCode, languageByCode } from "@/lib/game-data";
 import { factList } from "./CountryCard";
 import { BUTTON_QUIET } from "./styles";
+
+/** A hint the daily server gave, by its facts: it names the codes, the browser names them in the player's language. */
+function factValue(fact: HintFact | undefined, locale: Locale): string {
+  if (!fact) return "—";
+  const named = <T extends { name: Record<Locale, string> }>(codes: string[] | undefined, by: Map<string, T>) =>
+    factList(locale, (codes ?? []).flatMap((code) => by.get(code) ?? []));
+  switch (fact.kind) {
+    case "region":
+      return regionName(locale, fact.subregion ?? "");
+    case "language":
+      return named(fact.codes, languageByCode);
+    case "currency":
+      return named(fact.codes, currencyByCode);
+    case "initial":
+      return fact.initial?.[locale] ?? "—";
+  }
+}
 
 function hintValue(hint: Hint, country: Country, locale: Locale): string {
   switch (hint) {
@@ -22,7 +40,9 @@ function hintValue(hint: Hint, country: Country, locale: Locale): string {
 type Props = {
   round: Round;
   limit: number;
-  target: Country;
+  /** The answer, when the browser knows it; else the hints come as `facts` from the daily server. */
+  target: Country | null;
+  facts?: HintFact[];
   locale: Locale;
   t: Content["overtime"];
   giveUpLabel: string;
@@ -31,7 +51,7 @@ type Props = {
 };
 
 /** Past the guess limit: the hints taken so far, the next hint and giving up. */
-export function OvertimePanel({ round, limit, target, locale, t, giveUpLabel, onHint, onGiveUp }: Props) {
+export function OvertimePanel({ round, limit, target, facts, locale, t, giveUpLabel, onHint, onGiveUp }: Props) {
   const hints = hintsTaken(round);
   return (
     <section
@@ -44,10 +64,10 @@ export function OvertimePanel({ round, limit, target, locale, t, giveUpLabel, on
       <p className="mt-1 text-[0.9375rem] text-muted">{t.body(limit)}</p>
       {hints.length > 0 && (
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.9375rem]">
-          {hints.map((hint) => (
+          {hints.map((hint, i) => (
             <div key={hint} className="contents">
               <dt className="font-bold">{t.hints[hint]}</dt>
-              <dd>{hintValue(hint, target, locale)}</dd>
+              <dd>{target ? hintValue(hint, target, locale) : factValue(facts?.[i], locale)}</dd>
             </div>
           ))}
         </dl>

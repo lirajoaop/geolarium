@@ -1,0 +1,191 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"os"
+	"sync"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/lirajoaop/geolarium/server/internal/daily"
+)
+
+// These tests run against a real Postgres with the migrations applied
+// (`npx supabase start`, then TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres).
+// Connections act as the daily_server role, so they also prove its grants are enough.
+func open(t *testing.T) (*Postgres, *pgxpool.Pool, string) {
+	t.Helper()
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		if os.Getenv("CI") != "" {
+			t.Fatal("TEST_DATABASE_URL is not set: in CI these tests must run, not be skipped")
+		}
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	ctx := context.Background()
+	admin, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(admin.Close)
+
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error {
+		_, err := c.Exec(ctx, "set role daily_server")
+		return err
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	user := uuid.NewString()
+	if _, err := admin.Exec(ctx, "insert into auth.users (id, email) values ($1, $2)", user, user+"@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		admin.Exec(ctx, "delete from auth.users where id = $1", user)
+		admin.Exec(ctx, "delete from public.daily_answers where day >= 90000")
+	})
+	return NewPostgres(pool), admin, user
+}
+
+func TestAnswerIsFrozenOnFirstUse(t *testing.T) {
+	s, _, _ := open(t)
+	ctx := context.Background()
+	first, err := s.Answer(ctx, daily.Flag, 90001, func() string { return "BRA" })
+	if err != nil || first != "BRA" {
+		t.Fatalf("got %q, %v", first, err)
+	}
+	again, err := s.Answer(ctx, daily.Flag, 90001, func() string { return "ARG" })
+	if err != nil || again != "BRA" {
+		t.Fatalf("the answer changed to %q (%v)", again, err)
+	}
+}
+
+func TestConcurrentFirstUseAgrees(t *testing.T) {
+	s, _, _ := open(t)
+	ctx := context.Background()
+	answers := make([]string, 8)
+	var wg sync.WaitGroup
+	for i := range answers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			answers[i], _ = s.Answer(ctx, daily.HotCold, 90002, func() string { return string(rune('A'+i)) + "XX" })
+		}()
+	}
+	wg.Wait()
+	for _, a := range answers {
+		if a != answers[0] || a == "" {
+			t.Fatalf("callers saw different answers: %v", answers)
+		}
+	}
+}
+
+func TestPlayLifecycle(t *testing.T) {
+	s, admin, user := open(t)
+	ctx := context.Background()
+
+	if _, found, err := s.Play(ctx, user, daily.Flag, 90003); err != nil || found {
+		t.Fatalf("a new player has no play: found=%v err=%v", found, err)
+	}
+
+	p, err := s.Update(ctx, user, daily.Flag, 90003, "BRA", func(p daily.Play) (daily.Play, error) {
+		p.Guesses, p.Status = append(p.Guesses, "ARG"), daily.Playing
+		return p, nil
+	})
+	if err != nil || len(p.Guesses) != 1 {
+		t.Fatalf("first update: %+v %v", p, err)
+	}
+	var rounds int
+	admin.QueryRow(ctx, "select count(*) from public.daily_rounds where user_id = $1", user).Scan(&rounds)
+	if rounds != 0 {
+		t.Fatal("a round in play was handed to the sync")
+	}
+
+	// A failing rule leaves the play as it was.
+	boom := errors.New("rule broke")
+	if _, err := s.Update(ctx, user, daily.Flag, 90003, "BRA", func(p daily.Play) (daily.Play, error) {
+		p.Guesses = append(p.Guesses, "CHL")
+		return p, boom
+	}); !errors.Is(err, boom) {
+		t.Fatalf("got %v", err)
+	}
+	got, found, err := s.Play(ctx, user, daily.Flag, 90003)
+	if err != nil || !found || len(got.Guesses) != 1 {
+		t.Fatalf("a failed update changed the play: %+v %v %v", got, found, err)
+	}
+
+	// Winning finishes the play and hands the round to the sync, once.
+	win := func(p daily.Play) (daily.Play, error) {
+		p.Guesses, p.Status = append(p.Guesses, "BRA"), daily.Won
+		return p, nil
+	}
+	if _, err := s.Update(ctx, user, daily.Flag, 90003, "BRA", win); err != nil {
+		t.Fatal(err)
+	}
+	var body string
+	if err := admin.QueryRow(ctx,
+		"select round::text from public.daily_rounds where user_id = $1 and mode = 'flag' and day = 90003", user).Scan(&body); err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"hints": 0, "status": "won", "target": "BRA", "guesses": ["ARG", "BRA"]}`; body != want {
+		t.Errorf("round %s, want %s", body, want)
+	}
+	var finished bool
+	admin.QueryRow(ctx, "select finished_at is not null from public.daily_plays where user_id = $1 and day = 90003", user).Scan(&finished)
+	if !finished {
+		t.Error("finished_at was not set")
+	}
+}
+
+func TestConcurrentGuessesDoNotLoseOne(t *testing.T) {
+	s, _, user := open(t)
+	ctx := context.Background()
+	ids := []string{"AAA", "BBB", "CCC", "DDD", "EEE", "FFF"}
+	var wg sync.WaitGroup
+	for _, id := range ids {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			s.Update(ctx, user, daily.HotCold, 90004, "ZZZ", func(p daily.Play) (daily.Play, error) {
+				p.Guesses, p.Status = append(p.Guesses, id), daily.Playing
+				return p, nil
+			})
+		}()
+	}
+	wg.Wait()
+	p, _, _ := s.Play(ctx, user, daily.HotCold, 90004)
+	if len(p.Guesses) != len(ids) {
+		t.Fatalf("kept %d of %d guesses: %v", len(p.Guesses), len(ids), p.Guesses)
+	}
+}
+
+func TestAnUnrankedRoundIsNotHandedToTheSync(t *testing.T) {
+	s, admin, user := open(t)
+	ctx := context.Background()
+	p, err := s.Update(ctx, user, daily.Flag, 90005, "BRA", func(p daily.Play) (daily.Play, error) {
+		p.Guesses, p.Status, p.Unranked = append(p.Guesses, "BRA"), daily.Won, true
+		return p, nil
+	})
+	if err != nil || p.Status != daily.Won {
+		t.Fatalf("%+v %v", p, err)
+	}
+	var rounds int
+	admin.QueryRow(ctx, "select count(*) from public.daily_rounds where user_id = $1", user).Scan(&rounds)
+	if rounds != 0 {
+		t.Error("an unranked round went to the sync")
+	}
+	got, _, _ := s.Play(ctx, user, daily.Flag, 90005)
+	if !got.Unranked {
+		t.Error("the play forgot it is unranked")
+	}
+}

@@ -24,3 +24,18 @@ export function heading(from: readonly [number, number], to: readonly [number, n
   const degrees = bearing(from, to);
   return { degrees, point: compassPoint(degrees) };
 }
+
+/**
+ * The point `degrees` of arc away from a [longitude, latitude] point along a
+ * bearing: where an arrow leaving that point towards a hidden place may aim.
+ */
+export function pointToward([lng, lat]: readonly [number, number], bearingDegrees: number, degrees = 30): [number, number] {
+  const rad = Math.PI / 180;
+  const d = degrees * rad;
+  const brg = bearingDegrees * rad;
+  const φ1 = lat * rad;
+  const φ2 = Math.asin(Math.sin(φ1) * Math.cos(d) + Math.cos(φ1) * Math.sin(d) * Math.cos(brg));
+  const λ2 =
+    lng * rad + Math.atan2(Math.sin(brg) * Math.sin(d) * Math.cos(φ1), Math.cos(d) - Math.sin(φ1) * Math.sin(φ2));
+  return [((((λ2 / rad + 180) % 360) + 360) % 360) - 180, φ2 / rad];
+}

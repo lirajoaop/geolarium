@@ -245,6 +245,35 @@ export async function resumeAccount() {
   setAccount({ status: "signed-out" });
 }
 
+/** The signed-in player's access token, for servers that validate it; null when signed out or offline. */
+export async function accessToken(): Promise<string | null> {
+  if (!ACCOUNTS_ENABLED || !readJson<boolean>(SIGNED_IN_KEY)) return null;
+  try {
+    const supabase = await client();
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** True on a device that signed in and has not signed out, whatever the state of its token. */
+export function isSignedIn(): boolean {
+  return ACCOUNTS_ENABLED && readJson<boolean>(SIGNED_IN_KEY) === true;
+}
+
+/** A new access token after the server refused the current one, or null when the session is gone. */
+export async function refreshedAccessToken(): Promise<string | null> {
+  if (!ACCOUNTS_ENABLED || !readJson<boolean>(SIGNED_IN_KEY)) return null;
+  try {
+    const supabase = await client();
+    const { data } = await supabase.auth.refreshSession();
+    return data.session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Sends a 6-digit sign-in code by email. New emails get an account. */
 export async function sendCode(email: string): Promise<boolean> {
   try {

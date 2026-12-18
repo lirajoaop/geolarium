@@ -19,6 +19,10 @@ export function getCountry(id: string): Country {
   return country;
 }
 
+/** Languages and currencies by code, to name what the daily server's hints list by code. */
+export const languageByCode = new Map(countries.flatMap((c) => c.languages).map((l) => [l.code, l]));
+export const currencyByCode = new Map(countries.flatMap((c) => c.currencies).map((c) => [c.code, c]));
+
 export const flagSrc = (country: Country) => `/flags/${country.iso2}.svg`;
 
 /** Countries this small are hard to see even when coloured: the globe adds a dot. */

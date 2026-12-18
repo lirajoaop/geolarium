@@ -7,6 +7,7 @@ import { boxStep } from "@/engine/events";
 import { cardKey, MODE_FACET } from "@/engine/progress";
 import { addGuess, giveUp, type Round } from "@/engine/round";
 import { useToday } from "./daily-round";
+import { spoilers } from "./spoilers";
 import { countryIds } from "./game-data";
 import { newStamp, updateProgress, useProgress } from "./store";
 
@@ -15,7 +16,7 @@ const KEY = "geolarium:free";
 
 function load(today: number): FreeSession | null {
   try {
-    return parseFreeSession(JSON.parse(sessionStorage.getItem(KEY) ?? "null"), countryIds, today);
+    return parseFreeSession(JSON.parse(sessionStorage.getItem(KEY) ?? "null"), countryIds, spoilers(today));
   } catch {
     return null;
   }
@@ -37,7 +38,7 @@ export function useFreeRound() {
   const today = useToday();
   const progress = useProgress();
   const [session, setSession] = useState<FreeSession>(
-    () => load(today) ?? nextFreeRound(null, "hotcold", countryIds, today, Math.random),
+    () => load(today) ?? nextFreeRound(null, "hotcold", countryIds, spoilers(today), Math.random),
   );
   const { mode, round } = session;
   const limit = GUESS_LIMIT[mode];
@@ -60,7 +61,7 @@ export function useFreeRound() {
 
   /** A new country, in the same mode or another one. */
   function next(nextMode: FreeMode = mode) {
-    setSession(nextFreeRound(session, nextMode, countryIds, today, Math.random));
+    setSession(nextFreeRound(session, nextMode, countryIds, spoilers(today), Math.random));
   }
 
   return {

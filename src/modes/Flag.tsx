@@ -6,7 +6,7 @@ import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { heat } from "@/engine/distance";
 import { FLAG_COLUMNS, FLAG_TILES, revealOrder, visibleTiles } from "@/engine/flag";
-import { bearing, compassPoint } from "@/engine/geo";
+import { isHidden } from "@/engine/server-round";
 import { inOvertime } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
@@ -14,6 +14,7 @@ import type { GlobeDot } from "@/globe/Globe";
 import { heatColor } from "@/globe/palette";
 import { GLOBE_LOADING } from "@/globe/styles";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
+import { clueFor, headingFor } from "@/lib/clues";
 import { countryByNumeric, flagSrc, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { useKeyboardAlign, useKeyboardRoom } from "@/lib/use-keyboard-room";
 import { CountryCard } from "@/ui/CountryCard";
@@ -21,7 +22,7 @@ import { GuessInput } from "@/ui/GuessInput";
 import { GuessRow } from "@/ui/GuessRow";
 import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
-import type { BoardProps } from "./board";
+import { guessMessage, type BoardProps } from "./board";
 
 /** A tile of the flag veil, hatched like the paper it hides under. */
 const TILE =
@@ -42,13 +43,14 @@ const ARROWS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", 
 export default function Flag({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
-  const { day, round, limit, card, step, guess, surrender, hint } = useDailyRound("flag");
+  const { day, round, limit, card, step, flagUrl, guess, surrender, hint } = useDailyRound("flag");
   return (
     <FlagBoard
       locale={locale}
       round={round}
       limit={limit}
       tileSeed={day}
+      flagUrl={flagUrl}
       onGuess={guess}
       onHint={hint}
       onGiveUp={surrender}
@@ -118,15 +120,18 @@ export function FlagBoard({
   round,
   limit,
   tileSeed,
+  flagUrl,
   onGuess,
   onHint,
   onGiveUp,
   result,
-}: BoardProps & { tileSeed: number | string }) {
+}: BoardProps & { tileSeed: number | string; flagUrl?: string }) {
   const t = CONTENT[locale];
   const overtime = inOvertime(round, limit);
   const finished = round.status !== "playing";
-  const target = getCountry(round.target);
+  // The answer, once the round has ended: until then the daily server keeps it and serves the picture.
+  const target = isHidden(round) ? null : getCountry(round.target);
+  const flagImage = target && (finished || !flagUrl) ? flagSrc(target) : flagUrl;
   const visible = visibleTiles(revealOrder(tileSeed), round);
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
 
@@ -152,8 +157,8 @@ export function FlagBoard({
         <figure className="relative mx-auto aspect-[4/3] w-full max-w-[30rem] overflow-hidden rounded-xl border-2 border-ink transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(9rem,calc((var(--keyboard-visible)-7.5rem)*4/3)))]">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
           <img
-            src={flagSrc(target)}
-            alt={finished ? t.flag.altFull(target.name[locale]) : t.flag.alt}
+            src={flagImage}
+            alt={finished && target ? t.flag.altFull(target.name[locale]) : t.flag.alt}
             className="block size-full object-cover select-none"
             draggable={false}
           />
@@ -173,7 +178,7 @@ export function FlagBoard({
           <>
             {result}
             <WhereItIs round={round} locale={locale} />
-            <CountryCard country={target} locale={locale} t={t} />
+            {target && <CountryCard country={target} locale={locale} t={t} />}
           </>
         ) : (
           <>
@@ -183,13 +188,14 @@ export function FlagBoard({
             <GuessInput
               locale={locale}
               t={t.guess}
-              onGuess={(country) => (onGuess(country.id) === "repeated" ? t.guess.repeated : null)}
+              onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
             />
             {overtime && (
               <OvertimePanel
                 round={round}
                 limit={limit}
                 target={target}
+                facts={round.hintFacts}
                 locale={locale}
                 t={t.overtime}
                 giveUpLabel={t.hotcold.giveUp}
@@ -209,8 +215,8 @@ export function FlagBoard({
               if (id === round.target) {
                 return <GuessRow key={id} isTarget color="var(--verdete)" name={country.name[locale]} detail="✓" />;
               }
-              const d = km(id, round.target);
-              const point = compassPoint(bearing(country.latlng, target.latlng));
+              const d = clueFor(round, id).km;
+              const point = headingFor(round, id).point;
               return (
                 <GuessRow
                   key={id}

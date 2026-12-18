@@ -1,0 +1,163 @@
+// Package auth checks the Supabase access tokens players send.
+package auth
+
+import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rsa"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math/big"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+// Verifier turns an access token into the player's user id.
+type Verifier interface {
+	Verify(token string) (userID string, err error)
+}
+
+// Keys checks tokens against the project's published signing keys (JWKS),
+// fetched on first use and again when a token names a key it does not hold.
+// A shared secret, when given, also accepts HS256 tokens (legacy projects and
+// the local stack).
+type Keys struct {
+	jwksURL string
+	issuer  string
+	secret  []byte
+	client  *http.Client
+
+	mu      sync.Mutex
+	keys    map[string]any
+	fetched time.Time
+}
+
+// refetchAfter keeps a flood of tokens with unknown key ids from hammering the project.
+const refetchAfter = time.Minute
+
+// New builds a verifier for a Supabase project: baseURL is the project URL
+// (the keys live at /auth/v1/.well-known/jwks.json) and issuer the expected `iss`.
+func New(baseURL, issuer, hmacSecret string) *Keys {
+	return &Keys{
+		jwksURL: baseURL + "/auth/v1/.well-known/jwks.json",
+		issuer:  issuer,
+		secret:  []byte(hmacSecret),
+		client:  &http.Client{Timeout: 5 * time.Second},
+		keys:    map[string]any{},
+	}
+}
+
+// Verify returns the `sub` of a valid token of a signed-in player.
+func (k *Keys) Verify(token string) (string, error) {
+	methods := []string{"ES256", "RS256"}
+	if len(k.secret) > 0 {
+		methods = append(methods, "HS256")
+	}
+	claims := jwt.MapClaims{}
+	_, err := jwt.ParseWithClaims(token, claims, k.keyFor,
+		jwt.WithValidMethods(methods),
+		jwt.WithIssuer(k.issuer),
+		jwt.WithAudience("authenticated"),
+		jwt.WithExpirationRequired(),
+	)
+	if err != nil {
+		return "", err
+	}
+	if role, _ := claims["role"].(string); role != "authenticated" {
+		return "", errors.New("not a signed-in player")
+	}
+	sub, _ := claims["sub"].(string)
+	if sub == "" {
+		return "", errors.New("token has no subject")
+	}
+	return sub, nil
+}
+
+func (k *Keys) keyFor(t *jwt.Token) (any, error) {
+	if _, ok := t.Method.(*jwt.SigningMethodHMAC); ok {
+		return k.secret, nil
+	}
+	kid, _ := t.Header["kid"].(string)
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if key, ok := k.keys[kid]; ok {
+		return key, nil
+	}
+	if time.Since(k.fetched) < refetchAfter && !k.fetched.IsZero() {
+		return nil, fmt.Errorf("unknown key %q", kid)
+	}
+	if err := k.fetch(); err != nil {
+		return nil, err
+	}
+	if key, ok := k.keys[kid]; ok {
+		return key, nil
+	}
+	return nil, fmt.Errorf("unknown key %q", kid)
+}
+
+type jwk struct {
+	Kty string `json:"kty"`
+	Kid string `json:"kid"`
+	Crv string `json:"crv"`
+	X   string `json:"x"`
+	Y   string `json:"y"`
+	N   string `json:"n"`
+	E   string `json:"e"`
+}
+
+func (k *Keys) fetch() error {
+	resp, err := k.client.Get(k.jwksURL)
+	if err != nil {
+		return fmt.Errorf("fetching keys: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("fetching keys: status %d", resp.StatusCode)
+	}
+	var set struct {
+		Keys []jwk `json:"keys"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&set); err != nil {
+		return fmt.Errorf("reading keys: %w", err)
+	}
+	keys := map[string]any{}
+	for _, j := range set.Keys {
+		if key, err := j.public(); err == nil {
+			keys[j.Kid] = key
+		}
+	}
+	k.keys, k.fetched = keys, time.Now()
+	return nil
+}
+
+func (j jwk) public() (any, error) {
+	b64 := func(s string) (*big.Int, error) {
+		raw, err := base64.RawURLEncoding.DecodeString(s)
+		return new(big.Int).SetBytes(raw), err
+	}
+	switch j.Kty {
+	case "EC":
+		if j.Crv != "P-256" {
+			return nil, errors.New("unsupported curve")
+		}
+		x, errX := b64(j.X)
+		y, errY := b64(j.Y)
+		if errX != nil || errY != nil || !elliptic.P256().IsOnCurve(x, y) {
+			return nil, errors.New("bad EC key")
+		}
+		return &ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}, nil
+	case "RSA":
+		n, errN := b64(j.N)
+		e, errE := b64(j.E)
+		if errN != nil || errE != nil || !e.IsInt64() {
+			return nil, errors.New("bad RSA key")
+		}
+		return &rsa.PublicKey{N: n, E: int(e.Int64())}, nil
+	}
+	return nil, errors.New("unsupported key type")
+}
