@@ -6,14 +6,16 @@ import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { balloonAltitude, latestTrend, rankGuesses, temperature } from "@/engine/hotcold";
 import { heat } from "@/engine/distance";
-import { heading } from "@/engine/geo";
+import { pointToward } from "@/engine/geo";
+import { isHidden } from "@/engine/server-round";
 import { inOvertime } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
 import { useKeyboardAlign, useKeyboardRoom } from "@/lib/use-keyboard-room";
-import { countryByNumeric, getCountry, km, lngLat, zoomToFit } from "@/lib/game-data";
+import { clueFor, headingFor, roundKm } from "@/lib/clues";
+import { countryByNumeric, getCountry, lngLat, zoomToFit } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
 import { GuessRow } from "@/ui/GuessRow";
@@ -23,7 +25,7 @@ import { ResultPanel } from "@/ui/ResultPanel";
 import type { GlobeArrow, GlobeBalloon, GlobePin } from "@/globe/Globe";
 import { BUTTON_QUIET } from "@/ui/styles";
 import { GLOBE, HORIZON_GLOBE, SKY } from "@/globe/styles";
-import type { BoardProps } from "./board";
+import { guessMessage, type BoardProps } from "./board";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
@@ -84,13 +86,15 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
   const overtime = inOvertime(round, limit);
   const used = round.guesses.length;
   const finished = round.status !== "playing";
-  const ranked = rankGuesses(round.guesses, round.target, km);
+  const kmTo = useMemo(() => roundKm(round), [round]);
+  const ranked = rankGuesses(round.guesses, round.target, kmTo);
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
 
-  const target = getCountry(round.target);
+  // The answer, once the round has ended: until then the daily server keeps it.
+  const target = isHidden(round) ? null : getCountry(round.target);
   const won = round.status === "won";
   const lastId = finished ? round.target : round.guesses.at(-1);
-  const lastColor = !lastId ? undefined : lastId === round.target ? TARGET_COLOR : heatColor(heat(km(lastId, round.target)));
+  const lastColor = !lastId ? undefined : lastId === round.target ? TARGET_COLOR : heatColor(heat(clueFor(round, lastId).km));
 
   const { fills, pins, arrow, balloon, focus } = useMemo(() => {
     const fills = new Map<string, string>();
@@ -100,7 +104,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
     for (const id of shown) {
       const country = getCountry(id);
       const isTarget = id === round.target;
-      const d = km(id, round.target);
+      const d = clueFor(round, id).km;
       const warmth = isTarget ? 1 : heat(d);
       const color = isTarget ? TARGET_COLOR : heatColor(warmth);
       fills.set(country.numeric, color);
@@ -117,8 +121,9 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
       !finished && lastGuess && lastGuess !== round.target
         ? {
             from: lngLat(getCountry(lastGuess)),
-            to: lngLat(target),
-            color: heatColor(heat(km(lastGuess, round.target))),
+            // Only the direction is drawn, so a hidden answer needs just its bearing.
+            to: target ? lngLat(target) : pointToward(lngLat(getCountry(lastGuess)), clueFor(round, lastGuess).bearing),
+            color: heatColor(heat(clueFor(round, lastGuess).km)),
           }
         : null;
 
@@ -126,14 +131,14 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
       altitude: !last
         ? 1
         : won || !finished
-          ? balloonAltitude(last, round.target, km)
+          ? balloonAltitude(last, round.target, kmTo)
           : REVEAL_ALTITUDE,
       flame: lastGuess
         ? lastGuess === round.target
           ? TARGET_COLOR
-          : heatColor(heat(km(lastGuess, round.target)))
+          : heatColor(heat(clueFor(round, lastGuess).km))
         : heatColor(0),
-      trend: finished && !won ? null : latestTrend(round.guesses, round.target, km),
+      trend: finished && !won ? null : latestTrend(round.guesses, round.target, kmTo),
     };
 
     return {
@@ -149,7 +154,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           }
         : null,
     };
-  }, [round, target, finished, won]);
+  }, [round, target, finished, won, kmTo]);
 
   // On a phone the keyboard covers half the screen: shrink the globe so it still shows above the field.
   const boardRef = useRef<HTMLDivElement>(null);
@@ -196,7 +201,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
           >
             <span className="size-3 flex-none rounded-full" style={{ background: lastColor }} />
             <span className="truncate">
-              <BalloonLabel id={lastId} target={round.target} won={won} locale={locale} />
+              <BalloonLabel round={round} id={lastId} won={won} locale={locale} />
             </span>
           </p>
         )}
@@ -212,7 +217,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
         {finished ? (
           <>
             {result}
-            <CountryCard country={target} locale={locale} t={t} />
+            {target && <CountryCard country={target} locale={locale} t={t} />}
           </>
         ) : (
           <>
@@ -221,13 +226,14 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
             <GuessInput
               locale={locale}
               t={t.guess}
-              onGuess={(country) => (onGuess(country.id) === "repeated" ? t.guess.repeated : null)}
+              onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
             />
             {overtime && (
               <OvertimePanel
                 round={round}
                 limit={limit}
                 target={target}
+                facts={round.hintFacts}
                 locale={locale}
                 t={t.overtime}
                 giveUpLabel={t.hotcold.giveUp}
@@ -249,7 +255,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
             <ol className="grid gap-1.5">
               {ranked.map((g) => {
                 const isTarget = g.id === round.target;
-                const way = isTarget ? null : heading(getCountry(g.id).latlng, target.latlng);
+                const way = isTarget ? null : headingFor(round, g.id);
                 return (
                   <GuessRow
                     key={g.id}
@@ -278,19 +284,19 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
 }
 
 /** Under the balloon: the country, how far and which way to the answer, and how warm; or the landing. */
-function BalloonLabel({ id, target, won, locale }: { id: string; target: string; won: boolean; locale: Locale }) {
+function BalloonLabel({ round, id, won, locale }: { round: BoardProps["round"]; id: string; won: boolean; locale: Locale }) {
   const t = CONTENT[locale];
   const country = getCountry(id);
   const name = country.name[locale];
-  if (id === target) {
+  if (id === round.target) {
     return (
       <>
         {name} <span className="font-normal text-muted">· {won ? t.hotcold.found : t.hotcold.wasHere}</span>
       </>
     );
   }
-  const d = km(id, target);
-  const way = heading(country.latlng, getCountry(target).latlng);
+  const d = clueFor(round, id).km;
+  const way = headingFor(round, id);
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
   return (
     <>

@@ -6,12 +6,28 @@
  */
 export type RoundStatus = "playing" | "won" | "lost";
 
+/** What the daily server says of a guess: the distance to the answer and the bearing towards it. */
+export type Clue = { km: number; bearing: number };
+
+/** A hint as the daily server gives it; the client names the codes in the player's language. */
+export type HintFact = {
+  kind: "region" | "language" | "currency" | "initial";
+  subregion?: string;
+  codes?: string[];
+  initial?: { pt: string; en: string };
+};
+
 export type Round = {
+  /** The answer; empty while the daily server keeps it (see `server-round.ts`). */
   target: string;
   guesses: string[];
   status: RoundStatus;
   /** Hints taken in overtime, in the order of `HINTS`. */
   hints: number;
+  /** Clues the server gave for each guess, only while it still keeps the answer. */
+  clues?: Record<string, Clue>;
+  /** The hints' facts, only while it still keeps the answer. */
+  hintFacts?: HintFact[];
 };
 
 export type GuessError = "repeated" | "finished";

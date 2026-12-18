@@ -75,6 +75,8 @@ const pt = {
     submit: "Chutar",
     unknown: "Não achei esse país. Escolha um nome da lista.",
     repeated: "Você já chutou esse país.",
+    offline: "Sem conexão com o servidor do desafio. Tente de novo.",
+    closed: "Esse desafio já fechou. Volte amanhã para o próximo.",
     suggestions: "Sugestões",
   },
   hotcold: {
@@ -431,6 +433,8 @@ const en: Content = {
     submit: "Guess",
     unknown: "No country by that name. Pick one from the list.",
     repeated: "You already guessed that country.",
+    offline: "Can't reach the challenge server. Try again.",
+    closed: "This challenge is closed. Come back tomorrow for the next one.",
     suggestions: "Suggestions",
   },
   hotcold: {

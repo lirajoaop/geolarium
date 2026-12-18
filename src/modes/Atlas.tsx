@@ -26,6 +26,7 @@ import { FACETS, type Facet, type Locale } from "@/engine/types";
 import type { GlobeDot } from "@/globe/Globe";
 import { heatColor } from "@/globe/palette";
 import { useToday } from "@/lib/daily-round";
+import { spoilers } from "@/lib/spoilers";
 import { countries, countryByNumeric, countryIds, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { loadRevealed, saveRevealed } from "@/lib/revealed";
 import { useProgress } from "@/lib/store";
@@ -242,7 +243,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
   }
 
   function startFind() {
-    const countryId = pickFindTarget(countryIds, cards, today, recentFinds, Math.random);
+    const countryId = pickFindTarget(countryIds, cards, today, spoilers(today), recentFinds, Math.random);
     setRecentFinds((r) => [...r, countryId].slice(-FIND_RECENT));
     open({ kind: "find", countryId, picked: null, answer: null });
   }

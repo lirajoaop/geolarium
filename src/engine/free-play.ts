@@ -24,17 +24,17 @@ export function dailyTargets(ids: readonly string[], today: number): Set<string>
 }
 
 /**
- * A random country for the next round: never one of today's daily targets
- * and, while others are left, none of the recent ones.
+ * A random country for the next round: never one of `spoilers` (today's daily
+ * targets, when the browser knows them) and, while others are left, none of
+ * the recent ones.
  */
 export function pickFreeTarget(
   ids: readonly string[],
-  today: number,
+  spoilers: ReadonlySet<string>,
   recent: readonly string[],
   rng: () => number,
 ): string {
-  const daily = dailyTargets(ids, today);
-  const allowed = ids.filter((id) => !daily.has(id));
+  const allowed = ids.filter((id) => !spoilers.has(id));
   const fresh = allowed.filter((id) => !recent.includes(id));
   const pool = fresh.length ? fresh : allowed.length ? allowed : ids;
   return pool[Math.floor(rng() * pool.length)];
@@ -60,11 +60,11 @@ export function nextFreeRound(
   session: FreeSession | null,
   mode: FreeMode,
   ids: readonly string[],
-  today: number,
+  spoilers: ReadonlySet<string>,
   rng: () => number,
 ): FreeSession {
   const recent = session?.recent ?? [];
-  const target = pickFreeTarget(ids, today, recent, rng);
+  const target = pickFreeTarget(ids, spoilers, recent, rng);
   return {
     mode,
     round: newRound(target),
@@ -96,16 +96,16 @@ const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number
 
 /**
  * Reads a saved session back, or null if it is missing or malformed. A round
- * whose country has become one of today's daily targets is dropped too.
+ * whose country is one of the `spoilers` is dropped too.
  */
-export function parseFreeSession(raw: unknown, ids: readonly string[], today: number): FreeSession | null {
+export function parseFreeSession(raw: unknown, ids: readonly string[], spoilers: ReadonlySet<string>): FreeSession | null {
   if (typeof raw !== "object" || raw === null) return null;
   const s = raw as Record<string, unknown>;
   if (
     !FREE_MODES.includes(s.mode as FreeMode) ||
     !isRound(s.round) ||
     !ids.includes(s.round.target) ||
-    dailyTargets(ids, today).has(s.round.target) ||
+    spoilers.has(s.round.target) ||
     !isCount(s.seed) ||
     !Array.isArray(s.recent) ||
     !s.recent.every((id) => typeof id === "string") ||

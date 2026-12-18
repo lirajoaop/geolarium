@@ -9,8 +9,8 @@ import { BUTTON_PRIMARY } from "./styles";
 type Props = {
   locale: Locale;
   t: Content["guess"];
-  /** Returns an error message to show, or null when the guess was taken. */
-  onGuess: (country: Country) => string | null;
+  /** Returns an error message to show, or null when the guess was taken; it may wait for a server. */
+  onGuess: (country: Country) => string | null | Promise<string | null>;
   /** Focus the field on mount, for screens where answering follows a button press. */
   autoFocus?: boolean;
 };
@@ -21,15 +21,19 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
   const [text, setText] = useState("");
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const suggestions = search.suggest(text, locale);
   const open = !error && suggestions.length > 0 && text.trim().length > 0;
 
-  function submit(country: Country | undefined) {
+  async function submit(country: Country | undefined) {
     if (!country) {
       setError(t.unknown);
       return;
     }
-    const message = onGuess(country);
+    if (pending) return;
+    setPending(true);
+    const message = await onGuess(country);
+    setPending(false);
     setError(message);
     if (!message) {
       setText("");
@@ -90,7 +94,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
           }}
           onKeyDown={onKeyDown}
         />
-        <button type="submit" className={BUTTON_PRIMARY}>
+        <button type="submit" className={BUTTON_PRIMARY} aria-disabled={pending || undefined}>
           {t.submit}
         </button>
       </div>

@@ -50,7 +50,7 @@ describe("pickFindTarget", () => {
   it("never draws today's daily countries", () => {
     const daily = dailyTargets(ids, TODAY);
     for (let seed = 0; seed < 100; seed++) {
-      expect(daily.has(pickFindTarget(ids, {}, TODAY, [], createRng(seed)))).toBe(false);
+      expect(daily.has(pickFindTarget(ids, {}, TODAY, daily, [], createRng(seed)))).toBe(false);
     }
   });
 
@@ -61,12 +61,12 @@ describe("pickFindTarget", () => {
       "CHL:location": { box: 1, due: TODAY + 1 },
       "ARG:flag": { box: 1, due: TODAY },
     };
-    expect(pickFindTarget(ids, cards, TODAY, [], rng())).toBe("PER");
+    expect(pickFindTarget(ids, cards, TODAY, dailyTargets(ids, TODAY), [], rng())).toBe("PER");
   });
 
   it("then a country whose location was never played", () => {
     const cards = Object.fromEntries(ids.filter((id) => id !== "NZL").map((id) => [`${id}:location`, { box: 2, due: TODAY + 1 }]));
-    const target = pickFindTarget(ids, cards, TODAY, [], rng());
+    const target = pickFindTarget(ids, cards, TODAY, dailyTargets(ids, TODAY), [], rng());
     expect(target === "NZL" || dailyTargets(ids, TODAY).has("NZL")).toBe(true);
   });
 
@@ -74,7 +74,7 @@ describe("pickFindTarget", () => {
     const daily = dailyTargets(ids, TODAY);
     const left = ids.find((id) => !daily.has(id)) as string;
     const recent = ids.filter((id) => id !== left);
-    expect(pickFindTarget(ids, {}, TODAY, recent, rng())).toBe(left);
+    expect(pickFindTarget(ids, {}, TODAY, dailyTargets(ids, TODAY), recent, rng())).toBe(left);
   });
 });
 

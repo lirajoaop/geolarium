@@ -1,17 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RESULT_ROUTE, type Content, type PlayableMode } from "@/content";
 import { challengeNumber, dailyCountryId, dateKey, dayIndex } from "@/engine/daily";
 import { boxStep, dailyEventId } from "@/engine/events";
 import { cardKey, MODE_FACET, saveDailyRound } from "@/engine/progress";
 import { GUESS_LIMIT, takeHint } from "@/engine/overtime";
-import { addGuess, giveUp, newRound } from "@/engine/round";
+import { addGuess, giveUp, newRound, type Round } from "@/engine/round";
+import {
+  adoptServerRound,
+  applyGiveUp,
+  applyHintFacts,
+  applyReply,
+  HIDDEN_TARGET,
+  roundFromState,
+} from "@/engine/server-round";
 import { encodeResult } from "@/engine/result-code";
 import { shareGrid, shareLevels, shareScore } from "@/engine/share";
 import type { Locale } from "@/engine/types";
-import { countryIds, km } from "./game-data";
-import { updateProgress, useProgress } from "./store";
+import type { GuessResult } from "@/modes/board";
+import { useAccount } from "./account";
+import { DailyApiError, dailyApi, SERVER_DAILY } from "./daily-api";
+import { roundKm } from "./clues";
+import { countryIds } from "./game-data";
+import { readProgress, updateProgress, useProgress } from "./store";
 
 /** Today's daily index, fixed for as long as the component stays mounted. */
 export function useToday(): number {
@@ -22,9 +34,11 @@ export function useToday(): number {
 /**
  * Today's round of a daily mode, saved on every move. The day is read once,
  * so a round started before midnight can still be finished after it. Past the
- * mode's guess limit the round goes on in overtime.
+ * mode's guess limit the round goes on in overtime. With a daily server the
+ * answer lives there (`useServerDailyRound`); without one the browser derives
+ * it itself, as before.
  */
-export function useDailyRound(mode: PlayableMode) {
+function useLocalDailyRound(mode: PlayableMode) {
   const limit = GUESS_LIMIT[mode];
   const day = useToday();
   const target = dailyCountryId(countryIds, mode, day);
@@ -32,7 +46,7 @@ export function useDailyRound(mode: PlayableMode) {
   const round = progress?.daily[mode][day] ?? newRound(target);
 
   /** Plays a guess; returns the error key, if any. */
-  function guess(id: string): "repeated" | "finished" | null {
+  function guess(id: string): GuessResult {
     const result = addGuess(round, id);
     if ("error" in result) return result.error;
     updateProgress((p) => saveDailyRound(p, mode, day, result.round, Date.now()));
@@ -53,14 +67,105 @@ export function useDailyRound(mode: PlayableMode) {
   /** The box move today's round made on that card. */
   const step = progress ? boxStep(progress.events, target, MODE_FACET[mode], dailyEventId(mode, day)) : null;
 
-  return { day, round, limit, card, step, guess, surrender, hint };
+  return { day, round, limit, card, step, flagUrl: undefined as string | undefined, guess, surrender, hint };
 }
+
+/** The failure of a daily server call, as the board reports it. */
+function failure(error: unknown): GuessResult {
+  const code = error instanceof DailyApiError ? error.code : "offline";
+  if (code === "repeated" || code === "finished" || code === "closed") return code;
+  return "offline";
+}
+
+/**
+ * Today's round when the daily server keeps the answer. Every guess, hint and
+ * surrender goes to the server, which answers with clues; the round is saved
+ * here as clues, and learns its target only when it ends. A signed-in player's
+ * round is also kept by the server, so another device picks it up.
+ */
+function useServerDailyRound(mode: PlayableMode) {
+  const limit = GUESS_LIMIT[mode];
+  const day = useToday();
+  const progress = useProgress();
+  const signedIn = useAccount().status === "signed-in";
+  const round = progress?.daily[mode][day] ?? newRound(HIDDEN_TARGET);
+
+  /** Applies a change to the round as it is when the server answers, not when the request left. */
+  function change(next: (round: Round) => Round) {
+    updateProgress((p) => {
+      const now = p.daily[mode][day] ?? newRound(HIDDEN_TARGET);
+      return saveDailyRound(p, mode, day, next(now), Date.now());
+    });
+  }
+
+  // Picks up the round another device (or an earlier visit) left on the server.
+  useEffect(() => {
+    if (!signedIn) return;
+    const local = readProgress().daily[mode][day];
+    if (local && local.status !== "playing") return;
+    let cancelled = false;
+    dailyApi
+      .state(mode, day)
+      .then((state) => {
+        const server = roundFromState(state);
+        if (!server || cancelled) return;
+        change((now) => adoptServerRound(now, server));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // `change` only closes over `mode` and `day`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, mode, day]);
+
+  async function guess(id: string): Promise<GuessResult> {
+    const now = readProgress().daily[mode][day] ?? newRound(HIDDEN_TARGET);
+    if (now.status !== "playing") return "finished";
+    if (now.guesses.includes(id)) return "repeated";
+    try {
+      const reply = await dailyApi.guess(mode, day, id);
+      change((r) => applyReply(r, reply));
+      return null;
+    } catch (error) {
+      return failure(error);
+    }
+  }
+
+  async function surrender() {
+    try {
+      const { target } = await dailyApi.giveUp(mode, day);
+      change((r) => applyGiveUp(r, target));
+    } catch {
+      // Offline: the round stays in play, and giving up works again once the server is back.
+    }
+  }
+
+  async function hint() {
+    const now = readProgress().daily[mode][day] ?? newRound(HIDDEN_TARGET);
+    try {
+      const facts = await dailyApi.hint(mode, day, now.hints + 1);
+      change((r) => applyHintFacts(r, facts));
+    } catch {
+      // As with giving up: nothing changes while the server cannot be reached.
+    }
+  }
+
+  const known = round.target !== HIDDEN_TARGET;
+  const card = known ? progress?.cards[cardKey(round.target, MODE_FACET[mode])] : undefined;
+  const step = progress && known ? boxStep(progress.events, round.target, MODE_FACET[mode], dailyEventId(mode, day)) : null;
+
+  return { day, round, limit, card, step, flagUrl: dailyApi.flagUrl(day) as string | undefined, guess, surrender, hint };
+}
+
+/** Today's round of a daily mode: kept by the daily server when one is configured, else by the browser. */
+export const useDailyRound = SERVER_DAILY ? useServerDailyRound : useLocalDailyRound;
 
 export function buildShareText(t: Content, mode: PlayableMode, day: number, round: ReturnType<typeof newRound>, url: string) {
   const limit = GUESS_LIMIT[mode];
   return [
     `Geolarium #${challengeNumber(day)} · ${t.modes[mode].name} ${shareScore(round, limit)}`,
-    shareGrid(round, km, limit),
+    shareGrid(round, roundKm(round), limit),
     url,
   ].join("\n");
 }
@@ -71,7 +176,7 @@ export function shareUrl(locale: Locale, mode: PlayableMode, day: number, round:
     mode,
     number: challengeNumber(day),
     won: round.status === "won",
-    levels: shareLevels(round, km),
+    levels: shareLevels(round, roundKm(round)),
   });
   return `${window.location.origin}${RESULT_ROUTE[locale]}/${code}`;
 }

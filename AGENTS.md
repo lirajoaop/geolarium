@@ -22,7 +22,7 @@ Bilingual (PT-BR first, EN) geography game: daily challenges by location and fla
 
 ## Conventions
 - Code, comments, commits and PRs in English; UI copy in PT and EN, always updated together.
-- Static site, no backend until phase 4. Progress lives in localStorage.
+- Static site. Progress lives in localStorage; optional sign-in and sync use Supabase (`supabase/`). The daily challenge's answer lives in the Go service in `server/` (see its README); without `NEXT_PUBLIC_DAILY_API_URL` the browser derives the daily itself.
 - `src/engine/` is pure TypeScript with no React or DOM: every rule of the game goes there, with a Vitest test next to it.
 - `src/data/countries.json` and `src/data/distances.json` are generated: change `scripts/build-geo-data.mts` and run `npm run data`, never edit them by hand. CI fails if they are stale.
 - Hand-written guess nicknames go in `src/data/aliases.ts`.
@@ -34,4 +34,4 @@ Bilingual (PT-BR first, EN) geography game: daily challenges by location and fla
 - Styling is Tailwind only. `src/app/globals.css` holds the colour tokens, the `@theme`, the `dark` variant and the base layer; class lists shared by several components live in `src/ui/styles.ts` and `src/globe/styles.ts`. No new plain CSS classes.
 
 ## Before finishing
-Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`.
+Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. If you touched `server/`, also `go vet ./... && go test ./...` there, and `npx supabase test db` for migrations.

@@ -1,6 +1,5 @@
 import type { Stamp } from "./events";
 import { isDue, type Card } from "./leitner";
-import { dailyTargets } from "./free-play";
 import { appendEvent, cardKey, type Progress } from "./progress";
 import { shuffle } from "./random";
 import type { Country, Facet } from "./types";
@@ -31,19 +30,19 @@ export function flagOptions(countries: readonly Country[], target: Country, rng:
 }
 
 /**
- * The country to find on the globe: never one of today's daily targets nor a
- * recent one (while others are left). Due location cards come first, lowest
+ * The country to find on the globe: never one of `spoilers` (today's daily
+ * targets, when the browser knows them) nor a recent one (while others are left). Due location cards come first, lowest
  * box first; then countries whose location was never played; then any.
  */
 export function pickFindTarget(
   ids: readonly string[],
   cards: Readonly<Record<string, Card>>,
   today: number,
+  spoilers: ReadonlySet<string>,
   recent: readonly string[],
   rng: () => number,
 ): string {
-  const daily = dailyTargets(ids, today);
-  const allowed = ids.filter((id) => !daily.has(id));
+  const allowed = ids.filter((id) => !spoilers.has(id));
   const fresh = allowed.filter((id) => !recent.includes(id));
   const pool = fresh.length ? fresh : allowed.length ? allowed : ids;
   const card = (id: string) => cards[cardKey(id, "location")];
