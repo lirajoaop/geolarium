@@ -50,7 +50,7 @@ Point the site at it with `NEXT_PUBLIC_DAILY_API_URL=http://127.0.0.1:8787` in `
 
 ```bash
 go vet ./... && go test ./...
-# the store tests need the database; without TEST_DATABASE_URL they are skipped
+# the store tests need the database; without TEST_DATABASE_URL they are skipped (in CI they fail)
 TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres go test ./...
 ```
 
