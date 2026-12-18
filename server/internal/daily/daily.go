@@ -103,12 +103,13 @@ type Play struct {
 }
 
 // Align compares the round with the device's: prior is how many guesses the
-// device holds before this move. When they differ, the device began the round
-// without the server (signed out, say), so the server holds only part of it:
-// the round is unranked from then on, and never handed to the sync, where it
-// would replace the device's whole round.
+// device holds before this move. A device holding more than the server played
+// guesses the server never saw (signed out, say): the server holds only part
+// of the round, so it is unranked from then on and never handed to the sync,
+// where it would replace the device's whole round. A device holding fewer is
+// only behind (another device, a lost reply): the server's copy is whole.
 func Align(p Play, prior int) Play {
-	if len(p.Guesses) != prior {
+	if prior > len(p.Guesses) {
 		p.Unranked = true
 	}
 	return p

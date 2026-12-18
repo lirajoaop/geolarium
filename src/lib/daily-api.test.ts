@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const session = vi.hoisted(() => ({ token: "old" as string | null, refreshed: "new" as string | null }));
+const session = vi.hoisted(() => ({
+  signedIn: true,
+  token: "old" as string | null,
+  refreshed: "new" as string | null,
+}));
 
 vi.mock("./account", () => ({
+  isSignedIn: () => session.signedIn,
   accessToken: async () => session.token,
   refreshedAccessToken: async () => {
     session.token = session.refreshed;
@@ -33,6 +38,7 @@ async function api() {
 }
 
 beforeEach(() => {
+  session.signedIn = true;
   session.token = "old";
   session.refreshed = "new";
 });
@@ -65,5 +71,32 @@ describe("dailyApi", () => {
     const dailyApi = await api();
     await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).rejects.toMatchObject({ code: "unauthorized" });
     expect(sent.every((s) => s.auth !== null)).toBe(true);
+  });
+
+  // The token lapsed and the device has none to send: signed in, the move must not go out anonymous.
+  it("renews a missing token before the first request of a signed-in device", async () => {
+    session.token = null;
+    const sent = serve(() => json(200, reply));
+    const dailyApi = await api();
+    await dailyApi.guess("hotcold", 151, "ARG", 0);
+    expect(sent.map((s) => s.auth)).toEqual(["Bearer new"]);
+  });
+
+  it("sends nothing when a signed-in device has no token and cannot renew one", async () => {
+    session.token = null;
+    session.refreshed = null;
+    const sent = serve(() => json(200, reply));
+    const dailyApi = await api();
+    await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).rejects.toMatchObject({ code: "unauthorized" });
+    expect(sent).toEqual([]);
+  });
+
+  it("plays anonymous when nobody is signed in", async () => {
+    session.signedIn = false;
+    session.token = null;
+    const sent = serve(() => json(200, reply));
+    const dailyApi = await api();
+    await dailyApi.guess("hotcold", 151, "ARG", 0);
+    expect(sent.map((s) => s.auth)).toEqual([null]);
   });
 });

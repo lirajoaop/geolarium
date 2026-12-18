@@ -62,13 +62,24 @@ func (f *HTTPFlags) Flag(ctx context.Context, iso2 string) ([]byte, error) {
 	return body, nil
 }
 
-var rootID = regexp.MustCompile(`\s+id="flag-icons-[a-z]{2}"`)
+var (
+	rootID      = regexp.MustCompile(`\s+id="flag-icons-[a-z]{2}"`)
+	drawingAttr = regexp.MustCompile(`\s(?:d|points|transform)="[^"]*"`)
+)
 
 // scrub takes the country code out of a flag: the root id and the prefix of
-// inner ids, references and classes (`br-a`, `url(#br-a)`, `.br-fil1`). Path
-// data is left alone, since there a letter after "m-" never follows.
+// inner ids, references and classes (`br-a`, `url(#br-a)`, `.br-fil1`,
+// `ni-A`). Drawing attributes (path data, points, transforms) are copied as
+// they are, since there "zm-1" is a command, not a name.
 func scrub(svg []byte, iso2 string) []byte {
-	out := rootID.ReplaceAll(svg, nil)
-	prefix := regexp.MustCompile(`([-"#.\s(])` + regexp.QuoteMeta(iso2) + `-([a-z])`)
-	return prefix.ReplaceAll(out, []byte("${1}f-${2}"))
+	svg = rootID.ReplaceAll(svg, nil)
+	prefix := regexp.MustCompile(`([-"#.\s(])` + regexp.QuoteMeta(iso2) + `-([A-Za-z0-9])`)
+	var out []byte
+	last := 0
+	for _, m := range drawingAttr.FindAllIndex(svg, -1) {
+		out = append(out, prefix.ReplaceAll(svg[last:m[0]], []byte("${1}f-${2}"))...)
+		out = append(out, svg[m[0]:m[1]]...)
+		last = m[1]
+	}
+	return append(out, prefix.ReplaceAll(svg[last:], []byte("${1}f-${2}"))...)
 }

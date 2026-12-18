@@ -257,6 +257,11 @@ export async function accessToken(): Promise<string | null> {
   }
 }
 
+/** True on a device that signed in and has not signed out, whatever the state of its token. */
+export function isSignedIn(): boolean {
+  return ACCOUNTS_ENABLED && readJson<boolean>(SIGNED_IN_KEY) === true;
+}
+
 /** A new access token after the server refused the current one, or null when the session is gone. */
 export async function refreshedAccessToken(): Promise<string | null> {
   if (!ACCOUNTS_ENABLED || !readJson<boolean>(SIGNED_IN_KEY)) return null;

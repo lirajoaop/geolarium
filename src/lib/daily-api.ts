@@ -1,7 +1,7 @@
 import type { HintFact } from "@/engine/round";
 import type { GuessReply, ServerState } from "@/engine/server-round";
 import type { DailyMode } from "@/engine/types";
-import { accessToken, refreshedAccessToken } from "./account";
+import { accessToken, isSignedIn, refreshedAccessToken } from "./account";
 
 /**
  * The daily server. With its address set, the daily challenge is played
@@ -43,12 +43,15 @@ async function send(method: string, path: string, body: unknown, token: string |
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const token = await accessToken();
+  // A signed-in device never plays anonymous: its round would split between
+  // the server and this device. With no token it renews one, or stops.
+  const signedIn = isSignedIn();
+  const token = signedIn ? ((await accessToken()) ?? (await refreshedAccessToken())) : null;
+  if (signedIn && !token) throw new DailyApiError("unauthorized");
   let response: Response;
   try {
     response = await send(method, path, body, token);
-    // A refused token is renewed once. Never retried as anonymous: the round would split
-    // between the server and this device.
+    // A refused token is renewed once, and never replaced by no token.
     if (response.status === 401 && token) {
       const renewed = await refreshedAccessToken();
       if (renewed) response = await send(method, path, body, renewed);

@@ -43,6 +43,12 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
+      # The flag rewrite is tested on every flag the site serves.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run flags
       - uses: supabase/setup-cli@v1
         with:
           version: 3.7.0

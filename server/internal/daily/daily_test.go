@@ -220,3 +220,14 @@ func TestAlignMarksARoundThatBeganElsewhere(t *testing.T) {
 		t.Error("an unranked round never becomes ranked again")
 	}
 }
+
+// A device behind the server (another device played, or a reply got lost)
+// holds nothing the server lacks: the server's copy is the whole round.
+func TestAlignKeepsARoundRankedWhenTheDeviceIsBehind(t *testing.T) {
+	if p := Align(Play{Guesses: []string{"ARG", "BRA", "CHL"}}, 1); p.Unranked {
+		t.Error("a device one reply behind made the round unranked")
+	}
+	if p := Align(Play{Guesses: []string{"ARG"}}, 0); p.Unranked {
+		t.Error("a device that never saw the server's round made it unranked")
+	}
+}

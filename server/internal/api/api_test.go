@@ -436,3 +436,24 @@ func TestGivingUpARoundBegunSignedOutIsNotHandedToTheSync(t *testing.T) {
 		t.Errorf("an empty server round went to the sync over three local guesses: %s", got)
 	}
 }
+
+// Two devices on one account: the second is behind when it plays, yet every
+// guess it lacks is on the server, so the server's copy still goes to the sync.
+func TestADeviceBehindTheServerKeepsTheRoundRanked(t *testing.T) {
+	e := setup(t)
+	target := e.answer(daily.Flag, today)
+	first := e.wrong(daily.Flag, today)
+	second := e.wrong(daily.Flag, today, first)
+	e.guessAfter("tok-ana", "flag", today, first, 0)
+	e.guessAfter("tok-ana", "flag", today, second, 1)
+	win := e.guessAfter("tok-ana", "flag", today, target, 0)
+	if win.code != 200 || win.body["status"] != "won" {
+		t.Fatalf("%d %s", win.code, win.raw)
+	}
+	if e.store.plays[key("ana", daily.Flag, today)].Unranked {
+		t.Error("a device behind the server made the round unranked")
+	}
+	if _, ok := e.store.rounds[key("ana", daily.Flag, today)]; !ok {
+		t.Error("the whole round did not go to the sync")
+	}
+}

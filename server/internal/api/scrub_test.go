@@ -33,11 +33,51 @@ func TestScrubLeavesPathDataAlone(t *testing.T) {
 	}
 }
 
-// Every flag the site serves, when they are on disk (`npm run flags`): none keeps its code.
+var (
+	drawing   = regexp.MustCompile(`\s(?:d|points|transform)="[^"]*"`)
+	attrValue = regexp.MustCompile(`="([^"]*)"`)
+	text      = regexp.MustCompile(`>([^<]+)<`)
+)
+
+// trace finds the country code as a token, in any case, in what a flag says
+// about itself: attribute values and text, but not the drawing (path data,
+// points, transforms), where letters are commands. It shares nothing with scrub.
+func trace(svg []byte, iso2 string) string {
+	body := drawing.ReplaceAll(svg, nil)
+	token := regexp.MustCompile(`(?i)(?:^|[^a-z0-9])` + iso2 + `(?:[^a-z0-9]|$)`)
+	var said []string
+	for _, m := range attrValue.FindAllSubmatch(body, -1) {
+		said = append(said, string(m[1]))
+	}
+	for _, m := range text.FindAllSubmatch(body, -1) {
+		said = append(said, string(m[1]))
+	}
+	for _, s := range said {
+		if token.MatchString(s) {
+			return s
+		}
+	}
+	return ""
+}
+
+func TestScrubHandlesCapitalisedIds(t *testing.T) {
+	in := `<svg id="flag-icons-ni"><linearGradient id="ni-A"/><path fill="url(#ni-A)" d="M0 0h1"/><use href="#ni-a"/></svg>`
+	if got := trace(scrub([]byte(in), "ni"), "ni"); got != "" {
+		t.Errorf("the code survived in %q", got)
+	}
+}
+
+// Every flag the site serves (from `npm run flags`): none keeps its code.
 func TestScrubOnEveryFlag(t *testing.T) {
 	files, _ := filepath.Glob("../../../public/flags/*.svg")
 	if len(files) == 0 {
+		if os.Getenv("CI") != "" {
+			t.Fatal("public/flags is missing: in CI this test must run, not be skipped")
+		}
 		t.Skip("public/flags is not there; run npm run flags")
+	}
+	if len(files) != 197 {
+		t.Errorf("%d flags, want 197", len(files))
 	}
 	for _, f := range files {
 		iso2 := strings.TrimSuffix(filepath.Base(f), ".svg")
@@ -45,10 +85,11 @@ func TestScrubOnEveryFlag(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		out := scrub(raw, iso2)
-		trace := regexp.MustCompile(`flag-icons|[-"#.\s(]` + iso2 + `-[a-z]`)
-		if loc := trace.FindIndex(out); loc != nil {
-			t.Errorf("%s: %q", iso2, out[max(0, loc[0]-20):min(len(out), loc[1]+20)])
+		if trace(raw, iso2) == "" {
+			t.Errorf("%s: the oracle does not see the code in the original file", iso2)
+		}
+		if got := trace(scrub(raw, iso2), iso2); got != "" {
+			t.Errorf("%s: the code survived in %q", iso2, got)
 		}
 	}
 }
