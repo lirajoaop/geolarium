@@ -11,6 +11,7 @@ import { GENDERS, updateProfile, useProfile, type Gender } from "@/lib/profile";
 import { standingOf, titleGoal, titleName } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
 import { TEXT_LINK } from "@/ui/styles";
+import DailyStats from "./DailyStats";
 
 const SECTION_TITLE = "mt-6 mb-2 text-[0.9375rem] font-bold text-muted";
 
@@ -121,12 +122,12 @@ export default function Profile({ locale }: { locale: Locale }) {
   );
 
   return (
-    <div className="max-w-[44rem]">
+    <div>
       <section className="rounded-[1.25rem] border-[1.5px] border-line bg-panel p-4">
         <LevelLine level={standing.level} t={t} />
         <p className="mt-2 text-[0.875rem] text-muted tabular-nums">{t.profile.totalXp(standing.xp)}</p>
       </section>
-      <p className="mt-3 text-[0.875rem] text-muted">{t.profile.xpRules}</p>
+      <p className="mt-3 max-w-[44rem] text-[0.875rem] text-muted">{t.profile.xpRules}</p>
 
       {/* English titles have no gender, so only Portuguese offers the choice. */}
       {locale === "pt" && (
@@ -150,8 +151,10 @@ export default function Profile({ locale }: { locale: Locale }) {
         </div>
       )}
 
+      <DailyStats locale={locale} titleClass={SECTION_TITLE} />
+
       <h2 className={SECTION_TITLE}>{t.profile.ladderTitle}</h2>
-      <p className="mb-3 text-[0.875rem] text-muted">{t.profile.ladderHint}</p>
+      <p className="mb-3 max-w-[44rem] text-[0.875rem] text-muted">{t.profile.ladderHint}</p>
       {SCOPES.map((scope) => (
         <section key={scope} className="mb-4">
           <h3 className="mb-1.5 font-bold">{scope === "world" ? t.profile.world : regionName(locale, scope)}</h3>
