@@ -98,6 +98,20 @@ type Play struct {
 	Guesses []string
 	Hints   int
 	Status  Status
+	// Unranked marks a round the device began before the server saw it.
+	Unranked bool
+}
+
+// Align compares the round with the device's: prior is how many guesses the
+// device holds before this move. When they differ, the device began the round
+// without the server (signed out, say), so the server holds only part of it:
+// the round is unranked from then on, and never handed to the sync, where it
+// would replace the device's whole round.
+func Align(p Play, prior int) Play {
+	if len(p.Guesses) != prior {
+		p.Unranked = true
+	}
+	return p
 }
 
 // Finished reports whether the round has ended.

@@ -1,7 +1,7 @@
 import type { HintFact } from "@/engine/round";
 import type { GuessReply, ServerState } from "@/engine/server-round";
 import type { DailyMode } from "@/engine/types";
-import { accessToken } from "./account";
+import { accessToken, refreshedAccessToken } from "./account";
 
 /**
  * The daily server. With its address set, the daily challenge is played
@@ -43,14 +43,15 @@ async function send(method: string, path: string, body: unknown, token: string |
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let token = await accessToken();
+  const token = await accessToken();
   let response: Response;
   try {
     response = await send(method, path, body, token);
-    // A token the server refuses (expired for good, or signed out elsewhere) must not block play: go on as anonymous.
-    if (response.status === 401 && token && path.startsWith("/v1/daily/") && !path.startsWith("/v1/daily/state")) {
-      token = null;
-      response = await send(method, path, body, null);
+    // A refused token is renewed once. Never retried as anonymous: the round would split
+    // between the server and this device.
+    if (response.status === 401 && token) {
+      const renewed = await refreshedAccessToken();
+      if (renewed) response = await send(method, path, body, renewed);
     }
   } catch {
     throw new DailyApiError("offline");
@@ -61,14 +62,19 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   throw new DailyApiError(code ?? STATUS_CODES[response.status] ?? "internal");
 }
 
+/**
+ * `prior` is how many guesses this device holds before the move. A signed-in
+ * round the server saw only part of (begun signed out, say) is then left out
+ * of the sync, so it cannot replace the round kept here.
+ */
 export const dailyApi = {
-  guess: (mode: DailyMode, day: number, guess: string) =>
-    call<GuessReply>("POST", "/v1/daily/guess", { mode, day, guess }),
+  guess: (mode: DailyMode, day: number, guess: string, prior: number) =>
+    call<GuessReply>("POST", "/v1/daily/guess", { mode, day, guess, prior }),
   /** `hints` is how many the player will have after this one; a signed-in player's count is the server's own. */
-  hint: (mode: DailyMode, day: number, hints: number) =>
-    call<{ hints: HintFact[] }>("POST", "/v1/daily/hint", { mode, day, hints }).then((r) => r.hints),
-  giveUp: (mode: DailyMode, day: number) =>
-    call<{ status: "lost"; target: string }>("POST", "/v1/daily/giveup", { mode, day }),
+  hint: (mode: DailyMode, day: number, hints: number, prior: number) =>
+    call<{ hints: HintFact[] }>("POST", "/v1/daily/hint", { mode, day, hints, prior }).then((r) => r.hints),
+  giveUp: (mode: DailyMode, day: number, prior: number) =>
+    call<{ status: "lost"; target: string }>("POST", "/v1/daily/giveup", { mode, day, prior }),
   state: (mode: DailyMode, day: number) => call<ServerState>("GET", `/v1/daily/state?mode=${mode}&day=${day}`),
   /** The picture of the day's flag; it names no country. */
   flagUrl: (day: number) => `${DAILY_API_URL}/v1/daily/flag?day=${day}`,

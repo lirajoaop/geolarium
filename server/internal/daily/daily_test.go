@@ -203,3 +203,20 @@ func TestRoundJSONHasTheClientShape(t *testing.T) {
 		t.Errorf("got %s, want %s", got, want)
 	}
 }
+
+// A round the device began before the server saw it (signed out, say) is not
+// the server's to rank: what the server holds is only part of it.
+func TestAlignMarksARoundThatBeganElsewhere(t *testing.T) {
+	if p := Align(Play{}, 0); p.Unranked {
+		t.Error("a round begun on the server is ranked")
+	}
+	if p := Align(Play{Guesses: []string{"ARG", "BRA"}}, 2); p.Unranked {
+		t.Error("a device in step with the server keeps the round ranked")
+	}
+	if p := Align(Play{}, 5); !p.Unranked {
+		t.Error("five guesses the server never saw must make the round unranked")
+	}
+	if p := Align(Play{Guesses: []string{"ARG"}, Unranked: true}, 1); !p.Unranked {
+		t.Error("an unranked round never becomes ranked again")
+	}
+}

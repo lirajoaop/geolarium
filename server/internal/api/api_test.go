@@ -65,7 +65,7 @@ func (s *fakeStore) Update(_ context.Context, u string, m daily.Mode, d int, ans
 		return cur, err
 	}
 	s.plays[key(u, m, d)] = next
-	if next.Finished() {
+	if next.Finished() && !cur.Finished() && !next.Unranked {
 		s.rounds[key(u, m, d)] = string(next.RoundJSON(answer))
 	}
 	return next, nil
@@ -86,7 +86,7 @@ type fakeFlags struct{ asked []string }
 
 func (f *fakeFlags) Flag(_ context.Context, iso2 string) ([]byte, error) {
 	f.asked = append(f.asked, iso2)
-	return []byte("<svg>" + iso2 + "</svg>"), nil
+	return []byte(`<svg id="flag-icons-` + iso2 + `"><g id="` + iso2 + `-a"/></svg>`), nil
 }
 
 type env struct {
@@ -143,8 +143,17 @@ func (e *env) call(method, path, token string, body any) resp {
 	return out
 }
 
+// guess plays as a device in step with the server: it sends as `prior` the guesses the server holds.
 func (e *env) guess(token string, mode string, day int, id string) resp {
-	return e.call("POST", "/v1/daily/guess", token, map[string]any{"mode": mode, "day": day, "guess": id})
+	prior := 0
+	if user, ok := (fakeAuth{"tok-ana": "ana", "tok-bia": "bia"})[token]; ok {
+		prior = len(e.store.plays[key(user, daily.Mode(mode), day)].Guesses)
+	}
+	return e.guessAfter(token, mode, day, id, prior)
+}
+
+func (e *env) guessAfter(token string, mode string, day int, id string, prior int) resp {
+	return e.call("POST", "/v1/daily/guess", token, map[string]any{"mode": mode, "day": day, "guess": id, "prior": prior})
 }
 
 // wrong returns a country that is not the answer.
@@ -345,8 +354,8 @@ func TestFlagImageIsTodaysAndNeverCached(t *testing.T) {
 	if w.Code != 200 || w.Header().Get("Content-Type") != "image/svg+xml" || w.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("%d %v", w.Code, w.Header())
 	}
-	if w.Body.String() != "<svg>"+iso+"</svg>" {
-		t.Errorf("body %q", w.Body.String())
+	if body := w.Body.String(); body != `<svg><g id="f-a"/></svg>` || strings.Contains(body, iso) {
+		t.Errorf("the picture names the country: %q", body)
 	}
 	if r := e.call("GET", "/v1/daily/flag?day=152", "", nil); r.code != 403 {
 		t.Errorf("tomorrow's flag: %d", r.code)
@@ -388,5 +397,42 @@ func TestHealth(t *testing.T) {
 	e := setup(t)
 	if r := e.call("GET", "/healthz", "", nil); r.code != 200 {
 		t.Errorf("%d", r.code)
+	}
+}
+
+// Five guesses signed out, then sign in and win on the seventh: the server saw
+// two of seven, so it must not hand its two-guess round to the sync, where it
+// would replace the device's whole round.
+func TestARoundBegunSignedOutIsNotHandedToTheSync(t *testing.T) {
+	e := setup(t)
+	target := e.answer(daily.Flag, today)
+	var local []string
+	for len(local) < 5 {
+		local = append(local, e.wrong(daily.Flag, today, local...))
+	}
+	sixth := e.wrong(daily.Flag, today, local...)
+	if r := e.guessAfter("tok-ana", "flag", today, sixth, 5); r.code != 200 {
+		t.Fatalf("%d %s", r.code, r.raw)
+	}
+	win := e.guessAfter("tok-ana", "flag", today, target, 6)
+	if win.code != 200 || win.body["status"] != "won" {
+		t.Fatalf("%d %s", win.code, win.raw)
+	}
+	if got, ok := e.store.rounds[key("ana", daily.Flag, today)]; ok {
+		t.Errorf("a partial round went to the sync: %s", got)
+	}
+	if !e.store.plays[key("ana", daily.Flag, today)].Unranked {
+		t.Error("the partial round is still ranked")
+	}
+}
+
+func TestGivingUpARoundBegunSignedOutIsNotHandedToTheSync(t *testing.T) {
+	e := setup(t)
+	r := e.call("POST", "/v1/daily/giveup", "tok-ana", map[string]any{"mode": "hotcold", "day": today, "prior": 3})
+	if r.code != 200 || r.body["status"] != "lost" {
+		t.Fatalf("%d %s", r.code, r.raw)
+	}
+	if got, ok := e.store.rounds[key("ana", daily.HotCold, today)]; ok {
+		t.Errorf("an empty server round went to the sync over three local guesses: %s", got)
 	}
 }

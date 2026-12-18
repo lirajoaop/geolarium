@@ -61,3 +61,14 @@ func (f *HTTPFlags) Flag(ctx context.Context, iso2 string) ([]byte, error) {
 	f.mu.Unlock()
 	return body, nil
 }
+
+var rootID = regexp.MustCompile(`\s+id="flag-icons-[a-z]{2}"`)
+
+// scrub takes the country code out of a flag: the root id and the prefix of
+// inner ids, references and classes (`br-a`, `url(#br-a)`, `.br-fil1`). Path
+// data is left alone, since there a letter after "m-" never follows.
+func scrub(svg []byte, iso2 string) []byte {
+	out := rootID.ReplaceAll(svg, nil)
+	prefix := regexp.MustCompile(`([-"#.\s(])` + regexp.QuoteMeta(iso2) + `-([a-z])`)
+	return prefix.ReplaceAll(out, []byte("${1}f-${2}"))
+}

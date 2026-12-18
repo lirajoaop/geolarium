@@ -73,7 +73,7 @@ function useLocalDailyRound(mode: PlayableMode) {
 /** The failure of a daily server call, as the board reports it. */
 function failure(error: unknown): GuessResult {
   const code = error instanceof DailyApiError ? error.code : "offline";
-  if (code === "repeated" || code === "finished" || code === "closed") return code;
+  if (code === "repeated" || code === "finished" || code === "closed" || code === "unauthorized") return code;
   return "offline";
 }
 
@@ -124,7 +124,7 @@ function useServerDailyRound(mode: PlayableMode) {
     if (now.status !== "playing") return "finished";
     if (now.guesses.includes(id)) return "repeated";
     try {
-      const reply = await dailyApi.guess(mode, day, id);
+      const reply = await dailyApi.guess(mode, day, id, now.guesses.length);
       change((r) => applyReply(r, reply));
       return null;
     } catch (error) {
@@ -133,8 +133,9 @@ function useServerDailyRound(mode: PlayableMode) {
   }
 
   async function surrender() {
+    const now = readProgress().daily[mode][day] ?? newRound(HIDDEN_TARGET);
     try {
-      const { target } = await dailyApi.giveUp(mode, day);
+      const { target } = await dailyApi.giveUp(mode, day, now.guesses.length);
       change((r) => applyGiveUp(r, target));
     } catch {
       // Offline: the round stays in play, and giving up works again once the server is back.
@@ -144,7 +145,7 @@ function useServerDailyRound(mode: PlayableMode) {
   async function hint() {
     const now = readProgress().daily[mode][day] ?? newRound(HIDDEN_TARGET);
     try {
-      const facts = await dailyApi.hint(mode, day, now.hints + 1);
+      const facts = await dailyApi.hint(mode, day, now.hints + 1, now.guesses.length);
       change((r) => applyHintFacts(r, facts));
     } catch {
       // As with giving up: nothing changes while the server cannot be reached.

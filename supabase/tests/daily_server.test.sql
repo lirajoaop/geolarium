@@ -2,10 +2,13 @@
 -- server's own role, which can do the diário's work and nothing more.
 -- Run with `npx supabase test db`.
 begin;
-select plan(16);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com');
+
+-- A play begun on the server is ranked until the server learns it began elsewhere.
+select col_default_is('public', 'daily_plays', 'unranked', 'false', 'a new play is ranked');
 
 -- The answers are the secret: no player and no visitor reads or writes them.
 set local role anon;

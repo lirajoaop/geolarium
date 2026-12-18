@@ -21,7 +21,7 @@ type Store interface {
 	// Update runs a rule over a player's round, creating it if needed, in one
 	// transaction that locks the round: concurrent guesses queue up. If the
 	// rule returns an error nothing is saved. A round that ends is also handed
-	// to the player's synced rounds.
+	// to the player's synced rounds, unless it is unranked.
 	Update(ctx context.Context, user string, mode daily.Mode, day int, answer string,
 		rule func(daily.Play) (daily.Play, error)) (daily.Play, error)
 }
@@ -56,8 +56,8 @@ func (s *Postgres) Play(ctx context.Context, user string, mode daily.Mode, day i
 	var p daily.Play
 	var status string
 	err := s.pool.QueryRow(ctx,
-		`select guesses, hints, status from public.daily_plays where user_id = $1 and mode = $2 and day = $3`,
-		user, string(mode), day).Scan(&p.Guesses, &p.Hints, &status)
+		`select guesses, hints, status, unranked from public.daily_plays where user_id = $1 and mode = $2 and day = $3`,
+		user, string(mode), day).Scan(&p.Guesses, &p.Hints, &status, &p.Unranked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return daily.Play{}, false, nil
 	}
@@ -81,9 +81,9 @@ func (s *Postgres) Update(ctx context.Context, user string, mode daily.Mode, day
 	var current daily.Play
 	var status string
 	if err := tx.QueryRow(ctx,
-		`select guesses, hints, status from public.daily_plays
+		`select guesses, hints, status, unranked from public.daily_plays
 		 where user_id = $1 and mode = $2 and day = $3 for update`,
-		user, string(mode), day).Scan(&current.Guesses, &current.Hints, &status); err != nil {
+		user, string(mode), day).Scan(&current.Guesses, &current.Hints, &status, &current.Unranked); err != nil {
 		return daily.Play{}, err
 	}
 	current.Status = daily.Status(status)
@@ -95,13 +95,13 @@ func (s *Postgres) Update(ctx context.Context, user string, mode daily.Mode, day
 	justEnded := next.Finished() && !current.Finished()
 	if _, err := tx.Exec(ctx,
 		`update public.daily_plays
-		 set guesses = $4, hints = $5, status = $6,
+		 set guesses = $4, hints = $5, status = $6, unranked = $8,
 		     finished_at = case when $7 then now() else finished_at end
 		 where user_id = $1 and mode = $2 and day = $3`,
-		user, string(mode), day, next.Guesses, next.Hints, string(next.Status), justEnded); err != nil {
+		user, string(mode), day, next.Guesses, next.Hints, string(next.Status), justEnded, next.Unranked); err != nil {
 		return current, err
 	}
-	if justEnded {
+	if justEnded && !next.Unranked {
 		if _, err := tx.Exec(ctx,
 			`insert into public.daily_rounds (user_id, mode, day, round) values ($1, $2, $3, $4::jsonb)
 			 on conflict do nothing`,

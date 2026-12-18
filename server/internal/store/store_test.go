@@ -20,6 +20,9 @@ func open(t *testing.T) (*Postgres, *pgxpool.Pool, string) {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
+		if os.Getenv("CI") != "" {
+			t.Fatal("TEST_DATABASE_URL is not set: in CI these tests must run, not be skipped")
+		}
 		t.Skip("TEST_DATABASE_URL is not set")
 	}
 	ctx := context.Background()
@@ -163,5 +166,26 @@ func TestConcurrentGuessesDoNotLoseOne(t *testing.T) {
 	p, _, _ := s.Play(ctx, user, daily.HotCold, 90004)
 	if len(p.Guesses) != len(ids) {
 		t.Fatalf("kept %d of %d guesses: %v", len(p.Guesses), len(ids), p.Guesses)
+	}
+}
+
+func TestAnUnrankedRoundIsNotHandedToTheSync(t *testing.T) {
+	s, admin, user := open(t)
+	ctx := context.Background()
+	p, err := s.Update(ctx, user, daily.Flag, 90005, "BRA", func(p daily.Play) (daily.Play, error) {
+		p.Guesses, p.Status, p.Unranked = append(p.Guesses, "BRA"), daily.Won, true
+		return p, nil
+	})
+	if err != nil || p.Status != daily.Won {
+		t.Fatalf("%+v %v", p, err)
+	}
+	var rounds int
+	admin.QueryRow(ctx, "select count(*) from public.daily_rounds where user_id = $1", user).Scan(&rounds)
+	if rounds != 0 {
+		t.Error("an unranked round went to the sync")
+	}
+	got, _, _ := s.Play(ctx, user, daily.Flag, 90005)
+	if !got.Unranked {
+		t.Error("the play forgot it is unranked")
 	}
 }

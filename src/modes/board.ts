@@ -3,16 +3,17 @@ import type { Round } from "@/engine/round";
 import type { Locale } from "@/engine/types";
 
 /** Why a guess was not taken, or null when it was. `offline` and `closed` come from the daily server. */
-export type GuessResult = "repeated" | "finished" | "offline" | "closed" | null;
+export type GuessResult = "repeated" | "finished" | "offline" | "closed" | "unauthorized" | null;
 
 /** The message to show for a guess that was not taken. */
 export function guessMessage(
   result: GuessResult,
-  t: { repeated: string; offline: string; closed: string },
+  t: { repeated: string; offline: string; closed: string; unauthorized: string },
 ): string | null {
   if (result === "repeated") return t.repeated;
   if (result === "offline") return t.offline;
   if (result === "closed") return t.closed;
+  if (result === "unauthorized") return t.unauthorized;
   return null;
 }
 

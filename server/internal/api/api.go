@@ -125,6 +125,8 @@ type request struct {
 	Day   *int   `json:"day"`
 	Guess string `json:"guess"`
 	Hints int    `json:"hints"`
+	// Prior is how many guesses the device holds before this move (see daily.Align).
+	Prior int `json:"prior"`
 }
 
 func decode(w http.ResponseWriter, r *http.Request) (request, bool) {
@@ -253,7 +255,7 @@ func (s *server) guess(w http.ResponseWriter, r *http.Request) {
 	}
 	if user != "" {
 		play, err = s.Store.Update(r.Context(), user, t.mode, t.day, answer, func(p daily.Play) (daily.Play, error) {
-			next, _, err := daily.Guess(p, answer, req.Guess, s.Geo)
+			next, _, err := daily.Guess(daily.Align(p, req.Prior), answer, req.Guess, s.Geo)
 			return next, err
 		})
 		if err != nil {
@@ -294,7 +296,7 @@ func (s *server) hint(w http.ResponseWriter, r *http.Request) {
 	}
 	if user != "" {
 		play, err := s.Store.Update(r.Context(), user, t.mode, t.day, answer, func(p daily.Play) (daily.Play, error) {
-			return daily.TakeHint(p, t.mode)
+			return daily.TakeHint(daily.Align(p, req.Prior), t.mode)
 		})
 		if err != nil {
 			if !ruleError(w, err) {
@@ -326,13 +328,17 @@ func (s *server) giveUp(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, err)
 		return
 	}
+	// An anonymous request keeps no state, so it costs one call to learn the
+	// day's answer. The game needs it all the same: the round ends on it (the
+	// result, the country card, the atlas and the share). An anonymous player
+	// therefore cannot be ranked.
 	play := daily.Play{Status: daily.Lost}
 	if user != "" {
 		play, err = s.Store.Update(r.Context(), user, t.mode, t.day, answer, func(p daily.Play) (daily.Play, error) {
 			if p.Finished() {
 				return p, daily.ErrFinished
 			}
-			return daily.GiveUp(p), nil
+			return daily.GiveUp(daily.Align(p, req.Prior)), nil
 		})
 		if err != nil {
 			if !ruleError(w, err) {
@@ -412,6 +418,8 @@ func (s *server) flag(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, err)
 		return
 	}
+	// The file names the country in its ids; the picture itself must not.
+	svg = scrub(svg, iso2)
 	h := w.Header()
 	h.Set("Content-Type", "image/svg+xml")
 	h.Set("Cache-Control", "no-store")

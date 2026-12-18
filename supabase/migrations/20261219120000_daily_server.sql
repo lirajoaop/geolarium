@@ -29,6 +29,8 @@ create table public.daily_plays (
   guesses text[] not null default '{}' check (cardinality(guesses) <= 250),
   hints integer not null default 0 check (hints between 0 and 4),
   status text not null default 'playing' check (status in ('playing', 'won', 'lost')),
+  -- Begun on the device before the server saw it: the server holds only part of it.
+  unranked boolean not null default false,
   started_at timestamptz not null default now(),
   finished_at timestamptz,
   primary key (user_id, mode, day)

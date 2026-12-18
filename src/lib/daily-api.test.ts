@@ -1,0 +1,69 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const session = vi.hoisted(() => ({ token: "old" as string | null, refreshed: "new" as string | null }));
+
+vi.mock("./account", () => ({
+  accessToken: async () => session.token,
+  refreshedAccessToken: async () => {
+    session.token = session.refreshed;
+    return session.refreshed;
+  },
+}));
+
+type Sent = { url: string; auth: string | null; body: Record<string, unknown> | null };
+
+function serve(answer: (sent: Sent) => Response) {
+  const sent: Sent[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const headers = (init.headers ?? {}) as Record<string, string>;
+    const request = { url, auth: headers.Authorization ?? null, body: init.body ? JSON.parse(String(init.body)) : null };
+    sent.push(request);
+    return answer(request);
+  });
+  return sent;
+}
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+const reply = { guess: "ARG", km: 100, bearing: 10, correct: false, status: "playing", hints: 0 };
+
+async function api() {
+  vi.stubEnv("NEXT_PUBLIC_DAILY_API_URL", "http://daily.test");
+  vi.resetModules();
+  return (await import("./daily-api")).dailyApi;
+}
+
+beforeEach(() => {
+  session.token = "old";
+  session.refreshed = "new";
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("dailyApi", () => {
+  it("tells the server how many guesses the device already holds", async () => {
+    const sent = serve(() => json(200, reply));
+    const dailyApi = await api();
+    await dailyApi.guess("hotcold", 151, "ARG", 5);
+    await dailyApi.giveUp("hotcold", 151, 6);
+    await dailyApi.hint("flag", 151, 2, 3).catch(() => {});
+    expect(sent.map((s) => s.body?.prior)).toEqual([5, 6, 3]);
+  });
+
+  it("renews an expired session and plays on with the new token", async () => {
+    const sent = serve((s) => (s.auth === "Bearer old" ? json(401, { error: "unauthorized" }) : json(200, reply)));
+    const dailyApi = await api();
+    await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).resolves.toMatchObject({ guess: "ARG" });
+    expect(sent.map((s) => s.auth)).toEqual(["Bearer old", "Bearer new"]);
+  });
+
+  // Played as anonymous, a signed-in round would split: part on the server, part only here.
+  it("never falls back to anonymous when the session cannot be renewed", async () => {
+    session.refreshed = null;
+    const sent = serve(() => json(401, { error: "unauthorized" }));
+    const dailyApi = await api();
+    await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).rejects.toMatchObject({ code: "unauthorized" });
+    expect(sent.every((s) => s.auth !== null)).toBe(true);
+  });
+});
