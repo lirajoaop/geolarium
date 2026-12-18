@@ -3,6 +3,7 @@ import { CONTENT, ROUTES, type Page } from "@/content";
 import type { Locale } from "@/engine/types";
 import { Wordmark } from "./Logo";
 import { HEADER_ACTION } from "./styles";
+import { SyncAgent } from "./SyncAgent";
 import { ThemeToggle } from "./ThemeToggle";
 import { UnlockNotice } from "./UnlockNotice";
 
@@ -39,6 +40,7 @@ export function Shell({
       </header>
       <main className={`${COLUMN} flex-1 pb-8`}>{children}</main>
       <UnlockNotice locale={locale} page={page} />
+      <SyncAgent />
       <footer className={`${COLUMN} border-t border-line pt-6 pb-8 text-[0.8125rem] text-muted`}>
         <p>{t.footer.borders}</p>
         <p>{t.footer.credits}</p>

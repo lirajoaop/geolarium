@@ -16,6 +16,7 @@
     "prebuild": "npm run flags"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "d3-geo": "^3.1.2",
     "next": "16.5.1",
     "react": "19.3.1",

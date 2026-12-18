@@ -11,6 +11,7 @@ import { GENDERS, updateProfile, useProfile, type Gender } from "@/lib/profile";
 import { standingOf, titleGoal, titleName } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
 import { TEXT_LINK } from "@/ui/styles";
+import AccountPanel from "./AccountPanel";
 import DailyStats from "./DailyStats";
 
 const SECTION_TITLE = "mt-6 mb-2 text-[0.9375rem] font-bold text-muted";
@@ -150,6 +151,8 @@ export default function Profile({ locale }: { locale: Locale }) {
           </div>
         </div>
       )}
+
+      <AccountPanel locale={locale} titleClass={SECTION_TITLE} />
 
       <DailyStats locale={locale} titleClass={SECTION_TITLE} />
 

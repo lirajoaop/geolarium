@@ -42,3 +42,6 @@ next-env.d.ts
 
 # copied from flag-icons by scripts/copy-flags.mts
 /public/flags/
+
+# example env file, without values
+!.env.example
