@@ -1,0 +1,163 @@
+// Command daily serves the daily challenge: it keeps today's answer, answers
+// guesses with clues and validates the rounds of signed-in players.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/lirajoaop/geolarium/server/internal/api"
+	"github.com/lirajoaop/geolarium/server/internal/auth"
+	"github.com/lirajoaop/geolarium/server/internal/geo"
+	"github.com/lirajoaop/geolarium/server/internal/store"
+)
+
+type config struct {
+	databaseURL string
+	secret      []byte
+	supabaseURL string
+	issuer      string
+	jwtSecret   string
+	flagsURL    string
+	origins     []string
+	port        string
+	ipHeader    string
+}
+
+// loadConfig reads the environment and refuses to start on anything unsafe.
+func loadConfig(getenv func(string) string) (config, error) {
+	c := config{
+		databaseURL: getenv("DATABASE_URL"),
+		secret:      []byte(getenv("DAILY_SECRET")),
+		supabaseURL: strings.TrimRight(getenv("SUPABASE_URL"), "/"),
+		jwtSecret:   getenv("SUPABASE_JWT_SECRET"),
+		flagsURL:    strings.TrimRight(getenv("FLAGS_BASE_URL"), "/"),
+		port:        getenv("PORT"),
+		ipHeader:    getenv("CLIENT_IP_HEADER"),
+	}
+	for name, value := range map[string]string{
+		"DATABASE_URL": c.databaseURL, "SUPABASE_URL": c.supabaseURL, "FLAGS_BASE_URL": c.flagsURL,
+	} {
+		if value == "" {
+			return c, fmt.Errorf("%s is not set", name)
+		}
+	}
+	if len(c.secret) < 32 {
+		return c, errors.New("DAILY_SECRET must be at least 32 characters")
+	}
+	for _, o := range strings.Split(getenv("ALLOWED_ORIGINS"), ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			c.origins = append(c.origins, o)
+		}
+	}
+	if len(c.origins) == 0 {
+		return c, errors.New("ALLOWED_ORIGINS is not set")
+	}
+	if slicesContain(c.origins, "*") {
+		return c, errors.New("ALLOWED_ORIGINS must list origins, not *")
+	}
+	c.issuer = c.supabaseURL + "/auth/v1"
+	if c.port == "" {
+		c.port = "8080"
+	}
+	return c, nil
+}
+
+func slicesContain(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
+			return true
+		}
+	}
+	return false
+}
+
+// clientIP names the caller for rate limiting. Behind a proxy, `header` is
+// the one it sets; the last address in it is the one the proxy itself added.
+func clientIP(header string) func(*http.Request) string {
+	return func(r *http.Request) string {
+		if header != "" {
+			if v := r.Header.Get(header); v != "" {
+				parts := strings.Split(v, ",")
+				return strings.TrimSpace(parts[len(parts)-1])
+			}
+		}
+		host, _, err := net.SplitHostPort(r.RemoteAddr)
+		if err != nil {
+			return r.RemoteAddr
+		}
+		return host
+	}
+}
+
+func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	if err := run(); err != nil {
+		slog.Error("daily server stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := loadConfig(os.Getenv)
+	if err != nil {
+		return err
+	}
+	g, err := geo.Load()
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := pgxpool.New(ctx, cfg.databaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if err := pool.Ping(ctx); err != nil {
+		return fmt.Errorf("database: %w", err)
+	}
+
+	handler := api.New(api.Config{
+		Geo:            g,
+		Store:          store.NewPostgres(pool),
+		Auth:           auth.New(cfg.supabaseURL, cfg.issuer, cfg.jwtSecret),
+		Flags:          api.NewHTTPFlags(cfg.flagsURL),
+		Secret:         cfg.secret,
+		Now:            time.Now,
+		AllowedOrigins: cfg.origins,
+		// 60 requests at once, then one every two seconds: far above a day's play.
+		Limiter:  api.NewLimiter(60, 0.5),
+		ClientIP: clientIP(cfg.ipHeader),
+	})
+	srv := &http.Server{
+		Addr:              ":" + cfg.port,
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	go func() {
+		<-ctx.Done()
+		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		srv.Shutdown(shutdown)
+	}()
+	slog.Info("daily server listening", "addr", srv.Addr)
+	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}

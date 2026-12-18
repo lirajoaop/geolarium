@@ -1,0 +1,156 @@
+package auth
+
+import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/json"
+	"math/big"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+const issuer = "http://project.test/auth/v1"
+
+type fixture struct {
+	key    *ecdsa.PrivateKey
+	server *httptest.Server
+	hits   int
+}
+
+func newFixture(t *testing.T) *fixture {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &fixture{key: key}
+	f.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		f.hits++
+		pad := func(n *big.Int) string { return base64.RawURLEncoding.EncodeToString(n.FillBytes(make([]byte, 32))) }
+		json.NewEncoder(w).Encode(map[string]any{"keys": []map[string]string{{
+			"kty": "EC", "crv": "P-256", "alg": "ES256", "use": "sig", "kid": "k1",
+			"x": pad(key.X), "y": pad(key.Y),
+		}}})
+	}))
+	t.Cleanup(f.server.Close)
+	return f
+}
+
+func (f *fixture) token(t *testing.T, mutate func(*jwt.RegisteredClaims, jwt.MapClaims)) string {
+	t.Helper()
+	reg := jwt.RegisteredClaims{
+		Subject:   "11111111-1111-1111-1111-111111111111",
+		Issuer:    issuer,
+		Audience:  jwt.ClaimStrings{"authenticated"},
+		ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+	}
+	claims := jwt.MapClaims{"role": "authenticated"}
+	if mutate != nil {
+		mutate(&reg, claims)
+	}
+	claims["sub"], claims["iss"], claims["aud"], claims["exp"] = reg.Subject, reg.Issuer, reg.Audience, reg.ExpiresAt
+	if reg.Subject == "" {
+		delete(claims, "sub")
+	}
+	tok := jwt.NewWithClaims(jwt.SigningMethodES256, claims)
+	tok.Header["kid"] = "k1"
+	s, err := tok.SignedString(f.key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestVerifyAcceptsAValidToken(t *testing.T) {
+	f := newFixture(t)
+	v := New(f.server.URL, issuer, "")
+	sub, err := v.Verify(f.token(t, nil))
+	if err != nil || sub != "11111111-1111-1111-1111-111111111111" {
+		t.Fatalf("got %q, %v", sub, err)
+	}
+}
+
+func TestVerifyRejects(t *testing.T) {
+	f := newFixture(t)
+	v := New(f.server.URL, issuer, "")
+	other, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	forged := jwt.NewWithClaims(jwt.SigningMethodES256, jwt.MapClaims{
+		"sub": "x", "iss": issuer, "aud": "authenticated", "role": "authenticated",
+		"exp": time.Now().Add(time.Hour).Unix(),
+	})
+	forged.Header["kid"] = "k1"
+	forgedToken, _ := forged.SignedString(other)
+
+	cases := map[string]string{
+		"signed by another key": forgedToken,
+		"expired": f.token(t, func(r *jwt.RegisteredClaims, _ jwt.MapClaims) {
+			r.ExpiresAt = jwt.NewNumericDate(time.Now().Add(-time.Minute))
+		}),
+		"wrong issuer":   f.token(t, func(r *jwt.RegisteredClaims, _ jwt.MapClaims) { r.Issuer = "http://evil.test" }),
+		"wrong audience": f.token(t, func(r *jwt.RegisteredClaims, _ jwt.MapClaims) { r.Audience = jwt.ClaimStrings{"other"} }),
+		"anon role":      f.token(t, func(_ *jwt.RegisteredClaims, c jwt.MapClaims) { c["role"] = "anon" }),
+		"no subject":     f.token(t, func(r *jwt.RegisteredClaims, _ jwt.MapClaims) { r.Subject = "" }),
+		"garbage":        "not.a.jwt",
+	}
+	for name, token := range cases {
+		if sub, err := v.Verify(token); err == nil {
+			t.Errorf("%s: accepted, sub %q", name, sub)
+		}
+	}
+}
+
+func TestVerifyRejectsNoneAlgorithm(t *testing.T) {
+	f := newFixture(t)
+	v := New(f.server.URL, issuer, "")
+	tok := jwt.NewWithClaims(jwt.SigningMethodNone, jwt.MapClaims{
+		"sub": "x", "iss": issuer, "aud": "authenticated", "role": "authenticated",
+		"exp": time.Now().Add(time.Hour).Unix(),
+	})
+	tok.Header["kid"] = "k1"
+	s, _ := tok.SignedString(jwt.UnsafeAllowNoneSignatureType)
+	if _, err := v.Verify(s); err == nil {
+		t.Error("accepted an unsigned token")
+	}
+}
+
+func TestVerifyCachesTheKeys(t *testing.T) {
+	f := newFixture(t)
+	v := New(f.server.URL, issuer, "")
+	for i := 0; i < 3; i++ {
+		if _, err := v.Verify(f.token(t, nil)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if f.hits != 1 {
+		t.Errorf("fetched the keys %d times, want 1", f.hits)
+	}
+}
+
+func TestVerifyHS256WithTheSharedSecret(t *testing.T) {
+	secret := "super-secret-jwt-token-with-at-least-32-characters-long"
+	v := New("http://unused.invalid", issuer, secret)
+	mk := func(key string) string {
+		tok := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+			"sub": "u1", "iss": issuer, "aud": "authenticated", "role": "authenticated",
+			"exp": time.Now().Add(time.Hour).Unix(),
+		})
+		s, _ := tok.SignedString([]byte(key))
+		return s
+	}
+	if sub, err := v.Verify(mk(secret)); err != nil || sub != "u1" {
+		t.Errorf("valid HS256: %q, %v", sub, err)
+	}
+	if _, err := v.Verify(mk("another secret that is long enough 123")); err == nil {
+		t.Error("accepted HS256 signed with the wrong secret")
+	}
+	// Without the secret configured, HS256 is never accepted.
+	if _, err := New("http://unused.invalid", issuer, "").Verify(mk(secret)); err == nil {
+		t.Error("accepted HS256 with no secret configured")
+	}
+}

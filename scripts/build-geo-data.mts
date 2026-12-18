@@ -3,6 +3,7 @@
  *   - src/data/countries.json  playable countries with PT/EN names and hint facts
  *   - src/data/distances.json  border-to-border distance matrix in km
  *   - src/data/world.json      simplified map topology the globe draws
+ *   - server/internal/geo/geo.json  what the daily server needs: ids, positions, hint facts, distances
  *
  * Run with: npm run data
  */
@@ -20,6 +21,7 @@ import { PT_CAPITALS } from "./pt-capitals.mts";
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "src", "data");
+const serverDir = join(root, "server", "internal", "geo");
 
 type RawCountry = {
   name: { common: string; official: string };
@@ -302,6 +304,25 @@ writeFileSync(join(outDir, "countries.json"), JSON.stringify(countries, null, 2)
 writeFileSync(
   join(outDir, "distances.json"),
   JSON.stringify({ ids: playable.map((c) => c.cca3), km }) + "\n",
+);
+
+// The daily server knows each country's position and hint facts, never names or aliases.
+mkdirSync(serverDir, { recursive: true });
+writeFileSync(
+  join(serverDir, "geo.json"),
+  JSON.stringify({
+    countries: countries.map((c) => ({
+      id: c.id,
+      iso2: c.iso2,
+      lat: c.latlng[0],
+      lng: c.latlng[1],
+      subregion: c.subregion,
+      languages: c.languages.map((l) => l.code),
+      currencies: c.currencies.map((cur) => cur.code),
+      initial: { pt: c.name.pt.charAt(0).toLocaleUpperCase("pt"), en: c.name.en.charAt(0).toLocaleUpperCase("en") },
+    })),
+    km,
+  }) + "\n",
 );
 
 console.log(

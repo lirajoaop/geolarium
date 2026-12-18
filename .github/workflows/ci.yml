@@ -16,7 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Generated data is up to date
-        run: npm run data && git diff --exit-code src/data
+        run: npm run data && git diff --exit-code src/data server/internal/geo
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -34,3 +34,26 @@ jobs:
         run: supabase db start
       - name: pgTAP tests
         run: supabase test db
+
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      # The store tests run against the real schema, as the service's own role.
+      - name: Start the database and apply the migrations
+        run: supabase db start
+      - name: Vet and test
+        working-directory: server
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          gofmt -l . | tee /dev/stderr | (! read)
+          go vet ./...
+          go test -race ./...
