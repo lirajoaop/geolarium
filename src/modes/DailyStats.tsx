@@ -20,7 +20,7 @@ function Figure({ value, label }: { value: string | number; label: string }) {
 /** One horizontal bar, as long as its count relative to the tallest. */
 function Row({ label, count, max, fill, name }: { label: string; count: number; max: number; fill: string; name: string }) {
   return (
-    <li className="grid grid-cols-[5.5rem_1fr] items-center gap-2 text-[0.8125rem]" aria-label={name}>
+    <li className="col-span-full grid grid-cols-subgrid items-center text-[0.8125rem]" aria-label={name}>
       <span className="text-right text-muted tabular-nums" aria-hidden>
         {label}
       </span>
@@ -50,7 +50,7 @@ function ModeStats({ mode, stats, t }: { mode: PlayableMode; stats: Stats; t: Co
       ) : (
         <>
           <p className="mt-4 mb-1.5 text-[0.875rem] font-semibold">{s.distribution}</p>
-          <ol className="grid gap-1" aria-label={s.distributionLabel(name)}>
+          <ol className="grid grid-cols-[max-content_1fr] gap-x-2 gap-y-1" aria-label={s.distributionLabel(name)}>
             {stats.distribution.map((count, i) => (
               <Row key={i} label={String(i + 1)} count={count} max={max} fill="bg-verdete" name={s.guessBar(i + 1, count)} />
             ))}
