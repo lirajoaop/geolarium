@@ -189,3 +189,31 @@ func TestAnUnrankedRoundIsNotHandedToTheSync(t *testing.T) {
 		t.Error("the play forgot it is unranked")
 	}
 }
+
+func TestARoundStillEndsWhenThePlayerIsOverTheQuota(t *testing.T) {
+	s, admin, user := open(t)
+	ctx := context.Background()
+	// Fill the player's rows to the cap (20000), so one more is refused.
+	if _, err := admin.Exec(ctx,
+		`insert into public.progress_events (user_id, id, body)
+		 select $1, 'e' || g, jsonb_build_object('id', 'e' || g, 'kind', 'legacy')
+		 from generate_series(1, 20000) g`, user); err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.Update(ctx, user, daily.Flag, 90006, "BRA", func(p daily.Play) (daily.Play, error) {
+		p.Guesses, p.Status = append(p.Guesses, "BRA"), daily.Won
+		return p, nil
+	})
+	if err != nil || p.Status != daily.Won {
+		t.Fatalf("the winning guess failed: %+v %v", p, err)
+	}
+	got, found, _ := s.Play(ctx, user, daily.Flag, 90006)
+	if !found || got.Status != daily.Won {
+		t.Errorf("the play was not saved as won: %+v", got)
+	}
+	var rounds int
+	admin.QueryRow(ctx, "select count(*) from public.daily_rounds where user_id = $1", user).Scan(&rounds)
+	if rounds != 0 {
+		t.Errorf("%d rounds synced past the quota", rounds)
+	}
+}

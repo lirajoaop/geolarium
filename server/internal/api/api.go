@@ -125,8 +125,10 @@ type request struct {
 	Day   *int   `json:"day"`
 	Guess string `json:"guess"`
 	Hints int    `json:"hints"`
-	// Prior is how many guesses the device holds before this move (see daily.Align).
-	Prior int `json:"prior"`
+	// Prior is how many guesses the device holds before this move (see
+	// daily.Align). A signed-in move must send it: missing, it is refused
+	// rather than read as zero.
+	Prior *int `json:"prior"`
 }
 
 func decode(w http.ResponseWriter, r *http.Request) (request, bool) {
@@ -136,6 +138,24 @@ func decode(w http.ResponseWriter, r *http.Request) (request, bool) {
 		return req, false
 	}
 	return req, true
+}
+
+// move reads a guess, hint or surrender: who sends it, what it asks and which round, all checked.
+func (s *server) move(w http.ResponseWriter, r *http.Request) (string, request, target, bool) {
+	user, ok := s.user(w, r)
+	if !ok {
+		return "", request{}, target{}, false
+	}
+	req, ok := decode(w, r)
+	if !ok {
+		return "", request{}, target{}, false
+	}
+	if user != "" && (req.Prior == nil || *req.Prior < 0) {
+		fail(w, http.StatusBadRequest, "bad_request")
+		return "", request{}, target{}, false
+	}
+	t, ok := s.round(w, r, req.Mode, req.Day, user)
+	return user, req, t, ok
 }
 
 // target is a round named by a request, checked.
@@ -222,15 +242,7 @@ func revealed(p daily.Play, answer string) *string {
 }
 
 func (s *server) guess(w http.ResponseWriter, r *http.Request) {
-	user, ok := s.user(w, r)
-	if !ok {
-		return
-	}
-	req, ok := decode(w, r)
-	if !ok {
-		return
-	}
-	t, ok := s.round(w, r, req.Mode, req.Day, user)
+	user, req, t, ok := s.move(w, r)
 	if !ok {
 		return
 	}
@@ -255,7 +267,7 @@ func (s *server) guess(w http.ResponseWriter, r *http.Request) {
 	}
 	if user != "" {
 		play, err = s.Store.Update(r.Context(), user, t.mode, t.day, answer, func(p daily.Play) (daily.Play, error) {
-			next, _, err := daily.Guess(daily.Align(p, req.Prior), answer, req.Guess, s.Geo)
+			next, _, err := daily.Guess(daily.Align(p, *req.Prior), answer, req.Guess, s.Geo)
 			return next, err
 		})
 		if err != nil {
@@ -272,15 +284,7 @@ func (s *server) guess(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) hint(w http.ResponseWriter, r *http.Request) {
-	user, ok := s.user(w, r)
-	if !ok {
-		return
-	}
-	req, ok := decode(w, r)
-	if !ok {
-		return
-	}
-	t, ok := s.round(w, r, req.Mode, req.Day, user)
+	user, req, t, ok := s.move(w, r)
 	if !ok {
 		return
 	}
@@ -296,7 +300,7 @@ func (s *server) hint(w http.ResponseWriter, r *http.Request) {
 	}
 	if user != "" {
 		play, err := s.Store.Update(r.Context(), user, t.mode, t.day, answer, func(p daily.Play) (daily.Play, error) {
-			return daily.TakeHint(daily.Align(p, req.Prior), t.mode)
+			return daily.TakeHint(daily.Align(p, *req.Prior), t.mode)
 		})
 		if err != nil {
 			if !ruleError(w, err) {
@@ -311,15 +315,7 @@ func (s *server) hint(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) giveUp(w http.ResponseWriter, r *http.Request) {
-	user, ok := s.user(w, r)
-	if !ok {
-		return
-	}
-	req, ok := decode(w, r)
-	if !ok {
-		return
-	}
-	t, ok := s.round(w, r, req.Mode, req.Day, user)
+	user, req, t, ok := s.move(w, r)
 	if !ok {
 		return
 	}
@@ -328,17 +324,19 @@ func (s *server) giveUp(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, err)
 		return
 	}
-	// An anonymous request keeps no state, so it costs one call to learn the
-	// day's answer. The game needs it all the same: the round ends on it (the
-	// result, the country card, the atlas and the share). An anonymous player
-	// therefore cannot be ranked.
+	// An anonymous surrender is answered with the day's answer, since the
+	// round ends on it (the result, the country card, the atlas, the share);
+	// one call is enough to learn it. Anonymous rounds are never ranked
+	// because the server keeps no state for them, so nothing they claim can
+	// be checked; this call is not the reason. Signed-in players can be
+	// probed the same way (ADR 2).
 	play := daily.Play{Status: daily.Lost}
 	if user != "" {
 		play, err = s.Store.Update(r.Context(), user, t.mode, t.day, answer, func(p daily.Play) (daily.Play, error) {
 			if p.Finished() {
 				return p, daily.ErrFinished
 			}
-			return daily.GiveUp(daily.Align(p, req.Prior)), nil
+			return daily.GiveUp(daily.Align(p, *req.Prior)), nil
 		})
 		if err != nil {
 			if !ruleError(w, err) {

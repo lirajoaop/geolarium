@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -32,6 +33,7 @@ type config struct {
 	origins     []string
 	port        string
 	ipHeader    string
+	ipHops      int
 }
 
 // loadConfig reads the environment and refuses to start on anything unsafe.
@@ -66,6 +68,14 @@ func loadConfig(getenv func(string) string) (config, error) {
 	if slicesContain(c.origins, "*") {
 		return c, errors.New("ALLOWED_ORIGINS must list origins, not *")
 	}
+	c.ipHops = 1
+	if v := getenv("TRUSTED_PROXIES"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return c, errors.New("TRUSTED_PROXIES must be a whole number of 1 or more")
+		}
+		c.ipHops = n
+	}
 	c.issuer = c.supabaseURL + "/auth/v1"
 	if c.port == "" {
 		c.port = "8080"
@@ -82,14 +92,17 @@ func slicesContain(list []string, s string) bool {
 	return false
 }
 
-// clientIP names the caller for rate limiting. Behind a proxy, `header` is
-// the one it sets; the last address in it is the one the proxy itself added.
-func clientIP(header string) func(*http.Request) string {
+// clientIP names the caller for rate limiting. Behind proxies, `header` is
+// the list they append to and `hops` how many of them there are: each adds one
+// address at the end, so the caller is `hops` entries from the end. Anything
+// before it was sent by the caller and is not trusted.
+func clientIP(header string, hops int) func(*http.Request) string {
 	return func(r *http.Request) string {
 		if header != "" {
 			if v := r.Header.Get(header); v != "" {
 				parts := strings.Split(v, ",")
-				return strings.TrimSpace(parts[len(parts)-1])
+				i := max(len(parts)-hops, 0)
+				return strings.TrimSpace(parts[i])
 			}
 		}
 		host, _, err := net.SplitHostPort(r.RemoteAddr)
@@ -112,6 +125,9 @@ func run() error {
 	cfg, err := loadConfig(os.Getenv)
 	if err != nil {
 		return err
+	}
+	if cfg.ipHeader == "" {
+		slog.Warn("CLIENT_IP_HEADER is not set: behind a proxy every caller shares one rate limit")
 	}
 	g, err := geo.Load()
 	if err != nil {
@@ -139,7 +155,7 @@ func run() error {
 		AllowedOrigins: cfg.origins,
 		// 60 requests at once, then one every two seconds: far above a day's play.
 		Limiter:  api.NewLimiter(60, 0.5),
-		ClientIP: clientIP(cfg.ipHeader),
+		ClientIP: clientIP(cfg.ipHeader, cfg.ipHops),
 	})
 	srv := &http.Server{
 		Addr:              ":" + cfg.port,

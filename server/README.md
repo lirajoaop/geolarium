@@ -26,7 +26,8 @@ never holds it. It reads and writes the same Postgres as Supabase (tables `daily
 | `FLAGS_BASE_URL` | Where the site serves `<iso2>.svg`, e.g. `https://geolarium.vercel.app/flags` |
 | `ALLOWED_ORIGINS` | Comma-separated origins of the site (CORS); `*` is refused |
 | `PORT` | Defaults to 8080 |
-| `CLIENT_IP_HEADER` | Behind a proxy, the header holding the caller's address (its last entry is used) |
+| `CLIENT_IP_HEADER` | Behind a proxy, the header holding the caller's address, e.g. `X-Forwarded-For` |
+| `TRUSTED_PROXIES` | How many proxies append to that header (default 1); the caller is that many entries from the end |
 
 The migration creates the `daily_server` role with no login. Whoever deploys gives it one:
 `alter role daily_server login password '...'`, and `DATABASE_URL` uses that role. It can touch
@@ -55,3 +56,32 @@ TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres go tes
 ```
 
 `Dockerfile` builds a small static image (Railway can build it from this folder).
+
+## Deploy
+
+1. **Database.** Apply the migrations to the Supabase project (`npx supabase link`, `npx supabase db push`
+   from the repo root). In its SQL editor give the role a login:
+   `alter role daily_server login password '<long random password>'`.
+2. **Connection string.** Use the project's connection pooler in session mode, with the role as user:
+   `postgresql://daily_server.<project-ref>:<password>@<pooler-host>:5432/postgres`. Not transaction
+   mode (port 6543): pgx caches prepared statements, which that mode does not keep.
+3. **Service.** On Railway, create a service from this repository with `server/` as the root directory;
+   it builds the `Dockerfile`. Railway sets `PORT`. Set the variables in the table above, with
+   `CLIENT_IP_HEADER=X-Forwarded-For` and `TRUSTED_PROXIES` set to how many entries the platform's
+   proxies append (check once with a request that sends its own `X-Forwarded-For`: the entry the
+   service picks must be your real address, not the one you sent). Without the header every caller
+   shares one rate limit; the service logs a warning at start.
+4. **Health.** Point the health check at `/healthz`.
+5. **Site.** Set `NEXT_PUBLIC_DAILY_API_URL` to the service's URL on Vercel and redeploy. Until then the
+   site derives the daily in the browser, as before.
+
+### Rotating `DAILY_SECRET`
+
+Answers are frozen in `daily_answers` the first time anyone asks, so changing the secret never changes
+a day already played. It does change every day not yet asked, which is the point if the secret leaked.
+Set the new value and restart; nothing else is needed. Keep the old one out of the repository and logs.
+
+### Limits of one instance
+
+The rate limit lives in memory: with more than one instance each keeps its own count. Run one instance
+until that matters.

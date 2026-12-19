@@ -62,15 +62,42 @@ func TestLoadConfigRefusesWhatWouldBeUnsafe(t *testing.T) {
 func TestClientIPFromTheProxyHeader(t *testing.T) {
 	r := httptest.NewRequest("GET", "/", nil)
 	r.RemoteAddr = "10.0.0.1:5555"
-	r.Header.Set("X-Real-IP", "203.0.113.9, 198.51.100.4")
-	if got := clientIP("")(r); got != "10.0.0.1" {
+	// The caller sent 203.0.113.9 itself; the first proxy added 198.51.100.4, the second 192.0.2.7.
+	r.Header.Set("X-Forwarded-For", "203.0.113.9, 198.51.100.4, 192.0.2.7")
+	if got := clientIP("", 1)(r); got != "10.0.0.1" {
 		t.Errorf("without a trusted header: %q", got)
 	}
-	if got := clientIP("X-Real-IP")(r); got != "198.51.100.4" {
-		t.Errorf("with a trusted header: %q", got)
+	if got := clientIP("X-Forwarded-For", 1)(r); got != "192.0.2.7" {
+		t.Errorf("one proxy: %q", got)
 	}
-	r.Header.Del("X-Real-IP")
-	if got := clientIP("X-Real-IP")(r); got != "10.0.0.1" {
+	if got := clientIP("X-Forwarded-For", 2)(r); got != "198.51.100.4" {
+		t.Errorf("two proxies: %q", got)
+	}
+	if got := clientIP("X-Forwarded-For", 9)(r); got != "203.0.113.9" {
+		t.Errorf("more proxies than entries: %q", got)
+	}
+	r.Header.Del("X-Forwarded-For")
+	if got := clientIP("X-Forwarded-For", 1)(r); got != "10.0.0.1" {
 		t.Errorf("header missing: %q", got)
+	}
+}
+
+func TestTrustedProxies(t *testing.T) {
+	c, _ := loadConfig(env(valid))
+	if c.ipHops != 1 {
+		t.Errorf("default hops %d", c.ipHops)
+	}
+	for value, ok := range map[string]bool{"2": true, "0": false, "-1": false, "two": false} {
+		m := map[string]string{"TRUSTED_PROXIES": value}
+		for k, v := range valid {
+			m[k] = v
+		}
+		c, err := loadConfig(env(m))
+		if (err == nil) != ok {
+			t.Errorf("TRUSTED_PROXIES=%s: err %v", value, err)
+		}
+		if ok && c.ipHops != 2 {
+			t.Errorf("TRUSTED_PROXIES=%s: hops %d", value, c.ipHops)
+		}
 	}
 }

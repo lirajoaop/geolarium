@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/big"
 	"net/http"
 	"sync"
@@ -23,7 +24,8 @@ type Verifier interface {
 }
 
 // Keys checks tokens against the project's published signing keys (JWKS),
-// fetched on first use and again when a token names a key it does not hold.
+// fetched on first use, again when a token names a key it does not hold, and
+// again once the copy is older than keysMaxAge, so a revoked key stops working.
 // A shared secret, when given, also accepts HS256 tokens (legacy projects and
 // the local stack).
 type Keys struct {
@@ -31,14 +33,19 @@ type Keys struct {
 	issuer  string
 	secret  []byte
 	client  *http.Client
+	now     func() time.Time
 
 	mu      sync.Mutex
 	keys    map[string]any
-	fetched time.Time
+	fetched time.Time // when the keys held were fetched
+	tried   time.Time // when a fetch was last attempted
 }
 
 // refetchAfter keeps a flood of tokens with unknown key ids from hammering the project.
 const refetchAfter = time.Minute
+
+// keysMaxAge bounds how long a key removed from the project keeps being accepted.
+const keysMaxAge = time.Hour
 
 // New builds a verifier for a Supabase project: baseURL is the project URL
 // (the keys live at /auth/v1/.well-known/jwks.json) and issuer the expected `iss`.
@@ -49,6 +56,7 @@ func New(baseURL, issuer, hmacSecret string) *Keys {
 		secret:  []byte(hmacSecret),
 		client:  &http.Client{Timeout: 5 * time.Second},
 		keys:    map[string]any{},
+		now:     time.Now,
 	}
 }
 
@@ -85,10 +93,20 @@ func (k *Keys) keyFor(t *jwt.Token) (any, error) {
 	kid, _ := t.Header["kid"].(string)
 	k.mu.Lock()
 	defer k.mu.Unlock()
+	now := k.now()
+	recentlyTried := !k.tried.IsZero() && now.Sub(k.tried) < refetchAfter
+	if !k.fetched.IsZero() && now.Sub(k.fetched) >= keysMaxAge && !recentlyTried {
+		// A failed refresh keeps the old keys: the project being briefly
+		// unreachable should not sign everyone out.
+		if err := k.fetch(); err != nil {
+			slog.Warn("refreshing signing keys failed; keeping the cached ones", "error", err)
+		}
+		recentlyTried = true
+	}
 	if key, ok := k.keys[kid]; ok {
 		return key, nil
 	}
-	if time.Since(k.fetched) < refetchAfter && !k.fetched.IsZero() {
+	if recentlyTried {
 		return nil, fmt.Errorf("unknown key %q", kid)
 	}
 	if err := k.fetch(); err != nil {
@@ -111,6 +129,7 @@ type jwk struct {
 }
 
 func (k *Keys) fetch() error {
+	k.tried = k.now()
 	resp, err := k.client.Get(k.jwksURL)
 	if err != nil {
 		return fmt.Errorf("fetching keys: %w", err)
@@ -131,7 +150,7 @@ func (k *Keys) fetch() error {
 			keys[j.Kid] = key
 		}
 	}
-	k.keys, k.fetched = keys, time.Now()
+	k.keys, k.fetched = keys, k.now()
 	return nil
 }
 
