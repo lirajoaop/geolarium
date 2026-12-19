@@ -2,7 +2,7 @@
 -- server's own role, which can do the diário's work and nothing more.
 -- Run with `npx supabase test db`.
 begin;
-select plan(17);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com');
@@ -72,6 +72,25 @@ select lives_ok(
   'the server hands the finished round to the sync'
 );
 select throws_ok($$ select * from auth.users $$, '42501', null, 'the server role cannot read accounts');
+
+-- And nothing beyond the diário: no one's progress, no reading or rewriting the
+-- synced rounds, no deleting, no account functions.
+select throws_ok($$ select * from public.progress_events $$, '42501', null, 'the server cannot read progress');
+select throws_ok(
+  $$ insert into public.progress_events (user_id, id, body)
+     values ('00000000-0000-0000-0000-00000000000a', 'e1', '{"id":"e1","kind":"legacy"}') $$,
+  '42501', null, 'the server cannot write progress'
+);
+select throws_ok($$ select * from public.daily_rounds $$, '42501', null, 'the server cannot read synced rounds');
+select throws_ok($$ update public.daily_rounds set round = '{}' $$, '42501', null, 'the server cannot rewrite synced rounds');
+select throws_ok($$ delete from public.daily_rounds $$, '42501', null, 'the server cannot delete synced rounds');
+select throws_ok($$ delete from public.daily_plays $$, '42501', null, 'the server cannot delete plays');
+select throws_ok($$ delete from public.daily_answers $$, '42501', null, 'the server cannot delete answers');
+select throws_ok($$ select public.delete_account() $$, '42501', null, 'the server cannot delete accounts');
+select throws_ok(
+  $$ select public.push_progress('[]'::jsonb, '[]'::jsonb) $$,
+  '42501', null, 'the server cannot push progress'
+);
 reset role;
 
 -- A play belongs to its player: it goes when they delete their account.

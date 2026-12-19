@@ -98,24 +98,33 @@ function useServerDailyRound(mode: PlayableMode) {
     });
   }
 
+  /** Brings in the round the server holds; false when it could not be read. */
+  async function pull(isCancelled = () => false): Promise<boolean> {
+    try {
+      const server = roundFromState(await dailyApi.state(mode, day));
+      if (server && !isCancelled()) change((now) => adoptServerRound(now, server));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** True when the server says the round already ended (on another device) and that round was brought in. */
+  async function endedElsewhere(error: unknown): Promise<boolean> {
+    return signedIn && error instanceof DailyApiError && error.code === "finished" && (await pull());
+  }
+
   // Picks up the round another device (or an earlier visit) left on the server.
   useEffect(() => {
     if (!signedIn) return;
     const local = readProgress().daily[mode][day];
     if (local && local.status !== "playing") return;
     let cancelled = false;
-    dailyApi
-      .state(mode, day)
-      .then((state) => {
-        const server = roundFromState(state);
-        if (!server || cancelled) return;
-        change((now) => adoptServerRound(now, server));
-      })
-      .catch(() => {});
+    pull(() => cancelled);
     return () => {
       cancelled = true;
     };
-    // `change` only closes over `mode` and `day`.
+    // `pull` only closes over `mode` and `day`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn, mode, day]);
 
@@ -128,6 +137,7 @@ function useServerDailyRound(mode: PlayableMode) {
       change((r) => applyReply(r, reply));
       return null;
     } catch (error) {
+      if (await endedElsewhere(error)) return null;
       return failure(error);
     }
   }
@@ -137,8 +147,9 @@ function useServerDailyRound(mode: PlayableMode) {
     try {
       const { target } = await dailyApi.giveUp(mode, day, now.guesses.length);
       change((r) => applyGiveUp(r, target));
-    } catch {
+    } catch (error) {
       // Offline: the round stays in play, and giving up works again once the server is back.
+      await endedElsewhere(error);
     }
   }
 
@@ -147,8 +158,9 @@ function useServerDailyRound(mode: PlayableMode) {
     try {
       const facts = await dailyApi.hint(mode, day, now.hints + 1, now.guesses.length);
       change((r) => applyHintFacts(r, facts));
-    } catch {
+    } catch (error) {
       // As with giving up: nothing changes while the server cannot be reached.
+      await endedElsewhere(error);
     }
   }
 

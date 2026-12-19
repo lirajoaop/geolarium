@@ -210,6 +210,10 @@ func TestRequestsAreValidated(t *testing.T) {
 		{"bad json", e.call("POST", "/v1/daily/guess", "", "not an object"), 400},
 		{"wrong method", e.call("GET", "/v1/daily/guess", "", nil), 405},
 		{"unknown route", e.call("GET", "/v1/nope", "", nil), 404},
+		{"signed in, no prior", e.call("POST", "/v1/daily/guess", "tok-ana", map[string]any{"mode": "flag", "day": today, "guess": "BRA"}), 400},
+		{"signed in, negative prior", e.guessAfter("tok-ana", "flag", today, "BRA", -1), 400},
+		{"signed in, surrender with no prior", e.call("POST", "/v1/daily/giveup", "tok-ana", map[string]any{"mode": "flag", "day": today}), 400},
+		{"anonymous, no prior", e.call("POST", "/v1/daily/guess", "", map[string]any{"mode": "flag", "day": today, "guess": "BRA"}), 200},
 	}
 	for _, c := range cases {
 		if c.r.code != c.want {
@@ -293,7 +297,7 @@ func TestNewRoundsOnlyForToday(t *testing.T) {
 
 func TestHintsOnlyInOvertime(t *testing.T) {
 	e := setup(t)
-	if r := e.call("POST", "/v1/daily/hint", "tok-ana", map[string]any{"mode": "flag", "day": today}); r.code != 409 || r.body["error"] != "no_hint" {
+	if r := e.call("POST", "/v1/daily/hint", "tok-ana", map[string]any{"mode": "flag", "day": today, "prior": len(e.store.plays[key("ana", daily.Flag, today)].Guesses)}); r.code != 409 || r.body["error"] != "no_hint" {
 		t.Errorf("hint with no guesses: %d %s", r.code, r.raw)
 	}
 	var skip []string
@@ -302,12 +306,12 @@ func TestHintsOnlyInOvertime(t *testing.T) {
 		skip = append(skip, id)
 		e.guess("tok-ana", "flag", today, id)
 	}
-	r := e.call("POST", "/v1/daily/hint", "tok-ana", map[string]any{"mode": "flag", "day": today})
+	r := e.call("POST", "/v1/daily/hint", "tok-ana", map[string]any{"mode": "flag", "day": today, "prior": len(e.store.plays[key("ana", daily.Flag, today)].Guesses)})
 	hints, _ := r.body["hints"].([]any)
 	if r.code != 200 || len(hints) != 1 || hints[0].(map[string]any)["kind"] != "region" {
 		t.Fatalf("first hint: %d %s", r.code, r.raw)
 	}
-	r = e.call("POST", "/v1/daily/hint", "tok-ana", map[string]any{"mode": "flag", "day": today})
+	r = e.call("POST", "/v1/daily/hint", "tok-ana", map[string]any{"mode": "flag", "day": today, "prior": len(e.store.plays[key("ana", daily.Flag, today)].Guesses)})
 	if hints, _ = r.body["hints"].([]any); len(hints) != 2 {
 		t.Errorf("second hint: %s", r.raw)
 	}
@@ -332,7 +336,7 @@ func TestGiveUpRevealsTheAnswerAndEndsTheRound(t *testing.T) {
 	e := setup(t)
 	target := e.answer(daily.HotCold, today)
 	e.guess("tok-ana", "hotcold", today, e.wrong(daily.HotCold, today))
-	r := e.call("POST", "/v1/daily/giveup", "tok-ana", map[string]any{"mode": "hotcold", "day": today})
+	r := e.call("POST", "/v1/daily/giveup", "tok-ana", map[string]any{"mode": "hotcold", "day": today, "prior": len(e.store.plays[key("ana", daily.HotCold, today)].Guesses)})
 	if r.code != 200 || r.body["status"] != "lost" || r.body["target"] != target {
 		t.Fatalf("%d %s", r.code, r.raw)
 	}

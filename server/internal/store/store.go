@@ -6,8 +6,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lirajoaop/geolarium/server/internal/daily"
 )
@@ -102,10 +104,7 @@ func (s *Postgres) Update(ctx context.Context, user string, mode daily.Mode, day
 		return current, err
 	}
 	if justEnded && !next.Unranked {
-		if _, err := tx.Exec(ctx,
-			`insert into public.daily_rounds (user_id, mode, day, round) values ($1, $2, $3, $4::jsonb)
-			 on conflict do nothing`,
-			user, string(mode), day, string(next.RoundJSON(answer))); err != nil {
+		if err := handToSync(ctx, tx, user, mode, day, next.RoundJSON(answer)); err != nil {
 			return current, fmt.Errorf("handing the round to the sync: %w", err)
 		}
 	}
@@ -113,4 +112,31 @@ func (s *Postgres) Update(ctx context.Context, user string, mode daily.Mode, day
 		return current, err
 	}
 	return next, nil
+}
+
+// quotaExceeded is the error the row quota raises (private.enforce_progress_quota).
+const quotaExceeded = "54000"
+
+// handToSync copies a finished round to the player's synced rounds. A player
+// over their row quota keeps the play, which still ends: only the copy for
+// their other devices is skipped. The savepoint keeps that failure from
+// aborting the transaction.
+func handToSync(ctx context.Context, tx pgx.Tx, user string, mode daily.Mode, day int, round []byte) error {
+	sp, err := tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = sp.Exec(ctx,
+		`insert into public.daily_rounds (user_id, mode, day, round) values ($1, $2, $3, $4::jsonb)
+		 on conflict do nothing`,
+		user, string(mode), day, string(round))
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == quotaExceeded {
+		slog.Warn("round not synced: player over the row quota", "user", user, "mode", mode, "day", day)
+		return sp.Rollback(ctx)
+	}
+	if err != nil {
+		return err
+	}
+	return sp.Commit(ctx)
 }

@@ -21,6 +21,8 @@ type fixture struct {
 	key    *ecdsa.PrivateKey
 	server *httptest.Server
 	hits   int
+	// down makes the key endpoint fail; revoked makes it publish no keys.
+	down, revoked bool
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -32,6 +34,14 @@ func newFixture(t *testing.T) *fixture {
 	f := &fixture{key: key}
 	f.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.hits++
+		if f.down {
+			http.Error(w, "down", http.StatusServiceUnavailable)
+			return
+		}
+		if f.revoked {
+			json.NewEncoder(w).Encode(map[string]any{"keys": []any{}})
+			return
+		}
 		pad := func(n *big.Int) string { return base64.RawURLEncoding.EncodeToString(n.FillBytes(make([]byte, 32))) }
 		json.NewEncoder(w).Encode(map[string]any{"keys": []map[string]string{{
 			"kty": "EC", "crv": "P-256", "alg": "ES256", "use": "sig", "kid": "k1",
@@ -129,6 +139,50 @@ func TestVerifyCachesTheKeys(t *testing.T) {
 	}
 	if f.hits != 1 {
 		t.Errorf("fetched the keys %d times, want 1", f.hits)
+	}
+}
+
+func TestARevokedKeyStopsWorkingOnceTheCacheAges(t *testing.T) {
+	f := newFixture(t)
+	v := New(f.server.URL, issuer, "")
+	clock := time.Now()
+	v.now = func() time.Time { return clock }
+	if _, err := v.Verify(f.token(t, nil)); err != nil {
+		t.Fatal(err)
+	}
+	f.revoked = true
+	clock = clock.Add(keysMaxAge - time.Second)
+	if _, err := v.Verify(f.token(t, nil)); err != nil {
+		t.Errorf("a fresh cache is trusted: %v", err)
+	}
+	clock = clock.Add(2 * time.Second)
+	if _, err := v.Verify(f.token(t, nil)); err == nil {
+		t.Error("a key the project removed was still accepted after the cache aged")
+	}
+}
+
+func TestAFailedRefreshKeepsTheKeysAndIsNotRetriedAtOnce(t *testing.T) {
+	f := newFixture(t)
+	v := New(f.server.URL, issuer, "")
+	clock := time.Now()
+	v.now = func() time.Time { return clock }
+	if _, err := v.Verify(f.token(t, nil)); err != nil {
+		t.Fatal(err)
+	}
+	f.down = true
+	clock = clock.Add(keysMaxAge)
+	for i := 0; i < 3; i++ {
+		if _, err := v.Verify(f.token(t, nil)); err != nil {
+			t.Fatalf("the project being down signed the player out: %v", err)
+		}
+	}
+	if f.hits != 2 {
+		t.Errorf("fetched the keys %d times, want 2 (one refresh attempt)", f.hits)
+	}
+	clock = clock.Add(refetchAfter)
+	v.Verify(f.token(t, nil))
+	if f.hits != 3 {
+		t.Errorf("fetched the keys %d times, want 3 (retried after refetchAfter)", f.hits)
 	}
 }
 
