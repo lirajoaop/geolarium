@@ -25,7 +25,7 @@ import { ResultPanel } from "@/ui/ResultPanel";
 import type { GlobeArrow, GlobeBalloon, GlobePin } from "@/globe/Globe";
 import { BUTTON_QUIET } from "@/ui/styles";
 import { GLOBE, HORIZON_GLOBE, SKY } from "@/globe/styles";
-import { guessMessage, type BoardProps } from "./board";
+import { guessMessage, useMoveMessage, type BoardProps } from "./board";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
@@ -83,6 +83,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
 /** One Hot/Cold round: the globe of guesses coloured by distance, the input and the ranked list. */
 export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, result, introInTitle }: BoardProps) {
   const t = CONTENT[locale];
+  const [moveMessage, run] = useMoveMessage(t.guess);
   const overtime = inOvertime(round, limit);
   const used = round.guesses.length;
   const finished = round.status !== "playing";
@@ -228,6 +229,11 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
               t={t.guess}
               onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
             />
+            {moveMessage && (
+              <p className="mt-1 text-[0.9375rem] font-semibold text-(--error)" role="alert">
+                {moveMessage}
+              </p>
+            )}
             {overtime && (
               <OvertimePanel
                 round={round}
@@ -237,8 +243,8 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
                 locale={locale}
                 t={t.overtime}
                 giveUpLabel={t.hotcold.giveUp}
-                onHint={onHint}
-                onGiveUp={onGiveUp}
+                onHint={() => run(onHint)}
+                onGiveUp={() => run(onGiveUp)}
               />
             )}
           </>
@@ -274,7 +280,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
         )}
 
         {!finished && !overtime && used > 0 && (
-          <button type="button" className={`${BUTTON_QUIET} mt-4 w-full`} onClick={onGiveUp}>
+          <button type="button" className={`${BUTTON_QUIET} mt-4 w-full`} onClick={() => run(onGiveUp)}>
             {t.hotcold.giveUp}
           </button>
         )}

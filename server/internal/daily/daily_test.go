@@ -163,7 +163,7 @@ func TestTheLimitDoesNotEndTheRound(t *testing.T) {
 func TestHintsOnlyInOvertimeAndInOrder(t *testing.T) {
 	g := loadGeo(t)
 	p := Play{}
-	if _, err := TakeHint(p, Flag); !errors.Is(err, ErrNoHint) {
+	if _, err := TakeHint(p, Flag, len(p.Guesses), 0); !errors.Is(err, ErrNoHint) {
 		t.Errorf("hint before overtime: %v", err)
 	}
 	for _, id := range g.IDs() {
@@ -176,11 +176,11 @@ func TestHintsOnlyInOvertimeAndInOrder(t *testing.T) {
 	}
 	for want := 1; want <= 4; want++ {
 		var err error
-		if p, err = TakeHint(p, Flag); err != nil || p.Hints != want {
+		if p, err = TakeHint(p, Flag, len(p.Guesses), 0); err != nil || p.Hints != want {
 			t.Fatalf("hint %d: %v %+v", want, err, p)
 		}
 	}
-	if _, err := TakeHint(p, Flag); !errors.Is(err, ErrNoHint) {
+	if _, err := TakeHint(p, Flag, len(p.Guesses), 0); !errors.Is(err, ErrNoHint) {
 		t.Errorf("fifth hint: %v", err)
 	}
 }
@@ -229,5 +229,17 @@ func TestAlignKeepsARoundRankedWhenTheDeviceIsBehind(t *testing.T) {
 	}
 	if p := Align(Play{Guesses: []string{"ARG"}}, 0); p.Unranked {
 		t.Error("a device that never saw the server's round made it unranked")
+	}
+}
+
+// A round begun signed out: the server saw few guesses, the device is past the limit.
+func TestHintsCountTheGuessesTheDeviceHolds(t *testing.T) {
+	p := Align(Play{Guesses: []string{"BRA"}}, Limit(Flag))
+	p, err := TakeHint(p, Flag, Limit(Flag), 3)
+	if err != nil || p.Hints != 3 {
+		t.Fatalf("hint on a round begun signed out: %v %+v", err, p)
+	}
+	if _, err := TakeHint(Play{Guesses: []string{"BRA"}}, Flag, 1, 1); !errors.Is(err, ErrNoHint) {
+		t.Errorf("hint with too few guesses: %v", err)
 	}
 }

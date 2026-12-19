@@ -22,7 +22,7 @@ import { GuessInput } from "@/ui/GuessInput";
 import { GuessRow } from "@/ui/GuessRow";
 import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
-import { guessMessage, type BoardProps } from "./board";
+import { guessMessage, useMoveMessage, type BoardProps } from "./board";
 
 /** A tile of the flag veil, hatched like the paper it hides under. */
 const TILE =
@@ -127,6 +127,7 @@ export function FlagBoard({
   result,
 }: BoardProps & { tileSeed: number | string; flagUrl?: string }) {
   const t = CONTENT[locale];
+  const [moveMessage, run] = useMoveMessage(t.guess);
   const overtime = inOvertime(round, limit);
   const finished = round.status !== "playing";
   // The answer, once the round has ended: until then the daily server keeps it and serves the picture.
@@ -190,6 +191,11 @@ export function FlagBoard({
               t={t.guess}
               onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
             />
+            {moveMessage && (
+              <p className="mt-1 text-[0.9375rem] font-semibold text-(--error)" role="alert">
+                {moveMessage}
+              </p>
+            )}
             {overtime && (
               <OvertimePanel
                 round={round}
@@ -199,8 +205,8 @@ export function FlagBoard({
                 locale={locale}
                 t={t.overtime}
                 giveUpLabel={t.hotcold.giveUp}
-                onHint={onHint}
-                onGiveUp={onGiveUp}
+                onHint={() => run(onHint)}
+                onGiveUp={() => run(onGiveUp)}
               />
             )}
           </>

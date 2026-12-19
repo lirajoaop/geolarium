@@ -300,7 +300,7 @@ func (s *server) hint(w http.ResponseWriter, r *http.Request) {
 	}
 	if user != "" {
 		play, err := s.Store.Update(r.Context(), user, t.mode, t.day, answer, func(p daily.Play) (daily.Play, error) {
-			return daily.TakeHint(daily.Align(p, *req.Prior), t.mode)
+			return daily.TakeHint(daily.Align(p, *req.Prior), t.mode, *req.Prior, req.Hints)
 		})
 		if err != nil {
 			if !ruleError(w, err) {
@@ -392,6 +392,7 @@ func (s *server) state(w http.ResponseWriter, r *http.Request) {
 	hints, _ := s.Geo.Hints(answer, play.Hints)
 	reply(w, http.StatusOK, map[string]any{
 		"status": play.Status, "guesses": clues, "hints": hints, "target": revealed(play, answer),
+		"unranked": play.Unranked,
 	})
 }
 

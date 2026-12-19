@@ -461,3 +461,23 @@ func TestADeviceBehindTheServerKeepsTheRoundRanked(t *testing.T) {
 		t.Error("the whole round did not go to the sync")
 	}
 }
+
+// Seven guesses signed out, then sign in: the server saw one, the device is past the limit.
+func TestHintOnARoundBegunSignedOut(t *testing.T) {
+	e := setup(t)
+	var local []string
+	for len(local) < daily.Limit(daily.Flag) {
+		local = append(local, e.wrong(daily.Flag, today, local...))
+	}
+	if r := e.guessAfter("tok-ana", "flag", today, e.wrong(daily.Flag, today, local...), len(local)); r.code != 200 {
+		t.Fatalf("%d %s", r.code, r.raw)
+	}
+	r := e.call("POST", "/v1/daily/hint", "tok-ana", map[string]any{"mode": "flag", "day": today, "hints": 3, "prior": len(local) + 1})
+	if h, _ := r.body["hints"].([]any); r.code != 200 || len(h) != 3 {
+		t.Fatalf("hint after a signed-out start: %d %s", r.code, r.raw)
+	}
+	st := e.call("GET", fmt.Sprintf("/v1/daily/state?mode=flag&day=%d", today), "tok-ana", nil)
+	if st.body["unranked"] != true {
+		t.Errorf("state does not say the round is partial: %s", st.raw)
+	}
+}

@@ -67,6 +67,13 @@ func TestScrubHandlesCapitalisedIds(t *testing.T) {
 	}
 }
 
+func TestScrubDropsTextLabels(t *testing.T) {
+	in := `<svg><path d="M0 0h1" aria-label="L"/><path d="M1 1h1" aria-label="I"/></svg>`
+	if got := string(scrub([]byte(in), "sm")); strings.Contains(got, "aria-label") {
+		t.Errorf("labels survived: %s", got)
+	}
+}
+
 // Every flag the site serves (from `npm run flags`): none keeps its code.
 func TestScrubOnEveryFlag(t *testing.T) {
 	files, _ := filepath.Glob("../../../public/flags/*.svg")
@@ -88,8 +95,12 @@ func TestScrubOnEveryFlag(t *testing.T) {
 		if trace(raw, iso2) == "" {
 			t.Errorf("%s: the oracle does not see the code in the original file", iso2)
 		}
-		if got := trace(scrub(raw, iso2), iso2); got != "" {
+		out := scrub(raw, iso2)
+		if got := trace(out, iso2); got != "" {
 			t.Errorf("%s: the code survived in %q", iso2, got)
+		}
+		if strings.Contains(string(out), "aria-label") {
+			t.Errorf("%s: a text label survived", iso2)
 		}
 	}
 }

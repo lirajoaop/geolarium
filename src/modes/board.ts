@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Round } from "@/engine/round";
 import type { Locale } from "@/engine/types";
 
@@ -17,6 +17,19 @@ export function guessMessage(
   return null;
 }
 
+/** What a hint or a surrender returns: why it was not taken, or nothing when it was (or when nothing can fail). */
+export type MoveResult = GuessResult | void;
+
+/** Runs a hint or a surrender and keeps the message of its failure, if any, to show. */
+export function useMoveMessage(t: Parameters<typeof guessMessage>[1]) {
+  const [message, setMessage] = useState<string | null>(null);
+  async function run(move: () => MoveResult | Promise<MoveResult>) {
+    setMessage(null);
+    setMessage(guessMessage((await move()) ?? null, t));
+  }
+  return [message, run] as const;
+}
+
 /** What a mode's board needs to play one round, daily or free. */
 export type BoardProps = {
   locale: Locale;
@@ -25,8 +38,8 @@ export type BoardProps = {
   limit: number;
   /** Plays a guess; returns why it was not taken, if so. The daily server answers asynchronously. */
   onGuess: (id: string) => GuessResult | Promise<GuessResult>;
-  onHint: () => void;
-  onGiveUp: () => void;
+  onHint: () => MoveResult | Promise<MoveResult>;
+  onGiveUp: () => MoveResult | Promise<MoveResult>;
   /** Shown once the round has ended, above the country sheet. */
   result: ReactNode;
   /** The page title carries the intro as a tip on phones, so the board leaves it out there. */

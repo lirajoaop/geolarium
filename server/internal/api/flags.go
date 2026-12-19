@@ -65,14 +65,17 @@ func (f *HTTPFlags) Flag(ctx context.Context, iso2 string) ([]byte, error) {
 var (
 	rootID      = regexp.MustCompile(`\s+id="flag-icons-[a-z]{2}"`)
 	drawingAttr = regexp.MustCompile(`\s(?:d|points|transform)="[^"]*"`)
+	ariaLabel   = regexp.MustCompile(`\s+aria-label="[^"]*"`)
 )
 
 // scrub takes the country code out of a flag: the root id and the prefix of
 // inner ids, references and classes (`br-a`, `url(#br-a)`, `.br-fil1`,
 // `ni-A`). Drawing attributes (path data, points, transforms) are copied as
-// they are, since there "zm-1" is a command, not a name.
+// they are, since there "zm-1" is a command, not a name. Text labels go too:
+// San Marino's motto is spelled out letter by letter in `aria-label`s.
 func scrub(svg []byte, iso2 string) []byte {
 	svg = rootID.ReplaceAll(svg, nil)
+	svg = ariaLabel.ReplaceAll(svg, nil)
 	prefix := regexp.MustCompile(`([-"#.\s(])` + regexp.QuoteMeta(iso2) + `-([A-Za-z0-9])`)
 	var out []byte
 	last := 0
