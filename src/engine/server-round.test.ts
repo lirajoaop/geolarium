@@ -9,6 +9,7 @@ import {
   isHidden,
   roundFromState,
   adoptServerRound,
+  isPartial,
   type GuessReply,
 } from "./server-round";
 
@@ -72,6 +73,19 @@ describe("a round whose answer the server keeps", () => {
     const lost = applyGiveUp(hinted, "BRA");
     expect(lost.hintFacts).toBeUndefined();
     expect(lost.hints).toBe(1);
+  });
+});
+
+describe("applyHintFacts when the server counts fewer hints", () => {
+  it("never takes back a hint the device already holds", () => {
+    const two = [
+      { kind: "region" as const, subregion: "A" },
+      { kind: "initial" as const, initial: { pt: "B", en: "B" } },
+    ];
+    const held = applyHintFacts(newRound(HIDDEN_TARGET), two);
+    const after = applyHintFacts(held, [two[0]]);
+    expect(after.hints).toBe(2);
+    expect(after.hintFacts).toEqual(two);
   });
 });
 
@@ -151,5 +165,56 @@ describe("adoptServerRound", () => {
   it("keeps the local round when the server has seen less", () => {
     const local = { ...server, guesses: [...server.guesses, "URY"], clues: { ...server.clues, URY: { km: 5, bearing: 6 } } };
     expect(adoptServerRound(local, server)).toBe(local);
+  });
+});
+
+describe("adoptServerRound with a partial server round", () => {
+  const local = [
+    ["ARG", 1],
+    ["CHL", 3],
+    ["URY", 5],
+  ].reduce(
+    (round, [guess, km]) => applyReply(round, reply({ guess: guess as string, km: km as number })),
+    newRound(HIDDEN_TARGET),
+  );
+
+  it("knows a partial state", () => {
+    expect(isPartial({ status: "new" })).toBe(false);
+    expect(isPartial({ status: "playing", guesses: [], hints: [], target: null })).toBe(false);
+    expect(isPartial({ status: "playing", guesses: [], hints: [], target: null, unranked: true })).toBe(true);
+  });
+
+  it("keeps the guesses the server never saw when it has ended the round", () => {
+    const server = roundFromState({
+      status: "won",
+      guesses: [{ guess: "BRA", km: 0, bearing: 0 }],
+      hints: [],
+      target: "BRA",
+      unranked: true,
+    })!;
+    const kept = adoptServerRound(local, server, true);
+    expect(kept.guesses).toEqual(["ARG", "CHL", "URY", "BRA"]);
+    expect(kept.status).toBe("won");
+    expect(kept.target).toBe("BRA");
+    expect(kept.clues).toBeUndefined();
+  });
+
+  it("merges clues while both are in play", () => {
+    const server = roundFromState({
+      status: "playing",
+      guesses: [{ guess: "PER", km: 9, bearing: 1 }],
+      hints: [],
+      target: null,
+      unranked: true,
+    })!;
+    const kept = adoptServerRound(local, server, true);
+    expect(kept.guesses).toEqual(["ARG", "CHL", "URY", "PER"]);
+    expect(Object.keys(kept.clues ?? {}).sort()).toEqual(["ARG", "CHL", "PER", "URY"]);
+    expect(kept.status).toBe("playing");
+  });
+
+  it("still leaves a finished local round alone", () => {
+    const done = { target: "BRA", guesses: ["BRA"], status: "won" as const, hints: 0 };
+    expect(adoptServerRound(done, local, true)).toBe(done);
   });
 });

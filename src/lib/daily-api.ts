@@ -1,7 +1,7 @@
 import type { HintFact } from "@/engine/round";
 import type { GuessReply, ServerState } from "@/engine/server-round";
 import type { DailyMode } from "@/engine/types";
-import { accessToken, isSignedIn, refreshedAccessToken } from "./account";
+import { accessToken, isSignedIn, refreshedAccessToken as renew, SessionUnreachable } from "./account";
 
 /**
  * The daily server. With its address set, the daily challenge is played
@@ -40,6 +40,16 @@ async function send(method: string, path: string, body: unknown, token: string |
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+}
+
+/** A new token, null when the session is gone; an unreachable auth server reads as offline. */
+async function refreshedAccessToken(): Promise<string | null> {
+  try {
+    return await renew();
+  } catch (error) {
+    if (error instanceof SessionUnreachable) throw new DailyApiError("offline");
+    throw error;
+  }
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {

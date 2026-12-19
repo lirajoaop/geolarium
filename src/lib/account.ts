@@ -262,16 +262,48 @@ export function isSignedIn(): boolean {
   return ACCOUNTS_ENABLED && readJson<boolean>(SIGNED_IN_KEY) === true;
 }
 
-/** A new access token after the server refused the current one, or null when the session is gone. */
+/** The session could not be checked: offline, or the auth server is down. It may still be good. */
+export class SessionUnreachable extends Error {}
+
+/** An auth failure that says nothing about the session: no network, or the server erred. */
+function unreachable(error: { name?: string; status?: number }): boolean {
+  return error.name === "AuthRetryableFetchError" || (error.status ?? 0) >= 500 || error.status === 0;
+}
+
+/**
+ * Ends this browser's sign-in without the network, for a session the auth
+ * server no longer honours. Progress stays here, and the next sign-in adopts it.
+ */
+async function expireSession() {
+  stopWatching?.();
+  known = null;
+  writeJson(SIGNED_IN_KEY, null);
+  setAccount({ status: "signed-out" });
+  try {
+    await (await client()).auth.signOut({ scope: "local" });
+  } catch {
+    // The stored session is already unusable.
+  }
+}
+
+/**
+ * A new access token after the server refused the current one. Null when the
+ * session is gone, which also signs this browser out; throws
+ * `SessionUnreachable` when the answer could not be had, so a network
+ * failure is never mistaken for an expired session.
+ */
 export async function refreshedAccessToken(): Promise<string | null> {
   if (!ACCOUNTS_ENABLED || !readJson<boolean>(SIGNED_IN_KEY)) return null;
   try {
     const supabase = await client();
-    const { data } = await supabase.auth.refreshSession();
-    return data.session?.access_token ?? null;
+    const { data, error } = await supabase.auth.refreshSession();
+    if (data.session) return data.session.access_token;
+    if (error && unreachable(error)) throw new SessionUnreachable();
   } catch {
-    return null;
+    throw new SessionUnreachable();
   }
+  await expireSession();
+  return null;
 }
 
 /** Sends a 6-digit sign-in code by email. New emails get an account. */

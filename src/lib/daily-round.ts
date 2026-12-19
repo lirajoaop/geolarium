@@ -13,6 +13,7 @@ import {
   applyHintFacts,
   applyReply,
   HIDDEN_TARGET,
+  isPartial,
   roundFromState,
 } from "@/engine/server-round";
 import { encodeResult } from "@/engine/result-code";
@@ -101,8 +102,9 @@ function useServerDailyRound(mode: PlayableMode) {
   /** Brings in the round the server holds; false when it could not be read. */
   async function pull(isCancelled = () => false): Promise<boolean> {
     try {
-      const server = roundFromState(await dailyApi.state(mode, day));
-      if (server && !isCancelled()) change((now) => adoptServerRound(now, server));
+      const state = await dailyApi.state(mode, day);
+      const server = roundFromState(state);
+      if (server && !isCancelled()) change((now) => adoptServerRound(now, server, isPartial(state)));
       return true;
     } catch {
       return false;
@@ -137,30 +139,34 @@ function useServerDailyRound(mode: PlayableMode) {
       change((r) => applyReply(r, reply));
       return null;
     } catch (error) {
-      if (await endedElsewhere(error)) return null;
-      return failure(error);
+      return failed(error);
     }
   }
 
-  async function surrender() {
+  /** Giving up and hints share their failure: the round stays in play, the board says why. */
+  async function failed(error: unknown): Promise<GuessResult> {
+    return (await endedElsewhere(error)) ? null : failure(error);
+  }
+
+  async function surrender(): Promise<GuessResult> {
     const now = readProgress().daily[mode][day] ?? newRound(HIDDEN_TARGET);
     try {
       const { target } = await dailyApi.giveUp(mode, day, now.guesses.length);
       change((r) => applyGiveUp(r, target));
+      return null;
     } catch (error) {
-      // Offline: the round stays in play, and giving up works again once the server is back.
-      await endedElsewhere(error);
+      return failed(error);
     }
   }
 
-  async function hint() {
+  async function hint(): Promise<GuessResult> {
     const now = readProgress().daily[mode][day] ?? newRound(HIDDEN_TARGET);
     try {
       const facts = await dailyApi.hint(mode, day, now.hints + 1, now.guesses.length);
       change((r) => applyHintFacts(r, facts));
+      return null;
     } catch (error) {
-      // As with giving up: nothing changes while the server cannot be reached.
-      await endedElsewhere(error);
+      return failed(error);
     }
   }
 

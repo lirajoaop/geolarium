@@ -30,6 +30,8 @@ export type ServerState =
       guesses: { guess: string; km: number; bearing: number }[];
       hints: HintFact[];
       target: string | null;
+      /** The server saw only part of the round (the device played guesses before signing in). */
+      unranked?: boolean;
     };
 
 /** Once the answer is known, clues and hint facts are no longer needed: the round is as the sync stores it. */
@@ -62,7 +64,12 @@ export function applyGiveUp(round: Round, target: string): Round {
 
 /** The round after the server gave its hints (all taken so far). */
 export function applyHintFacts(round: Round, facts: readonly HintFact[]): Round {
-  return settled({ ...round, hints: facts.length, hintFacts: [...facts] });
+  const longer = (round.hintFacts?.length ?? 0) > facts.length;
+  return settled({
+    ...round,
+    hints: Math.max(round.hints, facts.length),
+    hintFacts: longer ? round.hintFacts : [...facts],
+  });
 }
 
 /**
@@ -95,13 +102,35 @@ export function roundFromState(state: ServerState): Round | null {
   return settled(round);
 }
 
+/** True when the server holds only part of the round: this device has guesses the server never saw. */
+export function isPartial(state: ServerState): boolean {
+  return state.status !== "new" && state.unranked === true;
+}
+
+/** Both rounds' guesses and clues (this device's first), with the server's outcome. */
+function merged(local: Round, server: Round): Round {
+  const guesses = [...local.guesses, ...server.guesses.filter((g) => !local.guesses.includes(g))];
+  const facts = (server.hintFacts?.length ?? 0) >= (local.hintFacts?.length ?? 0) ? server.hintFacts : local.hintFacts;
+  return settled({
+    target: server.target,
+    guesses,
+    status: server.status,
+    hints: Math.max(local.hints, server.hints),
+    clues: { ...server.clues, ...local.clues },
+    ...(facts ? { hintFacts: facts } : {}),
+  });
+}
+
 /**
  * Which round to keep when this device meets the server's: a finished round
  * wins over one in play (the server's first, if both ended), and between two
- * in play the one that has seen more guesses.
+ * in play the one that has seen more guesses. A partial server round never
+ * replaces the device's: the two are merged, so the guesses the server never
+ * saw stay.
  */
-export function adoptServerRound(local: Round, server: Round): Round {
+export function adoptServerRound(local: Round, server: Round, partial = false): Round {
   if (local.status !== "playing") return local;
+  if (partial) return merged(local, server);
   if (server.status !== "playing") return server;
   return server.guesses.length > local.guesses.length ? server : local;
 }

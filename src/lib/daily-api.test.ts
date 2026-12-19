@@ -4,12 +4,18 @@ const session = vi.hoisted(() => ({
   signedIn: true,
   token: "old" as string | null,
   refreshed: "new" as string | null,
+  unreachable: false,
 }));
 
 vi.mock("./account", () => ({
+  SessionUnreachable: class SessionUnreachable extends Error {},
   isSignedIn: () => session.signedIn,
   accessToken: async () => session.token,
   refreshedAccessToken: async () => {
+    if (session.unreachable) {
+      const { SessionUnreachable } = await import("./account");
+      throw new SessionUnreachable();
+    }
     session.token = session.refreshed;
     return session.refreshed;
   },
@@ -41,6 +47,7 @@ beforeEach(() => {
   session.signedIn = true;
   session.token = "old";
   session.refreshed = "new";
+  session.unreachable = false;
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -89,6 +96,15 @@ describe("dailyApi", () => {
     const dailyApi = await api();
     await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).rejects.toMatchObject({ code: "unauthorized" });
     expect(sent).toEqual([]);
+  });
+
+  it("reads a session that cannot be checked as offline, not as expired", async () => {
+    session.token = null;
+    session.unreachable = true;
+    const sent = serve(() => json(200, reply));
+    const dailyApi = await api();
+    await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).rejects.toMatchObject({ code: "offline" });
+    expect(sent).toHaveLength(0);
   });
 
   it("plays anonymous when nobody is signed in", async () => {

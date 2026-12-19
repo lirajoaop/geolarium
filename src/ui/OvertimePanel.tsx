@@ -46,8 +46,8 @@ type Props = {
   locale: Locale;
   t: Content["overtime"];
   giveUpLabel: string;
-  onHint: () => void;
-  onGiveUp: () => void;
+  onHint: () => void | Promise<unknown>;
+  onGiveUp: () => void | Promise<unknown>;
 };
 
 /** Past the guess limit: the hints taken so far, the next hint and giving up. */

@@ -166,12 +166,19 @@ func Guess(p Play, answer, guess string, g *geo.Geo) (Play, Feedback, error) {
 	return p, fb, nil
 }
 
-// TakeHint takes the next hint. Hints are a lifeline: overtime only.
-func TakeHint(p Play, mode Mode) (Play, error) {
+// TakeHint takes the next hint. Hints are a lifeline: overtime only. Overtime
+// counts the guesses the device holds (prior) when it holds more than the
+// server saw, so a round begun signed out can ask for hints once it is past
+// the limit. On an unranked round the server's hint count rises to the
+// device's own (claimed is the count after this hint).
+func TakeHint(p Play, mode Mode, prior, claimed int) (Play, error) {
 	if p.Status == "" {
 		p.Status = Playing
 	}
-	if p.Finished() || len(p.Guesses) < Limit(mode) || p.Hints >= MaxHints {
+	if p.Unranked {
+		p.Hints = max(p.Hints, min(claimed-1, MaxHints))
+	}
+	if p.Finished() || max(len(p.Guesses), prior) < Limit(mode) || p.Hints >= MaxHints {
 		return p, ErrNoHint
 	}
 	p.Hints++
