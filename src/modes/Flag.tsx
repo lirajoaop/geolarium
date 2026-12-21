@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { use, useMemo, useRef } from "react";
+import { use, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { heat } from "@/engine/distance";
@@ -22,6 +22,7 @@ import { GuessInput } from "@/ui/GuessInput";
 import { GuessRow } from "@/ui/GuessRow";
 import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
+import { BUTTON_QUIET } from "@/ui/styles";
 import { guessMessage, useMoveMessage, type BoardProps } from "./board";
 
 /** A tile of the flag veil, hatched like the paper it hides under. */
@@ -134,6 +135,9 @@ export function FlagBoard({
   const target = isHidden(round) ? null : getCountry(round.target);
   const flagImage = target && (finished || !flagUrl) ? flagSrc(target) : flagUrl;
   const visible = visibleTiles(revealOrder(tileSeed), round);
+  // The picture that failed to load, if any; a retry mounts the image again to ask once more.
+  const [failed, setFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
 
   // On a phone the keyboard covers half the screen: shrink the flag so it still shows above the field,
@@ -158,7 +162,10 @@ export function FlagBoard({
         <figure className="relative mx-auto aspect-[4/3] w-full max-w-[30rem] overflow-hidden rounded-xl border-2 border-ink transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(9rem,calc((var(--keyboard-visible)-7.5rem)*4/3)))]">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
           <img
+            key={attempt}
             src={flagImage}
+            onError={() => setFailed(flagImage ?? null)}
+            onLoad={() => setFailed(null)}
             alt={finished && target ? t.flag.altFull(target.name[locale]) : t.flag.alt}
             className="block size-full object-cover select-none"
             draggable={false}
@@ -168,6 +175,21 @@ export function FlagBoard({
               <span key={i} className={`${TILE} ${visible.has(i) ? "opacity-0" : ""}`} />
             ))}
           </div>
+          {failed !== null && failed === flagImage && (
+            <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 bg-paper p-4 text-center" role="alert">
+              <p className="font-semibold">{t.flag.loadError}</p>
+              <button
+                type="button"
+                className={BUTTON_QUIET}
+                onClick={() => {
+                  setFailed(null);
+                  setAttempt((n) => n + 1);
+                }}
+              >
+                {t.flag.retry}
+              </button>
+            </div>
+          )}
         </figure>
         {!finished && !overtime && (
           <p className="mt-3 text-center font-bold">{t.flag.left(limit - round.guesses.length)}</p>
