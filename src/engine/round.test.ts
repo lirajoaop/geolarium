@@ -3,6 +3,7 @@ import {
   addGuess,
   giveUp,
   inOvertime,
+  isUntouched,
   newRound,
   overtimeGuesses,
   wonWithinLimit,
@@ -39,6 +40,16 @@ describe("addGuess", () => {
 
   it("still wins when the last allowed guess is right", () => {
     expect(play(newRound("BRA"), ["ARG", "BRA"], 2).status).toBe("won");
+  });
+});
+
+describe("isUntouched", () => {
+  it("is true only before any guess, hint or surrender", () => {
+    const fresh = newRound("BRA");
+    expect(isUntouched(fresh)).toBe(true);
+    expect(isUntouched(play(fresh, ["ARG"]))).toBe(false);
+    expect(isUntouched({ ...fresh, hints: 1 })).toBe(false);
+    expect(isUntouched(giveUp(fresh))).toBe(false);
   });
 });
 

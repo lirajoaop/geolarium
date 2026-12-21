@@ -293,6 +293,14 @@ func TestNewRoundsOnlyForToday(t *testing.T) {
 	if r := e.guess("tok-bia", "flag", today-1, target); r.code != 200 || r.body["status"] != "won" {
 		t.Errorf("finishing yesterday's round: %d %s", r.code, r.raw)
 	}
+	// A round begun signed out before midnight goes on after signing in, unranked.
+	r := e.call("POST", "/v1/daily/guess", "tok-ana", map[string]any{"mode": "flag", "day": today - 1, "guess": e.wrong(daily.Flag, today-1), "prior": 2})
+	if r.code != 200 || r.body["status"] != "playing" {
+		t.Fatalf("going on with a round begun on the device: %d %s", r.code, r.raw)
+	}
+	if !e.store.plays[key("ana", daily.Flag, today-1)].Unranked {
+		t.Error("a round begun on the device must be unranked")
+	}
 }
 
 func TestHintsOnlyInOvertime(t *testing.T) {

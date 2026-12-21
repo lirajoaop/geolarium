@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { RESULT_ROUTE, type Content, type PlayableMode } from "@/content";
-import { challengeNumber, dailyCountryId, dateKey, dayIndex } from "@/engine/daily";
+import { challengeNumber, dailyCountryId, dateKey, dayIndex, msUntilNextDay } from "@/engine/daily";
 import { boxStep, dailyEventId } from "@/engine/events";
 import { cardKey, MODE_FACET, saveDailyRound } from "@/engine/progress";
 import { GUESS_LIMIT, takeHint } from "@/engine/overtime";
-import { addGuess, giveUp, newRound, type Round } from "@/engine/round";
+import { addGuess, giveUp, isUntouched, newRound, type Round } from "@/engine/round";
 import {
   adoptServerRound,
   applyGiveUp,
@@ -26,22 +26,52 @@ import { roundKm } from "./clues";
 import { countryIds } from "./game-data";
 import { readProgress, updateProgress, useProgress } from "./store";
 
+function currentDay(): number {
+  return dayIndex(dateKey(new Date()));
+}
+
 /** Today's daily index, fixed for as long as the component stays mounted. */
 export function useToday(): number {
-  const [day] = useState(() => dayIndex(dateKey(new Date())));
+  const [day] = useState(currentDay);
   return day;
 }
 
 /**
- * Today's round of a daily mode, saved on every move. The day is read once,
- * so a round started before midnight can still be finished after it. Past the
+ * The day of a daily mode's round. It turns over at midnight only while the
+ * round is untouched; a round already begun keeps its day, so it can be
+ * finished after midnight. Timers sleep in a hidden tab, so the day is also
+ * checked when the page comes back.
+ */
+function useRoundDay(mode: PlayableMode): number {
+  const [day, setDay] = useState(currentDay);
+  useEffect(() => {
+    function check() {
+      const now = currentDay();
+      const round = readProgress().daily[mode][day];
+      if (now !== day && (!round || isUntouched(round))) setDay(now);
+    }
+    const timer = setTimeout(check, msUntilNextDay(new Date()) + 1000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, [mode, day]);
+  return day;
+}
+
+/**
+ * Today's round of a daily mode, saved on every move. A round begun before
+ * midnight can still be finished after it (`useRoundDay`). Past the
  * mode's guess limit the round goes on in overtime. With a daily server the
  * answer lives there (`useServerDailyRound`); without one the browser derives
  * it itself, as before.
  */
 function useLocalDailyRound(mode: PlayableMode) {
   const limit = GUESS_LIMIT[mode];
-  const day = useToday();
+  const day = useRoundDay(mode);
   const target = dailyCountryId(countryIds, mode, day);
   const progress = useProgress();
   const round = progress?.daily[mode][day] ?? newRound(target);
@@ -86,7 +116,7 @@ function failure(error: unknown): GuessResult {
  */
 function useServerDailyRound(mode: PlayableMode) {
   const limit = GUESS_LIMIT[mode];
-  const day = useToday();
+  const day = useRoundDay(mode);
   const progress = useProgress();
   const signedIn = useAccount().status === "signed-in";
   const round = progress?.daily[mode][day] ?? newRound(HIDDEN_TARGET);
