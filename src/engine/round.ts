@@ -58,6 +58,11 @@ export function wrongGuesses(round: Round): number {
   return round.guesses.filter((id) => id !== round.target).length;
 }
 
+/** True while nothing was played in the round: no guess, no hint, not given up. */
+export function isUntouched(round: Round): boolean {
+  return round.status === "playing" && round.guesses.length === 0 && round.hints === 0;
+}
+
 export function isFinished(round: Round): boolean {
   return round.status !== "playing";
 }

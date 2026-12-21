@@ -154,7 +154,11 @@ func (s *server) move(w http.ResponseWriter, r *http.Request) (string, request, 
 		fail(w, http.StatusBadRequest, "bad_request")
 		return "", request{}, target{}, false
 	}
-	t, ok := s.round(w, r, req.Mode, req.Day, user)
+	prior := 0
+	if req.Prior != nil {
+		prior = *req.Prior
+	}
+	t, ok := s.round(w, r, req.Mode, req.Day, user, prior)
 	return user, req, t, ok
 }
 
@@ -167,9 +171,11 @@ type target struct {
 func (s *server) today() int { return daily.DayIndex(s.Now()) }
 
 // round checks the mode and the day. Only today and yesterday can be asked
-// about (never the future, whose answer is not to be probed), and a new
-// round of a signed-in player only starts today.
-func (s *server) round(w http.ResponseWriter, r *http.Request, mode string, day *int, user string) (target, bool) {
+// about (never the future, whose answer is not to be probed). A signed-in
+// player goes on with yesterday's round only when it was already begun: on
+// the server, or on the device (prior guesses, played signed out, so the
+// round turns unranked).
+func (s *server) round(w http.ResponseWriter, r *http.Request, mode string, day *int, user string, prior int) (target, bool) {
 	if !daily.ValidMode(mode) || day == nil {
 		fail(w, http.StatusBadRequest, "bad_request")
 		return target{}, false
@@ -180,7 +186,7 @@ func (s *server) round(w http.ResponseWriter, r *http.Request, mode string, day 
 		return t, true
 	}
 	if t.day == today-1 {
-		if user == "" {
+		if user == "" || prior > 0 {
 			return t, true
 		}
 		if _, found, err := s.Store.Play(r.Context(), user, t.mode, t.day); err == nil && found {
@@ -362,7 +368,7 @@ func (s *server) state(w http.ResponseWriter, r *http.Request) {
 	if d, err := strconv.Atoi(r.URL.Query().Get("day")); err == nil {
 		day = &d
 	}
-	t, ok := s.round(w, r, r.URL.Query().Get("mode"), day, user)
+	t, ok := s.round(w, r, r.URL.Query().Get("mode"), day, user, 0)
 	if !ok {
 		return
 	}
@@ -402,7 +408,7 @@ func (s *server) flag(w http.ResponseWriter, r *http.Request) {
 	if d, err := strconv.Atoi(r.URL.Query().Get("day")); err == nil {
 		day = &d
 	}
-	t, ok := s.round(w, r, string(daily.Flag), day, "")
+	t, ok := s.round(w, r, string(daily.Flag), day, "", 0)
 	if !ok {
 		return
 	}
