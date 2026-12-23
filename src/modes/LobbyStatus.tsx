@@ -8,9 +8,9 @@ import { atlasTotals } from "@/engine/atlas";
 import { bestStreak, currentStreak, modeStats } from "@/engine/progress";
 import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
 import type { Locale } from "@/engine/types";
-import { useToday } from "@/lib/daily-round";
 import { countryIds } from "@/lib/game-data";
 import { useProgress } from "@/lib/store";
+import { useToday } from "@/lib/today";
 import { CARD_CTA, CARD_CTA_QUIET } from "@/ui/styles";
 
 const BROWSER_ONLY = "Depends on today's date and progress saved in this browser.";
