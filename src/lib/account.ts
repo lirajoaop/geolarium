@@ -163,6 +163,9 @@ let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let retryMs = RETRY_MS;
 
+/** False only when the browser knows it has no network; true promises nothing. */
+const mayReach = () => navigator.onLine !== false;
+
 /** Runs one sync at a time; a request while one runs queues one more. */
 function sync(): Promise<void> {
   if (running) {
@@ -193,7 +196,8 @@ async function syncStep() {
   const report = (change: { failed: SyncFailure | false; lastSync?: number }) => {
     if (account.status === "signed-in" && current()) setAccount({ ...account, syncing: false, ...change });
   };
-  setAccount({ ...account, syncing: true });
+  // The client insists for half a minute before giving up on a lapsed token: without a network, say so at once.
+  setAccount(mayReach() ? { ...account, syncing: true } : { ...account, syncing: false, failed: "offline" });
   try {
     // The database honours a token until it lapses, even after its session or account is gone.
     if (unconfirmed && !(await confirmSession())) return;
@@ -215,6 +219,8 @@ async function syncStep() {
     report({ failed: false, lastSync: Date.now() });
     retryMs = RETRY_MS;
   } catch (error) {
+    // The player signed out, or changed account, without waiting for this sync.
+    if (account.status !== "signed-in" || owner !== id) return;
     // Everything stays local until a new try, unless the session is what failed.
     if (!(error instanceof SessionUnreachable)) await confirmSession().catch(() => {});
     report({ failed: error instanceof PushRefused ? "refused" : "offline" });
@@ -243,17 +249,23 @@ const onWake = () => {
   syncIn(WAKE_MS);
 };
 
+const onOffline = () => {
+  if (account.status === "signed-in") setAccount({ ...account, syncing: false, failed: "offline" });
+};
+
 let stopWatching: (() => void) | null = null;
 
 function watch() {
   if (stopWatching) return;
   const unsubscribe = subscribeProgress(onProgressChange);
   window.addEventListener("online", onWake);
+  window.addEventListener("offline", onOffline);
   window.addEventListener("focus", onWake);
   document.addEventListener("visibilitychange", onWake);
   stopWatching = () => {
     unsubscribe();
     window.removeEventListener("online", onWake);
+    window.removeEventListener("offline", onOffline);
     window.removeEventListener("focus", onWake);
     document.removeEventListener("visibilitychange", onWake);
     clearTimeout(timer);
@@ -358,6 +370,8 @@ async function dropSession() {
  * honours. Progress stays here, and the next sign-in adopts it.
  */
 async function expireSession() {
+  // Already signed out here: the answer came late.
+  if (account.status !== "signed-in") return;
   close(true);
   await dropSession();
 }
@@ -456,11 +470,12 @@ export async function verifyCode(email: string, code: string): Promise<boolean> 
 }
 
 /**
- * Sends what is left, then signs out of this browser. Progress stays here and
- * keeps playing offline; it joins the same account again on the next sign-in.
+ * Sends what is left, if there is a network, then signs out of this browser.
+ * Progress stays here and keeps playing offline; it joins the same account
+ * again on the next sign-in.
  */
 export async function signOut() {
-  await sync().catch(() => {});
+  if (mayReach()) await sync().catch(() => {});
   close(false);
   await dropSession();
 }
