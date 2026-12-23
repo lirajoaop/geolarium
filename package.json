@@ -10,6 +10,7 @@
     "lint": "eslint",
     "data": "node scripts/build-geo-data.mts",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "typecheck": "next typegen && tsc --noEmit",
     "flags": "node scripts/copy-flags.mts",
     "predev": "npm run flags",
@@ -25,6 +26,7 @@
     "topojson-simplify": "^3.0.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/d3-geo": "^3.1.1",
     "@types/node": "^24.19.4",

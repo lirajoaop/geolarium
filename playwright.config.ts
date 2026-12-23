@@ -1,0 +1,44 @@
+import { defineConfig } from "@playwright/test";
+import { DAILY_PORT, DAILY_URL, SITE_PORT, SITE_URL, supabase } from "./e2e/stack";
+
+/** The site's production build in Chrome, playing against the Go service and the local Supabase. */
+export default defineConfig({
+  testDir: "e2e",
+  testMatch: "*.e2e.ts",
+  // One player at a time: every request comes from the same address and shares its rate limit.
+  workers: 1,
+  forbidOnly: Boolean(process.env.CI),
+  use: {
+    baseURL: SITE_URL,
+    // The Chrome already installed, so nothing is downloaded.
+    channel: "chrome",
+    trace: "retain-on-failure",
+  },
+  webServer: [
+    {
+      command: "go run ./cmd/daily",
+      cwd: "server",
+      url: `${DAILY_URL}/healthz`,
+      timeout: 180_000,
+      env: {
+        // Acts as the service's own role, so its grants are tested too.
+        DATABASE_URL: `${supabase.DB_URL}?role=daily_server`,
+        DAILY_SECRET: "end-to-end-tests-only-not-a-real-secret",
+        SUPABASE_URL: supabase.API_URL,
+        FLAGS_BASE_URL: `${SITE_URL}/flags`,
+        ALLOWED_ORIGINS: SITE_URL,
+        PORT: String(DAILY_PORT),
+      },
+    },
+    {
+      command: `npm run build && npx next start -p ${SITE_PORT}`,
+      url: SITE_URL,
+      timeout: 300_000,
+      env: {
+        NEXT_PUBLIC_DAILY_API_URL: DAILY_URL,
+        NEXT_PUBLIC_SUPABASE_URL: supabase.API_URL,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabase.PUBLISHABLE_KEY,
+      },
+    },
+  ],
+});
