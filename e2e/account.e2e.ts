@@ -1,0 +1,149 @@
+import { expect, type Page } from "@playwright/test";
+import { CONTENT, ROUTES } from "@/content";
+import { admin, store, stored, test } from "./player";
+import { supabase } from "./stack";
+
+const t = CONTENT.pt.account;
+
+/** Progress made on a device: one answer about Brazil's flag. */
+const answer = { kind: "answer", id: "e2e-answer", at: 1, day: 1, countryId: "BRA", facet: "flag", origin: "practice", correct: true };
+const progress = { "geolarium:progress": { version: 2, daily: { hotcold: {}, flag: {} }, events: [answer] } };
+
+const answersOn = async (page: Page) => (await stored(page, "geolarium:progress")).events.map((e: { id: string }) => e.id);
+
+/** The answers the server holds for the account signed in on a device. */
+async function syncedFrom(page: Page): Promise<string[]> {
+  const { access_token } = await stored(page, "geolarium:auth");
+  const rows = await fetch(`${supabase.API_URL}/rest/v1/progress_events?select=id`, {
+    headers: { apikey: supabase.PUBLISHABLE_KEY, Authorization: `Bearer ${access_token}` },
+  });
+  return ((await rows.json()) as { id: string }[]).map((row) => row.id);
+}
+
+/** The code in the last email sent to an address, read from the local mail server. */
+async function codeSentTo(email: string): Promise<string> {
+  let code: string | undefined;
+  await expect
+    .poll(async () => {
+      const query = new URLSearchParams({ query: `to:${email}` });
+      const { messages } = await (await fetch(`${supabase.MAILPIT_URL}/api/v1/search?${query}`)).json();
+      if (!messages.length) return undefined;
+      const { HTML } = await (await fetch(`${supabase.MAILPIT_URL}/api/v1/message/${messages[0].ID}`)).json();
+      return (code = /<strong>(\d{6})<\/strong>/.exec(HTML)?.[1]);
+    }, { timeout: 15_000 })
+    .toBeDefined();
+  return code!;
+}
+
+/** Signs in on the profile, as a player does. Returns the account's id. */
+async function signInOn(page: Page, email: string): Promise<string> {
+  await page.getByLabel(t.email).fill(email);
+  await page.getByRole("button", { name: t.sendCode }).click();
+  await page.getByLabel(t.code).fill(await codeSentTo(email));
+  await page.getByRole("button", { name: t.verify }).click();
+  await expect(page.getByText(t.signedInAs(email))).toBeVisible();
+  return (await stored(page, "geolarium:auth")).user.id;
+}
+
+/** The player looks at the page again after using something else. */
+const comeBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+/** The token this device holds lapsed while the site was closed. */
+async function lapse(page: Page) {
+  await store(page, { "geolarium:auth": { ...(await stored(page, "geolarium:auth")), expires_at: 1 } });
+}
+
+test("signing in with the emailed code sends the progress up, and signing out reaches the other tab", async ({ page, context }) => {
+  const email = `e2e-${crypto.randomUUID()}@example.com`;
+  await page.goto(ROUTES.pt.profile);
+  await store(page, progress);
+  await page.reload();
+  const otherTab = await context.newPage();
+  await otherTab.goto(ROUTES.pt.profile);
+  await expect(otherTab.getByText(t.pitch)).toBeVisible();
+
+  const id = await signInOn(page, email);
+  try {
+    await expect(otherTab.getByText(t.signedInAs(email))).toBeVisible();
+    await expect.poll(() => syncedFrom(page)).toEqual([answer.id]);
+
+    await otherTab.getByRole("button", { name: t.signOut }).click();
+    await expect(otherTab.getByText(t.pitch)).toBeVisible();
+    await expect(page.getByText(t.ended)).toBeVisible();
+    expect(await stored(page, "geolarium:auth")).toBeNull();
+    expect(await answersOn(page)).toEqual([answer.id]);
+  } finally {
+    await admin.auth.admin.deleteUser(id);
+  }
+});
+
+test("a session revoked elsewhere ends here when the player comes back", async ({ browser, player }) => {
+  const page = await player.device(browser);
+  await page.goto(ROUTES.pt.profile);
+  await expect(page.getByText(/^Progresso sincronizado/)).toBeVisible();
+
+  const { client } = await player.signIn();
+  await client.auth.signOut({ scope: "global" });
+  await comeBack(page);
+  await expect(page.getByText(t.ended)).toBeVisible();
+});
+
+// The erased account's server copy is gone, so the progress must stay on the device and join the next account.
+for (const [when, notice] of [
+  ["the player comes back", comeBack],
+  ["the site is opened after the token lapsed", async (page: Page) => (await lapse(page), page.reload())],
+] as const) {
+  test(`an account erased on another device ends here when ${when}`, async ({ browser, player }) => {
+    const laptop = await player.device(browser, progress);
+    await laptop.goto(ROUTES.pt.profile);
+    await expect.poll(() => syncedFrom(laptop)).toEqual([answer.id]);
+
+    const phone = await player.device(browser);
+    await phone.goto(ROUTES.pt.profile);
+    await phone.getByRole("button", { name: t.delete }).click();
+    await phone.getByRole("button", { name: t.deleteConfirm }).click();
+    await expect(phone.getByText(t.pitch)).toBeVisible();
+
+    await notice(laptop);
+    await expect(laptop.getByText(t.ended)).toBeVisible();
+
+    const id = await signInOn(laptop, player.email);
+    try {
+      expect(id).not.toBe(player.id);
+      await expect.poll(() => syncedFrom(laptop)).toEqual([answer.id]);
+      expect(await answersOn(laptop)).toEqual([answer.id]);
+    } finally {
+      await admin.auth.admin.deleteUser(id);
+    }
+  });
+}
+
+test("a page restored by the Back button follows the sign-out made meanwhile", async ({ browser, player }) => {
+  const page = await player.device(browser);
+  await page.goto(ROUTES.pt.profile);
+  await expect(page.getByText(t.signedInAs(player.email))).toBeVisible();
+
+  // The other language is another document, so the first one is left behind or kept whole.
+  await page.goto(ROUTES.en.profile);
+  await page.getByRole("button", { name: CONTENT.en.account.signOut }).click();
+  await expect(page.getByText(CONTENT.en.account.pitch)).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText(t.signedInAs(player.email))).toBeHidden();
+  await expect(page.getByLabel(t.email)).toBeVisible();
+});
+
+test("opening the site offline with a lapsed token does not sign the player out", async ({ browser, player }) => {
+  const page = await player.device(browser);
+  await page.goto(ROUTES.pt.profile);
+  await expect(page.getByText(/^Progresso sincronizado/)).toBeVisible();
+
+  await page.route(`${supabase.API_URL}/**`, (route) => route.abort());
+  await lapse(page);
+  await page.reload();
+  await expect(page.getByText(t.signedInAs(player.email))).toBeVisible();
+  await page.waitForEvent("requestfailed", (request) => request.url().includes("/auth/v1/token"));
+  await expect(page.getByText(t.signedInAs(player.email))).toBeVisible();
+
+  await page.unroute(`${supabase.API_URL}/**`);
+  await expect(page.getByText(/^Progresso sincronizado/)).toBeVisible({ timeout: 20_000 });
+});

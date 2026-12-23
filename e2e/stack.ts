@@ -6,7 +6,7 @@ export const SITE_URL = `http://localhost:${SITE_PORT}`;
 export const DAILY_PORT = 8788;
 export const DAILY_URL = `http://127.0.0.1:${DAILY_PORT}`;
 
-type Supabase = { API_URL: string; DB_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string };
+type Supabase = { API_URL: string; DB_URL: string; MAILPIT_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string };
 
 /** The command on the PATH (CI), else the one npx keeps. */
 function status(): string {

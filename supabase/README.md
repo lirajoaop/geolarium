@@ -6,6 +6,8 @@ Optional sign-in (6-digit email code) and progress sync. The game works without 
 - `migrations/`: tables `progress_events` and `daily_rounds`, row-level security, the row quota
   and `push_progress`, the function a sync pushes through; `delete_account`, which erases the
   caller's own account (LGPD) and, by `on delete cascade`, their rows.
+  `account_exists` tells a device whether the account it last synced with was erased, so it keeps
+  the progress that account's server copy no longer holds.
 - `migrations/` also hold the daily challenge tables (`daily_answers`, `daily_plays`) and the
   `daily_server` role, used only by the Go service in `../server`; players cannot read them.
 - `tests/`: pgTAP tests of the security rules and idempotency.

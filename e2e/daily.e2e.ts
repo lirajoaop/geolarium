@@ -1,5 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import { expect, type Page } from "@playwright/test";
 import { CONTENT, regionName, ROUTES } from "@/content";
 import { dateKey, dayIndex, msUntilNextDay } from "@/engine/daily";
 import { GUESS_LIMIT } from "@/engine/overtime";
@@ -7,7 +6,8 @@ import { HINT_COST } from "@/engine/scoring";
 import type { Round } from "@/engine/round";
 import type { DailyMode } from "@/engine/types";
 import { getCountry, km } from "@/lib/game-data";
-import { DAILY_URL, SITE_URL, supabase } from "./stack";
+import { signedIn, store, test } from "./player";
+import { DAILY_URL } from "./stack";
 
 const t = CONTENT.pt;
 const today = () => dayIndex(dateKey(new Date()));
@@ -140,54 +140,16 @@ test.describe("across midnight", () => {
 });
 
 test.describe("signed in", () => {
-  const auth = { persistSession: false, autoRefreshToken: false };
-  const admin = createClient(supabase.API_URL, supabase.SECRET_KEY, { auth });
-  let player: { id: string; email: string; password: string };
-
-  test.beforeEach(async () => {
-    const email = `e2e-${crypto.randomUUID()}@example.com`;
-    const password = crypto.randomUUID();
-    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-    if (error) throw error;
-    player = { id: data.user.id, email, password };
-  });
-  test.afterEach(async () => {
-    // Their rounds go with them (`on delete cascade`).
-    await admin.auth.admin.deleteUser(player.id);
-  });
-
-  async function signIn(): Promise<{ client: SupabaseClient; session: Session }> {
-    const client = createClient(supabase.API_URL, supabase.PUBLISHABLE_KEY, { auth });
-    const { data, error } = await client.auth.signInWithPassword(player);
-    if (error) throw error;
-    return { client, session: data.session };
-  }
-
-  /** What the site keeps in localStorage on a device that signed in (`src/lib/account.ts`). */
-  const signedIn = (session: Session) => [
-    { name: "geolarium:auth", value: JSON.stringify(session) },
-    { name: "geolarium:signed-in", value: "true" },
-  ];
-
-  /** A browser of its own, signed in as the player. */
-  async function device(browser: Browser): Promise<Page> {
-    const { session } = await signIn();
-    const context = await browser.newContext({
-      storageState: { cookies: [], origins: [{ origin: SITE_URL, localStorage: signedIn(session) }] },
-    });
-    return context.newPage();
-  }
-
-  test("a round begun on one device goes on and ends on another", async ({ browser }) => {
+  test("a round begun on one device goes on and ends on another", async ({ browser, player }) => {
     const day = today();
     const answer = await answerOf("hotcold", day);
     const [first, second] = misses(answer, 2);
 
-    const phone = await device(browser);
+    const phone = await player.device(browser);
     await phone.goto(ROUTES.pt.hotcold);
     await guess(phone, first);
 
-    const laptop = await device(browser);
+    const laptop = await player.device(browser);
     await laptop.goto(ROUTES.pt.hotcold);
     await expect(row(laptop, first)).toBeVisible();
     await send(laptop, answer);
@@ -200,7 +162,7 @@ test.describe("signed in", () => {
   });
 
   // The server saw only the last guess: its short copy must not replace the whole round.
-  test("a round begun signed out is synced whole", async ({ page }) => {
+  test("a round begun signed out is synced whole", async ({ page, player }) => {
     const day = today();
     const answer = await answerOf("hotcold", day);
     const guesses = [...misses(answer, 2), answer];
@@ -208,8 +170,8 @@ test.describe("signed in", () => {
     await guess(page, guesses[0]);
     await guess(page, guesses[1]);
 
-    const { client, session } = await signIn();
-    await page.evaluate((items) => items.forEach(({ name, value }) => localStorage.setItem(name, value)), signedIn(session));
+    const { client, session } = await player.signIn();
+    await store(page, signedIn(session));
     await page.reload();
     await expect(row(page, guesses[1])).toBeVisible();
     await send(page, answer);

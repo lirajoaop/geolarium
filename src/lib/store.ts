@@ -23,6 +23,16 @@ export function readProgress(): Progress {
   return cache;
 }
 
+// A page restored by the Back button missed what other pages saved meanwhile.
+// Listened to from the start, so whoever reacts to the return reads it anew.
+if (typeof window !== "undefined") {
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    cache = null;
+    listeners.forEach((listener) => listener());
+  });
+}
+
 /** Calls `listener` whenever progress changes, in this tab or another. */
 export function subscribeProgress(listener: () => void) {
   listeners.add(listener);
