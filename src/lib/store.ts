@@ -23,13 +23,17 @@ export function readProgress(): Progress {
   return cache;
 }
 
+/** Reads the save again, for a page that may have missed what another one wrote. */
+export function reloadProgress() {
+  cache = null;
+  listeners.forEach((listener) => listener());
+}
+
 // A page restored by the Back button missed what other pages saved meanwhile.
 // Listened to from the start, so whoever reacts to the return reads it anew.
 if (typeof window !== "undefined") {
   window.addEventListener("pageshow", (event) => {
-    if (!event.persisted) return;
-    cache = null;
-    listeners.forEach((listener) => listener());
+    if (event.persisted) reloadProgress();
   });
 }
 
@@ -59,7 +63,9 @@ export function newStamp(): Stamp {
 }
 
 export function updateProgress(update: (progress: Progress) => Progress) {
-  cache = update(readProgress());
+  const next = update(readProgress());
+  if (next === cache) return;
+  cache = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(serializeProgress(cache)));
   } catch {

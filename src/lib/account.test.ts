@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const SYNC_KEY = "geolarium:sync";
 const SIGNED_IN_KEY = "geolarium:signed-in";
 const AUTH_KEY = "geolarium:auth";
 const PROGRESS_KEY = "geolarium:progress";
@@ -24,6 +23,8 @@ const server = vi.hoisted(() => ({
   loads: true,
   calls: [] as string[],
   events: [] as unknown[],
+  /** Rows only a full read reaches. */
+  late: [] as unknown[],
   onPush: (): void => {},
   onAsk: (): unknown => null,
   listeners: [] as ((event: string) => void)[],
@@ -32,14 +33,6 @@ const server = vi.hoisted(() => ({
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => {
     if (!server.loads) throw new Error("offline");
-    const table = (rows: () => unknown[]) => {
-      const query = {
-        select: () => query,
-        order: () => query,
-        range: async () => ({ data: rows(), error: server.database }),
-      };
-      return query;
-    };
     return {
       auth: {
         onAuthStateChange: (listener: Listener) => server.listeners.push(listener),
@@ -64,18 +57,22 @@ vi.mock("@supabase/supabase-js", () => ({
           return { error: null };
         },
       },
-      rpc: async (name: string, args: { account?: string; events?: unknown[] }) => {
+      rpc: async (name: string, args: { account?: string; events?: unknown[]; since?: number | null } = {}) => {
         server.calls.push(name);
         if (name === "account_exists") {
           const reply = { data: !server.erased.includes(args.account!), error: server.database };
           server.onAsk();
           return reply;
         }
+        if (name === "pull_progress") {
+          const all = args.since === null;
+          const events = all ? server.events : server.events.filter((e) => !server.late.includes(e));
+          return { data: { events, rounds: [], cursor: 0, total: server.events.length }, error: server.database };
+        }
         if (!server.database) server.events.push(...(args.events ?? []));
         server.onPush();
         return { error: server.database };
       },
-      from: (name: string) => table(() => (name === "progress_events" ? server.events.map((body) => ({ body })) : [])),
     };
   },
 }));
@@ -124,7 +121,7 @@ async function open(stored: Record<string, unknown> = {}) {
 const settle = () => vi.advanceTimersByTimeAsync(3_000);
 
 beforeEach(() => {
-  Object.assign(server, { user: null, refresh: null, database: null, erased: [], loads: true, calls: [], events: [], onPush: () => {}, onAsk: () => {}, listeners: [] });
+  Object.assign(server, { user: null, refresh: null, database: null, erased: [], loads: true, calls: [], events: [], late: [], onPush: () => {}, onAsk: () => {}, listeners: [] });
   vi.useFakeTimers();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://supabase.test");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "key");
@@ -302,7 +299,7 @@ describe("another tab", () => {
 
   it("changing account changes it here, without ending the new sign-in", async () => {
     const app = await open(signedInAs("ana"));
-    otherTab({ ...signedInAs("bia"), [SYNC_KEY]: { owner: "bia", eventIds: [], roundKeys: [] } });
+    otherTab(signedInAs("bia"));
     // The client reports the sign-out late, with Bia's session already stored.
     server.listeners.forEach((listener) => listener("SIGNED_OUT"));
     await settle();
@@ -314,8 +311,8 @@ describe("another tab", () => {
 describe("a page that was not told of another tab", () => {
   const biaSignedIn = () => {
     for (const [key, value] of Object.entries(signedInAs("bia"))) storage.set(key, JSON.stringify(value));
-    storage.set(SYNC_KEY, JSON.stringify({ owner: "bia", eventIds: [], roundKeys: [] }));
-    storage.set(PROGRESS_KEY, JSON.stringify({ version: 2, daily: { hotcold: {}, flag: {} }, events: [{ ...answer, id: "bia1" }] }));
+    const sync = { owner: "bia", cursor: 0, events: [], rounds: [], skipped: 0 };
+    storage.set(PROGRESS_KEY, JSON.stringify({ version: 2, daily: { hotcold: {}, flag: {} }, events: [{ ...answer, id: "bia1" }], sync }));
   };
 
   it("follows it when restored by the Back button, with the progress of now", async () => {
@@ -334,7 +331,8 @@ describe("a page that was not told of another tab", () => {
     biaSignedIn();
     await settle();
     expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bia@example.com" });
-    expect(JSON.parse(storage.get(SYNC_KEY)!).owner).toBe("bia");
+    expect(server.events).toEqual([]);
+    expect(app.events()).toEqual(["bia1"]);
   });
 
   it("stops a long push halfway when the account changes", async () => {
@@ -355,10 +353,54 @@ it("clears a sign-in that lost its session", async () => {
   expect(app.isSignedIn()).toBe(false);
 });
 
+describe("a tab still on a version without accounts", () => {
+  /** It saves only what it knows: the sync state is lost. */
+  const save = (...ids: string[]) => ({
+    [PROGRESS_KEY]: { version: 2, daily: { hotcold: {}, flag: {} }, events: ids.map((id) => ({ ...answer, id })) },
+  });
+
+  it("does not stop the sync when it saves the progress", async () => {
+    const app = await open(signedInAs("ana"));
+    app.play();
+    await settle();
+    otherTab(save("e1", "e2"));
+    await settle();
+    expect(app.currentAccount()).toMatchObject(signedIn);
+    expect(server.events).toContainEqual({ ...answer, id: "e2" });
+  });
+
+  it("does not hand the progress to the next account", async () => {
+    const app = await open(signedInAs("ana"));
+    app.play();
+    await settle();
+    otherTab(save("e1", "e2"));
+    await settle();
+    await app.signOut();
+    server.events = [];
+    await app.verifyCode("bia@example.com", "123456");
+    await settle();
+    expect(app.events()).toEqual([]);
+    expect(server.events).toEqual([]);
+  });
+});
+
+it("reads everything again on opening when rows had been left out", async () => {
+  const saved = { version: 2, daily: { hotcold: {}, flag: {} }, events: [] };
+  server.events = [answer];
+  server.late = [answer];
+  const sync = { owner: "ana", cursor: 0, events: [], rounds: [], skipped: 1 };
+  const app = await open({ ...signedInAs("ana"), [PROGRESS_KEY]: { ...saved, sync } });
+  expect(app.events()).toEqual(["e1"]);
+});
+
 describe("signing in after another account", () => {
   const last = {
-    [SYNC_KEY]: { owner: "ana", eventIds: ["e1"], roundKeys: [] },
-    [PROGRESS_KEY]: { version: 2, daily: { hotcold: {}, flag: {} }, events: [answer] },
+    [PROGRESS_KEY]: {
+      version: 2,
+      daily: { hotcold: {}, flag: {} },
+      events: [answer],
+      sync: { owner: "ana", cursor: 0, events: [], rounds: [], skipped: 0 },
+    },
   };
 
   it("leaves that account's progress with it", async () => {
@@ -391,6 +433,32 @@ describe("signing in after another account", () => {
     expect(app.events()).toEqual(["e1"]);
     expect(app.currentAccount()).toEqual({ status: "signed-out" });
     expect(storage.has(AUTH_KEY)).toBe(false);
+  });
+});
+
+it("reads everything again when a read left something out", async () => {
+  const app = await open(signedInAs("ana"));
+  const missed = { ...answer, id: "missed" };
+  server.events.push(missed);
+  server.late.push(missed);
+  screen.dispatchEvent(new Event("focus"));
+  await settle();
+  expect(app.events()).toEqual(["missed"]);
+  expect(app.currentAccount()).toMatchObject(signedIn);
+});
+
+describe("erasing the account here", () => {
+  it("leaves the progress for the next account to adopt", async () => {
+    const app = await open(signedInAs("ana"));
+    app.play();
+    await settle();
+    await expect(app.deleteAccount()).resolves.toBe(true);
+    expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+    expect(app.events()).toEqual(["e1"]);
+    server.events = [];
+    await app.verifyCode("bia@example.com", "123456");
+    await settle();
+    expect(server.events).toEqual([answer]);
   });
 });
 

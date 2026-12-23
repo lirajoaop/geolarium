@@ -24,6 +24,22 @@ export { cardKey } from "./events";
  */
 export const PROGRESS_VERSION = 2;
 
+/**
+ * Where this progress stands with the server copy of an account (see
+ * `sync.ts`). It is saved with the log, so the two can never disagree.
+ */
+export type SyncState = {
+  owner: string;
+  /** Everything the server stored before this moment of its clock is here. Null until a first full read. */
+  cursor: number | null;
+  /** Ids of the events the server is not known to hold. */
+  events: string[];
+  /** Keys of the finished rounds the server is not known to hold. */
+  rounds: string[];
+  /** Rows of the server left out here for being malformed. */
+  skipped: number;
+};
+
 export type Progress = {
   version: typeof PROGRESS_VERSION;
   /** Daily rounds by mode, then by day index. */
@@ -32,14 +48,16 @@ export type Progress = {
   events: ProgressEvent[];
   /** Leitner cards keyed by `${countryId}:${facet}`, derived from `events` and never saved. */
   cards: Record<string, Card>;
+  /** Absent until an account adopts this progress. */
+  sync?: SyncState;
 };
 
 /** What goes to storage: the cards are left out, since the log rebuilds them. */
 export type SavedProgress = Omit<Progress, "cards">;
 
 export function serializeProgress(progress: Progress): SavedProgress {
-  const { version, daily, events } = progress;
-  return { version, daily, events };
+  const { version, daily, events, sync } = progress;
+  return { version, daily, events, sync };
 }
 
 /** The skill each daily mode trains on the player's atlas. */
@@ -73,6 +91,19 @@ function isCard(v: unknown): v is Card {
   return isObject(v) && typeof v.box === "number" && typeof v.due === "number";
 }
 
+const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+
+function isSyncState(v: unknown): v is SyncState {
+  return (
+    isObject(v) &&
+    typeof v.owner === "string" &&
+    (v.cursor === null || Number.isFinite(v.cursor)) &&
+    isStrings(v.events) &&
+    isStrings(v.rounds) &&
+    Number.isInteger(v.skipped)
+  );
+}
+
 function filterRecord<T>(v: unknown, keep: (x: unknown) => x is T): Record<string, T> {
   if (!isObject(v)) return {};
   return Object.fromEntries(Object.entries(v).filter(([, x]) => keep(x))) as Record<string, T>;
@@ -96,8 +127,11 @@ export function migrate(raw: unknown): Progress {
       ? legacyEvents(filterRecord(raw.cards, isCard))
       : (Array.isArray(raw.events) ? raw.events : []).filter(isEvent);
   progress.cards = deriveCards(progress.events);
+  if (isSyncState(raw.sync)) progress.sync = raw.sync;
   return progress;
 }
+
+export const roundKey = (mode: DailyMode, day: number) => `${mode}:${day}`;
 
 /** Adds an event to the log and moves its card. */
 export function appendEvent(progress: Progress, event: ProgressEvent): Progress {
@@ -106,6 +140,7 @@ export function appendEvent(progress: Progress, event: ProgressEvent): Progress 
     ...progress,
     events: [...progress.events, event],
     cards: { ...progress.cards, [key]: applyEvent(progress.cards[key], event) },
+    ...(progress.sync && { sync: { ...progress.sync, events: [...progress.sync.events, event.id] } }),
   };
 }
 
@@ -143,6 +178,9 @@ export function saveDailyRound(progress: Progress, mode: DailyMode, day: number,
     daily: { ...progress.daily, [mode]: { ...progress.daily[mode], [day]: round } },
   };
   const justEnded = round.status !== "playing" && previous?.status !== round.status;
+  if (justEnded && next.sync) {
+    next.sync = { ...next.sync, rounds: [...new Set([...next.sync.rounds, roundKey(mode, day)])] };
+  }
   const id = dailyEventId(mode, day);
   if (!justEnded || progress.events.some((e) => e.id === id)) return next;
   return appendEvent(next, roundEvent(mode, round, day, "daily", { id, at }));

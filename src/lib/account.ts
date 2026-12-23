@@ -2,18 +2,19 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
-import type { ProgressEvent } from "@/engine/events";
 import {
-  dropSynced,
-  mergeRemote,
+  applySync,
+  forgetAccount,
+  isComplete,
   pendingChanges,
+  readAll,
+  retrySkipped,
   startSync,
   syncOnce,
+  type Pulled,
   type Remote,
-  type RemoteRound,
-  type SyncState,
 } from "@/engine/sync";
-import { readProgress, subscribeProgress, updateProgress } from "./store";
+import { readProgress, reloadProgress, subscribeProgress, updateProgress } from "./store";
 
 /**
  * Optional sign-in and progress sync. Without the Supabase variables the game
@@ -24,14 +25,10 @@ const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const ACCOUNTS_ENABLED = Boolean(URL && KEY);
 
-/** What the server held at the last sync, and for which account. */
-const SYNC_KEY = "geolarium:sync";
 /** Set while signed in, so pages know to load the client and resume syncing. */
 const SIGNED_IN_KEY = "geolarium:signed-in";
 /** Where the Supabase client keeps the session. */
 const AUTH_KEY = "geolarium:auth";
-/** Rows per page when reading the server's copy (the API's `max_rows`). */
-const PAGE = 1000;
 /** Wait after a change before syncing, so a burst of answers goes in one push. */
 const DEBOUNCE_MS = 2000;
 /** Coming back to a tab fires several events at once: they become one sync. */
@@ -86,22 +83,6 @@ function writeJson(key: string, value: unknown) {
   }
 }
 
-function isSyncState(v: unknown): v is SyncState {
-  const s = v as SyncState;
-  return (
-    typeof v === "object" &&
-    v !== null &&
-    typeof s.owner === "string" &&
-    Array.isArray(s.eventIds) &&
-    Array.isArray(s.roundKeys)
-  );
-}
-
-const loadKnown = (): SyncState | null => {
-  const saved = readJson<unknown>(SYNC_KEY);
-  return isSyncState(saved) ? saved : null;
-};
-
 type User = { id: string; email: string };
 
 /** Who the stored session belongs to, read without the network or the client. */
@@ -150,9 +131,10 @@ function client(): Promise<SupabaseClient> {
 }
 
 /**
- * The server copy of the signed-in player, through the `push_progress`
- * function and row-level security. The client signs each request with the
- * session stored by then, so a push first makes sure it is still `owner`'s.
+ * The server copy of the signed-in player, through the `push_progress` and
+ * `pull_progress` functions and row-level security. The client signs each
+ * request with the session stored by then, so a push first makes sure it is
+ * still `owner`'s.
  */
 function remoteFor(supabase: SupabaseClient, owner: string): Remote {
   return {
@@ -161,37 +143,16 @@ function remoteFor(supabase: SupabaseClient, owner: string): Remote {
       const { error } = await supabase.rpc("push_progress", { events, rounds });
       if (error) throw error;
     },
-    async pull() {
-      const events: ProgressEvent[] = [];
-      const rounds: RemoteRound[] = [];
-      for (let from = 0; ; from += PAGE) {
-        const { data, error } = await supabase
-          .from("progress_events")
-          .select("body")
-          .order("created_at")
-          .order("id")
-          .range(from, from + PAGE - 1);
-        if (error) throw error;
-        events.push(...data.map((row) => row.body as ProgressEvent));
-        if (data.length < PAGE) break;
-      }
-      for (let from = 0; ; from += PAGE) {
-        const { data, error } = await supabase
-          .from("daily_rounds")
-          .select("mode, day, round")
-          .order("mode")
-          .order("day")
-          .range(from, from + PAGE - 1);
-        if (error) throw error;
-        rounds.push(...(data as RemoteRound[]));
-        if (data.length < PAGE) break;
-      }
-      return { events, rounds };
+    async pull(since) {
+      const { data, error } = await supabase.rpc("pull_progress", { since });
+      if (error) throw error;
+      return data as Pulled;
     },
   };
 }
 
-let known: SyncState | null = null;
+/** The account this tab is syncing with. */
+let owner: string | null = null;
 let running: Promise<void> | null = null;
 let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -218,12 +179,12 @@ function sync(): Promise<void> {
 let unconfirmed = true;
 
 async function syncStep() {
-  if (account.status !== "signed-in" || !known) return;
-  const { owner } = known;
+  if (account.status !== "signed-in" || !owner) return;
+  const id = owner;
   // Another tab changed the account and this one was not told (restored by the Back button, say).
-  if (storedUser()?.id !== owner) return followOtherTab();
+  if (storedUser()?.id !== id) return followOtherTab();
   /** False once this sign-in ended, or gave way to another account, while the sync was on the way. */
-  const current = () => account.status === "signed-in" && known?.owner === owner && storedUser()?.id === owner;
+  const current = () => account.status === "signed-in" && owner === id && storedUser()?.id === id;
   const report = (change: { failed: boolean; lastSync?: number }) => {
     if (account.status === "signed-in" && current()) setAccount({ ...account, syncing: false, ...change });
   };
@@ -233,11 +194,17 @@ async function syncStep() {
     if (unconfirmed && !(await confirmSession())) return;
     if (!current()) return;
     unconfirmed = false;
-    const result = await syncOnce(readProgress, known, remoteFor(await client(), owner));
-    if (!current()) return;
-    updateProgress((p) => mergeRemote(p, result.snapshot));
-    known = result.known;
-    writeJson(SYNC_KEY, known);
+    const remote = remoteFor(await client(), id);
+    // A tab still on a version without accounts saves the progress without its sync state.
+    updateProgress((p) => startSync(p, id));
+    let result = await syncOnce(readProgress(), remote);
+    if (!result || !current()) return;
+    updateProgress((p) => applySync(p, result!));
+    if (!isComplete(readProgress(), result)) {
+      result = await readAll(id, remote);
+      if (!current()) return;
+      updateProgress((p) => applySync(p, result!));
+    }
     report({ failed: false, lastSync: Date.now() });
     retryMs = RETRY_MS;
   } catch (error) {
@@ -251,9 +218,10 @@ async function syncStep() {
 
 /** Syncs a moment after local progress gains something the server lacks. */
 function onProgressChange() {
-  if (account.status !== "signed-in" || !known) return;
-  const pending = pendingChanges(readProgress(), known);
-  if (!pending.events.length && !pending.rounds.length) return;
+  const progress = readProgress();
+  const pending = pendingChanges(progress);
+  // Without this account's sync state nothing is listed as pending: the sync puts it back.
+  if (progress.sync?.owner === owner && !pending.events.length && !pending.rounds.length) return;
   syncIn(DEBOUNCE_MS);
 }
 
@@ -288,12 +256,9 @@ function watch() {
 
 /** Starts syncing for a signed-in user: adopts this device's progress, then syncs. */
 function begin({ id, email }: User) {
-  const previous = loadKnown();
-  const start = startSync(previous, id);
-  if (start.resetLocal && previous) updateProgress((p) => dropSynced(p, previous));
-  known = start.known;
+  updateProgress((p) => retrySkipped(startSync(p, id)));
+  owner = id;
   unconfirmed = true;
-  writeJson(SYNC_KEY, known);
   writeJson(SIGNED_IN_KEY, true);
   setAccount({ status: "signed-in", email, syncing: false, lastSync: null, failed: false });
   watch();
@@ -303,7 +268,7 @@ function begin({ id, email }: User) {
 /** Stops syncing and shows this browser signed out. Progress stays here. */
 function close(ended: boolean) {
   stopWatching?.();
-  known = null;
+  owner = null;
   writeJson(SIGNED_IN_KEY, null);
   setAccount({ status: "signed-out", ended });
 }
@@ -312,12 +277,15 @@ function close(ended: boolean) {
 function followOtherTab() {
   const user = isSignedIn() ? storedUser() : null;
   if (account.status === "signed-in") {
-    if (user?.id === known?.owner) return;
+    if (user?.id === owner) return;
     // Another account's sign-in is not this tab's to end, only to follow.
     if (!user) return close(true);
     stopWatching?.();
   }
-  if (user) begin(user);
+  if (!user) return;
+  // That tab saved the progress as the new account's: adopting an older copy would bring the last one's back.
+  reloadProgress();
+  begin(user);
 }
 
 let started = false;
@@ -447,18 +415,18 @@ export async function sendCode(email: string): Promise<boolean> {
 
 /**
  * Before another account signs in: progress the last account's server copy
- * holds is about to leave this device (`dropSynced`). If that account was
+ * holds is about to leave this device (`startSync`). If that account was
  * erased, that copy is gone and this one must stay.
  */
 async function keepErasedAccount(supabase: SupabaseClient, next: string) {
-  const previous = loadKnown();
+  const previous = readProgress().sync;
   if (!previous || previous.owner === next) return;
   const ask = () => supabase.rpc("account_exists", { account: previous.owner });
   let { data: exists, error } = await ask();
   // The code was spent by now, so one failure is not enough to ask the player for another.
   if (error) ({ data: exists, error } = await ask());
   if (error) throw error;
-  if (!exists) writeJson(SYNC_KEY, null);
+  if (!exists) updateProgress(forgetAccount);
 }
 
 /** Signs in with the emailed code and starts syncing. */
@@ -492,8 +460,8 @@ export async function signOut() {
 
 /**
  * Erases the account and everything the server holds for it, then signs out of
- * this browser. Progress stays here, and the forgotten sync state lets the
- * next account adopt all of it. Returns false if the server did not confirm.
+ * this browser. Progress stays here, and the next account adopts all of it.
+ * Returns false if the server did not confirm.
  */
 export async function deleteAccount(): Promise<boolean> {
   try {
@@ -501,7 +469,7 @@ export async function deleteAccount(): Promise<boolean> {
     const supabase = await client();
     const { error } = await supabase.rpc("delete_account");
     if (error) return false;
-    writeJson(SYNC_KEY, null);
+    updateProgress(forgetAccount);
     close(false);
     await dropSession();
     return true;
