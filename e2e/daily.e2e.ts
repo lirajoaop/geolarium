@@ -179,7 +179,7 @@ test.describe("signed in", () => {
 
     const synced = async () => (await client.from("daily_rounds").select("mode, day, round")).data;
     await expect
-      .poll(synced, { timeout: 10_000 })
+      .poll(synced)
       .toEqual([{ mode: "hotcold", day, round: expect.objectContaining({ target: answer, guesses, status: "won" }) }]);
     const state = await fetch(`${DAILY_URL}/v1/daily/state?mode=hotcold&day=${day}`, {
       headers: { Authorization: `Bearer ${session.access_token}` },

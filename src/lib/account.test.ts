@@ -226,6 +226,44 @@ describe("a session that could not be checked", () => {
     expect(app.currentAccount()).toMatchObject(offline);
   });
 
+  it("is tried again by itself, less and less often", async () => {
+    server.database = { code: "57014" };
+    await open(signedInAs("ana"));
+    const triedIn = async (ms: number) => {
+      server.calls = [];
+      await vi.advanceTimersByTimeAsync(ms);
+      // Each failed try asks once whether the session is what failed.
+      return server.calls.filter((call) => call === "getUser").length;
+    };
+    expect(await triedIn(10_000)).toBe(1);
+    expect(await triedIn(10_000)).toBe(0);
+    expect(await triedIn(10_000)).toBe(1);
+    // At most every five minutes, however long the outage.
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(await triedIn(30 * 60_000)).toBe(6);
+  });
+
+  it("recovers without the player doing anything, and forgets how long it had waited", async () => {
+    server.database = { code: "57014" };
+    const app = await open(signedInAs("ana"));
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    server.database = null;
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(app.currentAccount()).toMatchObject(signedIn);
+
+    server.calls = [];
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(server.calls).toEqual([]);
+
+    server.database = { code: "57014" };
+    app.play();
+    await settle();
+    expect(app.currentAccount()).toMatchObject(offline);
+    server.database = null;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(app.currentAccount()).toMatchObject(signedIn);
+  });
+
   it("goes on with a new token when only the token was refused", async () => {
     server.user = BAD_TOKEN;
     const app = await open(signedInAs("ana"));

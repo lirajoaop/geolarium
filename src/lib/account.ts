@@ -33,6 +33,9 @@ const AUTH_KEY = "geolarium:auth";
 const DEBOUNCE_MS = 2000;
 /** Coming back to a tab fires several events at once: they become one sync. */
 const WAKE_MS = 100;
+/** Wait before a failed sync is tried again. It doubles with each failure, up to the longest. */
+const RETRY_MS = 10_000;
+const LONGEST_RETRY_MS = 5 * 60_000;
 
 export type Account =
   | { status: "off" }
@@ -153,6 +156,7 @@ let owner: string | null = null;
 let running: Promise<void> | null = null;
 let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let retryMs = RETRY_MS;
 
 /** Runs one sync at a time; a request while one runs queues one more. */
 function sync(): Promise<void> {
@@ -202,10 +206,13 @@ async function syncStep() {
       updateProgress((p) => applySync(p, result!));
     }
     report({ failed: false, lastSync: Date.now() });
+    retryMs = RETRY_MS;
   } catch (error) {
-    // Everything stays local and the next trigger tries again, unless the session is what failed.
+    // Everything stays local until a new try, unless the session is what failed.
     if (!(error instanceof SessionUnreachable)) await confirmSession().catch(() => {});
     report({ failed: true });
+    syncIn(retryMs);
+    retryMs = Math.min(retryMs * 2, LONGEST_RETRY_MS);
   }
 }
 

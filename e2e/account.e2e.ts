@@ -30,7 +30,7 @@ async function codeSentTo(email: string): Promise<string> {
       if (!messages.length) return undefined;
       const { HTML } = await (await fetch(`${supabase.MAILPIT_URL}/api/v1/message/${messages[0].ID}`)).json();
       return (code = /<strong>(\d{6})<\/strong>/.exec(HTML)?.[1]);
-    }, { timeout: 15_000 })
+    })
     .toBeDefined();
   return code!;
 }
@@ -161,5 +161,5 @@ test("opening the site offline with a lapsed token does not sign the player out"
   await expect(page.getByText(t.signedInAs(player.email))).toBeVisible();
 
   await page.unroute(`${supabase.API_URL}/**`);
-  await expect(page.getByText(/^Progresso sincronizado/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/^Progresso sincronizado/)).toBeVisible();
 });
