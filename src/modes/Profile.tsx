@@ -13,6 +13,7 @@ import { useProgress } from "@/lib/store";
 import { TEXT_LINK } from "@/ui/styles";
 import AccountPanel from "./AccountPanel";
 import DailyStats from "./DailyStats";
+import Nickname from "./Nickname";
 
 const SECTION_TITLE = "mt-6 mb-2 text-[0.9375rem] font-bold text-muted";
 
@@ -116,6 +117,7 @@ export default function Profile({ locale }: { locale: Locale }) {
 
   if (!standing) return null;
   const gender = profile?.gender ?? "neutral";
+  const inUse = standing.titles.find((s) => s.earned && s.title.id === profile?.title);
   const ladder = (scope: (typeof SCOPES)[number]) => standing.titles.filter((s) => s.title.kind === "ladder" && s.title.scope === scope);
   const milestones = standing.titles.filter((s) => s.title.kind === "milestone");
   const item = (state: TitleState) => (
@@ -125,6 +127,10 @@ export default function Profile({ locale }: { locale: Locale }) {
   return (
     <div>
       <section className="rounded-[1.25rem] border-[1.5px] border-line bg-panel p-4">
+        <Nickname t={t} />
+        <p className={`mb-3 font-bold ${inUse ? "text-verdete" : "text-muted"}`}>
+          {inUse ? titleName(t, inUse.title, gender) : t.profile.noTitle}
+        </p>
         <LevelLine level={standing.level} t={t} />
         <p className="mt-2 text-[0.875rem] text-muted tabular-nums">{t.profile.totalXp(standing.xp)}</p>
       </section>
@@ -143,7 +149,7 @@ export default function Profile({ locale }: { locale: Locale }) {
                 type="button"
                 aria-pressed={g === gender}
                 onClick={() => updateProfile((p) => ({ ...p, gender: g }))}
-                className="min-h-11 cursor-pointer rounded-lg px-4 font-bold text-ink hover:bg-verdete-soft aria-pressed:bg-verdete aria-pressed:text-on-verdete"
+                className="min-h-11 cursor-pointer rounded-lg px-3 font-bold min-[24rem]:px-4 text-ink hover:bg-verdete-soft aria-pressed:bg-verdete aria-pressed:text-on-verdete"
               >
                 {t.profile.genders[g]}
               </button>
