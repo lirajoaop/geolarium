@@ -4,7 +4,7 @@ import { CONTENT, ROUTES, type PlayableMode } from "@/content";
 import type { Locale } from "@/engine/types";
 import { LogoMark } from "@/ui/Logo";
 import { CARD_CTA } from "@/ui/styles";
-import { ModeStatus, PersonalStatus, StreakBox, TodayLine } from "./LobbyStatus";
+import { ModeStatus, PersonalStatus, ProfileStatus, StreakBox, TodayLine } from "./LobbyStatus";
 
 const MODES: PlayableMode[] = ["hotcold", "flag"];
 const CARD_TEXT = "flex flex-col gap-1";
@@ -34,8 +34,17 @@ function ModeArt({ mode }: { mode: PlayableMode }) {
   );
 }
 
-/** Drawings of the atlas (a globe with known lands) and practice (Leitner boxes). */
-function PersonalArt({ page }: { page: "atlas" | "practice" }) {
+/** Drawings of the atlas (a globe with known lands), practice (Leitner boxes) and the profile (a passport). */
+function PersonalArt({ page }: { page: "atlas" | "practice" | "profile" }) {
+  if (page === "profile") {
+    return (
+      <svg viewBox="0 0 48 48" className="size-12 flex-none" aria-hidden="true">
+        <rect x="9" y="4" width="30" height="40" rx="4" fill="var(--verdete)" stroke="var(--ink)" strokeWidth="2" />
+        <circle cx="24" cy="19" r="8" fill="none" stroke="var(--on-verdete)" strokeWidth="2" />
+        <path d="M16 19h16M24 11c-4 4.5-4 11.5 0 16M24 11c4 4.5 4 11.5 0 16M17 35h14" fill="none" stroke="var(--on-verdete)" strokeWidth="1.75" strokeLinecap="round" />
+      </svg>
+    );
+  }
   if (page === "atlas") {
     return (
       <svg viewBox="0 0 48 48" className="size-12 flex-none" aria-hidden="true">
@@ -98,15 +107,15 @@ export function Lobby({ locale }: { locale: Locale }) {
       </ul>
 
       <ul className="mt-3 grid gap-3 min-[36rem]:grid-cols-[1fr_1fr]">
-        {(["atlas", "practice"] as const).map((page) => (
-          <li key={page}>
+        {(["atlas", "practice", "profile"] as const).map((page) => (
+          <li key={page} className={page === "profile" ? "min-[36rem]:col-span-2" : undefined}>
             <Link href={ROUTES[locale][page]} className="flex h-full items-start gap-3.5 rounded-[1.25rem] border-[1.5px] border-dashed border-line-strong bg-panel p-4 hover:border-solid hover:border-ink">
               <PersonalArt page={page} />
               <span className={CARD_TEXT}>
                 <span className="font-display tracking-[-0.01em] text-[1.25rem] leading-[1.1] font-bold">{t[page].name}</span>
                 <span className={CARD_BLURB}>{t[page].blurb}</span>
                 <Suspense fallback={null}>
-                  <PersonalStatus locale={locale} page={page} />
+                  {page === "profile" ? <ProfileStatus locale={locale} /> : <PersonalStatus locale={locale} page={page} />}
                 </Suspense>
               </span>
             </Link>

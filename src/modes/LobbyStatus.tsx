@@ -9,6 +9,8 @@ import { bestStreak, currentStreak, modeStats } from "@/engine/progress";
 import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
 import type { Locale } from "@/engine/types";
 import { countryIds } from "@/lib/game-data";
+import { useProfile } from "@/lib/profile";
+import { standingOf, titleName } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { CARD_CTA, CARD_CTA_QUIET } from "@/ui/styles";
@@ -92,4 +94,24 @@ export function PersonalStatus({ locale, page }: { locale: Locale; page: "atlas"
   }
   const due = trainingQueue(progress.cards, day, TRAINABLE_FACETS).length;
   return <span className={due ? CARD_CTA : CARD_CTA_QUIET}>{t.practice.card(due)}</span>;
+}
+
+/** Status lines of the profile card: who the player is so far. */
+export function ProfileStatus({ locale }: { locale: Locale }) {
+  use(browser(BROWSER_ONLY));
+  const t = CONTENT[locale];
+  const progress = useProgress();
+  const profile = useProfile();
+  if (!progress) return null;
+  const { level, titles } = standingOf(progress);
+  const inUse = titles.find((s) => s.earned && s.title.id === profile?.title);
+  const who = [profile?.nickname, inUse && titleName(t, inUse.title, profile?.gender ?? "neutral")].filter(Boolean);
+  return (
+    <>
+      {who.length > 0 && <span className="font-semibold break-words">{who.join(" · ")}</span>}
+      <span className={CARD_CTA}>
+        {t.profile.level(level.level)} · {t.profile.xp(level.into, level.needed)}
+      </span>
+    </>
+  );
 }

@@ -30,12 +30,25 @@ export function Shell({
         <Link href={ROUTES[locale].lobby} aria-label={`Geolarium, ${t.home}`}>
           <Wordmark />
         </Link>
-        <nav className="flex items-center gap-1">
+        <nav className="flex items-center min-[24rem]:gap-1">
           {/* Different root layouts per locale: a plain link does the full reload anyway. */}
           <a href={otherHref ?? ROUTES[other][page]} hrefLang={CONTENT[other].htmlLang} lang={CONTENT[other].htmlLang} className={HEADER_ACTION} aria-label={t.otherLocaleLabel}>
-            {t.otherLocale}
+            {/* The whole name does not fit beside the logo on the narrowest phones. */}
+            <span className="min-[22rem]:hidden">{other.toUpperCase()}</span>
+            <span className="hidden min-[22rem]:inline">{t.otherLocale}</span>
           </a>
           <ThemeToggle labels={t.theme} />
+          <Link
+            href={ROUTES[locale].profile}
+            aria-label={t.profile.name}
+            aria-current={page === "profile" ? "page" : undefined}
+            className={`${HEADER_ACTION} aria-[current=page]:text-verdete`}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <circle cx="12" cy="8" r="4.25" fill="currentColor" />
+              <path d="M3.5 20.5c0-4.4 3.8-7 8.5-7s8.5 2.6 8.5 7Z" fill="currentColor" />
+            </svg>
+          </Link>
         </nav>
       </header>
       <main className={`${COLUMN} flex-1 pb-8`}>{children}</main>

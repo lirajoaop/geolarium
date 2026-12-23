@@ -4,10 +4,7 @@ import { useState } from "react";
 import { CONTENT, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { ACCOUNTS_ENABLED, deleteAccount, sendCode, signOut, useAccount, verifyCode } from "@/lib/account";
-import { BUTTON_PRIMARY, BUTTON_QUIET, TEXT_LINK } from "@/ui/styles";
-
-const FIELD =
-  "min-h-12 min-w-0 flex-1 appearance-none rounded-xl border-[1.5px] border-line-strong bg-panel px-4 text-[1.0625rem] text-ink focus:border-ink";
+import { BUTTON_PRIMARY, BUTTON_QUIET, FIELD, TEXT_LINK } from "@/ui/styles";
 
 /** Email, then the 6-digit code it receives. */
 function SignInForm({ t }: { t: Content }) {

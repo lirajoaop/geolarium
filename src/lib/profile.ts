@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { cleanNickname } from "@/engine/nickname";
 import { isTitleId, type TitleId } from "@/engine/titles";
 
 /**
@@ -14,14 +15,16 @@ export type Gender = "neutral" | "f" | "m";
 export const GENDERS: readonly Gender[] = ["neutral", "f", "m"];
 
 export type Profile = {
+  /** What the player is called on their own pages, if they chose a name. */
+  nickname: string | null;
   gender: Gender;
-  /** The title shown on the atlas, if the player picked one. */
+  /** The title in use, shown on the lobby, atlas and profile, if the player picked one. */
   title: TitleId | null;
   /** Titles and level the unlock notice has shown; null before its first look. */
   seen: { titles: TitleId[]; level: number } | null;
 };
 
-const EMPTY: Profile = { gender: "neutral", title: null, seen: null };
+const EMPTY: Profile = { nickname: null, gender: "neutral", title: null, seen: null };
 const listeners = new Set<() => void>();
 let cache: Profile | null = null;
 
@@ -30,6 +33,7 @@ function parse(raw: unknown): Profile {
   const v = raw as Record<string, unknown>;
   const seen = v.seen as Record<string, unknown> | null | undefined;
   return {
+    nickname: typeof v.nickname === "string" ? cleanNickname(v.nickname) : null,
     gender: GENDERS.includes(v.gender as Gender) ? (v.gender as Gender) : "neutral",
     title: isTitleId(v.title) ? v.title : null,
     seen:
