@@ -179,6 +179,19 @@
   }
 }
 
+/*
+ * Arial shaped like Atkinson Hyperlegible Next, so text barely moves when the font arrives.
+ * Values: next/font's own metric calculation over the latin file at weight 400.
+ */
+@font-face {
+  font-family: "Atkinson Fallback";
+  src: local("Arial");
+  size-adjust: 99.36%;
+  ascent-override: 99.04%;
+  descent-override: 31.8%;
+  line-gap-override: 0%;
+}
+
 @layer base {
   h1, h2 {
     font-family: var(--font-display), sans-serif;
