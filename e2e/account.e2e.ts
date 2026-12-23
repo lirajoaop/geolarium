@@ -132,6 +132,23 @@ test("a nickname chosen on one device shows on another", async ({ browser, playe
   await expect(laptop.getByText("Ana Lima", { exact: true })).toBeVisible();
 });
 
+test("a nickname chosen without a network promises only what is true, and goes up when it is back", async ({ browser, player }) => {
+  const page = await player.device(browser);
+  await page.goto(ROUTES.pt.profile);
+  await expect(page.getByText(/^Progresso sincronizado/)).toBeVisible();
+
+  await page.context().setOffline(true);
+  await expect(page.getByText(t.offline)).toBeVisible();
+  await page.getByRole("button", { name: CONTENT.pt.profile.chooseNickname }).click();
+  await expect(page.getByText(/^Fica salvo neste navegador e vai para a sua conta quando o perfil sincronizar\./)).toBeVisible();
+  await page.getByRole("button", { name: CONTENT.pt.profile.cancel }).click();
+  await chooseNickname(page, "Ana Lima");
+  expect(await nicknameOf(player)).toBeNull();
+
+  await page.context().setOffline(false);
+  await expect.poll(() => nicknameOf(player)).toBe("Ana Lima");
+});
+
 test("signing in on a device with a nickname of its own brings the account's", async ({ browser, page, player }) => {
   const phone = await player.device(browser);
   await phone.goto(ROUTES.pt.profile);

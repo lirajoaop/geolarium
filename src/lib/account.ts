@@ -7,6 +7,7 @@ import {
   applyProfileSent,
   forgetProfileAccount,
   hasUnsentChoices,
+  noteOffer,
   profileToSend,
   startProfileSync,
   type Profile,
@@ -278,9 +279,10 @@ async function syncStep() {
  */
 async function syncProfile(remote: ProfileRemote, asked: Profile, copy: unknown): Promise<PushRefused | undefined> {
   updateProfile((p) => applyProfileRead(p, asked, copy));
-  const sent = readProfile();
-  const push = profileToSend(sent, copy);
+  const push = profileToSend(readProfile(), copy);
   if (!push) return;
+  updateProfile((p) => noteOffer(p, push));
+  const sent = readProfile();
   try {
     const stored = await remote.pushProfile(push);
     updateProfile((p) => applyProfileSent(p, sent, stored));

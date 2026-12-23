@@ -33,10 +33,13 @@ export type Profile = Choices & {
 /** Where the profile stands with an account's copy. */
 export type ProfileSync = {
   owner: string;
-  /** True once the account's copy was read or written here: from then on the profile is that account's. */
-  shared: boolean;
-  /** The choices as they were then, or at sign-in before that. Whatever differs was changed here since. */
-  base: Choices;
+  /**
+   * The account's copy as last read or written here: null if it had none, absent before the first
+   * read. Whatever differs from it was chosen here since.
+   */
+  copy?: Choices | null;
+  /** Sent while the account had no copy known here, with no answer yet: any of them may be its copy by now. */
+  offered: Choices[];
 };
 
 /** A profile on its way to the account it belongs to. */
@@ -80,8 +83,9 @@ export function parseProfile(raw: unknown): Profile {
         ? { titles: seen.titles.filter(isTitleId), level: seen.level as number }
         : null,
   };
-  if (isObject(sync) && typeof sync.owner === "string" && typeof sync.shared === "boolean" && isObject(sync.base)) {
-    profile.sync = { owner: sync.owner, shared: sync.shared, base: parseChoices(sync.base) };
+  if (isObject(sync) && typeof sync.owner === "string" && Array.isArray(sync.offered) && typeof (sync.copy ?? {}) === "object") {
+    const copy = isObject(sync.copy) ? parseChoices(sync.copy) : (sync.copy as null | undefined);
+    profile.sync = { owner: sync.owner, copy, offered: sync.offered.map(parseChoices) };
   }
   return profile;
 }
@@ -91,21 +95,25 @@ const choicesOf = ({ nickname, gender, title }: Choices): Choices => ({ nickname
 const sameChoices = (a: Choices, b: Choices) =>
   a.nickname === b.nickname && a.gender === b.gender && a.title === b.title;
 
-const sameSync = (a: ProfileSync, b: ProfileSync | undefined) =>
-  a.owner === b?.owner && a.shared === b.shared && sameChoices(a.base, b.base);
+const includes = (list: readonly Choices[], choices: Choices) => list.some((c) => sameChoices(c, choices));
 
-/** True when the player changed the profile here since it last matched the account's. */
+/** True when the profile differs from the account's copy, as far as this device knows it. */
+const differs = (profile: Profile, sync: ProfileSync) => !sameChoices(profile, sync.copy ?? NO_CHOICES);
+
+/** True when the player chose something here that was not sent yet. What was sent without an answer has its retry coming. */
 export const hasUnsentChoices = (profile: Profile) =>
-  profile.sync !== undefined && !sameChoices(profile, profile.sync.base);
+  profile.sync !== undefined && differs(profile, profile.sync) && !includes(profile.sync.offered, profile);
 
 /**
- * The profile as `owner` signs in. One that never was an account's is adopted;
- * one that is another account's stays with it, and the player starts blank.
+ * The profile as `owner` signs in. One that no account may hold is adopted;
+ * one that is, or may be, another account's stays with it, and the player
+ * starts blank.
  */
 export function startProfileSync(profile: Profile, owner: string): Profile {
-  if (profile.sync?.owner === owner) return profile;
-  const mine = profile.sync?.shared ? { ...profile, ...NO_CHOICES } : profile;
-  return { ...mine, sync: { owner, shared: false, base: choicesOf(mine) } };
+  const { sync } = profile;
+  if (sync?.owner === owner) return profile;
+  const theirs = Boolean(sync?.copy || sync?.offered.length);
+  return { ...profile, ...(theirs && NO_CHOICES), sync: { owner, offered: [] } };
 }
 
 /** The profile of an erased account, free for the next one to adopt. */
@@ -113,46 +121,78 @@ export function forgetProfileAccount(profile: Profile): Profile {
   return profile.sync ? { ...profile, sync: undefined } : profile;
 }
 
+/** The profile as it is, now that the account's copy is known. */
+const keep = (profile: Profile, owner: string, copy: Choices): Profile => ({ ...profile, sync: { owner, copy, offered: [] } });
+
 /** The profile equal to the account's copy. The same object if it already was. */
-function settle(profile: Profile, sync: ProfileSync, copy: Choices): Profile {
-  if (sync.shared && sameChoices(profile, copy) && sameChoices(sync.base, copy)) return profile;
-  return { ...profile, ...copy, sync: { owner: sync.owner, shared: true, base: copy } };
+function take(profile: Profile, { owner, copy: known, offered }: ProfileSync, copy: Choices): Profile {
+  if (known && !offered.length && sameChoices(known, copy) && sameChoices(profile, copy)) return profile;
+  return keep({ ...profile, ...copy }, owner, copy);
+}
+
+/** True when no sync of this browser learned the account's copy since the profile was `before`. */
+function knowsNoMore({ sync: now }: Profile, { sync: then }: Profile): boolean {
+  if (now?.owner !== then?.owner) return false;
+  return now?.copy && then?.copy ? sameChoices(now.copy, then.copy) : now?.copy === then?.copy;
 }
 
 /**
- * The profile after reading the account's copy, which replaces it unless the
- * player changed something here that has not gone up. `asked` is the profile as
+ * The profile after reading the account's copy. The first one a device reads
+ * replaces the profile whole, whatever was chosen here before; a later one,
+ * unless the player chose something here since the last. A copy that went up
+ * from here never undoes what was chosen after it. `asked` is the profile as
  * the read began: if a sync of another tab finished meanwhile, the copy may be
  * older than what that sync left here, and is ignored.
  */
 export function applyProfileRead(profile: Profile, asked: Profile, copy: unknown): Profile {
   const { sync } = profile;
-  if (!isObject(copy) || !sync || !sameSync(sync, asked.sync)) return profile;
+  if (copy === undefined || !sync || !knowsNoMore(profile, asked)) return profile;
+  const first = sync.copy === undefined;
+  if (copy === null) {
+    // With something to offer, the account's answer to the offer is what settles the first read.
+    return first && !differs(profile, sync) ? { ...profile, sync: { ...sync, copy: null } } : profile;
+  }
   const theirs = parseChoices(copy);
-  return hasUnsentChoices(profile) && !sameChoices(profile, theirs) ? profile : settle(profile, sync, theirs);
+  if (includes(sync.offered, theirs)) return keep(profile, sync.owner, theirs);
+  const chosenSince = !first && differs(profile, sync) && !sameChoices(profile, theirs);
+  return chosenSince ? profile : take(profile, sync, theirs);
 }
 
 /**
- * What to send after reading the account's copy: a change made here, or, to an
- * account with no profile, the one of this device. Nothing goes to a server
- * from before profiles, which sends no copy at all (undefined).
+ * What to send after reading the account's copy: a choice made here since the
+ * last one, or, to an account with no profile, the one of this device. Nothing
+ * goes to a server from before profiles, which sends no copy at all (undefined).
  */
 export function profileToSend(profile: Profile, copy: unknown): ProfilePush | null {
-  if (copy === undefined || !profile.sync) return null;
-  const changed = hasUnsentChoices(profile);
+  const { sync } = profile;
+  if (copy === undefined || !sync) return null;
+  const changed = differs(profile, sync);
   const missing = copy === null && !sameChoices(profile, NO_CHOICES);
   if (!changed && !missing) return null;
-  return { owner: profile.sync.owner, profile: choicesOf(profile), onlyIfNone: !changed };
+  return { owner: sync.owner, profile: choicesOf(profile), onlyIfNone: !changed || sync.copy === undefined };
 }
 
 /**
- * The profile after a push: `sent` is what went up and `copy` what the account
- * has now. A change made meanwhile stays, still to be sent.
+ * The profile with a push noted in it, to be saved before the push goes: the
+ * answer may never come, and from then on the account may hold the profile.
+ */
+export function noteOffer(profile: Profile, { owner, profile: choices }: ProfilePush): Profile {
+  const { sync } = profile;
+  // A profile whose account's copy is known is that account's already.
+  if (sync?.owner !== owner || sync.copy || includes(sync.offered, choices)) return profile;
+  return { ...profile, sync: { ...sync, offered: [...sync.offered, choices] } };
+}
+
+/**
+ * The profile after a push: `sent` is the profile that went up and `copy` what
+ * the account has now. A choice made meanwhile stays, still to be sent, unless
+ * the account turned an offer down for a profile this device had not read.
  */
 export function applyProfileSent(profile: Profile, sent: Profile, copy: unknown): Profile {
   const { sync } = profile;
-  if (!sync || !sameSync(sync, sent.sync)) return profile;
+  if (!sync || !knowsNoMore(profile, sent)) return profile;
   const theirs = parseChoices(copy);
-  if (sameChoices(profile, sent)) return settle(profile, sync, theirs);
-  return { ...profile, sync: { owner: sync.owner, shared: true, base: theirs } };
+  if (includes(sync.offered, theirs)) return keep(profile, sync.owner, theirs);
+  const turnedDown = sync.copy === undefined;
+  return turnedDown || sameChoices(profile, sent) ? take(profile, sync, theirs) : keep(profile, sync.owner, theirs);
 }

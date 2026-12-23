@@ -11,7 +11,7 @@ function NicknameForm({ current, t, close }: { current: string | null; t: Conten
   const [typed, setTyped] = useState(current ?? "");
   const [refused, setRefused] = useState(false);
   const field = useRef<HTMLInputElement>(null);
-  const hint = useAccount().status === "signed-in" ? t.profile.nicknameHintSynced : t.profile.nicknameHint;
+  const hint = useAccount().status === "signed-in" ? t.profile.nicknameHintSignedIn : t.profile.nicknameHint;
   useEffect(() => field.current?.focus(), []);
 
   function submit(event: React.FormEvent) {

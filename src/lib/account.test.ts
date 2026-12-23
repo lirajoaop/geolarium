@@ -662,7 +662,7 @@ describe("erasing the account here", () => {
 describe("the profile", () => {
   const named = (nickname: string | null) => ({ nickname, gender: "neutral", title: null });
   const synced = (owner: string, nickname: string) => ({
-    [PROFILE_KEY]: { ...named(nickname), seen: null, sync: { owner, shared: true, base: named(nickname) } },
+    [PROFILE_KEY]: { ...named(nickname), seen: null, sync: { owner, copy: named(nickname), offered: [] } },
   });
   const pushes = () => server.calls.filter((call) => call === "push_profile").length;
   const comeBack = async () => {
@@ -698,6 +698,46 @@ describe("the profile", () => {
     await settle();
     expect(app.nickname()).toBe("Ana");
     expect(pushes()).toBe(0);
+  });
+
+  it("is the account's even if the player chooses something here before it is read", async () => {
+    const theirs = { nickname: "Ana", gender: "f", title: "firstColour" };
+    server.profiles = { ana: theirs };
+    const app = await open();
+    await app.verifyCode("ana@example.com", "123456");
+    app.rename("Lia");
+    await settle();
+    expect(app.nickname()).toBe("Ana");
+    expect(server.profiles).toEqual({ ana: theirs });
+  });
+
+  it("sent with no answer never goes to the next account, even after the page was closed", async () => {
+    const app = await open({ [PROFILE_KEY]: named("Ana") });
+    server.onPushProfile = () => {
+      server.database = NO_NETWORK;
+      throw new TypeError("Failed to fetch");
+    };
+    await app.verifyCode("ana@example.com", "123456");
+    await settle();
+    expect(server.profiles).toEqual({ ana: named("Ana") });
+    expect(app.currentAccount()).toMatchObject(offline);
+    await app.signOut();
+
+    server.database = null;
+    server.onPushProfile = () => {};
+    const reopened = await open();
+    await reopened.verifyCode("bia@example.com", "123456");
+    await settle();
+    expect(reopened.nickname()).toBeNull();
+    expect(server.profiles).toEqual({ ana: named("Ana") });
+  });
+
+  it("goes up once for each choice, with no sync of its own after it", async () => {
+    const app = await open(signedInAs("ana"));
+    server.calls = [];
+    app.rename("Ana");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(server.calls).toEqual(["pull_progress", "push_profile"]);
   });
 
   it("is the device's when the account has none", async () => {
