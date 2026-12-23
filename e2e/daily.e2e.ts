@@ -71,6 +71,34 @@ test.describe("signed out", () => {
     await expect(result(page, t.result.won)).toBeVisible();
   });
 
+  test("two tabs that save at the same moment keep both rounds", async ({ context }) => {
+    const day = today();
+    const modes = ["hotcold", "flag"] as const;
+    const pages = await Promise.all(modes.map(() => context.newPage()));
+    const guesses = await Promise.all(modes.map(async (mode) => misses(await answerOf(mode, day), 3)));
+    await Promise.all(modes.map((mode, i) => pages[i].goto(ROUTES.pt[mode])));
+
+    for (let n = 0; n < 3; n++) {
+      // Both answers are held and let go together, so the tabs save at once.
+      const held = await Promise.all(
+        pages.map(async (page, i) => {
+          const reply = Promise.withResolvers<() => Promise<void>>();
+          await page.route("**/v1/daily/guess", async (route) => {
+            const response = await route.fetch();
+            reply.resolve(() => route.fulfill({ response }));
+          }, { times: 1 });
+          await send(page, guesses[i][n]);
+          return reply.promise;
+        }),
+      );
+      await Promise.all(held.map((release) => release()));
+      await Promise.all(pages.map((page, i) => expect(row(page, guesses[i][n])).toBeVisible()));
+    }
+    for (const [i, mode] of modes.entries()) {
+      await expect.poll(async () => (await savedRound(pages[0], mode, day))?.guesses).toEqual(guesses[i]);
+    }
+  });
+
   test("Flag: the server's picture, a hint in overtime and giving up", async ({ page }) => {
     const day = today();
     const answer = await answerOf("flag", day);
