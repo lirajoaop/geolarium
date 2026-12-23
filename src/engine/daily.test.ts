@@ -62,6 +62,14 @@ describe("msUntilNextDay", () => {
     // 23:30 in São Paulo is 02:30 UTC the next day.
     expect(msUntilNextDay(new Date("2026-12-09T02:30:00Z"))).toBe(30 * 60 * 1000);
     expect(msUntilNextDay(new Date("2026-12-09T03:00:00Z"))).toBe(24 * 60 * 60 * 1000);
+    expect(msUntilNextDay(new Date("2026-12-09T02:59:59.999Z"))).toBe(1);
+  });
+
+  it("counts a day that daylight saving makes shorter or longer", () => {
+    const hour = 60 * 60 * 1000;
+    // Brasília, 2018: clocks went forward at midnight on November 4 and back at midnight on February 18.
+    expect(msUntilNextDay(new Date("2018-11-04T03:00:00Z"))).toBe(23 * hour);
+    expect(msUntilNextDay(new Date("2018-02-17T02:00:00Z"))).toBe(25 * hour);
   });
 });
 

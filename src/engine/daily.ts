@@ -47,18 +47,18 @@ export function challengeNumber(day: number): number {
 }
 
 /**
- * Milliseconds until the next daily challenge. Brazil has had no daylight
- * saving since 2019, so every day in the daily time zone is 24 hours long.
+ * Milliseconds until the next daily challenge: until the calendar date changes
+ * in the time zone, so a day made longer or shorter by daylight saving counts right.
  */
 export function msUntilNextDay(now: Date, timeZone: string = DAILY_TIME_ZONE): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(now);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const elapsed = ((get("hour") * 60 + get("minute")) * 60 + get("second")) * 1000 + now.getMilliseconds();
-  return MS_PER_DAY - elapsed;
+  const today = dateKey(now, timeZone);
+  // The longest day has 25 hours. The date changes once in between, so halving finds the moment.
+  let same = 0;
+  let changed = 25 * 3_600_000;
+  while (changed - same > 1) {
+    const middle = Math.floor((same + changed) / 2);
+    if (dateKey(new Date(now.getTime() + middle), timeZone) === today) same = middle;
+    else changed = middle;
+  }
+  return changed;
 }
