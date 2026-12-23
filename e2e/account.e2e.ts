@@ -166,6 +166,20 @@ test("a page restored by the Back button follows the sign-out made meanwhile", a
   await expect(page.getByLabel(t.email)).toBeVisible();
 });
 
+test("losing the network with a lapsed token shows at once, not after the client gives up", async ({ browser, player }) => {
+  const page = await player.device(browser);
+  await page.goto(ROUTES.pt.profile);
+  await expect(page.getByText(/^Progresso sincronizado/)).toBeVisible();
+
+  await lapse(page);
+  await page.context().setOffline(true);
+  await comeBack(page);
+  await expect(page.getByText(t.offline)).toBeVisible({ timeout: 5_000 });
+
+  await page.context().setOffline(false);
+  await expect(page.getByText(/^Progresso sincronizado/)).toBeVisible();
+});
+
 test("opening the site offline with a lapsed token does not sign the player out", async ({ browser, player }) => {
   const page = await player.device(browser);
   await page.goto(ROUTES.pt.profile);
