@@ -6,10 +6,10 @@ import { takeHint, GUESS_LIMIT } from "@/engine/overtime";
 import { boxStep } from "@/engine/events";
 import { cardKey, MODE_FACET } from "@/engine/progress";
 import { addGuess, giveUp, type Round } from "@/engine/round";
-import { useToday } from "./daily-round";
 import { spoilers } from "./spoilers";
 import { countryIds } from "./game-data";
 import { newStamp, updateProgress, useProgress } from "./store";
+import { useToday } from "./today";
 
 /** The free-play session of this tab, so a reload or a trip to the atlas doesn't lose the round. */
 const KEY = "geolarium:free";

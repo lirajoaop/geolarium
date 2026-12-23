@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { RESULT_ROUTE, type Content, type PlayableMode } from "@/content";
-import { challengeNumber, dailyCountryId, dateKey, dayIndex, msUntilNextDay } from "@/engine/daily";
+import { challengeNumber, dailyCountryId } from "@/engine/daily";
 import { boxStep, dailyEventId } from "@/engine/events";
 import { cardKey, MODE_FACET, saveDailyRound } from "@/engine/progress";
 import { GUESS_LIMIT, takeHint } from "@/engine/overtime";
@@ -25,40 +25,19 @@ import { DailyApiError, dailyApi, SERVER_DAILY } from "./daily-api";
 import { roundKm } from "./clues";
 import { countryIds } from "./game-data";
 import { readProgress, updateProgress, useProgress } from "./store";
-
-function currentDay(): number {
-  return dayIndex(dateKey(new Date()));
-}
-
-/** Today's daily index, fixed for as long as the component stays mounted. */
-export function useToday(): number {
-  const [day] = useState(currentDay);
-  return day;
-}
+import { useToday } from "./today";
 
 /**
  * The day of a daily mode's round. It turns over at midnight only while the
  * round is untouched; a round already begun keeps its day, so it can be
- * finished after midnight. Timers sleep in a hidden tab, so the day is also
- * checked when the page comes back.
+ * finished after midnight.
  */
 function useRoundDay(mode: PlayableMode): number {
-  const [day, setDay] = useState(currentDay);
-  useEffect(() => {
-    function check() {
-      const now = currentDay();
-      const round = readProgress().daily[mode][day];
-      if (now !== day && (!round || isUntouched(round))) setDay(now);
-    }
-    const timer = setTimeout(check, msUntilNextDay(new Date()) + 1000);
-    document.addEventListener("visibilitychange", check);
-    window.addEventListener("focus", check);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", check);
-      window.removeEventListener("focus", check);
-    };
-  }, [mode, day]);
+  const today = useToday();
+  const progress = useProgress();
+  const [day, setDay] = useState(today);
+  const round = progress?.daily[mode][day];
+  if (day !== today && (!round || isUntouched(round))) setDay(today);
   return day;
 }
 

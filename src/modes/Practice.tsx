@@ -14,9 +14,9 @@ import { nextReview, saveTrainingAnswer, TRAINABLE_FACETS, trainingQueue, type T
 import type { Locale } from "@/engine/types";
 import type { GlobeDot } from "@/globe/Globe";
 import { heatColor } from "@/globe/palette";
-import { useToday } from "@/lib/daily-round";
 import { countryByNumeric, flagSrc, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { newStamp, updateProgress, useProgress } from "@/lib/store";
+import { useToday } from "@/lib/today";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
 import { BUTTON_PRIMARY, BUTTON_QUIET, TEXT_LINK } from "@/ui/styles";
@@ -73,7 +73,8 @@ function LocationQuestion({ item, feedback, locale, t }: { item: TrainingItem; f
 export default function Practice({ locale }: { locale: Locale }) {
   use(browser("Practice reads the Leitner cards saved in this browser and today's date."));
   const t = CONTENT[locale];
-  const today = useToday();
+  const now = useToday();
+  const [today, setToday] = useState(now);
   const progress = useProgress();
   const [answers, setAnswers] = useState<boolean[]>([]);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -82,13 +83,20 @@ export default function Practice({ locale }: { locale: Locale }) {
   const queue = trainingQueue(cards, today, TRAINABLE_FACETS);
   const item = feedback?.item ?? queue[0];
   const total = answers.length + queue.length;
+  // The day turns over between questions: a new day reorders the queue, which would swap the one being answered.
+  if (!item && today !== now) setToday(now);
 
   function answer(guess: string | null) {
     if (!item) return;
     const correct = guess === item.countryId;
     setFeedback({ item, guess, correct });
     setAnswers((a) => [...a, correct]);
-    updateProgress((p) => saveTrainingAnswer(p, item, correct, today, newStamp()));
+    updateProgress((p) => saveTrainingAnswer(p, item, correct, now, newStamp()));
+  }
+
+  function moveOn() {
+    setFeedback(null);
+    setToday(now);
   }
 
   if (!item) {
@@ -168,7 +176,7 @@ export default function Practice({ locale }: { locale: Locale }) {
                 <p className="text-muted">{t.practice.reset}</p>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={() => setFeedback(null)}>
+                <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={moveOn}>
                   {queue.length ? t.practice.next : t.practice.finish}
                 </button>
               </div>

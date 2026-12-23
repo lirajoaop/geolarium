@@ -3,8 +3,8 @@
 import { CONTENT, type Content, type PlayableMode } from "@/content";
 import { dailyStats, type DailyStats as Stats } from "@/engine/stats";
 import type { Locale } from "@/engine/types";
-import { useToday } from "@/lib/daily-round";
 import { useProgress } from "@/lib/store";
+import { useToday } from "@/lib/today";
 
 const MODES: PlayableMode[] = ["hotcold", "flag"];
 
