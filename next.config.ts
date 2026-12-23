@@ -1,9 +1,16 @@
 import type { NextConfig } from "next";
+import { contentSecurityPolicy } from "./src/lib/csp";
+
+const csp = contentSecurityPolicy({
+  supabase: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  daily: process.env.NEXT_PUBLIC_DAILY_API_URL,
+  dev: process.env.NODE_ENV === "development",
+});
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  headers: async () => [{ source: "/:path*", headers: [{ key: "Content-Security-Policy", value: csp }] }],
   turbopack: {
     rules: {
       "*.css": {
