@@ -88,6 +88,22 @@ test("a session revoked elsewhere ends here when the player comes back", async (
   await expect(page.getByText(t.ended)).toBeVisible();
 });
 
+test("coming back brings only what other devices did meanwhile", async ({ browser, player }) => {
+  const page = await player.device(browser, progress);
+  await page.goto(ROUTES.pt.profile);
+  await expect.poll(() => syncedFrom(page)).toEqual([answer.id]);
+  await expect(page.getByText(/^Progresso sincronizado/)).toBeVisible();
+
+  const { client } = await player.signIn();
+  const elsewhere = { ...answer, id: "e2e-elsewhere", countryId: "ARG" };
+  expect((await client.rpc("push_progress", { events: [elsewhere], rounds: [] })).error).toBeNull();
+
+  const read = page.waitForRequest(`${supabase.API_URL}/rest/v1/rpc/pull_progress`);
+  await comeBack(page);
+  expect((await read).postDataJSON()).toEqual({ since: expect.any(Number) });
+  await expect.poll(async () => (await answersOn(page)).sort()).toEqual([answer.id, elsewhere.id]);
+});
+
 // The erased account's server copy is gone, so the progress must stay on the device and join the next account.
 for (const [when, notice] of [
   ["the player comes back", comeBack],
