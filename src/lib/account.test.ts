@@ -23,6 +23,8 @@ const server = vi.hoisted(() => ({
   /** Accounts the server has erased. */
   erased: [] as string[],
   loads: true,
+  /** The auth server answers once this settles. */
+  answers: Promise.resolve() as Promise<void>,
   calls: [] as string[],
   events: [] as unknown[],
   /** Rows only a full read reaches. */
@@ -40,6 +42,7 @@ vi.mock("@supabase/supabase-js", () => ({
         onAuthStateChange: (listener: Listener) => server.listeners.push(listener),
         getUser: async () => {
           server.calls.push("getUser");
+          await server.answers;
           return { error: server.user };
         },
         getSession: async () => ({ data: { session: JSON.parse(localStorage.getItem("geolarium:auth") ?? "null") } }),
@@ -124,7 +127,7 @@ async function open(stored: Record<string, unknown> = {}) {
 const settle = () => vi.advanceTimersByTimeAsync(3_000);
 
 beforeEach(() => {
-  Object.assign(server, { user: null, refresh: null, database: null, refusal: null, erased: [], loads: true, calls: [], events: [], late: [], onPush: () => {}, onAsk: () => {}, listeners: [] });
+  Object.assign(server, { user: null, refresh: null, database: null, refusal: null, erased: [], loads: true, answers: Promise.resolve(), calls: [], events: [], late: [], onPush: () => {}, onAsk: () => {}, listeners: [] });
   vi.useFakeTimers();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://supabase.test");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "key");
@@ -265,6 +268,56 @@ describe("a session that could not be checked", () => {
     server.database = null;
     await vi.advanceTimersByTimeAsync(10_000);
     expect(app.currentAccount()).toMatchObject(signedIn);
+  });
+
+  describe("while the browser has no network", () => {
+    const network = { onLine: false };
+    let giveUp: () => void;
+    beforeEach(() => {
+      network.onLine = false;
+      vi.stubGlobal("navigator", network);
+      // The client keeps trying for half a minute.
+      server.user = NO_NETWORK;
+      server.answers = new Promise((resolve) => (giveUp = resolve));
+    });
+
+    it("says so at once, and syncs when the network is back", async () => {
+      const app = await open(signedInAs("ana"));
+      expect(app.currentAccount()).toMatchObject(offline);
+
+      server.user = null;
+      network.onLine = true;
+      giveUp();
+      screen.dispatchEvent(new Event("online"));
+      await settle();
+      expect(app.currentAccount()).toMatchObject(signedIn);
+    });
+
+    it("says so as soon as it drops, even with a sync on the way", async () => {
+      network.onLine = true;
+      const app = await open(signedInAs("ana"));
+      expect(app.currentAccount()).toMatchObject({ syncing: true });
+      network.onLine = false;
+      screen.dispatchEvent(new Event("offline"));
+      expect(app.currentAccount()).toMatchObject(offline);
+    });
+
+    it("does not take a sign-out for an expired session when the sync on the way fails after it", async () => {
+      const app = await open(signedInAs("ana"));
+      void app.signOut();
+      await settle();
+      server.user = NO_SESSION;
+      giveUp();
+      await settle();
+      expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+    });
+
+    it("signs out without waiting for the server", async () => {
+      const app = await open(signedInAs("ana"));
+      void app.signOut();
+      await settle();
+      expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+    });
   });
 
   it("goes on with a new token when only the token was refused", async () => {
