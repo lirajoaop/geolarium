@@ -62,6 +62,6 @@ it.each([
   ["a gateway answered with a page", () => new Response("<h1>Forbidden</h1>", { status: 403, headers: { "Content-Type": "text/html" } })],
 ])("keeps the session when %s", async (_, token) => {
   const account = await openLapsed(token);
-  expect(account.currentAccount()).toMatchObject({ status: "signed-in", failed: true });
+  expect(account.currentAccount()).toMatchObject({ status: "signed-in", failed: "offline" });
   expect(storage.has(AUTH_KEY)).toBe(true);
 });

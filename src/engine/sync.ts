@@ -26,7 +26,13 @@ export type Pulled = Rows & {
   total: number;
 };
 
-/** The server, as the sync sees it. `push` must skip rows it already has. */
+/** The server answered a push by not storing it (the account is full, say). */
+export class PushRefused extends Error {}
+
+/**
+ * The server, as the sync sees it. `push` must skip rows it already has, and
+ * throw `PushRefused` when the server turned the rows down.
+ */
 export type Remote = {
   push(events: ProgressEvent[], rounds: RemoteRound[]): Promise<void>;
   /** What the server stored since a cursor, or everything. */
@@ -120,24 +126,36 @@ export type SyncResult = {
   /** The cursor it read from; null when it read everything. */
   since: number | null;
   pulled: Pulled;
+  /** Set when the server turned the push down. What it did not store stays pending. */
+  refused?: PushRefused;
 };
 
 /**
  * One sync: pushes what the server lacks, then reads what it stored since the
- * last read. The result is applied to the progress as it is by then (the
- * player may have answered meanwhile). Throws if the network fails; trying
- * again later is always safe.
+ * last read, even if the push was refused. The result is applied to the
+ * progress as it is by then (the player may have answered meanwhile). Throws
+ * if the network fails; trying again later is always safe.
  */
 export async function syncOnce(progress: Progress, remote: Remote): Promise<SyncResult | null> {
   if (!progress.sync) return null;
   const { owner, cursor: since } = progress.sync;
+  const refused = await pushPending(progress, remote);
+  return { owner, since, pulled: await remote.pull(since), refused };
+}
+
+/** Pushes the pending rows in batches, up to the first the server refuses. */
+async function pushPending(progress: Progress, remote: Remote): Promise<PushRefused | undefined> {
   const { events, rounds } = pendingChanges(progress);
   const eventBatches = chunks(events, EVENT_BATCH);
   const roundBatches = chunks(rounds, ROUND_BATCH);
-  for (let i = 0; i < Math.max(eventBatches.length, roundBatches.length); i++) {
-    await remote.push(eventBatches[i] ?? [], roundBatches[i] ?? []);
+  try {
+    for (let i = 0; i < Math.max(eventBatches.length, roundBatches.length); i++) {
+      await remote.push(eventBatches[i] ?? [], roundBatches[i] ?? []);
+    }
+  } catch (error) {
+    if (error instanceof PushRefused) return error;
+    throw error;
   }
-  return { owner, since, pulled: await remote.pull(since) };
 }
 
 /** Reads the whole server copy again, for a device that missed some of it (see `isComplete`). */

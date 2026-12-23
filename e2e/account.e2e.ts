@@ -104,6 +104,24 @@ test("coming back brings only what other devices did meanwhile", async ({ browse
   await expect.poll(async () => (await answersOn(page)).sort()).toEqual([answer.id, elsewhere.id]);
 });
 
+test("an account with no room left still receives what other devices did", async ({ browser, player }) => {
+  const page = await player.device(browser);
+  await page.goto(ROUTES.pt.profile);
+  await expect(page.getByText(/^Progresso sincronizado/)).toBeVisible();
+
+  // The database takes 20,000 rows per player.
+  const { client } = await player.signIn();
+  for (let batch = 0; batch < 40; batch++) {
+    const events = Array.from({ length: 500 }, (_, i) => ({ ...answer, id: `e2e-${batch}-${i}` }));
+    expect((await client.rpc("push_progress", { events, rounds: [] })).error).toBeNull();
+  }
+  await store(page, progress);
+  await page.reload();
+  await expect(page.getByText(t.refused)).toBeVisible();
+  expect(await answersOn(page)).toHaveLength(20_001);
+  expect(await answersOn(page)).toContain(answer.id);
+});
+
 // The erased account's server copy is gone, so the progress must stay on the device and join the next account.
 for (const [when, notice] of [
   ["the player comes back", comeBack],
