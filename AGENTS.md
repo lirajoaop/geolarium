@@ -34,4 +34,4 @@ Bilingual (PT-BR first, EN) geography game: daily challenges by location and fla
 - Styling is Tailwind only. `src/app/globals.css` holds the colour tokens, the `@theme`, the `dark` variant and the base layer; class lists shared by several components live in `src/ui/styles.ts` and `src/globe/styles.ts`. No new plain CSS classes.
 
 ## Before finishing
-Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. If you touched `server/`, also `go vet ./... && go test ./...` there, and `npx supabase test db` for migrations.
+Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. If you touched `server/`, also `go vet ./... && go test ./...` there, and `npx supabase test db` for migrations. If you touched the daily challenge on either side, also `npm run test:e2e` (see `e2e/README.md`).

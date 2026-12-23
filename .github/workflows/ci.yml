@@ -63,3 +63,32 @@ jobs:
           gofmt -l . | tee /dev/stderr | (! read)
           go vet ./...
           go test -race ./...
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      # Sign-in and sync need the auth and API services besides Postgres.
+      - name: Start Supabase and apply the migrations
+        run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor
+      - name: Play the daily against the Go service
+        run: npm run test:e2e
+      - name: Keep the traces of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-traces
+          path: test-results
+          retention-days: 7
