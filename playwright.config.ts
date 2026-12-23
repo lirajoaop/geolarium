@@ -8,6 +8,9 @@ export default defineConfig({
   // One player at a time: every request comes from the same address and shares its rate limit.
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
+  // On a busy machine the local Supabase can take several seconds to sign a player in or send an email.
+  timeout: 120_000,
+  expect: { timeout: 30_000 },
   use: {
     baseURL: SITE_URL,
     // The Chrome already installed, so nothing is downloaded.

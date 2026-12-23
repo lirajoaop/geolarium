@@ -1,0 +1,405 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const SYNC_KEY = "geolarium:sync";
+const SIGNED_IN_KEY = "geolarium:signed-in";
+const AUTH_KEY = "geolarium:auth";
+const PROGRESS_KEY = "geolarium:progress";
+
+type Failure = { name?: string; status?: number; code?: string } | null;
+type Listener = (event: string) => void;
+
+const REFUSED: Failure = { name: "AuthApiError", status: 400, code: "refresh_token_not_found" };
+const BAD_TOKEN: Failure = { name: "AuthApiError", status: 403, code: "bad_jwt" };
+const NO_SESSION: Failure = { name: "AuthSessionMissingError", status: 400 };
+const NO_USER: Failure = { name: "AuthApiError", status: 403, code: "user_not_found" };
+const NO_NETWORK: Failure = { name: "AuthRetryableFetchError", status: 0 };
+
+/** The auth server and the database, as the Supabase client shows them. */
+const server = vi.hoisted(() => ({
+  user: null as unknown,
+  refresh: null as unknown,
+  database: null as unknown,
+  /** Accounts the server has erased. */
+  erased: [] as string[],
+  loads: true,
+  calls: [] as string[],
+  events: [] as unknown[],
+  onPush: (): void => {},
+  onAsk: (): unknown => null,
+  listeners: [] as ((event: string) => void)[],
+}));
+
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => {
+    if (!server.loads) throw new Error("offline");
+    const table = (rows: () => unknown[]) => {
+      const query = {
+        select: () => query,
+        order: () => query,
+        range: async () => ({ data: rows(), error: server.database }),
+      };
+      return query;
+    };
+    return {
+      auth: {
+        onAuthStateChange: (listener: Listener) => server.listeners.push(listener),
+        getUser: async () => {
+          server.calls.push("getUser");
+          return { error: server.user };
+        },
+        getSession: async () => ({ data: { session: JSON.parse(localStorage.getItem("geolarium:auth") ?? "null") } }),
+        refreshSession: async () => {
+          server.calls.push("refresh");
+          return { data: { session: server.refresh ? null : { access_token: "new" } }, error: server.refresh };
+        },
+        verifyOtp: async ({ email }: { email: string }) => {
+          const user = { id: email.split("@")[0], email };
+          localStorage.setItem("geolarium:auth", JSON.stringify({ user, access_token: "fresh" }));
+          return { data: { user }, error: null };
+        },
+        signOut: async () => {
+          server.calls.push("signOut");
+          localStorage.removeItem("geolarium:auth");
+          server.listeners.forEach((listener) => listener("SIGNED_OUT"));
+          return { error: null };
+        },
+      },
+      rpc: async (name: string, args: { account?: string; events?: unknown[] }) => {
+        server.calls.push(name);
+        if (name === "account_exists") {
+          const reply = { data: !server.erased.includes(args.account!), error: server.database };
+          server.onAsk();
+          return reply;
+        }
+        if (!server.database) server.events.push(...(args.events ?? []));
+        server.onPush();
+        return { error: server.database };
+      },
+      from: (name: string) => table(() => (name === "progress_events" ? server.events.map((body) => ({ body })) : [])),
+    };
+  },
+}));
+
+let storage: Map<string, string>;
+let page: EventTarget & { visibilityState: string };
+let screen: EventTarget;
+
+/** Another tab of this browser wrote to localStorage. */
+function otherTab(changes: Record<string, unknown>) {
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === null) storage.delete(key);
+    else storage.set(key, JSON.stringify(value));
+  }
+  for (const key of Object.keys(changes)) screen.dispatchEvent(Object.assign(new Event("storage"), { key }));
+}
+
+const answer = { kind: "answer", id: "e1", at: 1, day: 1, countryId: "BRA", facet: "flag", origin: "practice", correct: true };
+
+const signedInAs = (id: string) => ({
+  [AUTH_KEY]: { user: { id, email: `${id}@example.com` }, access_token: "old" },
+  [SIGNED_IN_KEY]: true,
+});
+
+/** Loads the module as a page does, over what this browser has stored. */
+async function open(stored: Record<string, unknown> = {}) {
+  for (const [key, value] of Object.entries(stored)) storage.set(key, JSON.stringify(value));
+  vi.resetModules();
+  const account = await import("./account");
+  const { readProgress, updateProgress } = await import("./store");
+  const { appendEvent } = await import("@/engine/progress");
+  account.resumeAccount();
+  await settle();
+  return {
+    ...account,
+    events: () => readProgress().events.map((e) => e.id),
+    play: (times = 1) =>
+      updateProgress((p) => {
+        for (let i = 1; i <= times; i++) p = appendEvent(p, { ...answer, id: `e${i}` } as never);
+        return p;
+      }),
+  };
+}
+
+/** Lets the sync that is on the way finish. */
+const settle = () => vi.advanceTimersByTimeAsync(3_000);
+
+beforeEach(() => {
+  Object.assign(server, { user: null, refresh: null, database: null, erased: [], loads: true, calls: [], events: [], onPush: () => {}, onAsk: () => {}, listeners: [] });
+  vi.useFakeTimers();
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://supabase.test");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "key");
+  storage = new Map();
+  page = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  screen = new EventTarget();
+  vi.stubGlobal("document", page);
+  vi.stubGlobal("window", screen);
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => void storage.set(key, value),
+    removeItem: (key: string) => void storage.delete(key),
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+const signedIn = { status: "signed-in", failed: false, syncing: false };
+const offline = { status: "signed-in", failed: true, syncing: false };
+const ended = { status: "signed-out", ended: true };
+
+describe("a session that ended", () => {
+  it.each([
+    ["was revoked", NO_SESSION],
+    ["lost its account", NO_USER],
+  ])("signs this browser out when it %s, and keeps the progress", async (_, failure) => {
+    const app = await open(signedInAs("ana"));
+    app.play();
+    await settle();
+    expect(app.currentAccount()).toMatchObject(signedIn);
+
+    server.user = failure;
+    screen.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(app.currentAccount()).toEqual(ended);
+    expect(storage.has(SIGNED_IN_KEY)).toBe(false);
+    expect(storage.has(AUTH_KEY)).toBe(false);
+    expect(app.events()).toEqual(["e1"]);
+  });
+
+  it("is noticed when the database refuses an answer, without waiting for the player to come back", async () => {
+    const app = await open(signedInAs("ana"));
+    server.user = NO_USER;
+    server.database = { code: "23503" };
+    app.play();
+    await settle();
+    expect(app.currentAccount()).toEqual(ended);
+  });
+
+  it("is noticed when the token lapsed and cannot be renewed", async () => {
+    server.user = BAD_TOKEN;
+    server.refresh = REFUSED;
+    const app = await open(signedInAs("ana"));
+    expect(app.currentAccount()).toEqual(ended);
+  });
+
+  it("is noticed when the client gives up on it by itself", async () => {
+    const app = await open(signedInAs("ana"));
+    storage.delete(AUTH_KEY);
+    server.listeners.forEach((listener) => listener("SIGNED_OUT"));
+    expect(app.currentAccount()).toEqual(ended);
+  });
+});
+
+describe("a session that could not be checked", () => {
+  it.each([
+    ["there is no network", NO_NETWORK],
+    ["there is no network for the new token either", BAD_TOKEN],
+  ])("stays when %s", async (_, failure) => {
+    server.user = failure;
+    server.refresh = NO_NETWORK;
+    const app = await open(signedInAs("ana"));
+    expect(app.currentAccount()).toMatchObject({ ...offline, email: "ana@example.com" });
+    expect(storage.has(SIGNED_IN_KEY)).toBe(true);
+
+    server.user = null;
+    server.refresh = null;
+    screen.dispatchEvent(new Event("online"));
+    await settle();
+    expect(app.currentAccount()).toMatchObject(signedIn);
+  });
+
+  it("stays when the client could not even be downloaded", async () => {
+    server.loads = false;
+    const app = await open(signedInAs("ana"));
+    expect(app.currentAccount()).toMatchObject(offline);
+
+    server.loads = true;
+    screen.dispatchEvent(new Event("online"));
+    await settle();
+    expect(app.currentAccount()).toMatchObject(signedIn);
+  });
+
+  it("stays when only the database fails", async () => {
+    const app = await open(signedInAs("ana"));
+    server.database = { code: "54000" };
+    app.play();
+    await settle();
+    expect(app.currentAccount()).toMatchObject(offline);
+  });
+
+  it("is tried again by itself, less and less often", async () => {
+    server.database = { code: "57014" };
+    await open(signedInAs("ana"));
+    const triedIn = async (ms: number) => {
+      server.calls = [];
+      await vi.advanceTimersByTimeAsync(ms);
+      // Each failed try asks once whether the session is what failed.
+      return server.calls.filter((call) => call === "getUser").length;
+    };
+    expect(await triedIn(10_000)).toBe(1);
+    expect(await triedIn(10_000)).toBe(0);
+    expect(await triedIn(10_000)).toBe(1);
+    // At most every five minutes, however long the outage.
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(await triedIn(30 * 60_000)).toBe(6);
+  });
+
+  it("recovers without the player doing anything, and forgets how long it had waited", async () => {
+    server.database = { code: "57014" };
+    const app = await open(signedInAs("ana"));
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    server.database = null;
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(app.currentAccount()).toMatchObject(signedIn);
+
+    server.calls = [];
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(server.calls).toEqual([]);
+
+    server.database = { code: "57014" };
+    app.play();
+    await settle();
+    expect(app.currentAccount()).toMatchObject(offline);
+    server.database = null;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(app.currentAccount()).toMatchObject(signedIn);
+  });
+
+  it("goes on with a new token when only the token was refused", async () => {
+    server.user = BAD_TOKEN;
+    const app = await open(signedInAs("ana"));
+    expect(app.currentAccount()).toMatchObject(signedIn);
+  });
+
+  it("takes the token another tab renewed first", async () => {
+    server.refresh = { name: "AuthRefreshDiscardedError", status: 409 };
+    const app = await open(signedInAs("ana"));
+    await expect(app.refreshedAccessToken()).resolves.toBe("old");
+    expect(app.currentAccount()).toMatchObject(signedIn);
+  });
+});
+
+describe("another tab", () => {
+  it("signing out signs this one out", async () => {
+    const app = await open(signedInAs("ana"));
+    otherTab({ [AUTH_KEY]: null, [SIGNED_IN_KEY]: null });
+    expect(app.currentAccount()).toEqual(ended);
+    const calls = server.calls.length;
+    app.play();
+    await settle();
+    expect(server.calls).toHaveLength(calls);
+  });
+
+  it("signing in signs this one in", async () => {
+    const app = await open();
+    expect(app.currentAccount()).toEqual({ status: "signed-out" });
+    otherTab(signedInAs("ana"));
+    await settle();
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "ana@example.com" });
+  });
+
+  it("changing account changes it here, without ending the new sign-in", async () => {
+    const app = await open(signedInAs("ana"));
+    otherTab({ ...signedInAs("bia"), [SYNC_KEY]: { owner: "bia", eventIds: [], roundKeys: [] } });
+    // The client reports the sign-out late, with Bia's session already stored.
+    server.listeners.forEach((listener) => listener("SIGNED_OUT"));
+    await settle();
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bia@example.com" });
+    expect(storage.get(SIGNED_IN_KEY)).toBe("true");
+  });
+});
+
+describe("a page that was not told of another tab", () => {
+  const biaSignedIn = () => {
+    for (const [key, value] of Object.entries(signedInAs("bia"))) storage.set(key, JSON.stringify(value));
+    storage.set(SYNC_KEY, JSON.stringify({ owner: "bia", eventIds: [], roundKeys: [] }));
+    storage.set(PROGRESS_KEY, JSON.stringify({ version: 2, daily: { hotcold: {}, flag: {} }, events: [{ ...answer, id: "bia1" }] }));
+  };
+
+  it("follows it when restored by the Back button, with the progress of now", async () => {
+    const app = await open(signedInAs("ana"));
+    app.play();
+    await settle();
+    biaSignedIn();
+    screen.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "bia@example.com" });
+    expect(app.events()).toEqual(["bia1"]);
+  });
+
+  it("never sends one account's progress under another's session", async () => {
+    const app = await open(signedInAs("ana"));
+    app.play();
+    biaSignedIn();
+    await settle();
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bia@example.com" });
+    expect(JSON.parse(storage.get(SYNC_KEY)!).owner).toBe("bia");
+  });
+
+  it("stops a long push halfway when the account changes", async () => {
+    const app = await open({
+      ...signedInAs("ana"),
+      [PROGRESS_KEY]: { version: 2, daily: { hotcold: {}, flag: {} }, events: [] },
+    });
+    server.onPush = () => storage.set(AUTH_KEY, JSON.stringify(signedInAs("bia")[AUTH_KEY]));
+    app.play(501);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(server.events).toHaveLength(500);
+  });
+});
+
+it("clears a sign-in that lost its session", async () => {
+  const app = await open({ [SIGNED_IN_KEY]: true });
+  expect(app.currentAccount()).toEqual(ended);
+  expect(app.isSignedIn()).toBe(false);
+});
+
+describe("signing in after another account", () => {
+  const last = {
+    [SYNC_KEY]: { owner: "ana", eventIds: ["e1"], roundKeys: [] },
+    [PROGRESS_KEY]: { version: 2, daily: { hotcold: {}, flag: {} }, events: [answer] },
+  };
+
+  it("leaves that account's progress with it", async () => {
+    const app = await open(last);
+    await expect(app.verifyCode("bia@example.com", "123456")).resolves.toBe(true);
+    expect(app.events()).toEqual([]);
+  });
+
+  // Its server copy is gone: dropping the local one would lose the progress for good.
+  it("keeps the progress of an account erased elsewhere", async () => {
+    server.erased = ["ana"];
+    const app = await open(last);
+    await expect(app.verifyCode("bia@example.com", "123456")).resolves.toBe(true);
+    expect(app.events()).toEqual(["e1"]);
+    await settle();
+    expect(server.events).toEqual([answer]);
+  });
+
+  it("asks again before giving up on a code already spent", async () => {
+    server.database = { code: "500" };
+    server.onAsk = () => (server.database = null);
+    const app = await open(last);
+    await expect(app.verifyCode("bia@example.com", "123456")).resolves.toBe(true);
+  });
+
+  it("does not sign in while it cannot tell", async () => {
+    server.database = { code: "500" };
+    const app = await open(last);
+    await expect(app.verifyCode("bia@example.com", "123456")).resolves.toBe(false);
+    expect(app.events()).toEqual(["e1"]);
+    expect(app.currentAccount()).toEqual({ status: "signed-out" });
+    expect(storage.has(AUTH_KEY)).toBe(false);
+  });
+});
+
+describe("signing out here", () => {
+  it("ends without the notice, even when the client cannot load", async () => {
+    server.loads = false;
+    const app = await open(signedInAs("ana"));
+    await app.signOut();
+    expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+    expect(storage.has(AUTH_KEY)).toBe(false);
+  });
+});

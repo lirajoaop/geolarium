@@ -169,7 +169,9 @@ export default function AccountPanel({ locale, titleClass }: { locale: Locale; t
       <div className="rounded-[1.25rem] border-[1.5px] border-line bg-panel p-4">
         {account.status === "signed-out" ? (
           <>
-            <p className="max-w-[44rem] text-[0.9375rem]">{t.account.pitch}</p>
+            <p className="max-w-[44rem] text-[0.9375rem]" role={account.ended ? "status" : undefined}>
+              {account.ended ? t.account.ended : t.account.pitch}
+            </p>
             <SignInForm t={t} />
           </>
         ) : (

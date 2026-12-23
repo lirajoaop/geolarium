@@ -1,7 +1,7 @@
 # End-to-end tests
 
 The site's production build in Chrome, playing the daily challenge against the real Go service
-(`../server`) and the local Supabase: no mocks between the browser and the database.
+(`../server`) and signing in to the local Supabase: no mocks between the browser and the database.
 
 ```bash
 npx supabase start   # once; needs Docker
@@ -11,5 +11,7 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
 - `../playwright.config.ts` starts the servers on ports of their own (3100 and 8788), so a dev server
   can stay up. The service connects as the `daily_server` role, so its grants are tested too.
 - `daily.e2e.ts` learns each day's answer from the service, by giving up as an anonymous player.
-- Each signed-in test creates a player and erases it at the end.
+- `account.e2e.ts` signs in on the profile with the code emailed to the local mail server, and ends
+  sessions from other tabs and devices.
+- Each signed-in test creates a player (`player.ts`) and erases it at the end.
 - The run leaves `.next` built for these addresses: run `npm run build` again before `npm start`.
