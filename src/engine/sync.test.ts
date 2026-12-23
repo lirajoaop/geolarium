@@ -9,6 +9,7 @@ import {
   isComplete,
   mergeRemote,
   pendingChanges,
+  PushRefused,
   readAll,
   retrySkipped,
   startSync,
@@ -49,6 +50,7 @@ function fakeServer() {
   const pushes: number[] = [];
   const reads: { since: number | null; rows: number }[] = [];
   let failAfterNextPush = false;
+  let room = Infinity;
 
   function begin() {
     const at = clock;
@@ -65,6 +67,7 @@ function fakeServer() {
   const remote: Remote = {
     async push(events, rounds) {
       pushes.push(events.length);
+      if (rows.size + events.length + rounds.length > room) throw new PushRefused("full");
       begin().commit(events, rounds);
       if (failAfterNextPush) {
         failAfterNextPush = false;
@@ -89,6 +92,8 @@ function fakeServer() {
     reads,
     begin,
     wait: (ms: number) => void (clock += ms),
+    /** Lets the server hold only so many rows. */
+    limit: (to: number) => void (room = to),
     loseNextResponse: () => void (failAfterNextPush = true),
   };
 }
@@ -256,6 +261,33 @@ describe("a sync", () => {
     await phone.sync(server.remote);
     await phone.sync(server.remote);
     expect(server.pushes).toEqual([1]);
+  });
+
+  it("still receives when the server refuses what it is sent, which stays pending", async () => {
+    const server = fakeServer();
+    const [phone, laptop] = [device(), device()];
+    laptop.play((p) => appendEvent(p, answer(1, true, "ARG", "laptop")));
+    await laptop.sync(server.remote);
+
+    server.limit(1);
+    phone.play((p) => appendEvent(p, answer(1, true, "BRA", "phone")));
+    await phone.sync(server.remote);
+    expect(phone.ids()).toEqual(["laptop", "phone"]);
+    expect(pendingChanges(phone.progress).events.map((e) => e.id)).toEqual(["phone"]);
+
+    server.limit(Infinity);
+    await phone.sync(server.remote);
+    expect(pendingChanges(phone.progress).events).toEqual([]);
+    expect(server.rows.size).toBe(2);
+  });
+
+  it("keeps what went up before the batch that was refused", async () => {
+    const server = fakeServer();
+    const phone = device();
+    phone.play((p) => Array.from({ length: EVENT_BATCH + 1 }, (_, i) => answer(1, true, "BRA", `e${i}`)).reduce(appendEvent, p));
+    server.limit(EVENT_BATCH);
+    await phone.sync(server.remote);
+    expect(pendingChanges(phone.progress).events).toHaveLength(1);
   });
 
   it("keeps an answer given while the sync was on the way", async () => {

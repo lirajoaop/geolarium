@@ -18,6 +18,8 @@ const server = vi.hoisted(() => ({
   user: null as unknown,
   refresh: null as unknown,
   database: null as unknown,
+  /** How the database refuses what it is sent, while it can still be read. */
+  refusal: null as unknown,
   /** Accounts the server has erased. */
   erased: [] as string[],
   loads: true,
@@ -69,9 +71,10 @@ vi.mock("@supabase/supabase-js", () => ({
           const events = all ? server.events : server.events.filter((e) => !server.late.includes(e));
           return { data: { events, rounds: [], cursor: 0, total: server.events.length }, error: server.database };
         }
-        if (!server.database) server.events.push(...(args.events ?? []));
+        const error = server.database ?? server.refusal;
+        if (!error) server.events.push(...(args.events ?? []));
         server.onPush();
-        return { error: server.database };
+        return { error };
       },
     };
   },
@@ -121,7 +124,7 @@ async function open(stored: Record<string, unknown> = {}) {
 const settle = () => vi.advanceTimersByTimeAsync(3_000);
 
 beforeEach(() => {
-  Object.assign(server, { user: null, refresh: null, database: null, erased: [], loads: true, calls: [], events: [], late: [], onPush: () => {}, onAsk: () => {}, listeners: [] });
+  Object.assign(server, { user: null, refresh: null, database: null, refusal: null, erased: [], loads: true, calls: [], events: [], late: [], onPush: () => {}, onAsk: () => {}, listeners: [] });
   vi.useFakeTimers();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://supabase.test");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "key");
@@ -143,7 +146,7 @@ afterEach(() => {
 });
 
 const signedIn = { status: "signed-in", failed: false, syncing: false };
-const offline = { status: "signed-in", failed: true, syncing: false };
+const offline = { status: "signed-in", failed: "offline", syncing: false };
 const ended = { status: "signed-out", ended: true };
 
 describe("a session that ended", () => {
@@ -275,6 +278,53 @@ describe("a session that could not be checked", () => {
     const app = await open(signedInAs("ana"));
     await expect(app.refreshedAccessToken()).resolves.toBe("old");
     expect(app.currentAccount()).toMatchObject(signedIn);
+  });
+});
+
+describe("a push the server refuses", () => {
+  const elsewhere = { ...answer, id: "elsewhere", countryId: "ARG" };
+
+  it("does not keep this device from receiving, and goes up once there is room", async () => {
+    const app = await open(signedInAs("ana"));
+    server.refusal = { code: "54000", message: "progress quota exceeded" };
+    server.events.push(elsewhere);
+    app.play();
+    await settle();
+    expect(app.events().sort()).toEqual(["e1", "elsewhere"]);
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", failed: "refused", syncing: false });
+
+    server.refusal = null;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(app.currentAccount()).toMatchObject(signedIn);
+    expect(server.events).toHaveLength(2);
+  });
+
+  it("is tried again no more often than any other failure", async () => {
+    server.refusal = { code: "54000", message: "progress quota exceeded" };
+    const app = await open(signedInAs("ana"));
+    app.play();
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    server.calls = [];
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(server.calls.filter((call) => call === "push_progress")).toHaveLength(6);
+  });
+
+  it("still ends the sign-in when the account is what is gone", async () => {
+    const app = await open(signedInAs("ana"));
+    server.refusal = { code: "23503", message: "no such user" };
+    server.user = NO_USER;
+    app.play();
+    await settle();
+    expect(app.currentAccount()).toEqual(ended);
+    expect(app.events()).toEqual(["e1"]);
+  });
+
+  it("is told apart from a network failure", async () => {
+    const app = await open(signedInAs("ana"));
+    server.refusal = { code: "", message: "TypeError: Failed to fetch" };
+    app.play();
+    await settle();
+    expect(app.currentAccount()).toMatchObject(offline);
   });
 });
 

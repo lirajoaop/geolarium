@@ -7,6 +7,7 @@ import {
   forgetAccount,
   isComplete,
   pendingChanges,
+  PushRefused,
   readAll,
   retrySkipped,
   startSync,
@@ -42,7 +43,10 @@ export type Account =
   | { status: "loading" }
   /** `ended`: the sign-in ended without a click in this tab (another tab, another device, an expired session). */
   | { status: "signed-out"; ended?: boolean }
-  | { status: "signed-in"; email: string; syncing: boolean; lastSync: number | null; failed: boolean };
+  /** `failed`: why the last sync did not finish; "refused" when the server was read but did not take what is here. */
+  | { status: "signed-in"; email: string; syncing: boolean; lastSync: number | null; failed: SyncFailure | false };
+
+export type SyncFailure = "offline" | "refused";
 
 let account: Account = { status: ACCOUNTS_ENABLED ? "loading" : "off" };
 const listeners = new Set<() => void>();
@@ -141,7 +145,8 @@ function remoteFor(supabase: SupabaseClient, owner: string): Remote {
     async push(events, rounds) {
       if (storedUser()?.id !== owner) throw new Error("the account changed");
       const { error } = await supabase.rpc("push_progress", { events, rounds });
-      if (error) throw error;
+      // Only an answer from the database carries a code; a network failure has none.
+      if (error) throw error.code ? new PushRefused(error.message) : error;
     },
     async pull(since) {
       const { data, error } = await supabase.rpc("pull_progress", { since });
@@ -185,7 +190,7 @@ async function syncStep() {
   if (storedUser()?.id !== id) return followOtherTab();
   /** False once this sign-in ended, or gave way to another account, while the sync was on the way. */
   const current = () => account.status === "signed-in" && owner === id && storedUser()?.id === id;
-  const report = (change: { failed: boolean; lastSync?: number }) => {
+  const report = (change: { failed: SyncFailure | false; lastSync?: number }) => {
     if (account.status === "signed-in" && current()) setAccount({ ...account, syncing: false, ...change });
   };
   setAccount({ ...account, syncing: true });
@@ -199,18 +204,20 @@ async function syncStep() {
     updateProgress((p) => startSync(p, id));
     let result = await syncOnce(readProgress(), remote);
     if (!result || !current()) return;
+    const { refused } = result;
     updateProgress((p) => applySync(p, result!));
     if (!isComplete(readProgress(), result)) {
       result = await readAll(id, remote);
       if (!current()) return;
       updateProgress((p) => applySync(p, result!));
     }
+    if (refused) throw refused;
     report({ failed: false, lastSync: Date.now() });
     retryMs = RETRY_MS;
   } catch (error) {
     // Everything stays local until a new try, unless the session is what failed.
     if (!(error instanceof SessionUnreachable)) await confirmSession().catch(() => {});
-    report({ failed: true });
+    report({ failed: error instanceof PushRefused ? "refused" : "offline" });
     syncIn(retryMs);
     retryMs = Math.min(retryMs * 2, LONGEST_RETRY_MS);
   }

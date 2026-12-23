@@ -181,7 +181,7 @@ export default function AccountPanel({ locale, titleClass }: { locale: Locale; t
               {account.syncing
                 ? t.account.syncing
                 : account.failed
-                  ? t.account.offline
+                  ? t.account[account.failed]
                   : account.lastSync
                     ? t.account.synced(time(account.lastSync))
                     : t.account.waiting}
