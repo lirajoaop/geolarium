@@ -24,6 +24,8 @@ export type Pulled = Rows & {
   cursor: number;
   /** How many rows the server holds for the player, read or not. */
   total: number;
+  /** The account's profile (see `profile.ts`): null if it has none, absent on a server from before profiles. */
+  profile?: unknown;
 };
 
 /** The server answered a push by not storing it (the account is full, say). */

@@ -1,9 +1,9 @@
 import type { DailyOutcome } from "@/engine/atlas";
 import type { Temperature } from "@/engine/hotcold";
 import type { Hint } from "@/engine/overtime";
+import type { Gender } from "@/engine/profile";
 import type { Milestone, Rung, Scope } from "@/engine/titles";
 import { type DailyMode, type Facet, type Locale } from "@/engine/types";
-import type { Gender } from "@/lib/profile";
 
 export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
 
@@ -286,6 +286,7 @@ const pt = {
     chooseNickname: "Escolher apelido",
     editNickname: "Editar apelido",
     nicknameHint: "Fica salvo só neste navegador, e ninguém mais vê. Deixe em branco para remover.",
+    nicknameHintSynced: "Fica salvo na sua conta e vale em todos os seus aparelhos. Ninguém mais vê. Deixe em branco para remover.",
     nicknameRefused: (min: number, max: number) => `Use de ${min} a ${max} caracteres.`,
     save: "Salvar",
     cancel: "Cancelar",
@@ -316,7 +317,7 @@ const pt = {
   account: {
     title: "Conta",
     pitch:
-      "Entre para guardar seu progresso na nuvem e continuar em outro aparelho. Sem conta, tudo segue salvo neste navegador.",
+      "Entre para guardar seu progresso e seu perfil na nuvem e continuar em outro aparelho. Sem conta, tudo segue salvo neste navegador.",
     email: "E-mail",
     sendCode: "Enviar código",
     sending: "Enviando…",
@@ -338,7 +339,7 @@ const pt = {
     signOutHint: "Ao sair, o progresso continua neste navegador.",
     delete: "Apagar conta",
     deleteWarning:
-      "Isso apaga sua conta e todo o progresso guardado na nuvem, e não dá para desfazer. O progresso salvo neste navegador continua aqui.",
+      "Isso apaga sua conta, todo o progresso e o perfil guardados na nuvem, e não dá para desfazer. O que está salvo neste navegador continua aqui.",
     deleteConfirm: "Apagar de vez",
     deleting: "Apagando…",
     deleteCancel: "Cancelar",
@@ -657,6 +658,7 @@ const en: Content = {
     chooseNickname: "Choose a nickname",
     editNickname: "Edit nickname",
     nicknameHint: "Saved only in this browser, and nobody else sees it. Leave it blank to remove it.",
+    nicknameHintSynced: "Saved in your account and used on all your devices. Nobody else sees it. Leave it blank to remove it.",
     nicknameRefused: (min, max) => `Use ${min} to ${max} characters.`,
     save: "Save",
     cancel: "Cancel",
@@ -686,7 +688,7 @@ const en: Content = {
   },
   account: {
     title: "Account",
-    pitch: "Sign in to keep your progress in the cloud and carry on from another device. Without an account, everything stays saved in this browser.",
+    pitch: "Sign in to keep your progress and profile in the cloud and carry on from another device. Without an account, everything stays saved in this browser.",
     email: "Email",
     sendCode: "Send code",
     sending: "Sending…",
@@ -708,7 +710,7 @@ const en: Content = {
     signOutHint: "Signing out keeps your progress in this browser.",
     delete: "Delete account",
     deleteWarning:
-      "This deletes your account and all the progress stored in the cloud, and it can't be undone. Progress saved in this browser stays here.",
+      "This deletes your account, all the progress and the profile stored in the cloud, and it can't be undone. What is saved in this browser stays here.",
     deleteConfirm: "Delete for good",
     deleting: "Deleting…",
     deleteCancel: "Cancel",

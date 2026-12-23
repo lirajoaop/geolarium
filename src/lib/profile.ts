@@ -1,83 +1,85 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { cleanNickname } from "@/engine/nickname";
-import { isTitleId, type TitleId } from "@/engine/titles";
+import { EMPTY_PROFILE, parseProfile, type Profile } from "@/engine/profile";
 
 /**
- * Choices the player makes on the profile, and what the unlock notice has
- * already shown. Kept apart from the progress: none of it is game history.
+ * The player's profile, kept in localStorage apart from the progress: none of
+ * it is game history. Every tab saves the whole profile, so each one reads what
+ * the others saved before it writes.
  */
 const KEY = "geolarium:profile";
-
-/** How Portuguese titles are written; neutral uses a slash ("Conhecedor/a"). */
-export type Gender = "neutral" | "f" | "m";
-export const GENDERS: readonly Gender[] = ["neutral", "f", "m"];
-
-export type Profile = {
-  /** What the player is called on their own pages, if they chose a name. */
-  nickname: string | null;
-  gender: Gender;
-  /** The title in use, shown on the lobby, atlas and profile, if the player picked one. */
-  title: TitleId | null;
-  /** Titles and level the unlock notice has shown; null before its first look. */
-  seen: { titles: TitleId[]; level: number } | null;
-};
-
-const EMPTY: Profile = { nickname: null, gender: "neutral", title: null, seen: null };
 const listeners = new Set<() => void>();
 let cache: Profile | null = null;
+/** The save as this tab last read or wrote it. */
+let seen: string | null = null;
 
-function parse(raw: unknown): Profile {
-  if (typeof raw !== "object" || raw === null) return EMPTY;
-  const v = raw as Record<string, unknown>;
-  const seen = v.seen as Record<string, unknown> | null | undefined;
-  return {
-    nickname: typeof v.nickname === "string" ? cleanNickname(v.nickname) : null,
-    gender: GENDERS.includes(v.gender as Gender) ? (v.gender as Gender) : "neutral",
-    title: isTitleId(v.title) ? v.title : null,
-    seen:
-      seen && Array.isArray(seen.titles) && Number.isInteger(seen.level)
-        ? { titles: seen.titles.filter(isTitleId), level: seen.level as number }
-        : null,
-  };
+const notify = () => listeners.forEach((listener) => listener());
+
+function parse(raw: string | null): Profile {
+  try {
+    return parseProfile(JSON.parse(raw ?? "null"));
+  } catch {
+    return EMPTY_PROFILE;
+  }
 }
 
-function read(): Profile {
-  if (cache) return cache;
+/** The profile as saved now, by whichever tab. */
+function load(): Profile {
+  let raw = seen;
   try {
-    cache = parse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
+    raw = localStorage.getItem(KEY);
   } catch {
-    cache = EMPTY;
+    // Storage blocked: the choices last for this visit.
   }
+  if (!cache || raw !== seen) cache = parse(raw);
+  seen = raw;
   return cache;
 }
 
-function subscribe(listener: () => void) {
+/** The profile as this tab last saw it, for code outside React. */
+export const readProfile = (): Profile => cache ?? load();
+
+/** Brings in what another page saved. */
+function catchUp() {
+  const before = readProfile();
+  if (load() !== before) notify();
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    // A null key means the whole storage was cleared.
+    if (event.key === KEY || event.key === null) catchUp();
+  });
+  // A page restored by the Back button missed what other pages saved meanwhile.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) catchUp();
+  });
+}
+
+/** Calls `listener` whenever the profile changes, in this tab or another. */
+export function subscribeProfile(listener: () => void) {
   listeners.add(listener);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key !== KEY) return;
-    cache = null;
-    listener();
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
-  };
+  return () => void listeners.delete(listener);
 }
 
 /** The saved profile, or null while rendering on the server. */
 export function useProfile(): Profile | null {
-  return useSyncExternalStore(subscribe, read, () => null);
+  return useSyncExternalStore(subscribeProfile, readProfile, () => null);
 }
 
 export function updateProfile(update: (profile: Profile) => Profile) {
-  cache = update(read());
-  try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
-  } catch {
-    // Private mode or full storage: the choice lasts for this visit.
+  const before = readProfile();
+  const current = load();
+  cache = update(current);
+  if (cache !== current) {
+    const raw = JSON.stringify(cache);
+    try {
+      localStorage.setItem(KEY, raw);
+      seen = raw;
+    } catch {
+      // Private mode or full storage: the choice lasts for this visit.
+    }
   }
-  listeners.forEach((listener) => listener());
+  if (cache !== before) notify();
 }

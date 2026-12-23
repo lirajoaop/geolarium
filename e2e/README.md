@@ -12,7 +12,7 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   can stay up. The service connects as the `daily_server` role, so its grants are tested too.
 - `daily.e2e.ts` learns each day's answer from the service, by giving up as an anonymous player.
 - `account.e2e.ts` signs in on the profile with the code emailed to the local mail server, and ends
-  sessions from other tabs and devices.
+  sessions from other tabs and devices. It also follows the progress and the nickname between devices.
 - `profile.e2e.ts` reaches the profile from the header and the lobby and chooses a nickname.
 - Each signed-in test creates a player (`player.ts`) and erases it at the end.
 - The run leaves `.next` built for these addresses: run `npm run build` again before `npm start`.

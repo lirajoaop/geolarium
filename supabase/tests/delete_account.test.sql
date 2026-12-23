@@ -1,7 +1,7 @@
 -- Deleting an account: a player erases only themselves, and everything they own goes with them.
 -- Run with `npx supabase test db`.
 begin;
-select plan(9);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -13,6 +13,9 @@ insert into public.progress_events (user_id, id, body) values
 insert into public.daily_rounds (user_id, mode, day, round) values
   ('00000000-0000-0000-0000-00000000000a', 'flag', 9, '{"status":"won"}'),
   ('00000000-0000-0000-0000-00000000000b', 'flag', 9, '{"status":"lost"}');
+insert into public.player_profiles (user_id, nickname, gender) values
+  ('00000000-0000-0000-0000-00000000000a', 'Ana', 'f'),
+  ('00000000-0000-0000-0000-00000000000b', 'Bia', 'f');
 
 create function pg_temp.act_as(uid text) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -46,6 +49,10 @@ select is(
   'their daily rounds went with it'
 );
 select is(
+  (select count(*) from public.player_profiles where user_id = '00000000-0000-0000-0000-00000000000a'), 0::bigint,
+  'their profile went with it'
+);
+select is(
   (select count(*) from auth.users where id = '00000000-0000-0000-0000-00000000000b'), 1::bigint,
   'another player''s account is untouched'
 );
@@ -54,6 +61,10 @@ select is(
     + (select count(*) from public.daily_rounds where user_id = '00000000-0000-0000-0000-00000000000b'),
   2::bigint,
   'another player''s progress is untouched'
+);
+select is(
+  (select nickname from public.player_profiles where user_id = '00000000-0000-0000-0000-00000000000b'), 'Bia',
+  'and so is their profile'
 );
 
 -- The function takes no argument, so there is no way to name someone else.
