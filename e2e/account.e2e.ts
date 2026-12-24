@@ -44,6 +44,8 @@ async function signInOn(page: Page, email: string): Promise<string> {
   await page.getByRole("button", { name: t.verify }).click();
   await page.getByRole("link", { name: t.toProfile }).click();
   await expect(page).toHaveURL(ROUTES.pt.profile);
+  // Next.js keeps the page left behind, hidden, with the same texts: a reload leaves only the profile.
+  await page.reload();
   await expect(page.getByText(t.signedInAs(email))).toBeVisible();
   return (await stored(page, "geolarium:auth")).user.id;
 }

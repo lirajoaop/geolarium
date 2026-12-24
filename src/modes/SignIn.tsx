@@ -133,7 +133,10 @@ export default function SignIn({ locale }: { locale: Locale }) {
     setError(null);
     const ok = await verifyCode(email.trim(), code.trim());
     setBusy(null);
-    if (!ok) {
+    if (ok) {
+      // Next.js keeps this page while the player visits others: it starts over for the next sign-in.
+      startOver();
+    } else {
       setError(t.account.verifyFailed);
       setAttempts((n) => n + 1);
     }
