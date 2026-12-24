@@ -12,11 +12,8 @@ import {
   type GeoProjection,
 } from "d3-geo";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { feature, mesh } from "topojson-client";
-import { presimplify, quantile, simplify } from "topojson-simplify";
-import type { Feature, Geometry, MultiLineString } from "geojson";
-import type { Topology } from "topojson-specification";
-import { capOf, cappedLines, linesIn, meets, visibleCap, type Cap, type CappedLines } from "./cull";
+import type { Feature, Geometry } from "geojson";
+import { linesIn, meets, visibleCap } from "./cull";
 import { frame, lean, unlean } from "./horizon";
 import {
   BALLOON,
@@ -44,6 +41,7 @@ import {
   type Rotation,
   type Vec3,
 } from "./versor";
+import { loadWorld, type World } from "./world";
 
 export type GlobeDot = {
   lnglat: [number, number];
@@ -109,20 +107,6 @@ type Props = {
   zoomOutLabel: string;
 };
 
-type Shapes = {
-  countries: Feature<Geometry>[];
-  /** The part of the globe each country takes, in the same order. */
-  caps: Cap[];
-  borders: CappedLines;
-  /** Coastlines and borders that touch a country for which `blank` holds, each line once. */
-  outline: (blank: (numeric: string) => boolean) => CappedLines;
-};
-
-/** The map as drawn at rest, and a coarser copy drawn while the globe moves. */
-type World = Shapes & { coarse: Shapes };
-
-/** Share of the map's inner vertices kept in the copy drawn while the globe moves (arc ends always stay). */
-const COARSE_SHARE = 0.1;
 /** Past this zoom the coarse copy would show, so the globe keeps its detail. */
 const COARSE_MAX_ZOOM = 3;
 /** Once the globe has been still this long, in ms, it is drawn again in full detail. */
@@ -167,34 +151,6 @@ const SHADOW = "#0e1a19";
 const ENVELOPE = "M50 4C82 4 96 28 94 52C92 74 72 90 60 100H40C28 90 8 74 6 52C4 28 18 4 50 4Z";
 const LEAF_COLORS = ["#1f6f5c", "#52c2a3", "#e6d6a8", "#a8743a", "#b5dccd"];
 const FROST_COLORS = ["#e8eef5", "#c9d6e3", "#b9c6d6"];
-
-let worldPromise: Promise<World> | null = null;
-
-function shapesOf(topology: Topology): Shapes {
-  const object = topology.objects.countries;
-  const collection = feature(topology, object) as unknown as { features: Feature<Geometry>[] };
-  const id = (geometry: { id?: string | number }) => String(geometry.id);
-  const lines = (filter: (a: { id?: string | number }, b: { id?: string | number }) => boolean) =>
-    cappedLines(mesh(topology, object as never, filter as never) as MultiLineString);
-  return {
-    countries: collection.features,
-    caps: collection.features.map((f) => capOf(f.geometry)),
-    borders: lines((a, b) => a !== b),
-    outline: (blank) => lines((a, b) => blank(id(a)) || blank(id(b))),
-  };
-}
-
-/** The map is fetched once, as its own chunk, only on screens with a globe. */
-function loadWorld(): Promise<World> {
-  worldPromise ??= import("@/data/world.json").then((module) => {
-    const topology = module.default as unknown as Topology;
-    // Simplifying keeps the arcs shared, so neighbours still meet along the same line.
-    const weighted = presimplify(topology as never);
-    const coarse = simplify(weighted, quantile(weighted, COARSE_SHARE)) as unknown as Topology;
-    return { ...shapesOf(topology), coarse: shapesOf(coarse) };
-  });
-  return worldPromise;
-}
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();

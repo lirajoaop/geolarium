@@ -35,12 +35,17 @@ async function codeSentTo(email: string): Promise<string> {
   return code!;
 }
 
-/** Signs in on the profile, as a player does. Returns the account's id. */
+/** Signs in from the profile and comes back to it, as a player does. Returns the account's id. */
 async function signInOn(page: Page, email: string): Promise<string> {
+  await page.getByRole("link", { name: t.name, exact: true }).click();
   await page.getByLabel(t.email).fill(email);
   await page.getByRole("button", { name: t.sendCode }).click();
   await page.getByLabel(t.code).fill(await codeSentTo(email));
   await page.getByRole("button", { name: t.verify }).click();
+  await page.getByRole("link", { name: t.toProfile }).click();
+  await expect(page).toHaveURL(ROUTES.pt.profile);
+  // Next.js keeps the page left behind, hidden, with the same texts: a reload leaves only the profile.
+  await page.reload();
   await expect(page.getByText(t.signedInAs(email))).toBeVisible();
   return (await stored(page, "geolarium:auth")).user.id;
 }
@@ -99,7 +104,7 @@ test("no code is asked for when the challenge is blocked", async ({ page }) => {
   });
   for (const locale of ["pt", "en"] as const) {
     const { account } = CONTENT[locale];
-    await page.goto(ROUTES[locale].profile);
+    await page.goto(ROUTES[locale].signin);
     await page.getByLabel(account.email).fill("e2e-blocked@example.com");
     await page.getByRole("button", { name: account.sendCode }).click();
     await expect(page.getByText(account.unverified)).toBeVisible();
@@ -249,7 +254,7 @@ test("a page restored by the Back button follows the sign-out made meanwhile", a
   await expect(page.getByText(CONTENT.en.account.pitch)).toBeVisible();
   await page.goBack();
   await expect(page.getByText(t.signedInAs(player.email))).toBeHidden();
-  await expect(page.getByLabel(t.email)).toBeVisible();
+  await expect(page.getByRole("link", { name: t.name, exact: true })).toBeVisible();
 });
 
 test("losing the network with a lapsed token shows at once, not after the client gives up", async ({ browser, player }) => {
