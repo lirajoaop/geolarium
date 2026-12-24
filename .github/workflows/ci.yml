@@ -29,6 +29,9 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.7.0
+      # Docker publishes the database on 55322, inside the range Linux hands out to outgoing connections.
+      - name: Keep the Supabase ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329
       # Only Postgres is needed to run the pgTAP tests, so the other services stay off.
       - name: Start the database and apply the migrations
         run: supabase db start
@@ -52,6 +55,9 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.7.0
+      # Docker publishes the database on 55322, inside the range Linux hands out to outgoing connections.
+      - name: Keep the Supabase ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329
       # The store tests run against the real schema, as the service's own role.
       - name: Start the database and apply the migrations
         run: supabase db start
@@ -80,11 +86,18 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.7.0
+      # Docker publishes the database on 55322, inside the range Linux hands out to outgoing connections.
+      - name: Keep the Supabase ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55320-55329
       # Sign-in and sync need the auth and API services besides Postgres.
       - name: Start Supabase and apply the migrations
         run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor
+      - name: Install Firefox and WebKit
+        run: npx playwright install --with-deps firefox webkit
       - name: Play the daily against the Go service
         run: npm run test:e2e
+        env:
+          E2E_ALL_BROWSERS: "1"
       - name: Keep the traces of a failed run
         if: failure()
         uses: actions/upload-artifact@v4

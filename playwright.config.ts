@@ -1,5 +1,12 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, type Project } from "@playwright/test";
 import { DAILY_PORT, DAILY_URL, SITE_PORT, SITE_URL, supabase } from "./e2e/stack";
+
+/** The content policy depends on the engine that enforces it. Needs `npx playwright install firefox webkit`. */
+const otherBrowsers: Project[] = (["firefox", "webkit"] as const).map((browserName) => ({
+  name: browserName,
+  testMatch: "csp.e2e.ts",
+  use: { browserName },
+}));
 
 /** The site's production build in Chrome, playing against the Go service and the local Supabase. */
 export default defineConfig({
@@ -13,10 +20,13 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   use: {
     baseURL: SITE_URL,
-    // The Chrome already installed, so nothing is downloaded.
-    channel: "chrome",
     trace: "retain-on-failure",
   },
+  projects: [
+    // The Chrome already installed, so nothing is downloaded.
+    { name: "chrome", use: { channel: "chrome" } },
+    ...(process.env.E2E_ALL_BROWSERS ? otherBrowsers : []),
+  ],
   webServer: [
     {
       command: "go run ./cmd/daily",

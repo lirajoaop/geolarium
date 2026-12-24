@@ -40,7 +40,11 @@ test("requests, images and forms reach only the services of the site", async ({ 
     const form = document.body.appendChild(document.createElement("form"));
     form.action = `${url}/form`;
     form.method = "post";
-    form.submit();
+    try {
+      form.submit();
+    } catch {
+      // Firefox throws when the policy blocks the form; the others only report it.
+    }
   }, elsewhere);
   await expect
     .poll(async () => (await blocked(page)).map((entry) => entry.split(" ")[0]).sort())

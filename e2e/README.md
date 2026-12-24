@@ -17,4 +17,5 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
 - Each signed-in test creates a player (`player.ts`) and erases it at the end.
 - The run leaves `.next` built for these addresses: run `npm run build` again before `npm start`.
 - `csp.e2e.ts` opens every page under the Content-Security-Policy (`../src/lib/csp.ts`) and checks that
-  requests, images and forms cannot reach any other address.
+  requests, images and forms cannot reach any other address. CI also runs it in Firefox and WebKit; to
+  do it here, `npx playwright install firefox webkit` and set `E2E_ALL_BROWSERS=1`.
