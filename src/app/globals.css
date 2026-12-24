@@ -16,6 +16,7 @@
   --line-strong: #336069;
   --verdete: #064a37;
   --verdete-soft: #c9efdf;
+  --on-verdete: #ffffff;
   --ocean: #19b4d2;
   --ocean-deep: #04618c;
   --land: #fbffef;
@@ -34,7 +35,7 @@
   --tile-mark: #b4d6d6;
   --focus: #062f38;
   --error: #870a30;
-  /* Atlas: sand for what is being learned, then verdigris deepening with each Leitner box. */
+  /* Atlas: yellow for what is being learned, then green deepening with each Leitner box. */
   --atlas-learning: #ffd257;
   --atlas-1: #a9e8bd;
   --atlas-2: #5fd79b;
@@ -86,6 +87,7 @@
   --line-strong: #8cc4c0;
   --verdete: #5ff2bd;
   --verdete-soft: #125447;
+  --on-verdete: #06281f;
   --ocean: #0f5563;
   --ocean-deep: #062a36;
   --land: #2f7473;
@@ -107,7 +109,7 @@
   --atlas-2: #3cbf95;
   --atlas-3: #55dfb0;
   --atlas-4: #a6ffdc;
-  --blank: #0a2a35;
+  --blank: #2c3b47;
   --blank-edge: #7ba3a8;
   --blank-edge-width: 1;
   --sky-middle: #0a5560;
@@ -147,6 +149,7 @@
     --line-strong: #8cc4c0;
     --verdete: #5ff2bd;
     --verdete-soft: #125447;
+    --on-verdete: #06281f;
     --ocean: #0f5563;
     --ocean-deep: #062a36;
     --land: #2f7473;
@@ -168,7 +171,7 @@
     --atlas-2: #3cbf95;
     --atlas-3: #55dfb0;
     --atlas-4: #a6ffdc;
-    --blank: #0a2a35;
+    --blank: #2c3b47;
     --blank-edge: #7ba3a8;
     --blank-edge-width: 1;
     --sky-middle: #0a5560;

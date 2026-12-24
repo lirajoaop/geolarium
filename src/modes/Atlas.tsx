@@ -71,7 +71,7 @@ const FACET_GLYPH: Record<Facet, string> = {
   location: "M12 16.5s-3-3.2-3-5.25a3 3 0 0 1 6 0c0 2.05-3 5.25-3 5.25Z",
 };
 
-const RING_R = 10;
+const RING_R = 9.5;
 const RING_LENGTH = 2 * Math.PI * RING_R;
 
 /** One ring per facet: filled by how far its box is towards mastery. */
@@ -84,19 +84,25 @@ function FacetRings({ boxes, view, label }: { boxes: Record<Facet, AtlasBox>; vi
         return (
           <svg key={facet} viewBox="0 0 24 24" className={`size-6 ${dimmed ? "opacity-35" : ""}`} aria-hidden="true">
             <circle cx="12" cy="12" r={RING_R} fill="none" stroke="var(--tile)" strokeWidth="3" />
-            {box > 0 && (
-              <circle
-                cx="12"
-                cy="12"
-                r={RING_R}
-                fill="none"
-                stroke={TONE_COLOR[boxTone(box as Exclude<AtlasBox, 0>)]}
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeDasharray={`${(RING_LENGTH * box) / MASTERED_BOX} ${RING_LENGTH}`}
-                transform="rotate(-90 12 12)"
-              />
-            )}
+            {/* The same arc twice: a dark edge, so its length shows whatever its colour. */}
+            {box > 0 &&
+              [
+                { stroke: "var(--guess-edge)", width: 4.75 },
+                { stroke: TONE_COLOR[boxTone(box as Exclude<AtlasBox, 0>)], width: 3 },
+              ].map(({ stroke, width }) => (
+                <circle
+                  key={width}
+                  cx="12"
+                  cy="12"
+                  r={RING_R}
+                  fill="none"
+                  stroke={stroke}
+                  strokeWidth={width}
+                  strokeLinecap="round"
+                  strokeDasharray={`${(RING_LENGTH * box) / MASTERED_BOX} ${RING_LENGTH}`}
+                  transform="rotate(-90 12 12)"
+                />
+              ))}
             <path
               d={FACET_GLYPH[facet]}
               fill="currentColor"
@@ -406,7 +412,10 @@ export default function Atlas({ locale }: { locale: Locale }) {
       </div>
 
       <div className="grid min-w-0 grid-cols-1 gap-4">
-        <StandingSummary locale={locale} />
+        {/* On a phone a question takes its place, right under the globe. */}
+        <div className={play ? "max-split:hidden" : undefined}>
+          <StandingSummary locale={locale} />
+        </div>
         {play && progress && (
           <div ref={panelRef} className="scroll-mt-4">
             {play.kind === "flag" ? (
