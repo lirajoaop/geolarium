@@ -9,7 +9,7 @@ import type { Facet, Locale } from "@/engine/types";
 import { flagSrc, getCountry, km } from "@/lib/game-data";
 import { newStamp, updateProgress } from "@/lib/store";
 import { BoxClimb } from "@/ui/BoxClimb";
-import { BUTTON_PRIMARY, BUTTON_QUIET } from "@/ui/styles";
+import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS } from "@/ui/styles";
 
 /** An answer given in the atlas, as the panels need it after saving. */
 export type AtlasAnswer = { correct: boolean; eventId: string; practiceOnly: boolean };
@@ -37,14 +37,14 @@ function stake(card: Card | undefined, today: number, t: Content): string {
   return t.atlasPlay.stakeDue(card.box);
 }
 
-const PANEL = "rounded-[1.25rem] border-2 bg-panel p-5";
+const PANEL = `${GLASS} p-5`;
 const CLOSE =
   "inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[1.5rem] leading-none text-muted hover:bg-paper-deep hover:text-ink";
 
 function PanelHead({ title, onClose, t }: { title: string; onClose: () => void; t: Content }) {
   return (
     <div className="-mt-2 -mr-2 flex items-start justify-between gap-2">
-      <h2 className="mt-2 font-display text-[1.5rem] leading-[1.15] font-extrabold tracking-[-0.01em]">{title}</h2>
+      <h2 className="mt-2 font-display text-[1.5rem] leading-[1.15] font-semibold tracking-[-0.02em]">{title}</h2>
       <button type="button" className={CLOSE} aria-label={t.atlasPlay.close} onClick={onClose}>
         <span aria-hidden="true">×</span>
       </button>
@@ -88,13 +88,13 @@ function Outcome({
 }
 
 const OPTION =
-  "relative flex cursor-pointer items-center justify-center rounded-xl border-2 bg-panel text-ink enabled:hover:border-ink disabled:cursor-default";
+  "relative flex cursor-pointer items-center justify-center rounded-2xl border-2 bg-panel text-ink enabled:hover:border-ink disabled:cursor-default";
 
 /** Border of an option once answered: the right one in green, a wrong pick in red. */
 function optionTone(id: string, play: Extract<AtlasPlay, { kind: "flag" }>): string {
   if (!play.answer) return "border-line-strong";
   if (id === play.countryId) return "border-verdete shadow-[0_0_0_2px_var(--verdete)]";
-  if (id === play.picked) return "border-(--error)";
+  if (id === play.picked) return "border-error";
   return "border-line opacity-60";
 }
 
@@ -121,11 +121,11 @@ export function FlagPanel({
 
   return (
     <section
-      className={`${PANEL} ${play.answer?.correct ? "border-verdete" : "border-line"}`}
+      className={PANEL}
       aria-label={`${country.name[locale]} · ${t.facets.flag}`}
     >
       <PanelHead title={country.name[locale]} onClose={onClose} t={t} />
-      <p className="mt-1 font-bold">{t.atlasPlay.ask}</p>
+      <p className="mt-1 font-semibold">{t.atlasPlay.ask}</p>
       {!answered && (
         <p className="text-[0.8125rem] text-muted">
           {t.facets.flag} · {stake(progress.cards[cardKey(country.id, "flag")], today, t)}
@@ -161,7 +161,7 @@ export function FlagPanel({
 
       {play.answer && (
         <div aria-live="polite">
-          <h3 className="mt-4 font-display text-[1.375rem] font-extrabold">
+          <h3 className="mt-4 font-display text-[1.375rem] font-semibold">
             {play.answer.correct ? t.atlasPlay.right : t.atlasPlay.wrongFlag}
           </h3>
           <Outcome progress={progress} countryId={country.id} facet="flag" answer={play.answer} today={today} t={t} />
@@ -198,13 +198,13 @@ export function FindPanel({
   const card = progress.cards[cardKey(country.id, "location")];
   return (
     <section
-      className={`${PANEL} ${play.answer?.correct ? "border-verdete" : "border-line"}`}
+      className={PANEL}
       aria-label={t.atlasPlay.findAsk(country.name[locale])}
     >
       <PanelHead title={t.atlasPlay.findAsk(country.name[locale])} onClose={onClose} t={t} />
       {play.answer ? (
         <div aria-live="polite">
-          <h3 className="mt-2 font-display text-[1.375rem] font-extrabold">
+          <h3 className="mt-2 font-display text-[1.375rem] font-semibold">
             {play.answer.correct ? t.atlasPlay.right : t.atlasPlay.wrongFind(country.name[locale])}
           </h3>
           {!play.answer.correct && play.picked && (

@@ -20,7 +20,7 @@ export function BoxClimb({ step, t }: { step: BoxStep | null; t: Content["climb"
   // Box 4 to 5 has no new pip, so the last one pulses again.
   const firstNew = Math.min(step.from, MASTERED_BOX - 1) + 1;
   return (
-    <p className="mt-3 flex items-center gap-3 font-bold">
+    <p className="mt-3 flex items-center gap-3 font-semibold">
       <span className="flex gap-1" aria-hidden="true">
         {Array.from({ length: MASTERED_BOX }, (_, i) => {
           const box = i + 1;

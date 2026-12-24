@@ -31,7 +31,7 @@ import { loadRevealed, saveRevealed } from "@/lib/revealed";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { GLOBE_LOADING } from "@/globe/styles";
-import { BUTTON_PRIMARY, BUTTON_QUIET, SWATCH } from "@/ui/styles";
+import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, GROUP_TITLE, SWATCH } from "@/ui/styles";
 import { answerInAtlas, FindPanel, FlagPanel, type AtlasPlay } from "./AtlasPlay";
 import { StandingSummary } from "./Profile";
 
@@ -48,7 +48,7 @@ const VIEW_COUNT = "text-[0.8125rem] tabular-nums opacity-85";
 const TONES = [1, 2, 3, 4, 5] as const;
 /** Countries a list shows before "Show all". */
 const LIST_PREVIEW = 10;
-const TARGET_COLOR = "var(--verdete)";
+const TARGET_COLOR = "var(--orb-known)";
 const SHARE_TEXT = "text-[0.8125rem] tabular-nums text-muted";
 /** Enough zoom to show a small country found on the globe, with its neighbours. */
 const FIND_ZOOM = 3;
@@ -117,7 +117,7 @@ function ShareBar({ share }: { share: Share }) {
   return (
     <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-tile" aria-hidden="true">
       <span
-        className="block h-full rounded-full bg-verdete"
+        className="block h-full rounded-full bg-fill"
         style={{ width: `${share.total ? (share.found / share.total) * 100 : 0}%` }}
       />
     </span>
@@ -131,8 +131,8 @@ function Discovery({ discovered, locale, t }: { discovered: ReadonlySet<string>;
   const byName = (a: string, b: string) => name(a).localeCompare(name(b), locale);
   const share = (s: Share) => t.discovery.share(s.found, s.total, sharePercent(s));
   return (
-    <section className="mt-5" aria-label={t.discovery.title}>
-      <h2 className="mb-1 text-[0.9375rem] font-bold text-muted">
+    <section className={`${GLASS} p-4 md:p-5`} aria-label={t.discovery.title}>
+      <h2 className={`${GROUP_TITLE} mb-1`}>
         {t.discovery.title} · {t.discovery.world(sharePercent(world))}
       </h2>
       <p className="mb-2 text-[0.8125rem] text-muted">{t.discovery.hint}</p>
@@ -141,8 +141,8 @@ function Discovery({ discovered, locale, t }: { discovered: ReadonlySet<string>;
           .sort((a, b) => byName(a.region, b.region))
           .map((region) => (
             <li key={region.region}>
-              <details className="group rounded-xl bg-panel">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2 hover:bg-paper-deep [&::-webkit-details-marker]:hidden">
+              <details className="group rounded-2xl bg-panel/70">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-3 py-2 hover:bg-paper-deep [&::-webkit-details-marker]:hidden">
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="font-semibold">{name(region.region)}</span>
@@ -405,10 +405,10 @@ export default function Atlas({ locale }: { locale: Locale }) {
         <p className="mt-2 text-center text-[0.8125rem] text-muted pointer-coarse:hidden">{t.globe.hint}</p>
       </div>
 
-      <div>
+      <div className="grid min-w-0 grid-cols-1 gap-4">
         <StandingSummary locale={locale} />
         {play && progress && (
-          <div ref={panelRef} className="mb-4 scroll-mt-4">
+          <div ref={panelRef} className="scroll-mt-4">
             {play.kind === "flag" ? (
               <FlagPanel
                 play={play}
@@ -434,40 +434,42 @@ export default function Atlas({ locale }: { locale: Locale }) {
           </div>
         )}
 
-        <p className="mb-3 text-muted">
-          {t.atlas.intro} {t.atlasPlay.tapHint}
-        </p>
+        <div className={`${GLASS} p-4 md:p-5`}>
+          <p className="mb-3 text-muted">
+            {t.atlas.intro} {t.atlasPlay.tapHint}
+          </p>
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-1.5" role="group" aria-label={t.atlas.viewsLabel}>
-          {VIEWS.map((v) => {
-            const count = v === "all" ? null : facetCount(cards, countryIds, v);
-            return (
-              <button
-                key={v}
-                type="button"
-                className="flex min-h-12 cursor-pointer flex-col items-start gap-0.5 rounded-xl border-[1.5px] border-line-strong bg-panel px-3 py-2 text-left text-ink hover:border-ink aria-pressed:border-verdete aria-pressed:bg-verdete aria-pressed:text-on-verdete"
-                aria-pressed={view === v}
-                onClick={() => setView(v)}
-              >
-                <span className="font-bold">{v === "all" ? t.atlas.all : t.facets[v]}</span>
-                {count && <span className={VIEW_COUNT}>{t.atlas.count(count.mastered, countryIds.length)}</span>}
-              </button>
-            );
-          })}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-1.5" role="group" aria-label={t.atlas.viewsLabel}>
+            {VIEWS.map((v) => {
+              const count = v === "all" ? null : facetCount(cards, countryIds, v);
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  className="flex min-h-12 cursor-pointer flex-col items-start gap-0.5 rounded-2xl border-[1.5px] border-line-strong bg-panel/70 px-3.5 py-2 text-left text-ink hover:border-ink aria-pressed:border-act aria-pressed:bg-act aria-pressed:text-on-act"
+                  aria-pressed={view === v}
+                  onClick={() => setView(v)}
+                >
+                  <span className="font-semibold">{v === "all" ? t.atlas.all : t.facets[v]}</span>
+                  {count && <span className={VIEW_COUNT}>{t.atlas.count(count.mastered, countryIds.length)}</span>}
+                </button>
+              );
+            })}
+          </div>
+
+          {totals.played === 0 ? (
+            <p className="mt-4 text-muted">{t.atlas.empty}</p>
+          ) : (
+            <p className="mt-4 font-semibold">{t.atlas.totals(totals.facetsMastered, totals.played)}</p>
+          )}
+
+          <Link href={ROUTES[locale].practice} className={`${due ? BUTTON_PRIMARY : BUTTON_QUIET} mt-4 mb-1 w-full`}>
+            {t.atlas.cta(due)}
+          </Link>
+          <button type="button" className={`${BUTTON_QUIET} mt-2 mb-1 w-full`} onClick={startFind}>
+            {t.atlasPlay.find}
+          </button>
         </div>
-
-        {totals.played === 0 ? (
-          <p className="mt-4 text-muted">{t.atlas.empty}</p>
-        ) : (
-          <p className="mt-4 font-semibold">{t.atlas.totals(totals.facetsMastered, totals.played)}</p>
-        )}
-
-        <Link href={ROUTES[locale].practice} className={`${due ? BUTTON_PRIMARY : BUTTON_QUIET} mt-4 mb-1 w-full`}>
-          {t.atlas.cta(due)}
-        </Link>
-        <button type="button" className={`${BUTTON_QUIET} mt-2 mb-1 w-full`} onClick={startFind}>
-          {t.atlasPlay.find}
-        </button>
 
         <Discovery discovered={discovered} locale={locale} t={t} />
 
@@ -481,8 +483,8 @@ export default function Atlas({ locale }: { locale: Locale }) {
           const visible = expandable && !expanded ? list.slice(0, LIST_PREVIEW) : list;
           const listId = `atlas-list-${key}`;
           return (
-            <section key={key} aria-label={`${title} · ${viewName}`}>
-              <h2 className="mt-3 mb-2 text-[0.9375rem] font-bold text-muted">
+            <section key={key} className={`${GLASS} p-4 md:p-5`} aria-label={`${title} · ${viewName}`}>
+              <h2 className={`${GROUP_TITLE} mb-2`}>
                 {title} · {list.length}
               </h2>
               <ul id={listId} className="grid gap-1">
@@ -490,7 +492,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
                   <li key={id}>
                     <button
                       type="button"
-                      className="flex w-full cursor-pointer items-center gap-3 rounded-xl border-0 bg-panel px-3 py-2 text-left text-ink hover:bg-paper-deep"
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-panel/70 px-3 py-2 text-left text-ink hover:bg-paper-deep"
                       onClick={() => openCountry(id)}
                     >
                       <span className={`${SWATCH} size-5`} style={{ background: TONE_COLOR[tone] }} aria-hidden="true" />

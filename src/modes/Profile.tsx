@@ -46,7 +46,7 @@ export function StandingSummary({ locale }: { locale: Locale }) {
   const shown = titles.find((s) => s.earned && s.title.id === profile?.title);
   const earned = titles.filter((s) => s.earned).length;
   return (
-    <section className={`${GLASS} mb-4 p-4`} aria-label={t.profile.name}>
+    <section className={`${GLASS} p-4 md:p-5`} aria-label={t.profile.name}>
       <p className={`mb-2 font-semibold ${shown ? "text-verdete" : "text-muted"}`}>
         {shown ? titleName(t, shown.title, profile?.gender ?? "neutral") : t.profile.noTitle}
       </p>
