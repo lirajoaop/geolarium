@@ -5,12 +5,18 @@ export const BUTTON_PRIMARY = `${BUTTON} mb-1 border-0 bg-act text-on-act shadow
 export const BUTTON_QUIET = `${BUTTON} border-[1.5px] border-line-strong bg-transparent text-ink hover:border-ink`;
 /** A text input beside its button. */
 export const FIELD =
-  "min-h-12 min-w-0 flex-1 appearance-none rounded-full border-[1.5px] border-line-strong bg-panel px-5 text-[1.0625rem] text-ink focus:border-ink";
+  "min-h-12 min-w-0 flex-1 appearance-none rounded-full border-[1.5px] border-line-strong bg-panel px-4 text-[1.0625rem] text-ink focus:border-ink min-[22rem]:px-5";
 export const TEXT_LINK = "font-semibold text-verdete underline-offset-3";
 
-/** Call to action under the name of a lobby card; the quiet one when there is nothing to do. */
-export const CARD_CTA = "mt-2 font-bold text-verdete";
-export const CARD_CTA_QUIET = "mt-2 font-bold text-muted";
+/** Call to action of a lobby card, which is a link itself. */
+export const CARD_CTA =
+  "mt-3 mb-2.5 inline-flex min-h-12 w-fit items-center rounded-full bg-act px-6 font-bold max-[22rem]:px-4 max-[22rem]:text-[0.9375rem] text-on-act shadow-lip group-hover:brightness-110 group-active:translate-y-[3px] group-active:shadow-lip-pressed";
+/** What a lobby card has to tell; the quiet one when there is nothing to do. */
+export const CARD_FACT = "mt-2 font-semibold text-verdete";
+export const CARD_FACT_QUIET = "mt-2 font-semibold text-muted";
+/** Title of a page and of a group inside a panel. */
+export const PAGE_TITLE = "mt-1 mb-3 text-[1.875rem] leading-tight font-semibold";
+export const GROUP_TITLE = "text-[0.9375rem] font-semibold text-muted";
 
 /**
  * A frosted panel over the sky, legible at any point of it. It turns solid

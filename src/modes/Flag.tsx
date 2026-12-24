@@ -22,19 +22,19 @@ import { GuessInput } from "@/ui/GuessInput";
 import { GuessRow } from "@/ui/GuessRow";
 import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
-import { BUTTON_QUIET } from "@/ui/styles";
+import { BUTTON_QUIET, GLASS, GROUP_TITLE } from "@/ui/styles";
 import { guessMessage, useMoveMessage, type BoardProps } from "./board";
 
-/** A tile of the flag veil, hatched like the paper it hides under. */
+/** A tile of the flag veil, hatched. */
 const TILE =
-  "border border-paper bg-tile bg-[repeating-linear-gradient(45deg,transparent_0_10px,var(--tile-mark)_10px_12px)] transition-opacity duration-[450ms] ease-[ease]";
+  "border border-stamp-paper bg-tile bg-[repeating-linear-gradient(45deg,transparent_0_10px,var(--tile-mark)_10px_12px)] transition-opacity duration-[450ms] ease-[ease]";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
   loading: () => <div className={GLOBE_LOADING} />,
 });
 
-const TARGET_COLOR = "var(--verdete)";
+const TARGET_COLOR = "var(--orb-known)";
 /** Enough zoom to make a small country plain to see while keeping its neighbours in view. */
 const MAX_REVEAL_ZOOM = 3;
 
@@ -96,8 +96,8 @@ function WhereItIs({ round, locale }: { round: BoardProps["round"]; locale: Loca
   }, [round.guesses, round.target, target]);
 
   return (
-    <section className="mt-4" aria-labelledby="where-title">
-      <h2 id="where-title" className="mb-2 text-[0.9375rem] font-bold text-muted">
+    <section className={`${GLASS} p-4 md:p-5`} aria-labelledby="where-title">
+      <h2 id="where-title" className={`${GROUP_TITLE} mb-2`}>
         {t.flag.whereTitle}
       </h2>
       <div className="mx-auto max-w-[26rem]">
@@ -141,7 +141,7 @@ export function FlagBoard({
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
 
   // On a phone the keyboard covers half the screen: shrink the flag so it still shows above the field,
-  // and glide to it once. 7.5rem is the count of chances, the gap and the field below the flag, plus air.
+  // and glide to it once. 8.5rem is the count of chances, the gap, the panel's edge and the field below the flag, plus air.
   const boardRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboardRoom(boardRef);
@@ -159,7 +159,7 @@ export function FlagBoard({
       }
     >
       <div ref={stageRef} className="split:sticky split:top-4">
-        <figure className="relative mx-auto aspect-[4/3] w-full max-w-[30rem] overflow-hidden rounded-xl border-2 border-ink transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(9rem,calc((var(--keyboard-visible)-7.5rem)*4/3)))]">
+        <figure className="relative mx-auto aspect-[4/3] w-full max-w-[30rem] overflow-hidden rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(9rem,calc((var(--keyboard-visible)-8.5rem)*4/3)))]">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
           <img
             key={attempt}
@@ -192,81 +192,84 @@ export function FlagBoard({
           )}
         </figure>
         {!finished && !overtime && (
-          <p className="mt-3 text-center font-bold">{t.flag.left(limit - round.guesses.length)}</p>
+          <p className="mt-3 text-center text-[1.125rem] font-semibold">{t.flag.left(limit - round.guesses.length)}</p>
         )}
       </div>
 
-      <div>
-        {finished ? (
+      <div className="grid min-w-0 grid-cols-1 gap-4">
+        {finished && (
           <>
             {result}
             <WhereItIs round={round} locale={locale} />
             {target && <CountryCard country={target} locale={locale} t={t} />}
           </>
-        ) : (
-          <>
-            <p className="mb-3 max-h-24 overflow-hidden text-muted transition-[max-height,opacity,margin] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:mb-0 max-split:in-data-keyboard:max-h-0 max-split:in-data-keyboard:opacity-0">
-              {t.flag.intro}
-            </p>
-            <GuessInput
-              locale={locale}
-              t={t.guess}
-              onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
-            />
-            {moveMessage && (
-              <p className="mt-1 text-[0.9375rem] font-semibold text-(--error)" role="alert">
-                {moveMessage}
+        )}
+        <div className={`${GLASS} p-4 md:p-5`}>
+          {!finished && (
+            <>
+              <p className="mb-3 max-h-24 overflow-hidden text-muted transition-[max-height,opacity,margin] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:mb-0 max-split:in-data-keyboard:max-h-0 max-split:in-data-keyboard:opacity-0">
+                {t.flag.intro}
               </p>
-            )}
-            {overtime && (
-              <OvertimePanel
-                round={round}
-                limit={limit}
-                target={target}
-                facts={round.hintFacts}
+              <GuessInput
                 locale={locale}
-                t={t.overtime}
-                giveUpLabel={t.hotcold.giveUp}
-                onHint={() => run(onHint)}
-                onGiveUp={() => run(onGiveUp)}
+                t={t.guess}
+                onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
               />
-            )}
-          </>
-        )}
-
-        {round.guesses.length === 0 ? (
-          <p className="mt-4 text-muted">{t.flag.empty}</p>
-        ) : (
-          <ol className="grid gap-1.5">
-            {round.guesses.map((id) => {
-              const country = getCountry(id);
-              if (id === round.target) {
-                return <GuessRow key={id} isTarget color="var(--verdete)" name={country.name[locale]} detail="✓" />;
-              }
-              const d = clueFor(round, id).km;
-              const point = headingFor(round, id).point;
-              return (
-                <GuessRow
-                  key={id}
-                  color={heatColor(d === 0 ? 1 : heat(d))}
-                  name={country.name[locale]}
-                  detail={
-                    d === 0 ? (
-                      t.hotcold.neighbour
-                    ) : (
-                      <>
-                        <span className="sr-only">{t.flag.direction(nf.format(d), t.compass[point])}</span>
-                        <span aria-hidden="true">
-                          {nf.format(d)} km {ARROWS[point]}
-                        </span>
-                      </>
-                    )
-                  }
+              {moveMessage && (
+                <p className="mt-1 text-[0.9375rem] font-semibold text-error" role="alert">
+                  {moveMessage}
+                </p>
+              )}
+              {overtime && (
+                <OvertimePanel
+                  round={round}
+                  limit={limit}
+                  target={target}
+                  facts={round.hintFacts}
+                  locale={locale}
+                  t={t.overtime}
+                  giveUpLabel={t.hotcold.giveUp}
+                  onHint={() => run(onHint)}
+                  onGiveUp={() => run(onGiveUp)}
                 />
-              );
-            })}
-          </ol>
-        )}
+              )}
+            </>
+          )}
+
+          {round.guesses.length === 0 ? (
+            <p className="mt-2 text-muted">{t.flag.empty}</p>
+          ) : (
+            <ol className="grid gap-1.5">
+              {round.guesses.map((id) => {
+                const country = getCountry(id);
+                if (id === round.target) {
+                  return <GuessRow key={id} isTarget color="var(--orb-known)" name={country.name[locale]} detail="✓" />;
+                }
+                const d = clueFor(round, id).km;
+                const point = headingFor(round, id).point;
+                return (
+                  <GuessRow
+                    key={id}
+                    color={heatColor(d === 0 ? 1 : heat(d))}
+                    name={country.name[locale]}
+                    detail={
+                      d === 0 ? (
+                        t.hotcold.neighbour
+                      ) : (
+                        <>
+                          <span className="sr-only">{t.flag.direction(nf.format(d), t.compass[point])}</span>
+                          <span aria-hidden="true">
+                            {nf.format(d)} km {ARROWS[point]}
+                          </span>
+                        </>
+                      )
+                    }
+                  />
+                );
+              })}
+            </ol>
+          )}
+        </div>
       </div>
     </div>
   );

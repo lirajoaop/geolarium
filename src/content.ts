@@ -28,6 +28,7 @@ const pt = {
   theme: { toDark: "Usar tema escuro", toLight: "Usar tema claro" },
   home: "Início",
   menu: { label: "Menu principal", lobby: "Início", atlas: "Atlas", practice: "Treino", profile: "Perfil" },
+  hero: "Ache o país escondido",
   today: (n: number, date: string) => `Desafio nº ${n} · ${date}`,
   dayTurns: "O desafio muda à meia-noite de Brasília.",
   modes: {
@@ -136,6 +137,7 @@ const pt = {
   },
   result: {
     won: "Acertou!",
+    stamp: ["Achado"],
     overtime: "Acertou na prorrogação!",
     lost: "Era este país.",
     guesses: (n: number) => `${n} ${n === 1 ? "palpite" : "palpites"}`,
@@ -430,6 +432,7 @@ const en: Content = {
   theme: { toDark: "Use dark theme", toLight: "Use light theme" },
   home: "Home",
   menu: { label: "Main menu", lobby: "Home", atlas: "Atlas", practice: "Practice", profile: "Profile" },
+  hero: "Find the hidden country",
   today: (n, date) => `Challenge #${n} · ${date}`,
   dayTurns: "The challenge changes at midnight, Brasília time.",
   modes: {
@@ -538,6 +541,7 @@ const en: Content = {
   },
   result: {
     won: "You got it!",
+    stamp: ["Found"],
     overtime: "You got it in overtime!",
     lost: "It was this country.",
     guesses: (n) => `${n} ${n === 1 ? "guess" : "guesses"}`,

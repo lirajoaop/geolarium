@@ -149,7 +149,7 @@ const BLANK_DASH = [3, 2.5];
 const RING_RADIUS = 8;
 const SHADOW = "#0e1a19";
 const ENVELOPE = "M50 4C82 4 96 28 94 52C92 74 72 90 60 100H40C28 90 8 74 6 52C4 28 18 4 50 4Z";
-const LEAF_COLORS = ["#1f6f5c", "#52c2a3", "#e6d6a8", "#a8743a", "#b5dccd"];
+const LEAF_COLORS = ["#10c57b", "#7ff0c1", "#ffd046", "#ff7a3d", "#fffaf0"];
 const FROST_COLORS = ["#e8eef5", "#c9d6e3", "#b9c6d6"];
 
 function cssVar(name: string): string {
@@ -508,9 +508,15 @@ export default function Globe({
         ctx.restore();
       }
 
+      // The sea, lit from the upper left.
+      const [seaX, seaY] = projection.translate();
+      const seaR = projection.scale();
+      const sea = ctx.createRadialGradient(seaX - seaR * 0.35, seaY - seaR * 0.4, seaR * 0.1, seaX, seaY, seaR);
+      sea.addColorStop(0, cssVar("--ocean"));
+      sea.addColorStop(1, cssVar("--ocean-deep"));
       ctx.beginPath();
       path(sphere);
-      ctx.fillStyle = cssVar("--ocean");
+      ctx.fillStyle = sea;
       ctx.fill();
 
       ctx.beginPath();
@@ -1052,26 +1058,26 @@ export default function Globe({
                     </clipPath>
                   </defs>
                   <g clipPath={`url(#${envelopeId})`}>
-                    <rect width="100" height="104" fill="#1f6f5c" />
-                    <path d="M50 2C40 30 40 70 45 102H55C60 70 60 30 50 2Z" fill="#eef1ec" />
+                    <rect width="100" height="104" fill="#ff7a3d" />
+                    <path d="M50 2C40 30 40 70 45 102H55C60 70 60 30 50 2Z" fill="#ffd046" />
                     <path
                       d="M50 2C22 18 14 62 30 102H36C26 64 32 26 50 2ZM50 2C78 18 86 62 70 102H64C74 64 68 26 50 2Z"
-                      fill="#e6d6a8"
+                      fill="#fffaf0"
                     />
-                    <path d="M0 58Q50 70 100 58V64Q50 76 0 64Z" fill="#a8743a" />
+                    <path d="M0 58Q50 70 100 58V64Q50 76 0 64Z" fill="#e2561c" />
                     <rect width="100" height="104" fill={`url(#${shadeId})`} />
                   </g>
-                  <path d={ENVELOPE} fill="none" stroke="#16302b" strokeWidth="2" />
-                  <path d="M40 100H60L57 108H43Z" fill="#a8743a" stroke="#16302b" strokeWidth="1.5" />
-                  <path d="M43 108L41 122M57 108L59 122M50 108V114" stroke="#16302b" strokeWidth="1.3" />
+                  <path d={ENVELOPE} fill="none" stroke="#0a3f47" strokeWidth="2" />
+                  <path d="M40 100H60L57 108H43Z" fill="#a8743a" stroke="#0a3f47" strokeWidth="1.5" />
+                  <path d="M43 108L41 122M57 108L59 122M50 108V114" stroke="#0a3f47" strokeWidth="1.3" />
                   <ellipse className={BALLOON_FLAME} cx="50" cy="114" rx="3.5" ry="6" style={{ fill: balloon.flame }} />
                   <path className={BALLOON_SCARF} d="M46 118L36 115L38 120Z" fill="#a3163a" />
-                  <circle cx="50" cy="118" r="4.2" fill="#e6c49a" stroke="#16302b" strokeWidth="1.2" />
-                  <path d="M45.6 116.5Q50 111 54.4 116.5Z" fill="#16302b" />
-                  <rect x="39" y="121" width="22" height="15" rx="2.5" fill="#8a5a2b" stroke="#16302b" strokeWidth="1.5" />
+                  <circle cx="50" cy="118" r="4.2" fill="#e6c49a" stroke="#0a3f47" strokeWidth="1.2" />
+                  <path d="M45.6 116.5Q50 111 54.4 116.5Z" fill="#0a3f47" />
+                  <rect x="39" y="121" width="22" height="15" rx="2.5" fill="#8a5a2b" stroke="#0a3f47" strokeWidth="1.5" />
                   <path
                     d="M39 126H61M39 131H61M45 121V136M50 121V136M55 121V136"
-                    stroke="#16302b"
+                    stroke="#0a3f47"
                     strokeWidth=".7"
                     opacity=".55"
                   />

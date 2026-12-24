@@ -6,6 +6,7 @@ import type { Locale } from "@/engine/types";
 import { updateProfile, useProfile } from "@/lib/profile";
 import { standingOf, titleName } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
+import { Stamp, stampLines, stampLook } from "./Stamp";
 import { TEXT_LINK } from "./styles";
 
 /**
@@ -34,18 +35,14 @@ export function UnlockNotice({ locale, page }: { locale: Locale; page: Page }) {
     <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-4">
       <section
         role="status"
-        className="pointer-events-auto w-fit max-w-[26rem] animate-notice-in rounded-[1.25rem] border-2 border-verdete bg-panel p-4 shadow-[0_0.5rem_1.5rem_rgb(0_0_0/0.18)] motion-reduce:animate-none"
+        className="pointer-events-auto w-fit max-w-[26rem] animate-notice-in rounded-[1.625rem] border border-glass-edge bg-panel p-4 shadow-glass motion-reduce:animate-none"
       >
         <div className="flex items-start gap-3">
-          <svg viewBox="0 0 24 24" className="mt-0.5 size-6 flex-none text-verdete" aria-hidden="true">
-            <path
-              d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"
-              fill="currentColor"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <Stamp
+            lines={fresh.length ? stampLines(titleName(t, fresh[0].title, profile.gender)) : [t.profile.level(level.level)]}
+            look={fresh.length ? stampLook(fresh[0].title) : 0}
+            className="-mt-1 -ml-1 size-24 flex-none animate-stamp motion-reduce:animate-none"
+          />
           <div className="min-w-0 flex-1">
             {levelUp && <p className="font-bold">{t.profile.levelUp(levelUp)}</p>}
             {fresh.length > 0 && (

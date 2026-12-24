@@ -2,21 +2,18 @@
 
 import { CONTENT, type Content } from "@/content";
 import type { Gender } from "@/engine/profile";
-import { nearestTitles, TITLES, type TitleState } from "@/engine/titles";
+import { nearestTitles, type TitleState } from "@/engine/titles";
 import type { Locale } from "@/engine/types";
 import { updateProfile } from "@/lib/profile";
 import { titleGoal, titleName } from "@/lib/standing";
 import { Meter } from "@/ui/Meter";
-import { Stamp, stampLines } from "@/ui/Stamp";
+import { Stamp, stampLines, stampLook } from "@/ui/Stamp";
 import { GLASS } from "@/ui/styles";
 
 /** How many stamps still to earn are drawn; the others wait in a list. */
 const NEXT = 4;
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-x-3 gap-y-5 md:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]";
 const GROUP_TITLE = "mt-6 mb-3 font-semibold";
-
-/** Each title always gets the same frame, ink and tilt. */
-const lookOf = (state: TitleState) => TITLES.findIndex((title) => title.id === state.title.id);
 
 type Item = { state: TitleState; gender: Gender; t: Content };
 
@@ -30,7 +27,7 @@ function StampItem({ state, gender, t, shown = false }: Item & { shown?: boolean
       </p>
       <Stamp
         lines={stampLines(name)}
-        look={lookOf(state)}
+        look={stampLook(title)}
         pending={!earned}
         note={earned ? undefined : t.profile.progress(have, need)}
         className={`w-full max-w-36 ${earned ? "animate-stamp motion-reduce:animate-none" : ""}`}

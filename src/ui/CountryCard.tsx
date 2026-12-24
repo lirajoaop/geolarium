@@ -1,7 +1,7 @@
 import { regionName, type Content } from "@/content";
 import type { Country, Locale } from "@/engine/types";
 import { flagSrc, getCountry } from "@/lib/game-data";
-import { TEXT_LINK } from "./styles";
+import { GLASS, TEXT_LINK } from "./styles";
 
 /** Names of a country's languages or currencies, as one capitalized list ("—" when empty). */
 export function factList(locale: Locale, items: { name: Record<Locale, string> }[]): string {
@@ -27,13 +27,13 @@ export function CountryCard({ country, locale, t }: { country: Country; locale: 
   const wiki = `https://${t.fact.wiki}.wikipedia.org/wiki/${encodeURIComponent(country.name[locale].replace(/ /g, "_"))}`;
 
   return (
-    <section className="mt-4 rounded-[1.25rem] bg-verdete-soft p-5" aria-labelledby="fact-title">
+    <section className={`${GLASS} p-5 md:p-6`} aria-labelledby="fact-title">
       <div className="mb-4 flex items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
-        <img src={flagSrc(country)} alt="" width={72} height={54} className="h-auto w-[4.5rem] rounded-md border border-line" />
+        <img src={flagSrc(country)} alt="" width={72} height={54} className="h-auto w-[4.5rem] rounded-lg shadow-[0_0_0_1px_var(--line-strong)]" />
         <div>
           <p className="text-[0.875rem] text-muted">{t.fact.title}</p>
-          <h2 id="fact-title" className="text-[1.5rem] leading-[1.1] font-extrabold">{country.name[locale]}</h2>
+          <h2 id="fact-title" className="text-[1.5rem] leading-[1.1] font-semibold">{country.name[locale]}</h2>
         </div>
       </div>
       <dl className="mb-4 grid gap-2.5">
