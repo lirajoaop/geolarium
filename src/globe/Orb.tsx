@@ -101,7 +101,8 @@ export function Orb({
       else if (inView) request = requestAnimationFrame(tick);
     }
 
-    const resize = new ResizeObserver(() => {
+    function fit() {
+      if (!el || !box || !ctx) return;
       const { width, top } = box.getBoundingClientRect();
       const height = horizon ? Math.min(width, Math.max(0, window.innerHeight - top)) : width;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -111,7 +112,8 @@ export function Orb({
       el.style.height = `${height}px`;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       draw();
-    });
+    }
+    const resize = new ResizeObserver(fit);
     const view = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
       run();
@@ -124,6 +126,8 @@ export function Orb({
     const theme = new MutationObserver(repaint);
     const dark = matchMedia("(prefers-color-scheme: dark)");
     resize.observe(box);
+    // The box follows the width alone, and the horizon also depends on the height.
+    if (horizon) window.addEventListener("resize", fit);
     view.observe(box);
     theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
     dark.addEventListener("change", repaint);
@@ -137,6 +141,7 @@ export function Orb({
       countries = null;
       cancelAnimationFrame(request);
       resize.disconnect();
+      window.removeEventListener("resize", fit);
       view.disconnect();
       theme.disconnect();
       dark.removeEventListener("change", repaint);

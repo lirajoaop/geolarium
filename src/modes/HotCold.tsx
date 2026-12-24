@@ -172,7 +172,11 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
       data-keyboard={keyboard ? "" : undefined}
       style={
         keyboard
-          ? ({ "--keyboard-visible": `${keyboard.visible}px`, "--keyboard-covered": `${keyboard.covered}px` } as React.CSSProperties)
+          ? ({
+              "--keyboard-visible": `${keyboard.visible}px`,
+              "--keyboard-covered": `${keyboard.covered}px`,
+              "--below-globe": lastId ? BELOW_GLOBE.guessed : BELOW_GLOBE.empty,
+            } as React.CSSProperties)
           : undefined
       }
     >
@@ -201,9 +205,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
             aria-hidden="true"
           >
             <span className="size-4 flex-none rounded-full shadow-[inset_0_0_0_1.5px_var(--guess-edge)]" style={{ background: lastColor }} />
-            <span className="truncate">
-              <BalloonLabel round={round} id={lastId} won={won} locale={locale} />
-            </span>
+            <BalloonLabel round={round} id={lastId} won={won} locale={locale} />
           </p>
         )}
         <div className="mt-2 flex items-center gap-2 text-[0.8125rem] text-muted" aria-hidden="true">
@@ -288,6 +290,9 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
   );
 }
 
+/** Height from the globe to the bottom of the field: the legend, the panel's edge and some air, plus the last guess once there is one. */
+const BELOW_GLOBE = { empty: "8.5rem", guessed: "11.5rem" };
+
 /** Under the balloon: how warm the guess was, the country, how far and which way to the answer; or the landing. */
 function BalloonLabel({ round, id, won, locale }: { round: BoardProps["round"]; id: string; won: boolean; locale: Locale }) {
   const t = CONTENT[locale];
@@ -296,7 +301,7 @@ function BalloonLabel({ round, id, won, locale }: { round: BoardProps["round"]; 
   if (id === round.target) {
     return (
       <>
-        {name} <span className="font-normal text-muted">· {won ? t.hotcold.found : t.hotcold.wasHere}</span>
+        <span className="-mr-1.5 truncate">{name}</span> <span className="flex-none font-normal text-muted">· {won ? t.hotcold.found : t.hotcold.wasHere}</span>
       </>
     );
   }
@@ -305,11 +310,13 @@ function BalloonLabel({ round, id, won, locale }: { round: BoardProps["round"]; 
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
   return (
     <>
-      {d > 0 && <span className="mr-1.5 text-[1.125rem] tracking-[-0.02em]">{t.hotcold.temperature[temperature(d)]}</span>}
-      {name}{" "}
-      <span className="font-normal text-muted">
+      {d > 0 && <span className="flex-none text-[1.125rem] tracking-[-0.02em]">{t.hotcold.temperature[temperature(d)]}</span>}
+      {/* A long name gives way to the distance and the arrow. */}
+      <span className="-mr-1.5 truncate">{name}</span>
+      <span className="flex-none font-normal text-muted">
         · {d === 0 ? t.hotcold.atBorder : t.hotcold.km(nf.format(d))}{" "}
-        <HeadingArrow degrees={way.degrees} className="align-[-0.17em] text-ink" /> {t.compass[way.point]}
+        <HeadingArrow degrees={way.degrees} className="align-[-0.17em] text-ink" />
+        <span className="max-[26rem]:hidden"> {t.compass[way.point]}</span>
       </span>
     </>
   );

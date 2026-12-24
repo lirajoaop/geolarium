@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CONTENT, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { ACCOUNTS_ENABLED, deleteAccount, signOut, useAccount, type Account } from "@/lib/account";
+import { useProgress } from "@/lib/store";
 import { Balloon } from "@/ui/Balloon";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 
@@ -22,8 +23,9 @@ const BALLOON_AT: Record<Trip, [x: number, y: number]> = {
   synced: [203, 6],
 };
 
-function tripOf(account: Extract<Account, { status: "signed-out" | "signed-in" }>): Trip {
-  if (account.status === "signed-out") return account.ended ? "ended" : "local";
+/** `copied`: an account still holds a copy of this browser's progress. */
+function tripOf(account: Extract<Account, { status: "signed-out" | "signed-in" }>, copied: boolean): Trip {
+  if (account.status === "signed-out") return account.ended || copied ? "ended" : "local";
   if (account.failed) return account.failed;
   // Later syncs are routine: the balloon stays in the cloud.
   if (account.lastSync) return "synced";
@@ -123,12 +125,13 @@ export default function AccountPanel({ locale }: { locale: Locale }) {
   const t = CONTENT[locale];
   // The shell's SyncAgent resumes the account on every page, this one included.
   const account = useAccount();
+  const copied = Boolean(useProgress()?.sync);
 
   if (!ACCOUNTS_ENABLED || account.status === "off" || account.status === "loading") return null;
 
   const time = (at: number) =>
     new Intl.DateTimeFormat(t.htmlLang, { hour: "2-digit", minute: "2-digit" }).format(new Date(at));
-  const trip = tripOf(account);
+  const trip = tripOf(account, copied);
 
   return (
     <section aria-labelledby="account-title" className={`${GLASS} grid overflow-hidden md:grid-cols-[1.1fr_1fr]`}>
