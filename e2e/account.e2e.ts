@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
-import { admin, store, stored, test } from "./player";
+import { admin, store, stored, test, type Player } from "./player";
 import { supabase } from "./stack";
 
 const t = CONTENT.pt.account;
@@ -43,6 +43,20 @@ async function signInOn(page: Page, email: string): Promise<string> {
   await page.getByRole("button", { name: t.verify }).click();
   await expect(page.getByText(t.signedInAs(email))).toBeVisible();
   return (await stored(page, "geolarium:auth")).user.id;
+}
+
+/** Chooses a nickname on the profile, as a player does. */
+async function chooseNickname(page: Page, nickname: string) {
+  await page.getByRole("button", { name: CONTENT.pt.profile.chooseNickname }).click();
+  await page.getByLabel(CONTENT.pt.profile.nickname, { exact: true }).fill(nickname);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(nickname, { exact: true })).toBeVisible();
+}
+
+/** The nickname the server holds for a player. */
+async function nicknameOf(player: Player): Promise<string | null> {
+  const { client } = await player.signIn();
+  return (await client.rpc("pull_progress", { since: null })).data.profile?.nickname ?? null;
 }
 
 /** The player looks at the page again after using something else. */
@@ -102,6 +116,51 @@ test("coming back brings only what other devices did meanwhile", async ({ browse
   await comeBack(page);
   expect((await read).postDataJSON()).toEqual({ since: expect.any(Number) });
   await expect.poll(async () => (await answersOn(page)).sort()).toEqual([answer.id, elsewhere.id]);
+});
+
+test("a nickname chosen on one device shows on another", async ({ browser, player }) => {
+  const laptop = await player.device(browser);
+  await laptop.goto(ROUTES.pt.profile);
+  await expect(laptop.getByText(/^Progresso sincronizado/)).toBeVisible();
+
+  const phone = await player.device(browser);
+  await phone.goto(ROUTES.pt.profile);
+  await chooseNickname(phone, "Ana Lima");
+  await expect.poll(() => nicknameOf(player)).toBe("Ana Lima");
+
+  await comeBack(laptop);
+  await expect(laptop.getByText("Ana Lima", { exact: true })).toBeVisible();
+});
+
+test("a nickname chosen without a network promises only what is true, and goes up when it is back", async ({ browser, player }) => {
+  const page = await player.device(browser);
+  await page.goto(ROUTES.pt.profile);
+  await expect(page.getByText(/^Progresso sincronizado/)).toBeVisible();
+
+  await page.context().setOffline(true);
+  await expect(page.getByText(t.offline)).toBeVisible();
+  await page.getByRole("button", { name: CONTENT.pt.profile.chooseNickname }).click();
+  await expect(page.getByText(/^Fica salvo neste navegador e vai para a sua conta quando o perfil sincronizar\./)).toBeVisible();
+  await page.getByRole("button", { name: CONTENT.pt.profile.cancel }).click();
+  await chooseNickname(page, "Ana Lima");
+  expect(await nicknameOf(player)).toBeNull();
+
+  await page.context().setOffline(false);
+  await expect.poll(() => nicknameOf(player)).toBe("Ana Lima");
+});
+
+test("signing in on a device with a nickname of its own brings the account's", async ({ browser, page, player }) => {
+  const phone = await player.device(browser);
+  await phone.goto(ROUTES.pt.profile);
+  await chooseNickname(phone, "Ana Lima");
+  await expect.poll(() => nicknameOf(player)).toBe("Ana Lima");
+
+  await page.goto(ROUTES.pt.profile);
+  await chooseNickname(page, "Visita");
+  await signInOn(page, player.email);
+  await expect(page.getByText("Ana Lima", { exact: true })).toBeVisible();
+  await expect(page.getByText("Visita", { exact: true })).toBeHidden();
+  expect(await nicknameOf(player)).toBe("Ana Lima");
 });
 
 test("an account with no room left still receives what other devices did", async ({ browser, player }) => {

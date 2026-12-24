@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const SIGNED_IN_KEY = "geolarium:signed-in";
 const AUTH_KEY = "geolarium:auth";
 const PROGRESS_KEY = "geolarium:progress";
+const PROFILE_KEY = "geolarium:profile";
 
 type Failure = { name?: string; status?: number; code?: string } | null;
 type Listener = (event: string) => void;
@@ -31,7 +32,12 @@ const server = vi.hoisted(() => ({
   events: [] as unknown[],
   /** Rows only a full read reaches. */
   late: [] as unknown[],
+  /** The profile of each account; null on a database from before profiles. */
+  profiles: {} as Record<string, unknown> | null,
+  /** How the database refuses a profile, while it takes everything else. */
+  profileRefusal: null as unknown,
   onPush: (): void => {},
+  onPushProfile: (): void => {},
   onAsk: (): unknown => null,
   listeners: [] as ((event: string) => void)[],
 }));
@@ -64,8 +70,19 @@ vi.mock("@supabase/supabase-js", () => ({
           return { error: null };
         },
       },
-      rpc: async (name: string, args: { account?: string; events?: unknown[]; since?: number | null } = {}) => {
+      rpc: async (
+        name: string,
+        args: {
+          account?: string;
+          events?: unknown[];
+          since?: number | null;
+          owner?: string;
+          profile?: unknown;
+          only_if_none?: boolean;
+        } = {},
+      ) => {
         server.calls.push(name);
+        const caller = JSON.parse(localStorage.getItem("geolarium:auth") ?? "null")?.user.id;
         if (server.takes) await new Promise((resolve) => setTimeout(resolve, server.takes));
         if (name === "account_exists") {
           const reply = { data: !server.erased.includes(args.account!), error: server.database };
@@ -75,7 +92,19 @@ vi.mock("@supabase/supabase-js", () => ({
         if (name === "pull_progress") {
           const all = args.since === null;
           const events = all ? server.events : server.events.filter((e) => !server.late.includes(e));
-          return { data: { events, rounds: [], cursor: 0, total: server.events.length }, error: server.database };
+          const profile = server.profiles && { profile: server.profiles[caller] ?? null };
+          return { data: { events, rounds: [], cursor: 0, total: server.events.length, ...profile }, error: server.database };
+        }
+        if (name === "push_profile") {
+          const { profiles } = server;
+          const missing = !profiles && { code: "PGRST202", message: "no such function" };
+          const notTheirs = caller !== args.owner && { code: "42501", message: "row-level security" };
+          const error = server.database ?? server.profileRefusal ?? (missing || notTheirs || null);
+          if (error) return { data: null, error };
+          if (!args.only_if_none || !profiles![caller]) profiles![caller] = args.profile;
+          const data = profiles![caller];
+          server.onPushProfile();
+          return { data, error };
         }
         const error = server.database ?? server.refusal;
         if (!error) server.events.push(...(args.events ?? []));
@@ -112,12 +141,16 @@ async function open(stored: Record<string, unknown> = {}) {
   vi.resetModules();
   const account = await import("./account");
   const { readProgress, updateProgress } = await import("./store");
+  const { readProfile, updateProfile } = await import("./profile");
   const { appendEvent } = await import("@/engine/progress");
   account.resumeAccount();
   await settle();
   return {
     ...account,
     events: () => readProgress().events.map((e) => e.id),
+    nickname: () => readProfile().nickname,
+    /** Chooses a nickname, as the profile page does. */
+    rename: (nickname: string | null) => updateProfile((p) => ({ ...p, nickname })),
     play: (times = 1) =>
       updateProgress((p) => {
         for (let i = 1; i <= times; i++) p = appendEvent(p, { ...answer, id: `e${i}` } as never);
@@ -130,7 +163,7 @@ async function open(stored: Record<string, unknown> = {}) {
 const settle = () => vi.advanceTimersByTimeAsync(3_000);
 
 beforeEach(() => {
-  Object.assign(server, { user: null, refresh: null, database: null, refusal: null, erased: [], loads: true, takes: 0, answers: Promise.resolve(), calls: [], events: [], late: [], onPush: () => {}, onAsk: () => {}, listeners: [] });
+  Object.assign(server, { user: null, refresh: null, database: null, refusal: null, erased: [], loads: true, takes: 0, answers: Promise.resolve(), calls: [], events: [], late: [], profiles: {}, profileRefusal: null, onPush: () => {}, onPushProfile: () => {}, onAsk: () => {}, listeners: [] });
   vi.useFakeTimers();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://supabase.test");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "key");
@@ -623,6 +656,225 @@ describe("erasing the account here", () => {
     await app.verifyCode("bia@example.com", "123456");
     await settle();
     expect(server.events).toEqual([answer]);
+  });
+});
+
+describe("the profile", () => {
+  const named = (nickname: string | null) => ({ nickname, gender: "neutral", title: null });
+  const synced = (owner: string, nickname: string) => ({
+    [PROFILE_KEY]: { ...named(nickname), seen: null, sync: { owner, copy: named(nickname), offered: [] } },
+  });
+  const pushes = () => server.calls.filter((call) => call === "push_profile").length;
+  const comeBack = async () => {
+    screen.dispatchEvent(new Event("focus"));
+    await settle();
+  };
+
+  it("goes up when changed, and costs no request of its own otherwise", async () => {
+    const app = await open(signedInAs("ana"));
+    app.rename("Ana");
+    await settle();
+    expect(server.profiles).toEqual({ ana: named("Ana") });
+    expect(app.currentAccount()).toMatchObject(signedIn);
+
+    server.calls = [];
+    await comeBack();
+    app.play();
+    await settle();
+    expect(pushes()).toBe(0);
+  });
+
+  it("comes from another device when the player comes back", async () => {
+    const app = await open({ ...signedInAs("ana"), ...synced("ana", "Ana") });
+    server.profiles = { ana: named("Aninha") };
+    await comeBack();
+    expect(app.nickname()).toBe("Aninha");
+  });
+
+  it("is the account's on the first sign-in of a device", async () => {
+    server.profiles = { ana: named("Ana") };
+    const app = await open({ [PROFILE_KEY]: named("Bia") });
+    await app.verifyCode("ana@example.com", "123456");
+    await settle();
+    expect(app.nickname()).toBe("Ana");
+    expect(pushes()).toBe(0);
+  });
+
+  it("is the account's even if the player chooses something here before it is read", async () => {
+    const theirs = { nickname: "Ana", gender: "f", title: "firstColour" };
+    server.profiles = { ana: theirs };
+    const app = await open();
+    await app.verifyCode("ana@example.com", "123456");
+    app.rename("Lia");
+    await settle();
+    expect(app.nickname()).toBe("Ana");
+    expect(server.profiles).toEqual({ ana: theirs });
+  });
+
+  it("sent with no answer never goes to the next account, even after the page was closed", async () => {
+    const app = await open({ [PROFILE_KEY]: named("Ana") });
+    server.onPushProfile = () => {
+      server.database = NO_NETWORK;
+      throw new TypeError("Failed to fetch");
+    };
+    await app.verifyCode("ana@example.com", "123456");
+    await settle();
+    expect(server.profiles).toEqual({ ana: named("Ana") });
+    expect(app.currentAccount()).toMatchObject(offline);
+    await app.signOut();
+
+    server.database = null;
+    server.onPushProfile = () => {};
+    const reopened = await open();
+    await reopened.verifyCode("bia@example.com", "123456");
+    await settle();
+    expect(reopened.nickname()).toBeNull();
+    expect(server.profiles).toEqual({ ana: named("Ana") });
+  });
+
+  it("goes up once for each choice, with no sync of its own after it", async () => {
+    const app = await open(signedInAs("ana"));
+    server.calls = [];
+    app.rename("Ana");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(server.calls).toEqual(["pull_progress", "push_profile"]);
+  });
+
+  it("is the device's when the account has none", async () => {
+    const app = await open({ [PROFILE_KEY]: named("Bia") });
+    await app.verifyCode("ana@example.com", "123456");
+    await settle();
+    expect(server.profiles).toEqual({ ana: named("Bia") });
+  });
+
+  it("changed offline goes up later, over what another device sent meanwhile", async () => {
+    const app = await open({ ...signedInAs("ana"), ...synced("ana", "Ana") });
+    server.database = { message: "Failed to fetch" };
+    app.rename("Lia");
+    await settle();
+    expect(app.currentAccount()).toMatchObject(offline);
+    server.database = null;
+    server.profiles = { ana: named("Bia") };
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(server.profiles).toEqual({ ana: named("Lia") });
+    expect(app.nickname()).toBe("Lia");
+  });
+
+  it("changed while a push is on the way goes up right after", async () => {
+    const app = await open(signedInAs("ana"));
+    server.onPushProfile = () => {
+      server.onPushProfile = () => {};
+      app.rename("Lia");
+    };
+    app.rename("Ana");
+    await settle();
+    expect(app.nickname()).toBe("Lia");
+    await settle();
+    expect(server.profiles).toEqual({ ana: named("Lia") });
+    expect(pushes()).toBe(2);
+  });
+
+  it("changed in another tab goes up", async () => {
+    const app = await open({ ...signedInAs("ana"), ...synced("ana", "Ana") });
+    otherTab({ [PROFILE_KEY]: { ...synced("ana", "Ana")[PROFILE_KEY], nickname: "Lia" } });
+    expect(app.nickname()).toBe("Lia");
+    await settle();
+    expect(server.profiles).toEqual({ ana: named("Lia") });
+  });
+
+  it("refused by the server is tried again at the usual pace, without holding the progress", async () => {
+    const app = await open(signedInAs("ana"));
+    server.profileRefusal = { code: "23514", message: "check constraint" };
+    app.rename("Ana");
+    app.play();
+    await settle();
+    expect(server.events).toEqual([answer]);
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", failed: "refused", syncing: false });
+
+    server.events.push({ ...answer, id: "elsewhere" });
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
+    expect(app.events()).toEqual(["e1", "elsewhere"]);
+    server.calls = [];
+    await vi.advanceTimersByTimeAsync(30 * 60_000);
+    expect(pushes()).toBe(6);
+
+    server.profileRefusal = null;
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(app.currentAccount()).toMatchObject(signedIn);
+    expect(server.profiles).toEqual({ ana: named("Ana") });
+  });
+
+  it("goes up even when the server refuses the progress", async () => {
+    const app = await open(signedInAs("ana"));
+    server.refusal = { code: "54000", message: "progress quota exceeded" };
+    app.play();
+    app.rename("Ana");
+    await settle();
+    expect(server.profiles).toEqual({ ana: named("Ana") });
+    expect(app.currentAccount()).toMatchObject({ failed: "refused" });
+  });
+
+  it("waits on a database from before profiles, while the progress goes on syncing", async () => {
+    server.profiles = null;
+    const app = await open(signedInAs("ana"));
+    app.rename("Ana");
+    app.play();
+    await settle();
+    expect(server.events).toEqual([answer]);
+    expect(app.currentAccount()).toMatchObject(signedIn);
+    expect(pushes()).toBe(0);
+
+    server.profiles = {};
+    await comeBack();
+    expect(server.profiles).toEqual({ ana: named("Ana") });
+  });
+
+  it("stays with its account when another signs in", async () => {
+    const app = await open({ ...signedInAs("ana"), ...synced("ana", "Ana") });
+    await app.signOut();
+    await app.verifyCode("bia@example.com", "123456");
+    await settle();
+    expect(app.nickname()).toBeNull();
+    expect(server.profiles).toEqual({ ana: named("Ana") });
+  });
+
+  it("never goes to the account another tab changed to while it was on the way", async () => {
+    const app = await open({ ...signedInAs("ana"), ...synced("ana", "Ana") });
+    server.takes = 1_000;
+    app.rename("Lia");
+    // The read is on the way when the other tab signs Bia in, untold.
+    await vi.advanceTimersByTimeAsync(2_500);
+    for (const [key, value] of Object.entries(signedInAs("bia"))) storage.set(key, JSON.stringify(value));
+    await comeBack();
+    await settle();
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bia@example.com" });
+    expect(server.profiles).not.toHaveProperty("bia");
+    expect(app.nickname()).toBeNull();
+  });
+
+  it("of an account erased elsewhere joins the next one", async () => {
+    server.erased = ["ana"];
+    const sync = { owner: "ana", cursor: 0, events: [], rounds: [], skipped: 0 };
+    const app = await open({
+      ...synced("ana", "Ana"),
+      [PROGRESS_KEY]: { version: 2, daily: { hotcold: {}, flag: {} }, events: [], sync },
+    });
+    await app.verifyCode("bia@example.com", "123456");
+    await settle();
+    expect(app.nickname()).toBe("Ana");
+    expect(server.profiles).toEqual({ bia: named("Ana") });
+  });
+
+  it("stays here when the account is erased here, and joins the next one", async () => {
+    const app = await open(signedInAs("ana"));
+    app.rename("Ana");
+    await settle();
+    await app.deleteAccount();
+    server.profiles = {};
+    expect(app.nickname()).toBe("Ana");
+    await app.verifyCode("bia@example.com", "123456");
+    await settle();
+    expect(server.profiles).toEqual({ bia: named("Ana") });
   });
 });
 

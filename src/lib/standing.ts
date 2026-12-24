@@ -1,9 +1,9 @@
 import type { Content } from "@/content";
+import type { Gender } from "@/engine/profile";
 import type { Progress } from "@/engine/progress";
 import { deriveXp, levelOf, type Level } from "@/engine/progression";
 import { titleStates, type Title, type TitleState } from "@/engine/titles";
 import { countries, needsDot } from "./game-data";
-import type { Gender } from "./profile";
 
 /** XP, level and titles of a saved progress, the same for every component that asks. */
 export type Standing = { xp: number; level: Level; titles: TitleState[] };

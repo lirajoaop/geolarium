@@ -3,6 +3,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
 import {
+  applyProfileRead,
+  applyProfileSent,
+  forgetProfileAccount,
+  hasUnsentChoices,
+  noteOffer,
+  profileToSend,
+  startProfileSync,
+  type Profile,
+  type ProfileRemote,
+} from "@/engine/profile";
+import {
   applySync,
   forgetAccount,
   isComplete,
@@ -15,12 +26,14 @@ import {
   type Pulled,
   type Remote,
 } from "@/engine/sync";
+import { readProfile, subscribeProfile, updateProfile } from "./profile";
 import { readProgress, reloadProgress, subscribeProgress, updateProgress } from "./store";
 
 /**
- * Optional sign-in and progress sync. Without the Supabase variables the game
- * has no account at all, and while signed out nothing here loads the Supabase
- * client: the game stays a static site that saves in localStorage.
+ * Optional sign-in, and sync of the progress and the profile. Without the
+ * Supabase variables the game has no account at all, and while signed out
+ * nothing here loads the Supabase client: the game stays a static site that
+ * saves in localStorage.
  */
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -137,20 +150,28 @@ function client(): Promise<SupabaseClient> {
 }
 
 /**
- * The server copy of the signed-in player, through the `push_progress` and
- * `pull_progress` functions and row-level security. The client signs each
- * request with the session stored by then, so a push first makes sure it is
- * still `owner`'s. `onAnswer` hears of each request the server took.
+ * The server copy of the signed-in player, through the `push_progress`,
+ * `push_profile` and `pull_progress` functions and row-level security. The
+ * client signs each request with the session stored by then, so a push first
+ * makes sure it is still `owner`'s. `onAnswer` hears of each request the
+ * server took.
  */
-function remoteFor(supabase: SupabaseClient, owner: string, onAnswer: () => void): Remote {
+function remoteFor(supabase: SupabaseClient, owner: string, onAnswer: () => void): Remote & ProfileRemote {
+  async function send(name: string, args: Record<string, unknown>): Promise<unknown> {
+    if (storedUser()?.id !== owner) throw new Error("the account changed");
+    const { data, error } = await supabase.rpc(name, args);
+    // Only an answer from the database carries a code; a network failure has none.
+    if (error) throw error.code ? new PushRefused(error.message) : error;
+    onAnswer();
+    return data;
+  }
   return {
     async push(events, rounds) {
-      if (storedUser()?.id !== owner) throw new Error("the account changed");
-      const { error } = await supabase.rpc("push_progress", { events, rounds });
-      // Only an answer from the database carries a code; a network failure has none.
-      if (error) throw error.code ? new PushRefused(error.message) : error;
-      onAnswer();
+      await send("push_progress", { events, rounds });
     },
+    // Names the profile's own account: the database refuses it under the session of another.
+    pushProfile: ({ owner, profile, onlyIfNone }) =>
+      send("push_profile", { owner, profile, only_if_none: onlyIfNone }),
     async pull(since) {
       const { data, error } = await supabase.rpc("pull_progress", { since });
       if (error) throw error;
@@ -223,15 +244,18 @@ async function syncStep() {
     const remote = remoteFor(await client(), id, onAnswer);
     // A tab still on a version without accounts saves the progress without its sync state.
     updateProgress((p) => startSync(p, id));
+    updateProfile((p) => startProfileSync(p, id));
+    const asked = readProfile();
     let result = await syncOnce(readProgress(), remote);
     if (!result || !current()) return;
-    const { refused } = result;
+    let { refused } = result;
     updateProgress((p) => applySync(p, result!));
     if (!isComplete(readProgress(), result)) {
       result = await readAll(id, remote);
       if (!current()) return;
       updateProgress((p) => applySync(p, result!));
     }
+    refused = (await syncProfile(remote, asked, result.pulled.profile)) ?? refused;
     if (refused) throw refused;
     report({ failed: false, lastSync: Date.now() });
     retryMs = RETRY_MS;
@@ -248,12 +272,39 @@ async function syncStep() {
   }
 }
 
+/**
+ * Brings in the account's profile, read along with the progress, then sends
+ * this device's if the account lacks it. `asked` is the profile as the sync
+ * began. A refusal is returned, not thrown, like the one of the progress.
+ */
+async function syncProfile(remote: ProfileRemote, asked: Profile, copy: unknown): Promise<PushRefused | undefined> {
+  updateProfile((p) => applyProfileRead(p, asked, copy));
+  const push = profileToSend(readProfile(), copy);
+  if (!push) return;
+  updateProfile((p) => noteOffer(p, push));
+  const sent = readProfile();
+  try {
+    const stored = await remote.pushProfile(push);
+    updateProfile((p) => applyProfileSent(p, sent, stored));
+  } catch (error) {
+    if (error instanceof PushRefused) return error;
+    throw error;
+  }
+}
+
 /** Syncs a moment after local progress gains something the server lacks. */
 function onProgressChange() {
   const progress = readProgress();
   const pending = pendingChanges(progress);
   // Without this account's sync state nothing is listed as pending: the sync puts it back.
   if (progress.sync?.owner === owner && !pending.events.length && !pending.rounds.length) return;
+  syncIn(DEBOUNCE_MS);
+}
+
+/** The same for the profile. */
+function onProfileChange() {
+  const profile = readProfile();
+  if (profile.sync?.owner === owner && !hasUnsentChoices(profile)) return;
   syncIn(DEBOUNCE_MS);
 }
 
@@ -276,13 +327,13 @@ let stopWatching: (() => void) | null = null;
 
 function watch() {
   if (stopWatching) return;
-  const unsubscribe = subscribeProgress(onProgressChange);
+  const unsubscribe = [subscribeProgress(onProgressChange), subscribeProfile(onProfileChange)];
   window.addEventListener("online", onWake);
   window.addEventListener("offline", onOffline);
   window.addEventListener("focus", onWake);
   document.addEventListener("visibilitychange", onWake);
   stopWatching = () => {
-    unsubscribe();
+    unsubscribe.forEach((stop) => stop());
     window.removeEventListener("online", onWake);
     window.removeEventListener("offline", onOffline);
     window.removeEventListener("focus", onWake);
@@ -292,9 +343,10 @@ function watch() {
   };
 }
 
-/** Starts syncing for a signed-in user: adopts this device's progress, then syncs. */
+/** Starts syncing for a signed-in user: adopts this device's progress and profile, then syncs. */
 function begin({ id, email }: User) {
   updateProgress((p) => retrySkipped(startSync(p, id)));
+  updateProfile((p) => startProfileSync(p, id));
   owner = id;
   unconfirmed = true;
   writeJson(SIGNED_IN_KEY, true);
@@ -303,7 +355,7 @@ function begin({ id, email }: User) {
   void sync();
 }
 
-/** Stops syncing and shows this browser signed out. Progress stays here. */
+/** Stops syncing and shows this browser signed out. Progress and profile stay here. */
 function close(ended: boolean) {
   stopWatching?.();
   owner = null;
@@ -454,9 +506,10 @@ export async function sendCode(email: string): Promise<boolean> {
 }
 
 /**
- * Before another account signs in: progress the last account's server copy
- * holds is about to leave this device (`startSync`). If that account was
- * erased, that copy is gone and this one must stay.
+ * Before another account signs in: the progress and the profile the last
+ * account's server copy holds are about to leave this device (`startSync`,
+ * `startProfileSync`). If that account was erased, that copy is gone and this
+ * one must stay.
  */
 async function keepErasedAccount(supabase: SupabaseClient, next: string) {
   const previous = readProgress().sync;
@@ -466,7 +519,9 @@ async function keepErasedAccount(supabase: SupabaseClient, next: string) {
   // The code was spent by now, so one failure is not enough to ask the player for another.
   if (error) ({ data: exists, error } = await ask());
   if (error) throw error;
-  if (!exists) updateProgress(forgetAccount);
+  if (exists) return;
+  updateProgress(forgetAccount);
+  updateProfile((p) => (p.sync?.owner === previous.owner ? forgetProfileAccount(p) : p));
 }
 
 /** Signs in with the emailed code and starts syncing. */
@@ -501,7 +556,7 @@ export async function signOut() {
 
 /**
  * Erases the account and everything the server holds for it, then signs out of
- * this browser. Progress stays here, and the next account adopts all of it.
+ * this browser. Progress and profile stay here, and the next account adopts them.
  * Returns false if the server did not confirm.
  */
 export async function deleteAccount(): Promise<boolean> {
@@ -511,6 +566,7 @@ export async function deleteAccount(): Promise<boolean> {
     const { error } = await supabase.rpc("delete_account");
     if (error) return false;
     updateProgress(forgetAccount);
+    updateProfile(forgetProfileAccount);
     close(false);
     await dropSession();
     return true;

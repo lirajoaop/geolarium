@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Content } from "@/content";
 import { cleanNickname, NICKNAME_MAX, NICKNAME_MIN } from "@/engine/nickname";
+import { useAccount } from "@/lib/account";
 import { updateProfile, useProfile } from "@/lib/profile";
 import { BUTTON_PRIMARY, BUTTON_QUIET, FIELD, TEXT_LINK } from "@/ui/styles";
 
@@ -10,6 +11,7 @@ function NicknameForm({ current, t, close }: { current: string | null; t: Conten
   const [typed, setTyped] = useState(current ?? "");
   const [refused, setRefused] = useState(false);
   const field = useRef<HTMLInputElement>(null);
+  const hint = useAccount().status === "signed-in" ? t.profile.nicknameHintSignedIn : t.profile.nicknameHint;
   useEffect(() => field.current?.focus(), []);
 
   function submit(event: React.FormEvent) {
@@ -49,7 +51,7 @@ function NicknameForm({ current, t, close }: { current: string | null; t: Conten
         </button>
       </div>
       <p id="nickname-hint" role={refused ? "alert" : undefined} className={`mt-2 text-[0.875rem] ${refused ? "text-(--error)" : "text-muted"}`}>
-        {refused ? t.profile.nicknameRefused(NICKNAME_MIN, NICKNAME_MAX) : t.profile.nicknameHint}
+        {refused ? t.profile.nicknameRefused(NICKNAME_MIN, NICKNAME_MAX) : hint}
       </p>
     </form>
   );
