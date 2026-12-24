@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { CONTENT, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { Orb } from "@/globe/Orb";
@@ -44,7 +44,17 @@ function Scene({ step, attempts }: { step: Step; attempts: number }) {
 }
 
 /** One field drawn as six boxes, so the phone still offers the code it received. */
-function CodeField({ code, refused, onChange }: { code: string; refused: boolean; onChange: (code: string) => void }) {
+function CodeField({
+  code,
+  refused,
+  onChange,
+  input,
+}: {
+  code: string;
+  refused: boolean;
+  onChange: (code: string) => void;
+  input: RefObject<HTMLInputElement | null>;
+}) {
   return (
     <div className="group relative grid grid-cols-6 gap-1.5">
       {Array.from({ length: CODE_LENGTH }, (_, i) => (
@@ -52,7 +62,7 @@ function CodeField({ code, refused, onChange }: { code: string; refused: boolean
           key={i}
           aria-hidden="true"
           data-next={i === Math.min(code.length, CODE_LENGTH - 1) || undefined}
-          className={`grid h-14 place-items-center rounded-2xl border-[1.5px] bg-panel text-[1.625rem] font-semibold tabular-nums group-focus-within:data-next:outline-3 group-focus-within:data-next:outline-focus ${
+          className={`grid h-14 place-items-center rounded-2xl border-[1.5px] bg-panel text-[1.625rem] font-semibold tabular-nums group-focus-within:data-next:outline-3 group-focus-within:data-next:outline-(--focus) ${
             refused ? "border-error text-error" : "border-line-strong"
           }`}
         >
@@ -60,6 +70,7 @@ function CodeField({ code, refused, onChange }: { code: string; refused: boolean
         </span>
       ))}
       <input
+        ref={input}
         id="account-code"
         inputMode="numeric"
         autoComplete="one-time-code"
@@ -70,6 +81,8 @@ function CodeField({ code, refused, onChange }: { code: string; refused: boolean
         aria-invalid={refused}
         value={code}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
+        // The caret is not drawn, so it stays where the marked box says: after the last digit.
+        onClick={(e) => !refused && e.currentTarget.setSelectionRange(code.length, code.length)}
         className="absolute inset-0 w-full cursor-text appearance-none border-0 bg-transparent text-[1rem] text-transparent caret-transparent outline-none selection:bg-transparent"
       />
     </div>
@@ -99,6 +112,7 @@ export default function SignIn({ locale }: { locale: Locale }) {
   const [error, setError] = useState<string | null>(null);
   const [attempts, setAttempts] = useState(0);
   const challenge = useRef<HTMLDivElement>(null);
+  const codeInput = useRef<HTMLInputElement>(null);
 
   const refused = asked && error !== null;
   const step: Step =
@@ -106,6 +120,8 @@ export default function SignIn({ locale }: { locale: Locale }) {
 
   async function submitEmail(event: React.FormEvent) {
     event.preventDefault();
+    // During the challenge the button is gone, but Enter in the field still submits.
+    if (busy) return;
     setError(null);
     const result = await requestCode();
     setBusy(null);
@@ -133,14 +149,16 @@ export default function SignIn({ locale }: { locale: Locale }) {
     setError(null);
     const ok = await verifyCode(email.trim(), code.trim());
     setBusy(null);
-    if (ok) {
-      // Next.js keeps this page while the player visits others: it starts over for the next sign-in.
-      startOver();
-    } else {
+    if (!ok) {
       setError(t.account.verifyFailed);
       setAttempts((n) => n + 1);
+      // The next digit typed replaces the refused code.
+      codeInput.current?.select();
     }
   }
+
+  // Next.js keeps this page while the player visits others: once signed in, here or in another tab, it starts over.
+  if (account.status === "signed-in" && asked) startOver();
 
   function startOver() {
     setAsked(false);
@@ -171,6 +189,7 @@ export default function SignIn({ locale }: { locale: Locale }) {
           <CodeField
             code={code}
             refused={refused}
+            input={codeInput}
             onChange={(typed) => {
               setCode(typed);
               setError(null);
@@ -184,7 +203,7 @@ export default function SignIn({ locale }: { locale: Locale }) {
           <button type="submit" disabled={busy !== null} className={`${SUBMIT} mt-4`}>
             {busy ? t.account[busy] : t.account.verify}
           </button>
-          <button type="button" onClick={startOver} className={`${TEXT_LINK} mx-auto mt-2 block min-h-11 cursor-pointer`}>
+          <button type="button" disabled={busy !== null} onClick={startOver} className={`${TEXT_LINK} mx-auto mt-2 block min-h-11 cursor-pointer disabled:opacity-60`}>
             {t.account.otherEmail}
           </button>
         </form>
@@ -231,11 +250,15 @@ export default function SignIn({ locale }: { locale: Locale }) {
   return (
     <div className="-mx-4 grid min-h-[calc(100svh-10.5rem)] content-end overflow-x-clip px-4 md:min-h-[calc(100svh-7rem)] md:content-center md:justify-end">
       <Scene step={step} attempts={attempts} />
+      {/* The form leaves with its live region, so the end of the sign-in is told from here. */}
+      <p role="status" className="sr-only">
+        {step === "signedIn" ? scene.signedIn : ""}
+      </p>
       <div className="relative w-full md:w-[27rem]">
         {(step === "refused" || step === "signedIn") && (
           <div
             key={`${step}-${attempts}`}
-            className="absolute -top-26 right-2 z-10 w-32 animate-stamp rounded-full bg-stamp-paper p-1 motion-reduce:animate-none"
+            className="pointer-events-none absolute -top-26 right-2 z-10 w-32 animate-stamp [@media(max-height:46rem)]:-top-12 [@media(max-height:46rem)]:w-20 rounded-full bg-stamp-paper p-1 motion-reduce:animate-none"
           >
             {step === "refused" ? (
               <Stamp lines={t.account.stampRefused} look={0} ink="var(--stamp-red)" />
