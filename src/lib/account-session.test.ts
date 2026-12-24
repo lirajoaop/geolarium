@@ -49,6 +49,38 @@ afterEach(() => {
 const json = (status: number, body: object) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+/** Asks for a sign-in code. Returns the result and what the auth server was sent. */
+async function requestCode(answer: Response, token?: string) {
+  const sent: Record<string, unknown>[] = [];
+  vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
+    sent.push(JSON.parse(String(init.body)));
+    return answer;
+  });
+  vi.resetModules();
+  const { sendCode } = await import("./account");
+  return { result: await sendCode("ana@example.com", token), sent };
+}
+
+it("asks for a code with the token of the challenge", async () => {
+  const { result, sent } = await requestCode(json(200, {}), "token");
+  expect(result).toBe("sent");
+  expect(sent).toMatchObject([{ email: "ana@example.com", gotrue_meta_security: { captcha_token: "token" } }]);
+});
+
+it("asks for a code without a token on a site with no challenge", async () => {
+  const { result, sent } = await requestCode(json(200, {}));
+  expect(result).toBe("sent");
+  expect(JSON.stringify(sent)).not.toContain("captcha_token\":\"");
+});
+
+it.each([
+  ["unverified", "captcha_failed", 400],
+  ["failed", "over_email_send_rate_limit", 429],
+  ["failed", "email_address_invalid", 400],
+])("reports a request for a code as %s on %s", async (result, error_code, status) => {
+  expect((await requestCode(json(status, { error_code, msg: "No" }), "token")).result).toBe(result);
+});
+
 it("ends a session the auth server refuses to renew", async () => {
   const account = await openLapsed(() => json(400, { error_code: "refresh_token_not_found", msg: "Not found" }));
   expect(account.currentAccount()).toEqual({ status: "signed-out", ended: true });

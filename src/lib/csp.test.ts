@@ -28,6 +28,16 @@ describe("contentSecurityPolicy", () => {
     for (const name of ["object-src", "base-uri", "frame-ancestors"]) expect(directive(policy, name)).toEqual(["'none'"]);
   });
 
+  it("lets Turnstile's script and frame in only when the site has the challenge", () => {
+    const turnstile = "https://challenges.cloudflare.com";
+    const policy = contentSecurityPolicy({ turnstile: true });
+    expect(directive(policy, "script-src")).toEqual(["'self'", "'unsafe-inline'", turnstile]);
+    expect(directive(policy, "frame-src")).toEqual([turnstile]);
+    expect(directive(policy, "connect-src")).toEqual(["'self'"]);
+    expect(contentSecurityPolicy({ turnstile: false })).toBe(contentSecurityPolicy({}));
+    expect(contentSecurityPolicy({})).not.toContain("cloudflare");
+  });
+
   it("allows eval in development only", () => {
     expect(contentSecurityPolicy({})).not.toContain("unsafe-eval");
     expect(directive(contentSecurityPolicy({ dev: true }), "script-src")).toContain("'unsafe-eval'");

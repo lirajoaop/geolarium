@@ -91,6 +91,33 @@ test("signing in with the emailed code sends the progress up, and signing out re
   }
 });
 
+test("no code is asked for when the challenge is blocked", async ({ page }) => {
+  await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
+  let asked = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/auth/v1/otp")) asked++;
+  });
+  for (const locale of ["pt", "en"] as const) {
+    const { account } = CONTENT[locale];
+    await page.goto(ROUTES[locale].profile);
+    await page.getByLabel(account.email).fill("e2e-blocked@example.com");
+    await page.getByRole("button", { name: account.sendCode }).click();
+    await expect(page.getByText(account.unverified)).toBeVisible();
+    await expect(page.getByRole("button", { name: account.sendCode })).toBeEnabled();
+  }
+  expect(asked).toBe(0);
+});
+
+test("the auth server refuses a request for a code without a token", async () => {
+  const response = await fetch(`${supabase.API_URL}/auth/v1/otp`, {
+    method: "POST",
+    headers: { apikey: supabase.PUBLISHABLE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: `e2e-${crypto.randomUUID()}@example.com`, create_user: true }),
+  });
+  expect(response.status).toBe(400);
+  expect((await response.json()).error_code).toBe("captcha_failed");
+});
+
 test("a session revoked elsewhere ends here when the player comes back", async ({ browser, player }) => {
   const page = await player.device(browser);
   await page.goto(ROUTES.pt.profile);

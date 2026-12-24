@@ -13,6 +13,8 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
 - `daily.e2e.ts` learns each day's answer from the service, by giving up as an anonymous player.
 - `account.e2e.ts` signs in on the profile with the code emailed to the local mail server, and ends
   sessions from other tabs and devices. It also follows the progress and the nickname between devices.
+- Asking for a code runs the real Cloudflare Turnstile with its public test keys, so the tests need the
+  internet. A local Supabase started before its captcha was turned on needs a restart.
 - `profile.e2e.ts` reaches the profile from the header and the lobby and chooses a nickname.
 - Each signed-in test creates a player (`player.ts`) and erases it at the end.
 - The run leaves `.next` built for these addresses: run `npm run build` again before `npm start`.

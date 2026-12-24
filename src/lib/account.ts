@@ -494,14 +494,24 @@ export async function refreshedAccessToken(): Promise<string | null> {
   return null;
 }
 
-/** Sends a 6-digit sign-in code by email. New emails get an account. */
-export async function sendCode(email: string): Promise<boolean> {
+/** "unverified": the auth server wants proof that a person is asking, and did not get a good one. */
+export type CodeRequest = "sent" | "unverified" | "failed";
+
+/**
+ * Sends a 6-digit sign-in code by email. New emails get an account.
+ * `captchaToken` is the proof from `solveChallenge`, when the site has one.
+ */
+export async function sendCode(email: string, captchaToken?: string): Promise<CodeRequest> {
   try {
     const supabase = await client();
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-    return !error;
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: true, ...(captchaToken && { captchaToken }) },
+    });
+    if (!error) return "sent";
+    return error.code === "captcha_failed" ? "unverified" : "failed";
   } catch {
-    return false;
+    return "failed";
   }
 }
 

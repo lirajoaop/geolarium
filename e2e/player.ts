@@ -1,6 +1,6 @@
 import { test as base, type Browser, type Page } from "@playwright/test";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
-import { SITE_URL, supabase } from "./stack";
+import { SITE_URL, supabase, TURNSTILE_TOKEN } from "./stack";
 
 const auth = { persistSession: false, autoRefreshToken: false };
 export const admin = createClient(supabase.API_URL, supabase.SECRET_KEY, { auth });
@@ -16,7 +16,11 @@ export class Player {
   /** A new session of the player, outside the site. */
   async signIn(): Promise<{ client: SupabaseClient; session: Session }> {
     const client = createClient(supabase.API_URL, supabase.PUBLISHABLE_KEY, { auth });
-    const { data, error } = await client.auth.signInWithPassword({ email: this.email, password: this.password });
+    const { data, error } = await client.auth.signInWithPassword({
+      email: this.email,
+      password: this.password,
+      options: { captchaToken: TURNSTILE_TOKEN },
+    });
     if (error) throw error;
     return { client, session: data.session };
   }

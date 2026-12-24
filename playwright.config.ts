@@ -1,5 +1,5 @@
 import { defineConfig, type Project } from "@playwright/test";
-import { DAILY_PORT, DAILY_URL, SITE_PORT, SITE_URL, supabase } from "./e2e/stack";
+import { DAILY_PORT, DAILY_URL, SITE_PORT, SITE_URL, supabase, TURNSTILE_SITE_KEY } from "./e2e/stack";
 
 /** The content policy depends on the engine that enforces it. Needs `npx playwright install firefox webkit`. */
 const otherBrowsers: Project[] = (["firefox", "webkit"] as const).map((browserName) => ({
@@ -51,6 +51,7 @@ export default defineConfig({
         NEXT_PUBLIC_DAILY_API_URL: DAILY_URL,
         NEXT_PUBLIC_SUPABASE_URL: supabase.API_URL,
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabase.PUBLISHABLE_KEY,
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: TURNSTILE_SITE_KEY,
       },
     },
   ],

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ROUTES } from "@/content";
+import { CONTENT, ROUTES } from "@/content";
 import { encodeResult } from "@/engine/result-code";
-import { DAILY_URL, supabase } from "./stack";
+import { DAILY_URL, supabase, TURNSTILE_TOKEN } from "./stack";
 
 /** What the policy blocked on the page so far, as `directive address`. */
 const blocked = (page: Page) => page.evaluate(() => (window as unknown as { blocked: string[] }).blocked);
@@ -22,6 +22,19 @@ for (const path of [...Object.values(ROUTES.pt), ...Object.values(ROUTES.en), `/
     expect(await blocked(page)).toEqual([]);
   });
 }
+
+test("the challenge before a sign-in code runs under the policy", async ({ page }) => {
+  const { account } = CONTENT.pt;
+  await page.goto(ROUTES.pt.profile);
+  await page.getByLabel(account.email).fill(`e2e-${crypto.randomUUID()}@example.com`);
+  // The email itself is not this test's business: the answer comes without the auth server.
+  const asked = page.waitForRequest("**/auth/v1/otp*");
+  await page.route("**/auth/v1/otp*", (route) => route.fulfill({ json: {} }));
+  await page.getByRole("button", { name: account.sendCode }).click();
+  expect((await asked).postDataJSON().gotrue_meta_security.captcha_token).toBe(TURNSTILE_TOKEN);
+  await expect(page.getByLabel(account.code)).toBeVisible();
+  expect(await blocked(page)).toEqual([]);
+});
 
 test("requests, images and forms reach only the services of the site", async ({ page }) => {
   await page.goto(ROUTES.pt.lobby);

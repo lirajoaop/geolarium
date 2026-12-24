@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CONTENT, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
-import { ACCOUNTS_ENABLED, deleteAccount, sendCode, signOut, useAccount, verifyCode } from "@/lib/account";
+import { ACCOUNTS_ENABLED, deleteAccount, sendCode, signOut, useAccount, verifyCode, type CodeRequest } from "@/lib/account";
+import { CHALLENGE_ENABLED, prepareChallenge, solveChallenge } from "@/lib/turnstile";
 import { BUTTON_PRIMARY, BUTTON_QUIET, FIELD, TEXT_LINK } from "@/ui/styles";
 
 /** Email, then the 6-digit code it receives. */
@@ -11,25 +12,39 @@ function SignInForm({ t }: { t: Content }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"checking" | "confirming" | "sending" | "verifying" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const challenge = useRef<HTMLDivElement>(null);
 
   async function submitEmail(event: React.FormEvent) {
     event.preventDefault();
-    setBusy(true);
     setError(null);
-    const ok = await sendCode(email.trim());
-    setBusy(false);
-    if (ok) setStep("code");
-    else setError(t.account.sendFailed);
+    const result = await requestCode();
+    setBusy(null);
+    if (result === "sent") setStep("code");
+    else setError(result === "unverified" ? t.account.unverified : t.account.sendFailed);
+  }
+
+  /** Asks for the code, with a new challenge each time when the site has one. */
+  async function requestCode(): Promise<CodeRequest> {
+    let token: string | undefined;
+    if (CHALLENGE_ENABLED) {
+      setBusy("checking");
+      const solved =
+        challenge.current && (await solveChallenge(challenge.current, t.htmlLang, () => setBusy("confirming")));
+      if (!solved) return "unverified";
+      token = solved;
+    }
+    setBusy("sending");
+    return sendCode(email.trim(), token);
   }
 
   async function submitCode(event: React.FormEvent) {
     event.preventDefault();
-    setBusy(true);
+    setBusy("verifying");
     setError(null);
     const ok = await verifyCode(email.trim(), code.trim());
-    setBusy(false);
+    setBusy(null);
     if (!ok) setError(t.account.verifyFailed);
   }
 
@@ -46,12 +61,14 @@ function SignInForm({ t }: { t: Content }) {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          onFocus={prepareChallenge}
           className={FIELD}
         />
-        <button type="submit" disabled={busy} className={`${BUTTON_PRIMARY} disabled:opacity-60`}>
-          {busy ? t.account.sending : t.account.sendCode}
+        <button type="submit" disabled={busy !== null} className={`${BUTTON_PRIMARY} disabled:opacity-60`}>
+          {busy ? t.account[busy] : t.account.sendCode}
         </button>
       </div>
+      {CHALLENGE_ENABLED && <div ref={challenge} className={busy === "confirming" ? "mt-3" : undefined} />}
       {error && (
         <p role="alert" className="mt-2 text-[0.875rem]">
           {error}
@@ -78,8 +95,8 @@ function SignInForm({ t }: { t: Content }) {
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
           className={`${FIELD} max-w-[10rem] tracking-[0.3em] tabular-nums`}
         />
-        <button type="submit" disabled={busy} className={`${BUTTON_PRIMARY} disabled:opacity-60`}>
-          {busy ? t.account.verifying : t.account.verify}
+        <button type="submit" disabled={busy !== null} className={`${BUTTON_PRIMARY} disabled:opacity-60`}>
+          {busy ? t.account[busy] : t.account.verify}
         </button>
       </div>
       {error && (
