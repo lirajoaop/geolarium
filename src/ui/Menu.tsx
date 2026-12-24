@@ -26,7 +26,7 @@ const ICONS: Record<Item, string> = {
   profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500",
 };
 
-/** The four places of the game: in the header on wide screens, floating at the bottom of a phone. */
+/** The four places of the game: in the header on wide screens, floating at the bottom of a phone, out of the way while typing. */
 export function Menu({ locale, page, place }: { locale: Locale; page: Page; place: "header" | "phone" }) {
   const { menu } = CONTENT[locale];
   const phone = place === "phone";
@@ -35,7 +35,7 @@ export function Menu({ locale, page, place }: { locale: Locale; page: Page; plac
       aria-label={menu.label}
       className={`${GLASS} rounded-full! p-1 ${
         phone
-          ? "fixed inset-x-3.5 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[26rem] in-data-keyboard:hidden md:hidden"
+          ? "fixed inset-x-3.5 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[26rem] pointer-coarse:in-[:has(input:not([type=radio]):focus)]:hidden md:hidden"
           : "hidden md:flex"
       }`}
     >
