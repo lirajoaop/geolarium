@@ -243,12 +243,12 @@
       "web3": 30
     },
 
-    // Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-    // "captcha": {
-    //   "enabled": true,
-    //   "provider": "hcaptcha",
-    //   "secret": ""
-    // },
+    // Cloudflare's public test secret: a request needs a token, and any token passes (see README.md).
+    "captcha": {
+      "enabled": true,
+      "provider": "turnstile",
+      "secret": "1x0000000000000000000000000000000AA"
+    },
 
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.

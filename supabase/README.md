@@ -33,3 +33,15 @@ npx supabase stop
 
 Put the printed API URL and publishable key in `.env.local` (see `.env.example`). Sign-in emails
 land in Mailpit at http://127.0.0.1:55324.
+
+## Challenge before the sign-in code
+
+Asking for a code needs a Cloudflare Turnstile token, which the auth server checks, so a script cannot
+spend the email quota. `config.jsonc` turns it on locally with Cloudflare's public test secret; set
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA` in `.env.local` to match, and restart a
+stack that was already running. Never `supabase config push` this file: the hosted project would take
+the test secret, which accepts any token.
+
+In production, publish the site with its site key first and turn the captcha on in the Supabase
+dashboard right after: the auth server ignores the token until then, and refuses requests without one
+from then on.
