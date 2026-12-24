@@ -16,6 +16,7 @@ import { feature, mesh } from "topojson-client";
 import { presimplify, quantile, simplify } from "topojson-simplify";
 import type { Feature, Geometry, MultiLineString } from "geojson";
 import type { Topology } from "topojson-specification";
+import { capOf, cappedLines, linesIn, meets, visibleCap, type Cap, type CappedLines } from "./cull";
 import { frame, lean, unlean } from "./horizon";
 import {
   BALLOON,
@@ -110,9 +111,11 @@ type Props = {
 
 type Shapes = {
   countries: Feature<Geometry>[];
-  borders: MultiLineString;
+  /** The part of the globe each country takes, in the same order. */
+  caps: Cap[];
+  borders: CappedLines;
   /** Coastlines and borders that touch a country for which `blank` holds, each line once. */
-  outline: (blank: (numeric: string) => boolean) => MultiLineString;
+  outline: (blank: (numeric: string) => boolean) => CappedLines;
 };
 
 /** The map as drawn at rest, and a coarser copy drawn while the globe moves. */
@@ -171,10 +174,13 @@ function shapesOf(topology: Topology): Shapes {
   const object = topology.objects.countries;
   const collection = feature(topology, object) as unknown as { features: Feature<Geometry>[] };
   const id = (geometry: { id?: string | number }) => String(geometry.id);
+  const lines = (filter: (a: { id?: string | number }, b: { id?: string | number }) => boolean) =>
+    cappedLines(mesh(topology, object as never, filter as never) as MultiLineString);
   return {
     countries: collection.features,
-    borders: mesh(topology, object as never, (a, b) => a !== b),
-    outline: (blank) => mesh(topology, object as never, (a, b) => blank(id(a)) || blank(id(b))),
+    caps: collection.features.map((f) => capOf(f.geometry)),
+    borders: lines((a, b) => a !== b),
+    outline: (blank) => lines((a, b) => blank(id(a)) || blank(id(b))),
   };
 }
 
@@ -521,6 +527,9 @@ export default function Globe({
       const coarse = s.moving && s.zoom < COARSE_MAX_ZOOM;
       const map = coarse ? world.coarse : world;
       const edges = coarse ? outline?.coarse : outline?.full;
+      // Projecting is most of the work of a frame, so what the view leaves out is skipped.
+      const inView = visibleCap(view, projection.scale(), projection.translate(), width, height);
+      const countries = map.countries.filter((_, i) => meets(map.caps[i], inView));
       const path = geoPath(projection, ctx);
       const sphere = { type: "Sphere" } as GeoPermissibleObjects;
 
@@ -568,47 +577,52 @@ export default function Globe({
 
       const paper = new Path2D();
       const paperPath = geoPath(projection, pathContext(paper));
+      const shapeOf = (f: Feature<Geometry>) => {
+        const shape = new Path2D();
+        geoPath(projection, pathContext(shape))(f);
+        return shape;
+      };
       const colouring: { shape: Path2D; blank: number }[] = [];
-      ctx.beginPath();
-      for (const f of map.countries) {
+      const tinted: { shape: Path2D; color: string }[] = [];
+      const ground = new Path2D();
+      const groundPath = geoPath(projection, pathContext(ground));
+      for (const f of countries) {
         const numeric = String(f.id);
         if (blank(numeric)) {
           paperPath(f);
           continue;
         }
-        path(f);
+        const color = fills.get(numeric);
         const amount = blankness(numeric);
-        if (amount > 0) {
-          const shape = new Path2D();
-          geoPath(projection, pathContext(shape))(f);
-          colouring.push({ shape, blank: amount });
+        if (!color && !amount) {
+          groundPath(f);
+          continue;
         }
+        const shape = shapeOf(f);
+        ground.addPath(shape);
+        if (color) tinted.push({ shape, color });
+        if (amount > 0) colouring.push({ shape, blank: amount });
       }
       ctx.fillStyle = land;
-      ctx.fill();
+      ctx.fill(ground);
 
-      map.countries.forEach((f) => {
-        const numeric = String(f.id);
-        const color = fills.get(numeric);
-        if (!color || blank(numeric)) return;
-        ctx.beginPath();
-        path(f);
+      const guessed = new Path2D();
+      for (const { shape, color } of tinted) {
         ctx.fillStyle = resolveColor(color);
-        ctx.fill();
-      });
+        ctx.fill(shape);
+        guessed.addPath(shape);
+      }
 
       const borders = new Path2D();
-      geoPath(projection, pathContext(borders))(map.borders);
+      geoPath(projection, pathContext(borders))(linesIn(map.borders, inView));
       ctx.strokeStyle = cssVar("--border-country");
       ctx.lineWidth = 0.5;
       ctx.stroke(borders);
 
       // Outline what has been guessed, so a heat colour never melts into the land.
-      ctx.beginPath();
-      map.countries.forEach((f) => fills.has(String(f.id)) && !blank(String(f.id)) && path(f));
       ctx.strokeStyle = cssVar("--guess-edge");
       ctx.lineWidth = 1;
-      ctx.stroke();
+      ctx.stroke(guessed);
 
       if (charted) {
         // Blank paper over undiscovered countries, covering their solid borders, then a dashed outline.
@@ -626,7 +640,7 @@ export default function Globe({
         if (edges) {
           ctx.globalAlpha = 1;
           const dashed = new Path2D();
-          geoPath(projection, pathContext(dashed))(edges);
+          geoPath(projection, pathContext(dashed))(linesIn(edges, inView));
           ctx.stroke(dashed);
         }
         for (const { shape, blank: amount } of colouring) {
