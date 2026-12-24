@@ -17,8 +17,8 @@ import { Stamp, stampLines, stampLook } from "@/ui/Stamp";
 import { CARD_CTA, CARD_FACT, CARD_FACT_QUIET, GLASS } from "@/ui/styles";
 
 const BROWSER_ONLY = "Depends on today's date and progress saved in this browser.";
-/** How many stamps the profile card shows. */
-const LATEST = 3;
+/** How many of the earned stamps the profile card shows: the last ones of the catalogue, where the milestones are. */
+const SHOWN = 3;
 const PLAYABLE: PlayableMode[] = ["hotcold", "flag"];
 
 export function TodayLine({ locale }: { locale: Locale }) {
@@ -109,7 +109,7 @@ export function ProfileStatus({ locale }: { locale: Locale }) {
   if (!progress) return null;
   const { level, titles } = standingOf(progress);
   const inUse = titles.find((s) => s.earned && s.title.id === profile?.title);
-  const earned = titles.filter((s) => s.earned).slice(-LATEST);
+  const earned = titles.filter((s) => s.earned).slice(-SHOWN);
   const who = [profile?.nickname, inUse && titleName(t, inUse.title, profile?.gender ?? "neutral")].filter(Boolean);
   return (
     <>

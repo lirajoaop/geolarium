@@ -626,6 +626,13 @@ export default function Globe({
 
       // Tiny countries on the visible hemisphere: a filled dot, or a ring around the spot.
       const ringEdge = cssVar("--line-strong");
+      const ringBack = cssVar("--blank");
+      /** The current ring in the colour of blank paper, so the thin line drawn over it shows on the sea and on land. */
+      const backRing = () => {
+        ctx.lineWidth = 3.25;
+        ctx.strokeStyle = ringBack;
+        ctx.stroke();
+      };
       dots.forEach(({ lnglat, color, numeric, hidden, ring }) => {
         if (hidden) return;
         const p = projection(lnglat);
@@ -656,12 +663,14 @@ export default function Globe({
           ctx.strokeStyle = fill;
           ctx.stroke();
         } else if (veil < 1) {
+          backRing();
           ctx.lineWidth = 1.25;
           ctx.strokeStyle = ringEdge;
           ctx.stroke();
         }
         if (veil > 0) {
           ctx.globalAlpha = veil;
+          backRing();
           ctx.setLineDash([2.5, 2.5]);
           ctx.lineWidth = 1.25;
           ctx.strokeStyle = ringEdge;
@@ -1026,7 +1035,7 @@ export default function Globe({
       )}
       <canvas
         ref={canvasRef}
-        className={`${CANVAS} ${horizon ? "rounded-3xl" : "rounded-full"}`}
+        className={`${CANVAS} ${horizon ? "rounded-[1.625rem]" : "rounded-full"}`}
         role="img"
         aria-label={label}
         tabIndex={0}
