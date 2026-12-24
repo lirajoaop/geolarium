@@ -258,7 +258,7 @@ export default function SignIn({ locale }: { locale: Locale }) {
         {(step === "refused" || step === "signedIn") && (
           <div
             key={`${step}-${attempts}`}
-            className="pointer-events-none absolute -top-26 right-2 z-10 w-32 animate-stamp [@media(max-height:46rem)]:-top-12 [@media(max-height:46rem)]:w-20 rounded-full bg-stamp-paper p-1 motion-reduce:animate-none"
+            className="pointer-events-none absolute -top-26 right-2 z-10 w-32 animate-stamp [@media(max-height:44rem)]:hidden rounded-full bg-stamp-paper p-1 motion-reduce:animate-none"
           >
             {step === "refused" ? (
               <Stamp lines={t.account.stampRefused} look={0} ink="var(--stamp-red)" />
