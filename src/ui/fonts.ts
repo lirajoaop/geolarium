@@ -6,9 +6,9 @@ export const display = Gabarito({ subsets: ["latin", "latin-ext"], variable: "--
 export const body = Atkinson_Hyperlegible_Next({
   subsets: ["latin", "latin-ext"],
   variable: "--font-body",
-  // next/font has no metrics for this family yet, so no size-adjusted fallback.
+  // next/font has no metrics for this family yet: the sized fallback is declared in globals.css.
   adjustFontFallback: false,
-  fallback: ["system-ui", "sans-serif"],
+  fallback: ["Atkinson Fallback", "system-ui", "sans-serif"],
 });
 
 export const fontVariables = `${display.variable} ${body.variable}`;
