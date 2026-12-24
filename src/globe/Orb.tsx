@@ -1,17 +1,21 @@
 "use client";
 
-import { geoGraticule, geoOrthographic, geoPath } from "d3-geo";
+import { geoGraticule } from "d3-geo";
 import { useEffect, useRef } from "react";
-import { loadWorld, type World } from "./world";
+import { span, toLine, toRings, trace, type Line } from "./spin";
+import { loadWorld } from "./world";
 
 const NONE: ReadonlySet<string> = new Set();
-/** Degrees the globe turns per second, and the time between two drawings, in ms. */
+/** Degrees the globe turns per second, and the least time between two drawings, in ms: about 20 a second. */
 const SPIN = 5;
-const FRAME_MS = 33;
+const FRAME_MS = 46;
+/** Islands smaller than this, in globe radii, are left out: a speck here, and most of the shapes to draw. */
+const SPECK = 0.01;
 /** Where the globe starts: the Atlantic, with the Americas and Africa in view. */
 const START = 45;
 const TILT = -10;
-const GRID = geoGraticule().step([20, 20])();
+const GRID = geoGraticule().step([20, 20])().coordinates.map(toLine);
+const COLOURS = ["land", "known", "learning", "line"] as const;
 
 /**
  * A globe that turns by itself, as scenery: known countries in green, the ones
@@ -45,41 +49,41 @@ export function Orb({
     const ctx = el?.getContext("2d");
     if (!el || !box || !ctx) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
-    const projection = geoOrthographic().clipAngle(90).precision(0.7);
-    const path = geoPath(projection, ctx);
-    let world: World | null = null;
+    let countries: { id: string; rings: Line[] }[] | null = null;
+    let palette: Record<(typeof COLOURS)[number], string> | null = null;
     let size = 0;
     let turn = START;
     let inView = true;
     let last = 0;
     let request = 0;
 
+    function readPalette() {
+      const style = getComputedStyle(el!);
+      palette = Object.fromEntries(COLOURS.map((name) => [name, style.getPropertyValue(`--orb-${name}`).trim()])) as typeof palette;
+    }
+
     function draw() {
-      if (!el || !ctx || !world || !size) return;
-      const style = getComputedStyle(el);
-      const colour = (name: string) => style.getPropertyValue(`--orb-${name}`).trim();
+      if (!ctx || !countries || !size) return;
+      if (!palette) readPalette();
       const r = size / 2;
       ctx.clearRect(0, 0, size, size);
-      projection.translate([r, r]).scale(r).rotate([turn, TILT]);
       ctx.beginPath();
-      path(GRID);
+      trace(ctx, GRID, r, turn, TILT, false);
       ctx.strokeStyle = "rgb(255 255 255 / 0.13)";
       ctx.lineWidth = 1;
       ctx.stroke();
-      const groups = { land: new Path2D(), known: new Path2D(), learning: new Path2D() };
-      for (const country of world.coarse.countries) {
-        const id = String(country.id);
-        const group = colours.current.known.has(id) ? "known" : colours.current.learning.has(id) ? "learning" : "land";
-        const shape = geoPath(projection)(country);
-        if (shape) groups[group].addPath(new Path2D(shape));
-      }
-      ctx.strokeStyle = colour("line");
+      ctx.strokeStyle = palette!.line;
       ctx.lineWidth = 0.8;
       ctx.lineJoin = "round";
-      for (const [name, shapes] of Object.entries(groups)) {
-        ctx.fillStyle = colour(name);
-        ctx.fill(shapes);
-        ctx.stroke(shapes);
+      const { known, learning } = colours.current;
+      for (const group of ["land", "learning", "known"] as const) {
+        ctx.beginPath();
+        for (const { id, rings } of countries) {
+          if (group === (known.has(id) ? "known" : learning.has(id) ? "learning" : "land")) trace(ctx, rings, r, turn, TILT, true);
+        }
+        ctx.fillStyle = palette![group];
+        ctx.fill();
+        ctx.stroke();
       }
     }
 
@@ -113,22 +117,29 @@ export function Orb({
       run();
     });
     // The colours follow the theme even while the globe rests.
-    const theme = new MutationObserver(draw);
+    const repaint = () => {
+      palette = null;
+      draw();
+    };
+    const theme = new MutationObserver(repaint);
+    const dark = matchMedia("(prefers-color-scheme: dark)");
     resize.observe(box);
     view.observe(box);
     theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+    dark.addEventListener("change", repaint);
     still.addEventListener("change", run);
     redraw.current = draw;
     loadWorld().then((loaded) => {
-      world = loaded;
+      countries = loaded.coarse.countries.map(({ id, geometry }) => ({ id: String(id), rings: toRings(geometry).filter((ring) => span(ring) > SPECK) }));
       draw();
     });
     return () => {
-      world = null;
+      countries = null;
       cancelAnimationFrame(request);
       resize.disconnect();
       view.disconnect();
       theme.disconnect();
+      dark.removeEventListener("change", repaint);
       still.removeEventListener("change", run);
     };
   }, [horizon]);
