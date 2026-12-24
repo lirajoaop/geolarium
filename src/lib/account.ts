@@ -37,6 +37,8 @@ const WAKE_MS = 100;
 /** Wait before a failed sync is tried again. It doubles with each failure, up to the longest. */
 const RETRY_MS = 10_000;
 const LONGEST_RETRY_MS = 5 * 60_000;
+/** How long a sync goes without an answer before the player is told the server is out of reach. It goes on trying. */
+const PATIENCE_MS = 8_000;
 
 export type Account =
   | { status: "off" }
@@ -138,19 +140,21 @@ function client(): Promise<SupabaseClient> {
  * The server copy of the signed-in player, through the `push_progress` and
  * `pull_progress` functions and row-level security. The client signs each
  * request with the session stored by then, so a push first makes sure it is
- * still `owner`'s.
+ * still `owner`'s. `onAnswer` hears of each request the server took.
  */
-function remoteFor(supabase: SupabaseClient, owner: string): Remote {
+function remoteFor(supabase: SupabaseClient, owner: string, onAnswer: () => void): Remote {
   return {
     async push(events, rounds) {
       if (storedUser()?.id !== owner) throw new Error("the account changed");
       const { error } = await supabase.rpc("push_progress", { events, rounds });
       // Only an answer from the database carries a code; a network failure has none.
       if (error) throw error.code ? new PushRefused(error.message) : error;
+      onAnswer();
     },
     async pull(since) {
       const { data, error } = await supabase.rpc("pull_progress", { since });
       if (error) throw error;
+      onAnswer();
       return data as Pulled;
     },
   };
@@ -198,12 +202,25 @@ async function syncStep() {
   };
   // The client insists for half a minute before giving up on a lapsed token: without a network, say so at once.
   setAccount(mayReach() ? { ...account, syncing: true } : { ...account, syncing: false, failed: "offline" });
+  let patience: ReturnType<typeof setTimeout> | undefined;
+  const awaitAnswer = () => {
+    clearTimeout(patience);
+    patience = setTimeout(() => report({ failed: "offline" }), PATIENCE_MS);
+  };
+  const onAnswer = () => {
+    awaitAnswer();
+    if (account.status === "signed-in" && !account.syncing && current()) setAccount({ ...account, syncing: true });
+  };
+  awaitAnswer();
   try {
     // The database honours a token until it lapses, even after its session or account is gone.
-    if (unconfirmed && !(await confirmSession())) return;
+    if (unconfirmed) {
+      if (!(await confirmSession())) return;
+      if (current()) onAnswer();
+    }
     if (!current()) return;
     unconfirmed = false;
-    const remote = remoteFor(await client(), id);
+    const remote = remoteFor(await client(), id, onAnswer);
     // A tab still on a version without accounts saves the progress without its sync state.
     updateProgress((p) => startSync(p, id));
     let result = await syncOnce(readProgress(), remote);
@@ -226,6 +243,8 @@ async function syncStep() {
     report({ failed: error instanceof PushRefused ? "refused" : "offline" });
     syncIn(retryMs);
     retryMs = Math.min(retryMs * 2, LONGEST_RETRY_MS);
+  } finally {
+    clearTimeout(patience);
   }
 }
 

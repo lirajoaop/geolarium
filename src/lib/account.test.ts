@@ -23,6 +23,8 @@ const server = vi.hoisted(() => ({
   /** Accounts the server has erased. */
   erased: [] as string[],
   loads: true,
+  /** How long the database takes over each request. */
+  takes: 0,
   /** The auth server answers once this settles. */
   answers: Promise.resolve() as Promise<void>,
   calls: [] as string[],
@@ -64,6 +66,7 @@ vi.mock("@supabase/supabase-js", () => ({
       },
       rpc: async (name: string, args: { account?: string; events?: unknown[]; since?: number | null } = {}) => {
         server.calls.push(name);
+        if (server.takes) await new Promise((resolve) => setTimeout(resolve, server.takes));
         if (name === "account_exists") {
           const reply = { data: !server.erased.includes(args.account!), error: server.database };
           server.onAsk();
@@ -127,7 +130,7 @@ async function open(stored: Record<string, unknown> = {}) {
 const settle = () => vi.advanceTimersByTimeAsync(3_000);
 
 beforeEach(() => {
-  Object.assign(server, { user: null, refresh: null, database: null, refusal: null, erased: [], loads: true, answers: Promise.resolve(), calls: [], events: [], late: [], onPush: () => {}, onAsk: () => {}, listeners: [] });
+  Object.assign(server, { user: null, refresh: null, database: null, refusal: null, erased: [], loads: true, takes: 0, answers: Promise.resolve(), calls: [], events: [], late: [], onPush: () => {}, onAsk: () => {}, listeners: [] });
   vi.useFakeTimers();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://supabase.test");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "key");
@@ -302,6 +305,21 @@ describe("a session that could not be checked", () => {
       expect(app.currentAccount()).toMatchObject(offline);
     });
 
+    it("goes on saying so when the player answers something after a good sync", async () => {
+      server.user = null;
+      server.answers = Promise.resolve();
+      network.onLine = true;
+      const app = await open(signedInAs("ana"));
+      expect(app.currentAccount()).toMatchObject(signedIn);
+
+      network.onLine = false;
+      server.takes = 5_000;
+      server.database = NO_NETWORK;
+      app.play();
+      await settle();
+      expect(app.currentAccount()).toMatchObject(offline);
+    });
+
     it("does not take a sign-out for an expired session when the sync on the way fails after it", async () => {
       const app = await open(signedInAs("ana"));
       void app.signOut();
@@ -318,6 +336,49 @@ describe("a session that could not be checked", () => {
       await settle();
       expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
     });
+  });
+
+  describe("while the server does not answer", () => {
+    let answer: () => void;
+    beforeEach(() => {
+      server.answers = new Promise((resolve) => (answer = resolve));
+    });
+
+    it("says so in seconds, and syncs if the answer comes after all", async () => {
+      const app = await open(signedInAs("ana"));
+      expect(app.currentAccount()).toMatchObject({ syncing: true });
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(app.currentAccount()).toMatchObject(offline);
+
+      answer();
+      await settle();
+      expect(app.currentAccount()).toMatchObject(signedIn);
+    });
+
+    it("keeps a sign-out waiting for the sync on the way, so none outlives its account", async () => {
+      const app = await open(signedInAs("ana"));
+      void app.signOut();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(app.currentAccount()).toMatchObject({ status: "signed-in" });
+      answer();
+      await settle();
+      expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+    });
+  });
+
+  it("does not take a long sync for silence while the server keeps answering", async () => {
+    const app = await open(signedInAs("ana"));
+    server.takes = 5_000;
+    app.play(1_200);
+    // Three batches and a read, five seconds each.
+    await vi.advanceTimersByTimeAsync(3_000);
+    for (let second = 0; second < 16; second++) {
+      expect(app.currentAccount()).toMatchObject({ syncing: true, failed: false });
+      await vi.advanceTimersByTimeAsync(1_000);
+    }
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(app.currentAccount()).toMatchObject(signedIn);
+    expect(server.events).toHaveLength(1_200);
   });
 
   it("goes on with a new token when only the token was refused", async () => {
