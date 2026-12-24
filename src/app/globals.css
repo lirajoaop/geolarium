@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
 /*
- * Geolarium palette: the patina of an old bronze globe.
- * Paper and ink are cool and green-tinted; verdigris marks what is known.
+ * Geolarium palette: a living sky around the globe, by day and by night.
+ * Panels are frosted glass; green marks what is known, and stamps what was earned.
  * The heat scale (cold lilac → amber → crimson) lives in src/globe/palette.ts.
  */
 :root {
-  --paper: #eef1ec;
-  --paper-deep: #e1e8e3;
-  --panel: #f8faf6;
-  --ink: #16302b;
-  --muted: #4c655f;
-  --line: #c6d2cc;
+  --paper: #a9e4ea;
+  --paper-deep: #8fd6e0;
+  --panel: #f3fcf8;
+  --ink: #062f38;
+  --muted: #1c4852;
+  --line: #b9dadb;
   /* Borders that identify a control (inputs, buttons): ≥3:1 against panel and paper. */
-  --line-strong: #768d87;
-  --verdete: #1f6f5c;
-  --verdete-soft: #d3e7df;
+  --line-strong: #336069;
+  --verdete: #064a37;
+  --verdete-soft: #c9efdf;
   --on-verdete: #ffffff;
   --ocean: #cfe0df;
   --land: #fafbf7;
@@ -23,17 +23,17 @@
   /* Outline of guessed countries, so the heat colours never melt into the land. */
   --guess-edge: rgb(22 48 43 / 0.7);
   --graticule: rgb(22 48 43 / 0.09);
-  --globe-rim: #16302b;
+  --globe-rim: #062f38;
   /* Hot/Cold's horizon: the sky over the globe, its clouds and stars, the glow on the rim. */
-  --sky-top: #b9d3d4;
-  --sky-bottom: #e6efe9;
-  --cloud: rgb(255 255 255 / 0.75);
+  --sky-top: #4cc0e6;
+  --sky-bottom: #ffe9ac;
+  --cloud: rgb(255 255 255 / 0.85);
   --star: transparent;
-  --atmosphere: #ffffff;
-  --tile: #dbe3de;
-  --tile-mark: #c6d2cc;
-  --focus: #16302b;
-  --error: #a3163a;
+  --atmosphere: #fff8d6;
+  --tile: #cfe8e6;
+  --tile-mark: #b4d6d6;
+  --focus: #062f38;
+  --error: #870a30;
   /* Atlas: sand for what is being learned, then verdigris deepening with each Leitner box. */
   --atlas-learning: #e6d6a8;
   --atlas-1: #7cc0a8;
@@ -44,36 +44,64 @@
   --blank: #fdfcf6;
   --blank-edge: #9fb2ac;
   --blank-edge-width: 0.9;
+  /* The sky behind every page, between --sky-top and --sky-bottom, and the glow of its sun. */
+  --sky-middle: #8be3e6;
+  --sky-glow: rgb(255 247 200 / 0.75);
+  /* Frosted panels, and what replaces them where the browser cannot blur. */
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-edge: rgb(255 255 255 / 0.9);
+  --glass-shade: rgb(0 50 66 / 0.42);
+  /* Main buttons, with the lip they are pressed into, and the fill of progress bars. */
+  --act: #083f49;
+  --on-act: #ffffff;
+  --act-lip: #02252c;
+  --fill: #d9480f;
+  /* Stamp inks and the paper of a stamp stuck on a panel. */
+  --stamp-red: #a81833;
+  --stamp-green: #08674a;
+  --stamp-violet: #5a35b8;
+  --stamp-blue: #075a85;
+  --stamp-paper: #fbfffb;
+  /* The decorative globe: lit sea, sea at the edge, land, borders, known and learning countries, halo. */
+  --orb-sea: #19c3da;
+  --orb-deep: #04618c;
+  --orb-land: #fbffef;
+  --orb-line: #0a6f96;
+  --orb-known: #10c57b;
+  --orb-learning: #ffc531;
+  --orb-halo: rgb(255 250 214 / 0.95);
+  --orb-shade: rgb(0 50 70 / 0.34);
+  --trip-cloud: #ffffff;
   color-scheme: light;
 }
 
 
 :root[data-theme="dark"] {
-  --paper: #0e1a19;
-  --paper-deep: #152624;
-  --panel: #142321;
-  --ink: #e3ece8;
-  --muted: #9cb2ac;
-  --line: #2a403c;
-  --line-strong: #5c7872;
-  --verdete: #52c2a3;
-  --verdete-soft: #173a33;
-  --on-verdete: #0e1a19;
+  --paper: #0a4552;
+  --paper-deep: #11505c;
+  --panel: #0b3a47;
+  --ink: #eafcf8;
+  --muted: #c3e2dc;
+  --line: #23606a;
+  --line-strong: #8cc4c0;
+  --verdete: #5ff2bd;
+  --verdete-soft: #125447;
+  --on-verdete: #06281f;
   --ocean: #10302e;
   --land: #3a5550;
   --border-country: #10221f;
   --guess-edge: rgb(227 236 232 / 0.75);
   --graticule: rgb(227 236 232 / 0.07);
-  --globe-rim: #6f8e87;
-  --sky-top: #08121a;
-  --sky-bottom: #16302b;
-  --cloud: rgb(160 190 185 / 0.1);
+  --globe-rim: #7fd3bd;
+  --sky-top: #06283d;
+  --sky-bottom: #0e6a68;
+  --cloud: rgb(160 215 210 / 0.12);
   --star: rgb(227 236 232 / 0.7);
-  --atmosphere: #7fd3bd;
-  --tile: #1c302d;
-  --tile-mark: #2a403c;
-  --focus: #e3ece8;
-  --error: #ff8aa5;
+  --atmosphere: #5af0c8;
+  --tile: #12505c;
+  --tile-mark: #1d6470;
+  --focus: #eafcf8;
+  --error: #ffd0d9;
   --atlas-learning: #a08a52;
   --atlas-1: #5fae93;
   --atlas-2: #7fcbaf;
@@ -82,36 +110,59 @@
   --blank: #16211f;
   --blank-edge: #7f9a93;
   --blank-edge-width: 1;
+  --sky-middle: #0a5560;
+  --sky-glow: transparent;
+  --glass: rgb(6 40 58 / 0.7);
+  --glass-edge: rgb(190 255 240 / 0.24);
+  --glass-shade: rgb(0 14 24 / 0.6);
+  --act: #ffce54;
+  --on-act: #2b1a00;
+  --act-lip: #b9861a;
+  --fill: #ff8a4a;
+  --stamp-red: #ffa3b0;
+  --stamp-green: #5ff2bd;
+  --stamp-violet: #cdb4ff;
+  --stamp-blue: #8fdcff;
+  --stamp-paper: #0a3340;
+  --orb-sea: #0f5563;
+  --orb-deep: #062a36;
+  --orb-land: #2f7473;
+  --orb-line: #062a36;
+  --orb-known: #4df0b4;
+  --orb-learning: #ffcf5c;
+  --orb-halo: rgb(90 240 200 / 0.6);
+  --orb-shade: rgb(0 14 24 / 0.6);
+  --trip-cloud: #dff8f2;
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0e1a19;
-    --paper-deep: #152624;
-    --panel: #142321;
-    --ink: #e3ece8;
-    --muted: #9cb2ac;
-    --line: #2a403c;
-    --line-strong: #5c7872;
-    --verdete: #52c2a3;
-    --verdete-soft: #173a33;
-    --on-verdete: #0e1a19;
+    --paper: #0a4552;
+    --paper-deep: #11505c;
+    --panel: #0b3a47;
+    --ink: #eafcf8;
+    --muted: #c3e2dc;
+    --line: #23606a;
+    --line-strong: #8cc4c0;
+    --verdete: #5ff2bd;
+    --verdete-soft: #125447;
+    --on-verdete: #06281f;
     --ocean: #10302e;
     --land: #3a5550;
     --border-country: #10221f;
     --guess-edge: rgb(227 236 232 / 0.75);
     --graticule: rgb(227 236 232 / 0.07);
-    --globe-rim: #6f8e87;
-    --sky-top: #08121a;
-    --sky-bottom: #16302b;
-    --cloud: rgb(160 190 185 / 0.1);
+    --globe-rim: #7fd3bd;
+    --sky-top: #06283d;
+    --sky-bottom: #0e6a68;
+    --cloud: rgb(160 215 210 / 0.12);
     --star: rgb(227 236 232 / 0.7);
-    --atmosphere: #7fd3bd;
-    --tile: #1c302d;
-    --tile-mark: #2a403c;
-    --focus: #e3ece8;
-    --error: #ff8aa5;
+    --atmosphere: #5af0c8;
+    --tile: #12505c;
+    --tile-mark: #1d6470;
+    --focus: #eafcf8;
+    --error: #ffd0d9;
     --atlas-learning: #a08a52;
     --atlas-1: #5fae93;
     --atlas-2: #7fcbaf;
@@ -120,13 +171,36 @@
     --blank: #16211f;
     --blank-edge: #7f9a93;
     --blank-edge-width: 1;
+    --sky-middle: #0a5560;
+    --sky-glow: transparent;
+    --glass: rgb(6 40 58 / 0.7);
+    --glass-edge: rgb(190 255 240 / 0.24);
+    --glass-shade: rgb(0 14 24 / 0.6);
+    --act: #ffce54;
+    --on-act: #2b1a00;
+    --act-lip: #b9861a;
+    --fill: #ff8a4a;
+    --stamp-red: #ffa3b0;
+    --stamp-green: #5ff2bd;
+    --stamp-violet: #cdb4ff;
+    --stamp-blue: #8fdcff;
+    --stamp-paper: #0a3340;
+    --orb-sea: #0f5563;
+    --orb-deep: #062a36;
+    --orb-land: #2f7473;
+    --orb-line: #062a36;
+    --orb-known: #4df0b4;
+    --orb-learning: #ffcf5c;
+    --orb-halo: rgb(90 240 200 / 0.6);
+    --orb-shade: rgb(0 14 24 / 0.6);
+    --trip-cloud: #dff8f2;
     color-scheme: dark;
   }
 }
 
 @theme inline {
   --font-sans: var(--font-body), system-ui, sans-serif;
-  --font-display: var(--font-display), var(--font-body), sans-serif;
+  --font-display: var(--font-body), system-ui, sans-serif;
   --color-paper: var(--paper);
   --color-paper-deep: var(--paper-deep);
   --color-ink: var(--ink);
@@ -139,6 +213,21 @@
   --color-panel: var(--panel);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-glass: var(--glass);
+  --color-glass-edge: var(--glass-edge);
+  --color-act: var(--act);
+  --color-on-act: var(--on-act);
+  --color-act-lip: var(--act-lip);
+  --color-fill: var(--fill);
+  --color-error: var(--error);
+  --color-stamp-red: var(--stamp-red);
+  --color-stamp-green: var(--stamp-green);
+  --color-stamp-violet: var(--stamp-violet);
+  --color-stamp-blue: var(--stamp-blue);
+  --color-stamp-paper: var(--stamp-paper);
+  --shadow-glass: 0 18px 44px -18px var(--glass-shade), inset 0 1px 0 var(--glass-edge);
+  --shadow-lip: 0 4px 0 var(--act-lip);
+  --shadow-lip-pressed: 0 1px 0 var(--act-lip);
   /* Two-column mode pages (stage and panel side by side) start here. */
   --breakpoint-split: 56rem;
 
@@ -155,6 +244,18 @@
   --animate-box-fill: box-fill 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   --animate-notice-in: notice-in 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
 
+  /* The mascot balloon, a stamp hitting the page, a refused code and the trip to the cloud. */
+  --animate-sway: sway 3.6s ease-in-out infinite alternate;
+  --animate-stamp: stamp 0.45s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+  --animate-shake: shake 0.4s;
+  --animate-route: route 1.4s linear infinite;
+  --animate-bar: bar 0.8s cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  @keyframes sway { from { transform: translateY(-4px) rotate(-3deg); } to { transform: translateY(5px) rotate(3deg); } }
+  @keyframes stamp { from { transform: rotate(-24deg) scale(2.4); opacity: 0; } 60% { transform: scale(0.94); opacity: 1; } }
+  @keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  @keyframes route { to { stroke-dashoffset: -20; } }
+  @keyframes bar { from { width: 0; } }
   @keyframes balloon-bob { 50% { transform: translateY(-6px) rotate(1.5deg); } }
   @keyframes balloon-sway { from { transform: rotate(-5deg); } to { transform: rotate(4deg) translateY(-3px); } }
   @keyframes balloon-shiver { 50% { transform: translateX(3px); } }
@@ -179,23 +280,10 @@
   }
 }
 
-/*
- * Arial shaped like Atkinson Hyperlegible Next, so text barely moves when the font arrives.
- * Values: next/font's own metric calculation over the latin file at weight 400.
- */
-@font-face {
-  font-family: "Atkinson Fallback";
-  src: local("Arial");
-  size-adjust: 99.36%;
-  ascent-override: 99.04%;
-  descent-override: 31.8%;
-  line-gap-override: 0%;
-}
-
 @layer base {
   h1, h2 {
     font-family: var(--font-display), sans-serif;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.03em;
   }
   :focus-visible {
     outline: 3px solid var(--focus);

@@ -5,13 +5,14 @@ import { dailyStats, type DailyStats as Stats } from "@/engine/stats";
 import type { Locale } from "@/engine/types";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
+import { GLASS } from "@/ui/styles";
 
 const MODES: PlayableMode[] = ["hotcold", "flag"];
 
 function Figure({ value, label }: { value: string | number; label: string }) {
   return (
     <div className="text-center">
-      <dd className="font-display text-[1.5rem] leading-none font-extrabold tabular-nums">{value}</dd>
+      <dd className="font-display text-[1.5rem] leading-none font-semibold tabular-nums">{value}</dd>
       <dt className="mt-1 text-[0.8125rem] text-muted">{label}</dt>
     </div>
   );
@@ -37,7 +38,7 @@ function ModeStats({ mode, stats, t }: { mode: PlayableMode; stats: Stats; t: Co
   const max = Math.max(...stats.distribution, stats.overtime, stats.gaveUp);
   const name = t.modes[mode].name;
   return (
-    <section className="rounded-[1.25rem] border-[1.5px] border-line bg-panel p-4" aria-label={name}>
+    <section className={`${GLASS} p-5`} aria-label={name}>
       <h3 className="mb-3 font-bold">{name}</h3>
       <dl className="grid grid-cols-4 gap-2">
         <Figure value={stats.played} label={s.played} />
@@ -52,7 +53,7 @@ function ModeStats({ mode, stats, t }: { mode: PlayableMode; stats: Stats; t: Co
           <p className="mt-4 mb-1.5 text-[0.875rem] font-semibold">{s.distribution}</p>
           <ol className="grid grid-cols-[max-content_1fr] gap-x-2 gap-y-1" aria-label={s.distributionLabel(name)}>
             {stats.distribution.map((count, i) => (
-              <Row key={i} label={String(i + 1)} count={count} max={max} fill="bg-verdete" name={s.guessBar(i + 1, count)} />
+              <Row key={i} label={String(i + 1)} count={count} max={max} fill="bg-fill" name={s.guessBar(i + 1, count)} />
             ))}
             <Row label={s.overtime} count={stats.overtime} max={max} fill="bg-line-strong" name={`${s.overtime}: ${stats.overtime}`} />
             <Row label={s.gaveUp} count={stats.gaveUp} max={max} fill="bg-line-strong" name={`${s.gaveUp}: ${stats.gaveUp}`} />

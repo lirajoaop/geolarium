@@ -8,11 +8,11 @@ import { type DailyMode, type Facet, type Locale } from "@/engine/types";
 export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
 
 /** Every page with a fixed route, in both locales. */
-export type Page = "lobby" | PlayableMode | "atlas" | "practice" | "free" | "profile";
+export type Page = "lobby" | PlayableMode | "atlas" | "practice" | "free" | "profile" | "signin";
 
 export const ROUTES: Record<Locale, Record<Page, string>> = {
-  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", atlas: "/atlas", practice: "/treino", free: "/treino/livre", profile: "/perfil" },
-  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", atlas: "/en/atlas", practice: "/en/practice", free: "/en/practice/free", profile: "/en/profile" },
+  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", atlas: "/atlas", practice: "/treino", free: "/treino/livre", profile: "/perfil", signin: "/entrar" },
+  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", atlas: "/en/atlas", practice: "/en/practice", free: "/en/practice/free", profile: "/en/profile", signin: "/en/sign-in" },
 };
 
 /** Base of the shared result pages: `${RESULT_ROUTE[locale]}/${code}`. */
@@ -27,6 +27,7 @@ const pt = {
   otherLocaleLabel: "Read in English",
   theme: { toDark: "Usar tema escuro", toLight: "Usar tema claro" },
   home: "Início",
+  menu: { label: "Menu principal", lobby: "Início", atlas: "Atlas", practice: "Treino", profile: "Perfil" },
   today: (n: number, date: string) => `Desafio nº ${n} · ${date}`,
   dayTurns: "O desafio muda à meia-noite de Brasília.",
   modes: {
@@ -300,11 +301,15 @@ const pt = {
       "XP vem do que você aprende: 10 por caixa que um país sobe, 50 na primeira vez que domina uma categoria, 20 por desafio diário acertado dentro do limite e 2 por acerto só de prática no Atlas. Errar não tira XP.",
     genderLabel: "Escrever os títulos no",
     genders: { neutral: "neutro", f: "feminino", m: "masculino" } as Record<Gender, string>,
-    ladderTitle: "Por continente",
-    world: "Mundo",
-    ladderHint:
-      "Viajante: descubra todos os países. Conhecedor/a: domine a mesma categoria em todos. Cartógrafo/a: domine as duas em todos.",
-    milestonesTitle: "Marcos",
+    emptyTitle: "Seu mundo ainda está em branco",
+    emptyText: "Acerte o desafio de hoje e pinte o primeiro país do seu atlas.",
+    figures: { streak: "dias seguidos", wins: "desafios vencidos", mastered: "países dominados" },
+    xpTitle: "Como ganhar XP",
+    stampsTitle: "Carimbos",
+    stampsCount: (earned: number, total: number) => `${earned} de ${total} conquistados`,
+    nextStamps: "Mais perto de conquistar",
+    firstStamps: "Seus primeiros carimbos",
+    allStamps: (n: number) => `Ver os outros ${n}`,
     show: "Usar título",
     shown: "Em uso",
     earned: "Conquistado",
@@ -315,9 +320,31 @@ const pt = {
     dismiss: "Fechar aviso",
   },
   account: {
-    title: "Conta",
-    pitch:
-      "Entre para guardar seu progresso e seu perfil na nuvem e continuar em outro aparelho. Sem conta, tudo segue salvo neste navegador.",
+    name: "Entrar",
+    /** Headline of each step of the sign-in. */
+    scene: {
+      email: "Leve seu atlas com você",
+      challenge: "Confirme abaixo",
+      code: "O código está no seu e-mail",
+      refused: "Esse código não funcionou",
+      signedIn: "Pode embarcar",
+    },
+    stampRefused: ["Recusado"],
+    stampCloud: ["Atlas", "na nuvem"],
+    challengeHint: "É só para saber que você não é um robô.",
+    toProfile: "Ver meu perfil",
+    unavailable: "As contas não estão disponíveis agora. Seu progresso continua salvo neste navegador.",
+    /** Where the atlas is, on the profile's account card. */
+    trips: {
+      local: "Seu atlas só existe aqui",
+      ended: "Seu atlas voltou para este navegador",
+      waiting: "Seu atlas está pronto para subir",
+      syncing: "Seu atlas está a caminho da nuvem",
+      synced: "Seu atlas está na nuvem",
+      offline: "Seu atlas espera a conexão",
+      refused: "A nuvem recusou o último envio",
+    },
+    pitch: "Guarde seu progresso na nuvem e continue em outro aparelho. Sem conta, ele fica só neste navegador.",
     email: "E-mail",
     sendCode: "Enviar código",
     checking: "Verificando…",
@@ -402,6 +429,7 @@ const en: Content = {
   otherLocaleLabel: "Ler em português",
   theme: { toDark: "Use dark theme", toLight: "Use light theme" },
   home: "Home",
+  menu: { label: "Main menu", lobby: "Home", atlas: "Atlas", practice: "Practice", profile: "Profile" },
   today: (n, date) => `Challenge #${n} · ${date}`,
   dayTurns: "The challenge changes at midnight, Brasília time.",
   modes: {
@@ -675,11 +703,15 @@ const en: Content = {
       "XP comes from what you learn: 10 for each box a country climbs, 50 the first time you master a category, 20 for a daily challenge won within the limit and 2 for a right answer that is only practice in the atlas. Missing never takes XP away.",
     genderLabel: "Write titles in the",
     genders: { neutral: "neutral", f: "feminine", m: "masculine" },
-    ladderTitle: "By continent",
-    world: "World",
-    ladderHint:
-      "Traveller: discover every country. Connoisseur: master the same category in all of them. Cartographer: master both in all of them.",
-    milestonesTitle: "Milestones",
+    emptyTitle: "Your world is still blank",
+    emptyText: "Get today's challenge right and colour the first country of your atlas.",
+    figures: { streak: "days in a row", wins: "challenges won", mastered: "countries mastered" },
+    xpTitle: "How to earn XP",
+    stampsTitle: "Stamps",
+    stampsCount: (earned, total) => `${earned} of ${total} earned`,
+    nextStamps: "Closest to earning",
+    firstStamps: "Your first stamps",
+    allStamps: (n) => `See the other ${n}`,
     show: "Use title",
     shown: "In use",
     earned: "Unlocked",
@@ -690,8 +722,29 @@ const en: Content = {
     dismiss: "Close notice",
   },
   account: {
-    title: "Account",
-    pitch: "Sign in to keep your progress and profile in the cloud and carry on from another device. Without an account, everything stays saved in this browser.",
+    name: "Sign in",
+    scene: {
+      email: "Take your atlas with you",
+      challenge: "Confirm below",
+      code: "The code is in your inbox",
+      refused: "That code didn't work",
+      signedIn: "Ready to board",
+    },
+    stampRefused: ["Refused"],
+    stampCloud: ["Atlas", "in the cloud"],
+    challengeHint: "This only checks that you're not a robot.",
+    toProfile: "See my profile",
+    unavailable: "Accounts aren't available right now. Your progress is still saved in this browser.",
+    trips: {
+      local: "Your atlas only exists here",
+      ended: "Your atlas is back in this browser",
+      waiting: "Your atlas is ready to go up",
+      syncing: "Your atlas is on its way to the cloud",
+      synced: "Your atlas is in the cloud",
+      offline: "Your atlas is waiting for a connection",
+      refused: "The cloud refused the last upload",
+    },
+    pitch: "Keep your progress in the cloud and carry on from another device. Without an account, it stays only in this browser.",
     email: "Email",
     sendCode: "Send code",
     checking: "Checking…",

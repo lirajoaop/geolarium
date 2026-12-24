@@ -1,48 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect } from "react";
+import { use, useEffect, useMemo } from "react";
 import { browser } from "react-dom";
-import { CONTENT, regionName, ROUTES, type Content } from "@/content";
-import { GENDERS, type Gender } from "@/engine/profile";
+import { CONTENT, ROUTES, type Content } from "@/content";
+import { atlasTotals, countryBoxes } from "@/engine/atlas";
+import { MASTERED_BOX } from "@/engine/leitner";
+import { currentStreak, modeStats } from "@/engine/progress";
+import { GENDERS } from "@/engine/profile";
 import type { Level } from "@/engine/progression";
-import { SCOPES, type TitleState } from "@/engine/titles";
 import type { Locale } from "@/engine/types";
+import { Orb } from "@/globe/Orb";
+import { countries, countryIds } from "@/lib/game-data";
 import { updateProfile, useProfile } from "@/lib/profile";
-import { standingOf, titleGoal, titleName } from "@/lib/standing";
+import { standingOf, titleName } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
-import { TEXT_LINK } from "@/ui/styles";
+import { useToday } from "@/lib/today";
+import { Meter } from "@/ui/Meter";
+import { BUTTON_PRIMARY, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 import AccountPanel from "./AccountPanel";
 import DailyStats from "./DailyStats";
 import Nickname from "./Nickname";
+import Stamps from "./Stamps";
 
-const SECTION_TITLE = "mt-6 mb-2 text-[0.9375rem] font-bold text-muted";
-
-/** A bar filled by how far a count has gone. */
-function Bar({ have, need, label }: { have: number; need: number; label?: string }) {
-  return (
-    <span
-      className="mt-1.5 block h-2 overflow-hidden rounded-full bg-tile"
-      role={label ? "progressbar" : undefined}
-      aria-label={label}
-      aria-valuemin={label ? 0 : undefined}
-      aria-valuemax={label ? need : undefined}
-      aria-valuenow={label ? have : undefined}
-      aria-hidden={label ? undefined : true}
-    >
-      <span className="block h-full rounded-full bg-verdete" style={{ width: `${need ? (have / need) * 100 : 0}%` }} />
-    </span>
-  );
-}
+const DAILY_MODES = ["hotcold", "flag"] as const;
 
 function LevelLine({ level, t }: { level: Level; t: Content }) {
   return (
     <div>
-      <p className="flex items-baseline justify-between gap-3">
-        <span className="font-display text-[1.25rem] font-extrabold">{t.profile.level(level.level)}</span>
-        <span className="text-[0.875rem] text-muted tabular-nums">{t.profile.xp(level.into, level.needed)}</span>
+      <p className="mb-1.5 flex items-baseline justify-between gap-3">
+        <span className="font-display text-[1.25rem] font-semibold">{t.profile.level(level.level)}</span>
+        <span className="text-[0.9375rem] text-muted tabular-nums">{t.profile.xp(level.into, level.needed)}</span>
       </p>
-      <Bar have={level.into} need={level.needed} label={t.profile.xpLabel(level.level, level.into, level.needed)} />
+      <Meter have={level.into} need={level.needed} label={t.profile.xpLabel(level.level, level.into, level.needed)} />
     </div>
   );
 }
@@ -57,8 +47,8 @@ export function StandingSummary({ locale }: { locale: Locale }) {
   const shown = titles.find((s) => s.earned && s.title.id === profile?.title);
   const earned = titles.filter((s) => s.earned).length;
   return (
-    <section className="mb-4 rounded-[1.25rem] border-[1.5px] border-line bg-panel p-4" aria-label={t.profile.name}>
-      <p className={`mb-2 font-bold ${shown ? "text-verdete" : "text-muted"}`}>
+    <section className={`${GLASS} mb-4 p-4`} aria-label={t.profile.name}>
+      <p className={`mb-2 font-semibold ${shown ? "text-verdete" : "text-muted"}`}>
         {shown ? titleName(t, shown.title, profile?.gender ?? "neutral") : t.profile.noTitle}
       </p>
       <LevelLine level={level} t={t} />
@@ -69,38 +59,20 @@ export function StandingSummary({ locale }: { locale: Locale }) {
   );
 }
 
-function TitleItem({ state, gender, shown, t }: { state: TitleState; gender: Gender; shown: boolean; t: Content }) {
-  const { title, earned, have, need } = state;
-  const name = titleName(t, title, gender);
+function Figure({ value, label }: { value: number; label: string }) {
   return (
-    <li className={`rounded-xl border-[1.5px] bg-panel px-3 py-2.5 ${shown ? "border-verdete" : "border-line"}`}>
-      <p className="flex items-baseline justify-between gap-3">
-        <span className={`font-semibold ${earned ? "" : "text-muted"}`}>{name}</span>
-        <span className="flex-none text-[0.8125rem] text-muted tabular-nums">
-          {earned ? t.profile.earned : t.profile.progress(have, need)}
-        </span>
-      </p>
-      <p className="text-[0.8125rem] text-muted">{titleGoal(t, title)}</p>
-      {earned ? (
-        <button
-          type="button"
-          aria-pressed={shown}
-          onClick={() => updateProfile((p) => ({ ...p, title: shown ? null : title.id }))}
-          className="mt-2 min-h-11 cursor-pointer rounded-lg border-[1.5px] border-line-strong px-3 text-[0.875rem] font-bold text-ink hover:border-ink aria-pressed:border-verdete aria-pressed:bg-verdete aria-pressed:text-on-verdete"
-        >
-          {shown ? t.profile.shown : t.profile.show}
-        </button>
-      ) : (
-        <Bar have={have} need={need} />
-      )}
-    </li>
+    <div className="flex flex-col-reverse justify-end">
+      <dt className="text-[0.875rem] leading-tight text-muted">{label}</dt>
+      <dd className="font-display text-[2rem] leading-none font-semibold tabular-nums md:text-[2.75rem]">{value}</dd>
+    </div>
   );
 }
 
-/** Level, XP and every title, earned or still to reach. */
+/** The player's globe, nickname, title and level, then their stamps, their account and their daily stats. */
 export default function Profile({ locale }: { locale: Locale }) {
   use(browser("The profile is drawn from progress saved in this browser."));
   const t = CONTENT[locale];
+  const today = useToday();
   const progress = useProgress();
   const profile = useProfile();
   const standing = progress ? standingOf(progress) : null;
@@ -116,41 +88,79 @@ export default function Profile({ locale }: { locale: Locale }) {
     );
   }, [standing]);
 
-  if (!standing) return null;
+  const cards = progress?.cards;
+  const lands = useMemo(() => {
+    const known = new Set<string>();
+    const learning = new Set<string>();
+    for (const { id, numeric } of cards ? countries : []) {
+      const boxes = Object.values(countryBoxes(cards!, id));
+      if (boxes.every((box) => box === MASTERED_BOX)) known.add(numeric);
+      else if (boxes.some((box) => box > 0)) learning.add(numeric);
+    }
+    return { known, learning };
+  }, [cards]);
+
+  if (!progress || !standing) return null;
   const gender = profile?.gender ?? "neutral";
   const inUse = standing.titles.find((s) => s.earned && s.title.id === profile?.title);
-  const ladder = (scope: (typeof SCOPES)[number]) => standing.titles.filter((s) => s.title.kind === "ladder" && s.title.scope === scope);
-  const milestones = standing.titles.filter((s) => s.title.kind === "milestone");
-  const item = (state: TitleState) => (
-    <TitleItem key={state.title.id} state={state} gender={gender} shown={profile?.title === state.title.id} t={t} />
-  );
+  const empty = progress.events.length === 0;
 
   return (
-    <div>
-      <section className="rounded-[1.25rem] border-[1.5px] border-line bg-panel p-4">
-        <Nickname t={t} />
-        <p className={`mb-3 font-bold ${inUse ? "text-verdete" : "text-muted"}`}>
-          {inUse ? titleName(t, inUse.title, gender) : t.profile.noTitle}
-        </p>
-        <LevelLine level={standing.level} t={t} />
-        <p className="mt-2 text-[0.875rem] text-muted tabular-nums">{t.profile.totalXp(standing.xp)}</p>
+    <div className="grid gap-4 md:gap-5">
+      <section className="grid items-center gap-x-10 md:min-h-96 md:grid-cols-[1fr_minmax(0,25rem)]">
+        <Orb known={lands.known} learning={lands.learning} className="mx-auto mt-2 w-[min(72vw,19rem)] md:order-last md:w-full" />
+        <div className="relative mt-5 min-w-0">
+          {empty && (
+            <>
+              <h2 className={`${HEADLINE} text-[2.25rem] leading-[1.04] md:text-[3.5rem]`}>{t.profile.emptyTitle}</h2>
+              <p className="mt-2 text-[1.0625rem]">{t.profile.emptyText}</p>
+              <Link href={ROUTES[locale].hotcold} className={`${BUTTON_PRIMARY} mt-4 mb-3`}>
+                {t.card.play}
+              </Link>
+            </>
+          )}
+          <Nickname t={t} />
+          {!empty && (
+            <>
+              <p className={`mb-4 text-[1.0625rem] font-semibold ${inUse ? "text-verdete" : "text-muted"}`}>
+                {inUse ? titleName(t, inUse.title, gender) : t.profile.noTitle}
+              </p>
+              <LevelLine level={standing.level} t={t} />
+              <details className="mt-1">
+                <summary className="flex min-h-11 w-fit cursor-pointer items-center text-[0.9375rem] underline underline-offset-4">{t.profile.xpTitle}</summary>
+                <p className="max-w-[36rem] text-[0.9375rem]">
+                  {t.profile.xpRules} {t.profile.totalXp(standing.xp)}.
+                </p>
+              </details>
+            </>
+          )}
+        </div>
       </section>
-      <p className="mt-3 max-w-[44rem] text-[0.875rem] text-muted">{t.profile.xpRules}</p>
+
+      {!empty && (
+        <dl className={`${GLASS} grid grid-cols-3 gap-3 p-5 md:px-7`}>
+          <Figure value={currentStreak(progress, DAILY_MODES, today)} label={t.profile.figures.streak} />
+          <Figure value={DAILY_MODES.reduce((sum, mode) => sum + modeStats(progress, mode).won, 0)} label={t.profile.figures.wins} />
+          <Figure value={atlasTotals(progress.cards, countryIds).countriesMastered} label={t.profile.figures.mastered} />
+        </dl>
+      )}
+
+      <Stamps locale={locale} titles={standing.titles} gender={gender} inUse={inUse?.title.id ?? null} />
 
       {/* English titles have no gender, so only Portuguese offers the choice. */}
       {locale === "pt" && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1">
           <span id="gender-label" className="font-semibold">
             {t.profile.genderLabel}
           </span>
-          <div role="group" aria-labelledby="gender-label" className="flex rounded-xl border-[1.5px] border-line-strong p-1">
+          <div role="group" aria-labelledby="gender-label" className={`${GLASS} flex rounded-full! p-1`}>
             {GENDERS.map((g) => (
               <button
                 key={g}
                 type="button"
                 aria-pressed={g === gender}
                 onClick={() => updateProfile((p) => ({ ...p, gender: g }))}
-                className="min-h-11 cursor-pointer rounded-lg px-3 font-bold min-[24rem]:px-4 text-ink hover:bg-verdete-soft aria-pressed:bg-verdete aria-pressed:text-on-verdete"
+                className="min-h-11 cursor-pointer rounded-full px-3 font-semibold text-ink hover:bg-ink/10 min-[24rem]:px-4 aria-pressed:bg-act aria-pressed:text-on-act"
               >
                 {t.profile.genders[g]}
               </button>
@@ -159,21 +169,13 @@ export default function Profile({ locale }: { locale: Locale }) {
         </div>
       )}
 
-      <AccountPanel locale={locale} titleClass={SECTION_TITLE} />
+      <AccountPanel locale={locale} />
 
-      <DailyStats locale={locale} titleClass={SECTION_TITLE} />
-
-      <h2 className={SECTION_TITLE}>{t.profile.ladderTitle}</h2>
-      <p className="mb-3 max-w-[44rem] text-[0.875rem] text-muted">{t.profile.ladderHint}</p>
-      {SCOPES.map((scope) => (
-        <section key={scope} className="mb-4">
-          <h3 className="mb-1.5 font-bold">{scope === "world" ? t.profile.world : regionName(locale, scope)}</h3>
-          <ul className="grid gap-1.5 sm:grid-cols-3">{ladder(scope).map(item)}</ul>
+      {!empty && (
+        <section>
+          <DailyStats locale={locale} titleClass="mt-3 text-[1.5rem] font-semibold" />
         </section>
-      ))}
-
-      <h2 className={SECTION_TITLE}>{t.profile.milestonesTitle}</h2>
-      <ul className="grid gap-1.5 sm:grid-cols-2">{milestones.map(item)}</ul>
+      )}
     </div>
   );
 }

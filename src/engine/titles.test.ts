@@ -3,7 +3,7 @@ import type { AnswerEvent, ProgressEvent } from "./events";
 import { emptyProgress, type Progress } from "./progress";
 import type { Round } from "./round";
 import { stamp } from "./test-stamp";
-import { titleStates, TITLES, type TitleId } from "./titles";
+import { nearestTitles, titleStates, TITLES, type TitleId, type TitleState } from "./titles";
 import type { Country, Facet } from "./types";
 
 const country = (id: string, region: string, subregion: string, extra: Partial<Country> = {}): Country =>
@@ -104,5 +104,19 @@ describe("titles", () => {
     expect(state(progress, "atlasHabit")).toMatchObject({ earned: false, have: 10, need: 30 });
     const slow = withEvents([], { hotcold: { "3": won("AAA", ["BBB", "CCC", "DDD", "AAA"]) } });
     expect(state(slow, "bullseye").earned).toBe(false);
+  });
+});
+
+describe("nearestTitles", () => {
+  const state = (i: number, have: number, need: number): TitleState => ({ title: TITLES[i], earned: have === need, have, need });
+
+  it("puts the furthest along first and leaves out the earned ones", () => {
+    const states = [state(0, 1, 10), state(1, 5, 5), state(2, 9, 10), state(3, 1, 2)];
+    expect(nearestTitles(states, 2)).toEqual([states[2], states[3]]);
+  });
+
+  it("starts with the shortest when none has progress", () => {
+    const states = [state(0, 0, 10), state(1, 0, 1), state(2, 0, 5)];
+    expect(nearestTitles(states, 3).map((s) => s.need)).toEqual([1, 5, 10]);
   });
 });

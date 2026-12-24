@@ -214,3 +214,12 @@ export function titleStates(
     return { title, earned: isEarned, have: isEarned ? need : Math.min(have, need), need };
   });
 }
+
+/** The titles still to earn that are furthest along, closest first; ties keep the order of the list. */
+export function nearestTitles(states: readonly TitleState[], count: number): TitleState[] {
+  const progress = (s: TitleState) => (s.need ? s.have / s.need : 0);
+  return states
+    .filter((s) => !s.earned)
+    .sort((a, b) => progress(b) - progress(a) || a.need - b.need)
+    .slice(0, count);
+}

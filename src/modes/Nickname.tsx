@@ -50,7 +50,7 @@ function NicknameForm({ current, t, close }: { current: string | null; t: Conten
           {t.profile.cancel}
         </button>
       </div>
-      <p id="nickname-hint" role={refused ? "alert" : undefined} className={`mt-2 text-[0.875rem] ${refused ? "text-(--error)" : "text-muted"}`}>
+      <p id="nickname-hint" role={refused ? "alert" : undefined} className={`mt-2 text-[0.875rem] ${refused ? "font-semibold text-error" : "text-muted"}`}>
         {refused ? t.profile.nicknameRefused(NICKNAME_MIN, NICKNAME_MAX) : hint}
       </p>
     </form>
@@ -73,7 +73,7 @@ export default function Nickname({ t }: { t: Content }) {
   if (editing) return <NicknameForm current={nickname} t={t} close={() => setEditing(false)} />;
   return (
     <div className="flex flex-wrap items-center gap-x-3">
-      {nickname && <p className="min-w-0 font-display text-[1.5rem] leading-tight font-extrabold break-words">{nickname}</p>}
+      {nickname && <p className="min-w-0 font-display text-[2.25rem] leading-[1.04] font-semibold tracking-[-0.035em] break-words md:text-[3rem]">{nickname}</p>}
       <button ref={button} type="button" onClick={() => setEditing(true)} className={`${TEXT_LINK} min-h-11 cursor-pointer`}>
         {nickname ? t.profile.editNickname : t.profile.chooseNickname}
       </button>

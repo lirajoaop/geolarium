@@ -32,6 +32,9 @@ test("the header fits the narrowest phones", async ({ page }) => {
       await page.goto(ROUTES[locale].profile);
       await expect(page.getByRole("button", { name: CONTENT[locale].profile.chooseNickname })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await page.goto(ROUTES[locale].signin);
+      await expect(page.getByLabel(CONTENT[locale].account.email)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }
   }
 });

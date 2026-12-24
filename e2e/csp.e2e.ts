@@ -25,7 +25,7 @@ for (const path of [...Object.values(ROUTES.pt), ...Object.values(ROUTES.en), `/
 
 test("the challenge before a sign-in code runs under the policy", async ({ page }) => {
   const { account } = CONTENT.pt;
-  await page.goto(ROUTES.pt.profile);
+  await page.goto(ROUTES.pt.signin);
   await page.getByLabel(account.email).fill(`e2e-${crypto.randomUUID()}@example.com`);
   // The email itself is not this test's business: the answer comes without the auth server.
   const asked = page.waitForRequest("**/auth/v1/otp*");
