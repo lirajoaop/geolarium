@@ -27,6 +27,9 @@ export const GLASS =
 /** Headline of a scene. */
 export const HEADLINE = "font-display font-semibold tracking-[-0.035em] text-balance";
 
+/** Track of a progress bar: the outline shows where the bar ends (≥3:1), the plain inside sets off the fill. */
+export const METER_TRACK = "overflow-hidden rounded-full border border-line-strong bg-panel";
+
 /** Colour dot of a country in a list or legend; its size comes with it. */
 export const SWATCH = "flex-none rounded-full shadow-[inset_0_0_0_1.5px_var(--guess-edge)]";
 

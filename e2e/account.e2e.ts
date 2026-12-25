@@ -213,6 +213,47 @@ test("an account with no room left still receives what other devices did", async
   expect(await answersOn(page)).toContain(answer.id);
 });
 
+test("the account card fits the narrowest phones while it syncs and when the server refuses", async ({ browser, player }) => {
+  const page = await player.device(browser, progress);
+  await page.setViewportSize({ width: 320, height: 700 });
+  let silent = true;
+  await page.route(`${supabase.API_URL}/rest/v1/rpc/**`, async (route) => {
+    // While silent, the server never answers.
+    if (silent) return;
+    if (!route.request().url().endsWith("/push_progress")) return route.continue();
+    // The answer when the account is full.
+    await route.fulfill({ status: 400, headers: { "access-control-allow-origin": "*" }, json: { code: "54000", message: "refused" } });
+  });
+  for (const locale of ["pt", "en"] as const) {
+    const { account } = CONTENT[locale];
+    /** The card in a state: nothing in it may be cut or push the page sideways. */
+    const expectFit = async (state: "syncing" | "refused") => {
+      const card = page.getByRole("region", { name: account.trips[state], exact: true });
+      await expect(card.getByText(account[state], { exact: true })).toBeVisible();
+      const cut = await card.evaluate((section) => {
+        const box = section.getBoundingClientRect();
+        return [...section.querySelectorAll("div, h2, p, button")]
+          .filter((el) => {
+            const { left, right } = el.getBoundingClientRect();
+            return left < box.left || right > box.right || el.scrollWidth > el.clientWidth + 1;
+          })
+          .map((el) => el.textContent);
+      });
+      expect(cut).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await card.screenshot({ path: test.info().outputPath(`${state}-${locale}.png`) });
+    };
+
+    silent = true;
+    await page.goto(ROUTES[locale].profile);
+    await expectFit("syncing");
+    silent = false;
+    await page.reload();
+    await expectFit("refused");
+  }
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 // The erased account's server copy is gone, so the progress must stay on the device and join the next account.
 for (const [when, notice] of [
   ["the player comes back", comeBack],

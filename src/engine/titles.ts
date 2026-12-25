@@ -1,6 +1,6 @@
-import { applyEvent, cardKey, compareEvents } from "./events";
+import { applyEvent, cardKey, compareEvents, dailyEventId } from "./events";
 import { isMastered, type Card } from "./leitner";
-import { bestStreak, type Progress } from "./progress";
+import type { Progress } from "./progress";
 import { FACETS, type Country, type DailyMode, type Facet } from "./types";
 
 /**
@@ -59,8 +59,11 @@ export const MILESTONE_NEED = {
 /** Subregions whose countries are islands, for the archipelago milestone. */
 const ISLAND_SUBREGIONS = new Set(["Caribbean", "Melanesia", "Micronesia", "Polynesia"]);
 
-/** Where a title stands: reached or not, and how far along (e.g. 9 of 13). */
-export type TitleState = { title: Title; earned: boolean; have: number; need: number };
+/**
+ * Where a title stands: reached or not, how far along (e.g. 9 of 13) and, once
+ * earned, its place in the order the titles were reached (0 is the first).
+ */
+export type TitleState = { title: Title; earned: boolean; have: number; need: number; order: number | null };
 
 type Groups = { totals: Map<string, number>; ofCountry: Map<string, string[]> };
 
@@ -93,20 +96,40 @@ class Counts {
   }
 }
 
-type DailyFacts = { bestStreak: number; bullseyes: number; flagFirsts: number };
+/** A daily round won, under the id of the event it leaves in the log. */
+type DailyWin = { id: string; mode: DailyMode; day: number; guesses: number };
 
-function dailyFacts(progress: Progress): DailyFacts {
+/** Every daily round won, oldest first. */
+function dailyWins(progress: Progress): DailyWin[] {
   const modes: DailyMode[] = ["hotcold", "flag"];
-  const won = (mode: DailyMode) => Object.values(progress.daily[mode]).filter((r) => r.status === "won");
-  return {
-    bestStreak: bestStreak(progress, modes),
-    bullseyes: won("hotcold").filter((r) => r.guesses.length <= MILESTONE_NEED.bullseyeGuesses).length,
-    flagFirsts: won("flag").filter((r) => r.guesses.length === 1).length,
-  };
+  return modes
+    .flatMap((mode) =>
+      Object.entries(progress.daily[mode])
+        .filter(([, round]) => round.status === "won")
+        .map(([day, round]) => ({ id: dailyEventId(mode, Number(day)), mode, day: Number(day), guesses: round.guesses.length })),
+    )
+    .sort((a, b) => a.day - b.day);
+}
+
+/** Running counts of the daily rounds won, added from the oldest day on. */
+class DailyCounts {
+  bestStreak = 0;
+  bullseyes = 0;
+  flagFirsts = 0;
+  private run = 0;
+  private lastDay = -Infinity;
+
+  add({ mode, day, guesses }: DailyWin) {
+    if (day !== this.lastDay) this.run = day === this.lastDay + 1 ? this.run + 1 : 1;
+    this.lastDay = day;
+    this.bestStreak = Math.max(this.bestStreak, this.run);
+    if (mode === "hotcold" && guesses <= MILESTONE_NEED.bullseyeGuesses) this.bullseyes++;
+    if (mode === "flag" && guesses === 1) this.flagFirsts++;
+  }
 }
 
 /** How far a title is, given the counts so far. */
-function measure(title: Title, counts: Counts, groups: Groups, daily: DailyFacts): { have: number; need: number } {
+function measure(title: Title, counts: Counts, groups: Groups, daily: DailyCounts): { have: number; need: number } {
   const get = (map: Map<string, number>, g: string) => map.get(g) ?? 0;
   const total = (g: string) => groups.totals.get(g) ?? 0;
   if (title.kind === "ladder") {
@@ -166,6 +189,7 @@ const reached = ({ have, need }: { have: number; need: number }) => need > 0 && 
 /**
  * Every title and where it stands. Replays the log so a title reached at any
  * point stays earned; `have` is the current count, capped at `need` once earned.
+ * A daily win counts at its event, or at the end of its day if the log lacks it.
  */
 export function titleStates(
   progress: Progress,
@@ -173,19 +197,32 @@ export function titleStates(
   isSmall: (country: Country) => boolean,
 ): TitleState[] {
   const groups = groupsOf(countries, isSmall);
-  const daily = dailyFacts(progress);
+  const daily = new DailyCounts();
+  const uncounted = new Map(dailyWins(progress).map((win) => [win.id, win]));
   const counts = new Counts();
   const cards: Record<string, Card> = {};
   const discovered = new Set<string>();
+  // In the order the titles were reached.
   const earned = new Set<TitleId>();
   const check = () => {
     for (const title of TITLES) {
       if (!earned.has(title.id) && reached(measure(title, counts, groups, daily))) earned.add(title.id);
     }
   };
-  // Daily milestones don't depend on the log.
-  check();
+  const countWin = (win: DailyWin) => {
+    uncounted.delete(win.id);
+    daily.add(win);
+  };
+  /** Counts what is left of the days before this one. */
+  const countWinsBefore = (day: number) => {
+    for (const win of uncounted.values()) {
+      if (win.day >= day) break;
+      countWin(win);
+      check();
+    }
+  };
   for (const event of [...progress.events].sort(compareEvents)) {
+    countWinsBefore(event.day);
     const of = groups.ofCountry.get(event.countryId);
     const key = cardKey(event.countryId, event.facet);
     const before = cards[key];
@@ -193,6 +230,11 @@ export function titleStates(
     cards[key] = after;
     if (!of) continue;
     let gained = false;
+    const win = uncounted.get(event.id);
+    if (win?.day === event.day) {
+      countWin(win);
+      gained = true;
+    }
     if (!discovered.has(event.countryId) && (event.kind === "legacy" || event.correct)) {
       discovered.add(event.countryId);
       Counts.add(counts.discovered, of, 1);
@@ -208,11 +250,21 @@ export function titleStates(
     }
     if (gained) check();
   }
+  countWinsBefore(Infinity);
+  const order = new Map([...earned].map((id, i) => [id, i]));
   return TITLES.map((title) => {
     const { have, need } = measure(title, counts, groups, daily);
     const isEarned = earned.has(title.id);
-    return { title, earned: isEarned, have: isEarned ? need : Math.min(have, need), need };
+    return { title, earned: isEarned, have: isEarned ? need : Math.min(have, need), need, order: order.get(title.id) ?? null };
   });
+}
+
+/** The last titles earned, in the order they were reached. */
+export function latestTitles(states: readonly TitleState[], count: number): TitleState[] {
+  return states
+    .filter((s) => s.order !== null)
+    .sort((a, b) => a.order! - b.order!)
+    .slice(-count);
 }
 
 /** The titles still to earn that are furthest along, closest first; ties keep the order of the list. */

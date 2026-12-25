@@ -1,8 +1,10 @@
+import { METER_TRACK } from "./styles";
+
 /** A bar filled by how far a count has gone. With a label it is announced; without one it is only drawn. */
-export function Meter({ have, need, label, className = "h-2.5" }: { have: number; need: number; label?: string; className?: string }) {
+export function Meter({ have, need, label, className = "h-3" }: { have: number; need: number; label?: string; className?: string }) {
   return (
     <span
-      className={`block overflow-hidden rounded-full bg-ink/18 ${className}`}
+      className={`block ${METER_TRACK} ${className}`}
       role={label ? "progressbar" : undefined}
       aria-label={label}
       aria-valuemin={label ? 0 : undefined}
