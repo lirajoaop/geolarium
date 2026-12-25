@@ -13,6 +13,7 @@ const HOME_OF: Partial<Record<Page, Item>> = {
   practice: "practice",
   free: "practice",
   profile: "profile",
+  groups: "profile",
   signin: "profile",
 };
 

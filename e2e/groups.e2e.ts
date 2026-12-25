@@ -1,0 +1,159 @@
+import { expect, type Page } from "@playwright/test";
+import { CONTENT, INVITE_ROUTE, ROUTES } from "@/content";
+import type { Locale } from "@/engine/types";
+import { answerOf, misses, send, today } from "./challenge";
+import { signedIn, store, test } from "./player";
+
+const t = CONTENT.pt;
+const g = t.groups;
+const profile = (nickname: string) => ({ "geolarium:profile": { nickname, gender: "neutral", title: null, seen: null } });
+
+async function createGroup(page: Page, name: string, locale: Locale = "pt"): Promise<string> {
+  const { groups } = CONTENT[locale];
+  await page.goto(ROUTES[locale].groups);
+  await expect(page.getByLabel(groups.groupName)).toBeAttached();
+  // With a group already, the form is folded under it.
+  const another = page.getByText(groups.another);
+  if (await another.isVisible()) await another.click();
+  await page.getByLabel(groups.groupName).fill(name);
+  await page.getByRole("button", { name: groups.create }).click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  const code = await page.getByText(/^[2-9A-HJKMNP-Z]{8}$/).textContent();
+  return code!;
+}
+
+/** A member's line on the board of today. */
+const row = (page: Page, group: string, nickname: string, period = g.periods.day) =>
+  page.getByRole("list", { name: g.boardLabel(group, period) }).locator("> li").filter({ hasText: nickname });
+
+/** Wins today's Hot/Cold after this many misses. */
+async function win(page: Page, missed: number) {
+  const answer = await answerOf("hotcold", today());
+  await page.goto(ROUTES.pt.hotcold);
+  for (const id of misses(answer, missed)) {
+    await send(page, id);
+    await expect(page.getByRole("combobox", { name: t.guess.label })).toHaveValue("");
+  }
+  await send(page, answer);
+  await expect(page.getByRole("heading", { name: t.result.won, exact: true })).toBeVisible();
+}
+
+test("friends compare today's challenge, each after finishing it", async ({ browser, player, friend }) => {
+  const mode = t.modes.hotcold.name;
+  const ana = await player.device(browser, profile("Ana Lima"));
+  const code = await createGroup(ana, "Turma da escola");
+  await expect(ana.getByText(g.alone)).toBeVisible();
+
+  // The friend has no nickname yet: the invite asks for one first.
+  const bia = await friend.device(browser);
+  await bia.goto(`${INVITE_ROUTE.pt}/${code}`);
+  await expect(bia.getByRole("heading", { name: "Turma da escola" })).toBeVisible();
+  await bia.getByLabel(t.profile.nickname, { exact: true }).fill("Bia Souza");
+  await bia.keyboard.press("Enter");
+  await bia.getByRole("button", { name: g.join }).click();
+  await expect(bia).toHaveURL(ROUTES.pt.groups);
+  await expect(row(bia, "Turma da escola", "Ana Lima")).toContainText(g.today.waiting);
+
+  await win(ana, 5);
+  await ana.goto(ROUTES.pt.groups);
+  await expect(row(ana, "Turma da escola", "Ana Lima")).toContainText(/6 palpites, \d+ pontos/);
+
+  // Bia still has the challenge ahead: she learns that Ana played, and nothing else.
+  await bia.reload();
+  await expect(row(bia, "Turma da escola", "Ana Lima")).toContainText(`${mode}: ${g.today.played}`);
+  await expect(row(bia, "Turma da escola", "Ana Lima")).not.toContainText("palpites");
+  await expect(bia.getByText(g.closed(mode))).toBeVisible();
+
+  // There and back by the site's own links, which keep the board from before the round.
+  await bia.getByRole("link", { name: g.play(mode) }).click();
+  await send(bia, await answerOf("hotcold", today()));
+  await expect(bia.getByRole("heading", { name: t.result.won, exact: true })).toBeVisible();
+  await bia.goBack();
+  await expect(bia.getByText(g.closed(mode))).toHaveCount(0);
+  await expect(bia.getByText(g.closedElsewhere(mode))).toHaveCount(0);
+  const lines = bia.getByRole("list", { name: g.boardLabel("Turma da escola", g.periods.day) }).locator("> li");
+  await expect(lines).toHaveCount(2);
+  await expect(lines.first()).toContainText("Bia Souza");
+  await expect(lines.first()).toContainText("1 palpite,");
+  await expect(lines.nth(1)).toContainText("6 palpites,");
+
+  await bia.getByRole("button", { name: g.periods.week }).click();
+  await expect(bia.getByText(g.weekNote)).toBeVisible();
+  await expect(row(bia, "Turma da escola", "Ana Lima", g.periods.week)).toContainText(/2\D*Ana Lima\D*\d{3}/);
+});
+
+test("whoever runs the group removes a member, and the old invite stops working", async ({ browser, player, friend }) => {
+  const ana = await player.device(browser, profile("Ana Lima"));
+  const code = await createGroup(ana, "Vizinhos");
+  const bia = await friend.device(browser, profile("Bia Souza"));
+  await bia.goto(ROUTES.pt.groups);
+  await bia.getByLabel(g.code).fill(code.toLowerCase());
+  await bia.getByRole("button", { name: g.join }).click();
+  await expect(row(bia, "Vizinhos", "Bia Souza")).toBeVisible();
+
+  await ana.reload();
+  await ana.getByText(g.manage).click();
+  await ana.getByRole("button", { name: g.remove("Bia Souza") }).click();
+  await expect(ana.getByText(g.removeWarning("Bia Souza"))).toBeVisible();
+  await ana.getByRole("button", { name: g.removeConfirm, exact: true }).click();
+  await expect(row(ana, "Vizinhos", "Bia Souza")).toHaveCount(0);
+  await expect(ana.getByText(code)).toHaveCount(0);
+
+  await bia.goto(`${INVITE_ROUTE.pt}/${code}`);
+  await expect(bia.getByRole("heading", { name: g.inviteGone })).toBeVisible();
+
+  await ana.getByRole("button", { name: g.leave }).click();
+  await expect(ana.getByText(g.leaveLast)).toBeVisible();
+  await ana.getByRole("button", { name: g.leaveConfirm, exact: true }).click();
+  await expect(ana.getByRole("heading", { name: g.emptyTitle })).toBeVisible();
+});
+
+test("an invite opened signed out is waiting after the sign-in", async ({ page, browser, player, friend }) => {
+  const ana = await player.device(browser, profile("Ana Lima"));
+  const code = await createGroup(ana, "Família");
+
+  await page.goto(`${INVITE_ROUTE.pt}/${code}`);
+  await expect(page.getByRole("heading", { name: g.inviteSignedOutTitle })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: g.signIn }).click();
+  await expect(page.getByLabel(t.account.email)).toBeVisible();
+
+  // The code by email is another test's business.
+  const { session } = await friend.signIn();
+  await store(page, signedIn(session));
+  await page.reload();
+  await page.getByRole("link", { name: t.account.toInvite }).click();
+  await expect(page.getByRole("heading", { name: "Família" })).toBeVisible();
+});
+
+test("the groups fit from phones to desktops, with every button on one line", async ({ browser, player }) => {
+  const long = "Geografia da turma do terceiro ano noite";
+  const page = await player.device(browser, profile("Maximiliana Oliveira"));
+  const code = await createGroup(page, long);
+  await createGroup(await player.device(browser, profile("Maximiliana Oliveira")), "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW");
+
+  for (const width of [320, 375, 412, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const locale of ["pt", "en"] as const) {
+      const { groups } = CONTENT[locale];
+      for (const path of [ROUTES[locale].groups, `${INVITE_ROUTE[locale]}/${code}`]) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { name: long, exact: true })).toBeVisible();
+        if (path === ROUTES[locale].groups) {
+          await page.getByText(groups.manage).click();
+          await page.getByText(groups.another).click();
+        }
+        const broken = await page.getByRole("main").getByRole("button").evaluateAll((buttons) =>
+          buttons
+            .filter((button) => {
+              const text = document.createRange();
+              text.selectNodeContents(button);
+              return new Set([...text.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+            })
+            .map((button) => button.textContent),
+        );
+        expect(broken, `${path} at ${width} px`).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${width} px`).toBe(width);
+      }
+    }
+  }
+});

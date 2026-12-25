@@ -57,6 +57,7 @@ All of it needs a signed-in player, and shares the rate limit by address. Errors
 | `PORT` | Defaults to 8080 |
 | `CLIENT_IP_HEADER` | Behind a proxy, the header holding the caller's address, e.g. `X-Forwarded-For` |
 | `TRUSTED_PROXIES` | How many proxies append to that header (default 1); the caller is that many entries from the end |
+| `RATE_LIMIT_BURST` | How many requests an address may make at once (default 60), refilled at one every two seconds |
 
 The migration creates the `daily_server` role with no login. Whoever deploys gives it one:
 `alter role daily_server login password '...'`, and `DATABASE_URL` uses that role. It can touch

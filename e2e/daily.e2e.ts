@@ -1,39 +1,16 @@
 import { expect, type Page } from "@playwright/test";
 import { CONTENT, regionName, ROUTES } from "@/content";
-import { dateKey, dayIndex, msUntilNextDay } from "@/engine/daily";
+import { msUntilNextDay } from "@/engine/daily";
 import { GUESS_LIMIT } from "@/engine/overtime";
 import { HINT_COST } from "@/engine/scoring";
 import type { Round } from "@/engine/round";
 import type { DailyMode } from "@/engine/types";
 import { getCountry, km } from "@/lib/game-data";
+import { answerOf, misses, nameOf, send, today } from "./challenge";
 import { signedIn, store, test } from "./player";
 import { DAILY_URL } from "./stack";
 
 const t = CONTENT.pt;
-const today = () => dayIndex(dateKey(new Date()));
-const nameOf = (id: string) => getCountry(id).name.pt;
-
-/** The day's answer, learned the way any anonymous player can: by giving up. */
-async function answerOf(mode: DailyMode, day: number): Promise<string> {
-  const response = await fetch(`${DAILY_URL}/v1/daily/giveup`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mode, day }),
-  });
-  expect(response.status).toBe(200);
-  return ((await response.json()) as { target: string }).target;
-}
-
-/** `n` countries that are not the answer. */
-function misses(answer: string, n: number): string[] {
-  return ["FRA", "JPN", "AUS", "CAN", "ZAF", "IND", "NOR", "CHL"].filter((id) => id !== answer).slice(0, n);
-}
-
-/** Types a country and sends it, without waiting for the answer. */
-async function send(page: Page, id: string) {
-  await page.getByRole("combobox", { name: t.guess.label }).fill(nameOf(id));
-  await page.keyboard.press("Enter");
-}
 
 const row = (page: Page, id: string) => page.getByRole("listitem").filter({ hasText: nameOf(id) });
 

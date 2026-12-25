@@ -2,17 +2,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CONTENT, ROUTES, type PlayableMode } from "@/content";
 import type { Locale } from "@/engine/types";
+import { GROUPS_ENABLED } from "@/lib/groups-api";
 import { HEAT_GRADIENT } from "@/globe/palette";
 import { Balloon } from "@/ui/Balloon";
-import { CARD_CTA, GLASS, HEADLINE } from "@/ui/styles";
+import { CARD, CARD_BLURB, CARD_CTA, CARD_TEXT, CARD_TITLE, HEADLINE } from "@/ui/styles";
+import { GroupsCard } from "./GroupsCard";
 import { ModeStatus, PersonalStatus, ProfileStatus, StreakBox, TodayLine } from "./LobbyStatus";
 import { PlayerOrb } from "./PlayerOrb";
 
 const MODES: PlayableMode[] = ["hotcold", "flag"];
 const PERSONAL = ["atlas", "practice", "profile"] as const;
-const CARD = `${GLASS} group relative h-full overflow-hidden text-ink no-underline transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0`;
-const CARD_TEXT = "relative flex min-w-0 flex-1 flex-col";
-const CARD_BLURB = "mt-1 text-muted";
 /** On the right of the card; on a wide screen, beside the button too. */
 const MODE_ART = "col-start-2 row-start-1 w-16 self-start min-[24rem]:w-20 xl:row-end-3";
 
@@ -122,7 +121,7 @@ export function Lobby({ locale }: { locale: Locale }) {
             <Link href={ROUTES[locale][page]} className={`${CARD} flex gap-3.5 p-5`}>
               <PersonalArt page={page} />
               <span className={CARD_TEXT}>
-                <span className="font-display text-[1.375rem] leading-[1.1] font-semibold tracking-[-0.02em]">{t[page].name}</span>
+                <span className={CARD_TITLE}>{t[page].name}</span>
                 <span className={CARD_BLURB}>{t[page].blurb}</span>
                 <Suspense fallback={null}>
                   {page === "profile" ? <ProfileStatus locale={locale} /> : <PersonalStatus locale={locale} page={page} />}
@@ -132,6 +131,12 @@ export function Lobby({ locale }: { locale: Locale }) {
           </li>
         ))}
       </ul>
+
+      {GROUPS_ENABLED && (
+        <div className="mt-3 md:mt-4">
+          <GroupsCard locale={locale} />
+        </div>
+      )}
 
       <div className="mt-3 md:mt-4">
         <Suspense fallback={null}>
