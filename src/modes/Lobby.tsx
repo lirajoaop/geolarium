@@ -10,9 +10,11 @@ import { PlayerOrb } from "./PlayerOrb";
 
 const MODES: PlayableMode[] = ["hotcold", "flag"];
 const PERSONAL = ["atlas", "practice", "profile"] as const;
-const CARD = `${GLASS} group relative flex h-full overflow-hidden text-ink no-underline transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0`;
+const CARD = `${GLASS} group relative h-full overflow-hidden text-ink no-underline transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0`;
 const CARD_TEXT = "relative flex min-w-0 flex-1 flex-col";
 const CARD_BLURB = "mt-1 text-muted";
+/** On the right of the card; on a wide screen, beside the button too. */
+const MODE_ART = "col-start-2 row-start-1 w-16 self-start min-[24rem]:w-20 xl:row-end-3";
 
 /** What each mode is about at a glance: a balloon over the heat scale, and a flag in the wind. */
 function ModeArt({ mode }: { mode: PlayableMode }) {
@@ -20,12 +22,12 @@ function ModeArt({ mode }: { mode: PlayableMode }) {
     return (
       <>
         <span className="absolute inset-x-0 bottom-0 h-2" style={{ background: HEAT_GRADIENT }} aria-hidden="true" />
-        <Balloon className="w-16 flex-none self-start min-[24rem]:w-20 md:w-28" />
+        <Balloon className={`${MODE_ART} md:w-28`} />
       </>
     );
   }
   return (
-    <svg viewBox="0 0 60 60" className="w-16 flex-none self-start min-[24rem]:w-20 md:w-24" aria-hidden="true">
+    <svg viewBox="0 0 60 60" className={`${MODE_ART} md:w-24`} aria-hidden="true">
       <path d="M8 6v52" stroke="var(--ink)" strokeWidth="4" strokeLinecap="round" />
       <path d="M10 8c14-6 24 7 42 0v28c-18 7-28-6-42 0z" fill="#ff7a3d" />
       <path d="M10 17c14-6 24 7 42 0v10c-18 7-28-6-42 0z" fill="#fffaf0" />
@@ -81,7 +83,7 @@ export function Lobby({ locale }: { locale: Locale }) {
       <section className="grid items-center gap-x-8 pt-2 pb-6 md:grid-cols-2 md:py-8">
         <div className="relative mx-auto w-[min(68vw,18rem)] md:order-last md:w-[min(100%,26rem)]">
           <PlayerOrb className="w-full" />
-          <Balloon className="absolute top-[4%] -right-[12%] w-[27%]" />
+          <Balloon className="absolute top-[4%] -right-[12%] w-[27%] md:max-xl:right-0" />
         </div>
         <div className="mt-7 md:mt-0">
           <h1 className={`${HEADLINE} max-w-[12ch] text-[length:clamp(2.5rem,11vw,5rem)] leading-[0.98]`}>{t.hero}</h1>
@@ -97,15 +99,16 @@ export function Lobby({ locale }: { locale: Locale }) {
       <ul className="grid gap-3 md:grid-cols-[1.35fr_1fr] md:gap-4">
         {MODES.map((mode) => (
           <li key={mode}>
-            <Link href={ROUTES[locale][mode]} className={`${CARD} gap-3 p-5 pb-6 md:p-7`}>
+            <Link href={ROUTES[locale][mode]} className={`${CARD} grid grid-cols-[1fr_auto] grid-rows-[1fr_auto] gap-x-3 p-5 pb-6 md:p-7`}>
               <span className={CARD_TEXT}>
                 <span className="font-display text-[1.75rem] leading-[1.05] font-semibold tracking-[-0.03em] md:text-[2.25rem]">{t.modes[mode].name}</span>
                 <span className={CARD_BLURB}>{t.modes[mode].blurb}</span>
-                <span className="mt-auto flex flex-col">
-                  <Suspense fallback={<span className={CARD_CTA}>{t.card.play}</span>}>
-                    <ModeStatus locale={locale} mode={mode} />
-                  </Suspense>
-                </span>
+              </span>
+              {/* The button takes a row of its own while the card is narrow, so its label fits on one line. */}
+              <span className="col-start-1 -col-end-1 row-start-2 flex flex-col xl:col-end-2">
+                <Suspense fallback={<span className={CARD_CTA}>{t.card.play}</span>}>
+                  <ModeStatus locale={locale} mode={mode} />
+                </Suspense>
               </span>
               <ModeArt mode={mode} />
             </Link>
@@ -116,7 +119,7 @@ export function Lobby({ locale }: { locale: Locale }) {
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 md:mt-4 md:grid-cols-[1fr_1fr_1.3fr] md:gap-4">
         {PERSONAL.map((page) => (
           <li key={page} className={`min-w-0 ${page === "profile" ? "sm:col-span-2 md:col-span-1" : ""}`}>
-            <Link href={ROUTES[locale][page]} className={`${CARD} gap-3.5 p-5`}>
+            <Link href={ROUTES[locale][page]} className={`${CARD} flex gap-3.5 p-5`}>
               <PersonalArt page={page} />
               <span className={CARD_TEXT}>
                 <span className="font-display text-[1.375rem] leading-[1.1] font-semibold tracking-[-0.02em]">{t[page].name}</span>
