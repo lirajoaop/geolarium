@@ -45,7 +45,7 @@ const ARROWS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", 
 export default function Flag({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
-  const { day, round, limit, card, step, flagUrl, guess, surrender, hint } = useDailyRound("flag");
+  const { day, round, limit, card, step, flagUrl, serverChecked, guess, surrender, hint } = useDailyRound("flag");
   return (
     <FlagBoard
       locale={locale}
@@ -56,7 +56,7 @@ export default function Flag({ locale }: { locale: Locale }) {
       onGuess={guess}
       onHint={hint}
       onGiveUp={surrender}
-      notice={<RankedNotice locale={locale} mode="flag" round={round} />}
+      notice={<RankedNotice locale={locale} mode="flag" round={round} serverChecked={serverChecked} />}
       result={
         <ResultPanel
           round={round}

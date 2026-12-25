@@ -51,7 +51,7 @@ const INTRO =
 export default function HotCold({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
-  const { day, round, limit, card, step, guess, surrender, hint } = useDailyRound("hotcold");
+  const { day, round, limit, card, step, serverChecked, guess, surrender, hint } = useDailyRound("hotcold");
   return (
     <HotColdBoard
       locale={locale}
@@ -60,7 +60,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
       onGuess={guess}
       onHint={hint}
       onGiveUp={surrender}
-      notice={<RankedNotice locale={locale} mode="hotcold" round={round} />}
+      notice={<RankedNotice locale={locale} mode="hotcold" round={round} serverChecked={serverChecked} />}
       introInTitle
       result={
         <ResultPanel
