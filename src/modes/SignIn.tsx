@@ -6,7 +6,7 @@ import { CONTENT, INVITE_ROUTE, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { Orb } from "@/globe/Orb";
 import { currentAccount, sendCode, useAccount, verifyCode, type CodeRequest } from "@/lib/account";
-import { rememberedDestination } from "@/lib/after-sign-in";
+import { useDestination } from "@/lib/after-sign-in";
 import { GROUPS_ENABLED } from "@/lib/groups-api";
 import { CHALLENGE_ENABLED, prepareChallenge, solveChallenge } from "@/lib/turnstile";
 import { Balloon } from "@/ui/Balloon";
@@ -107,6 +107,7 @@ export default function SignIn({ locale }: { locale: Locale }) {
   const { scene } = t.account;
   // The shell's SyncAgent resumes the account on every page, this one included.
   const account = useAccount();
+  const destination = useDestination();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [asked, setAsked] = useState(false);
@@ -171,7 +172,6 @@ export default function SignIn({ locale }: { locale: Locale }) {
 
   /** The signed-in panel's button: back to what brought the player here, or else to the profile. */
   function onward(): { href: string; label: string } {
-    const destination = rememberedDestination();
     if (destination && "mode" in destination) return { href: ROUTES[locale][destination.mode], label: t.account.toChallenge };
     if (destination && GROUPS_ENABLED) {
       return { href: `${INVITE_ROUTE[locale]}/${encodeURIComponent(destination.invite)}`, label: t.account.toInvite };
