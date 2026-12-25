@@ -39,8 +39,9 @@ type Postgres struct {
 
 func NewPostgres(pool *pgxpool.Pool) *Postgres { return &Postgres{pool: pool} }
 
-// unchecked marks a context whose connection is taken without a ping.
-type unchecked struct{}
+// pingKey carries in a context whether the connection it takes is pinged first.
+// Without it, only one idle for over a second is.
+type pingKey struct{}
 
 // Configure sets a pool up for a database far from the service, where each
 // round trip is felt: one connection stays open, and callers that can start
@@ -48,7 +49,10 @@ type unchecked struct{}
 func Configure(cfg *pgxpool.Config) {
 	cfg.MinConns = max(cfg.MinConns, 1)
 	cfg.ShouldPing = func(ctx context.Context, p pgxpool.ShouldPingParams) bool {
-		return ctx.Value(unchecked{}) == nil && p.IdleDuration > time.Second
+		if ping, ok := ctx.Value(pingKey{}).(bool); ok {
+			return ping
+		}
+		return p.IdleDuration > time.Second
 	}
 }
 
@@ -122,11 +126,12 @@ func (s *Postgres) Update(ctx context.Context, user string, mode daily.Mode, day
 }
 
 // lock begins a transaction that holds the player's round, creating it if
-// needed. A connection found dead is replaced once: nothing was saved on it.
+// needed. If the connection turns out dead, it starts over on one that answers
+// a ping: nothing was saved on the first.
 func (s *Postgres) lock(ctx context.Context, user string, mode daily.Mode, day int) (*pgxpool.Conn, daily.Play, error) {
-	conn, play, err := s.tryLock(context.WithValue(ctx, unchecked{}, true), user, mode, day)
+	conn, play, err := s.tryLock(context.WithValue(ctx, pingKey{}, false), user, mode, day)
 	if errors.Is(err, errConnLost) && ctx.Err() == nil {
-		conn, play, err = s.tryLock(ctx, user, mode, day)
+		conn, play, err = s.tryLock(context.WithValue(ctx, pingKey{}, true), user, mode, day)
 	}
 	return conn, play, err
 }

@@ -166,13 +166,24 @@ func TestAGuessSurvivesALostConnection(t *testing.T) {
 	if _, err := guess("ARG"); err != nil {
 		t.Fatal(err)
 	}
-	// Every idle connection of the pool dies, as when the pooler restarts.
-	for _, conn := range s.pool.AcquireAllIdle(ctx) {
-		pid := conn.Conn().PgConn().PID()
-		conn.Release()
-		if _, err := admin.Exec(ctx, "select pg_terminate_backend($1, 5000)", pid); err != nil {
+	// Three connections just used die together, as when the pooler restarts.
+	var held []*pgxpool.Conn
+	for range 3 {
+		conn, err := s.pool.Acquire(ctx)
+		if err != nil {
 			t.Fatal(err)
 		}
+		held = append(held, conn)
+	}
+	for _, conn := range held {
+		var died bool
+		pid := conn.Conn().PgConn().PID()
+		if err := admin.QueryRow(ctx, "select pg_terminate_backend($1, 5000)", pid).Scan(&died); err != nil || !died {
+			t.Fatalf("the connection was not closed: %v %v", died, err)
+		}
+	}
+	for _, conn := range held {
+		conn.Release()
 	}
 	p, err := guess("CHL")
 	if err != nil || !slices.Equal(p.Guesses, []string{"ARG", "CHL"}) {
