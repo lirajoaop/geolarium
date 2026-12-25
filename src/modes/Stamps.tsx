@@ -56,7 +56,7 @@ function PendingRow({ state, gender, t }: Item) {
         <span className="flex-none text-[0.875rem] text-muted tabular-nums">{t.profile.progress(state.have, state.need)}</span>
       </p>
       <p className="mb-1.5 text-[0.875rem] text-muted">{titleGoal(t, state.title)}</p>
-      <Meter have={state.have} need={state.need} className="h-1.5" />
+      <Meter have={state.have} need={state.need} className="h-2" />
     </li>
   );
 }

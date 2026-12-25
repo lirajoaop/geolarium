@@ -31,7 +31,7 @@ import { loadRevealed, saveRevealed } from "@/lib/revealed";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { GLOBE_LOADING } from "@/globe/styles";
-import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, GROUP_TITLE, SWATCH } from "@/ui/styles";
+import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, GROUP_TITLE, METER_TRACK, SWATCH } from "@/ui/styles";
 import { answerInAtlas, FindPanel, FlagPanel, type AtlasPlay } from "./AtlasPlay";
 import { StandingSummary } from "./Profile";
 
@@ -121,7 +121,7 @@ function FacetRings({ boxes, view, label }: { boxes: Record<Facet, AtlasBox>; vi
 /** A thin bar filled by the share of countries discovered. */
 function ShareBar({ share }: { share: Share }) {
   return (
-    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-tile" aria-hidden="true">
+    <span className={`mt-1 block h-2 ${METER_TRACK}`} aria-hidden="true">
       <span
         className="block h-full rounded-full bg-fill"
         style={{ width: `${share.total ? (share.found / share.total) * 100 : 0}%` }}
