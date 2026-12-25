@@ -69,6 +69,7 @@ vi.mock("@supabase/supabase-js", () => ({
           server.listeners.forEach((listener) => listener("SIGNED_OUT"));
           return { error: null };
         },
+        initialize: async () => ({ error: null }),
         dispose: async () => {},
       },
       rpc: async (
@@ -532,6 +533,52 @@ describe("another tab changing account while this one waits for the last sync", 
     expect(server.calls).not.toContain("delete_account");
     expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bob@example.com" });
   });
+
+  it("does not lose the session of someone still signing in here", async () => {
+    const app = await open(signedInAs("ana"));
+    const left = app.signOut();
+    otherTab({ [AUTH_KEY]: null, [SIGNED_IN_KEY]: null });
+    // Bob's code is good, and the database takes a moment over the account that was here before.
+    server.takes = 1_000;
+    const signedInHere = app.verifyCode("bob@example.com", "123456");
+    await vi.advanceTimersByTimeAsync(100);
+    answer();
+    await left;
+    expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await signedInHere).toBe(true);
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bob@example.com" });
+  });
+});
+
+it("erases the account without the notice of a lost session when a sync finds it gone first", async () => {
+  const app = await open(signedInAs("ana"));
+  app.play();
+  await settle();
+  server.takes = 5_000;
+  const erased = app.deleteAccount();
+  // The last sync is over and the server is erasing the account.
+  await vi.advanceTimersByTimeAsync(6_000);
+  expect(server.calls).toContain("delete_account");
+  server.user = NO_USER;
+  page.dispatchEvent(new Event("visibilitychange"));
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(await erased).toBe(true);
+  expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+  expect(JSON.parse(storage.get(PROGRESS_KEY)!).sync).toBeUndefined();
+});
+
+it("starts each sign-in at the usual pace, however long the last one had been failing", async () => {
+  const app = await open(signedInAs("ana"));
+  server.refusal = { code: "54000", message: "progress quota exceeded" };
+  app.play();
+  await vi.advanceTimersByTimeAsync(60 * 60_000);
+  await app.signOut();
+  await app.verifyCode("bob@example.com", "123456");
+  await settle();
+  server.calls = [];
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(server.calls).toContain("push_progress");
 });
 
 describe("a page that was not told of another tab", () => {
@@ -558,6 +605,22 @@ describe("a page that was not told of another tab", () => {
     await settle();
     expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bia@example.com" });
     expect(server.events).toEqual([]);
+    expect(app.events()).toEqual(["bia1"]);
+  });
+
+  it.each(["signOut", "deleteAccount"] as const)("ends nothing of the new account with %s", async (leave) => {
+    const app = await open(signedInAs("ana"));
+    server.takes = 1_000;
+    const left = app[leave]();
+    await vi.advanceTimersByTimeAsync(100);
+    biaSignedIn();
+    server.takes = 0;
+    await settle();
+    if (leave === "deleteAccount") expect(await left).toBe(false);
+    await settle();
+    expect(server.calls).not.toContain("delete_account");
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bia@example.com" });
+    expect(JSON.parse(storage.get(AUTH_KEY)!).user.id).toBe("bia");
     expect(app.events()).toEqual(["bia1"]);
   });
 
