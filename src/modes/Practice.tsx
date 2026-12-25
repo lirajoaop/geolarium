@@ -14,21 +14,20 @@ import { nextReview, saveTrainingAnswer, TRAINABLE_FACETS, trainingQueue, type T
 import type { Locale } from "@/engine/types";
 import type { GlobeDot } from "@/globe/Globe";
 import { heatColor } from "@/globe/palette";
+import { GLOBE_LOADING } from "@/globe/styles";
 import { countryByNumeric, flagSrc, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { newStamp, updateProgress, useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
-import { BUTTON_PRIMARY, BUTTON_QUIET, TEXT_LINK } from "@/ui/styles";
+import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
-  loading: () => (
-    <div className="relative mx-auto aspect-square w-full max-w-[70dvh] max-h-[70dvh] rounded-full bg-ocean pointer-coarse:max-h-[48dvh]" />
-  ),
+  loading: () => <div className={GLOBE_LOADING} />,
 });
 
-const TARGET_COLOR = "var(--verdete)";
+const TARGET_COLOR = "var(--orb-known)";
 /** Enough zoom to make a small country visible while keeping its neighbours in view. */
 const MAX_ZOOM = 3;
 
@@ -103,8 +102,8 @@ export default function Practice({ locale }: { locale: Locale }) {
     const next = nextReview(cards, today, TRAINABLE_FACETS);
     const right = answers.filter(Boolean).length;
     return (
-      <section className="grid max-w-[36rem] gap-3 rounded-[1.25rem] border-2 border-line bg-panel p-5" aria-live="polite">
-        <h2 className="text-[1.75rem] font-extrabold">{answers.length ? t.practice.doneTitle : t.practice.emptyTitle}</h2>
+      <section className={`${GLASS} grid max-w-[36rem] gap-3 p-6 md:p-8`} aria-live="polite">
+        <h2 className={`${HEADLINE} text-[2rem] leading-[1.04]`}>{answers.length ? t.practice.doneTitle : t.practice.emptyTitle}</h2>
         {answers.length > 0 && <p className="text-muted">{t.practice.doneScore(right, answers.length)}</p>}
         <p>{next ? t.practice.nextReview(reviewWhen(t, next.day - today), next.count) : t.practice.emptyNew}</p>
         <p className="text-muted">{t.practice.freeNote}</p>
@@ -132,7 +131,7 @@ export default function Practice({ locale }: { locale: Locale }) {
     <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
       <div className="split:sticky split:top-4">
         {item.facet === "flag" ? (
-          <figure className="relative mx-auto max-w-[26rem] overflow-hidden rounded-xl border-2 border-ink">
+          <figure className="relative mx-auto max-w-[26rem] overflow-hidden rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass">
             {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
             <img
               src={flagSrc(country)}
@@ -146,23 +145,20 @@ export default function Practice({ locale }: { locale: Locale }) {
         )}
       </div>
 
-      <div>
-        {answers.length === 0 && !feedback && <p className="mb-3 text-muted">{t.practice.intro}</p>}
-        <p className="flex justify-between gap-4 text-[0.9375rem] text-muted tabular-nums">
-          <span>{t.practice.progress(done, total)}</span>
-          <span className={`font-bold ${box >= MASTERED_BOX ? "text-verdete" : ""}`}>
-            {t.facets[item.facet]} · {t.practice.boxLabel(box)}
-          </span>
-        </p>
-        <h2 className="mt-1 mb-3 text-[1.375rem] leading-[1.2] font-extrabold">{t.practice.ask[item.facet]}</h2>
+      <div className="grid min-w-0 grid-cols-1 gap-4">
+        <div className={`${GLASS} p-4 md:p-5`}>
+          {answers.length === 0 && !feedback && <p className="mb-3 text-muted">{t.practice.intro}</p>}
+          <p className="flex justify-between gap-4 text-[0.9375rem] text-muted tabular-nums">
+            <span>{t.practice.progress(done, total)}</span>
+            <span className={`font-semibold ${box >= MASTERED_BOX ? "text-verdete" : ""}`}>
+              {t.facets[item.facet]} · {t.practice.boxLabel(box)}
+            </span>
+          </p>
+          <h2 className="mt-1 mb-3 text-[1.5rem] leading-[1.15] font-semibold">{t.practice.ask[item.facet]}</h2>
 
-        {feedback ? (
-          <>
-            <section
-              className={`rounded-[1.25rem] border-2 bg-panel p-5 ${feedback.correct ? "border-verdete" : "border-line"}`}
-              aria-live="polite"
-            >
-              <h3 className="font-display text-[1.75rem] font-extrabold tracking-[-0.01em]">
+          {feedback ? (
+            <section className="border-t border-line pt-4" aria-live="polite">
+              <h3 className="font-display text-[1.75rem] font-semibold tracking-[-0.02em]">
                 {feedback.correct ? t.practice.right : t.practice.wrong(country.name[locale])}
               </h3>
               {!feedback.correct && feedback.guess && (
@@ -181,27 +177,27 @@ export default function Practice({ locale }: { locale: Locale }) {
                 </button>
               </div>
             </section>
-            {!feedback.correct && <CountryCard country={country} locale={locale} t={t} />}
-          </>
-        ) : (
-          <>
-            <GuessInput
-              key={`${item.countryId}:${item.facet}`}
-              locale={locale}
-              t={t.guess}
-              autoFocus={answers.length > 0}
-              onGuess={(guessed) => {
-                answer(guessed.id);
-                return null;
-              }}
-            />
-            <button type="button" className={`${BUTTON_QUIET} mt-4 w-full`} onClick={() => answer(null)}>
-              {t.practice.dontKnow}
-            </button>
-          </>
-        )}
+          ) : (
+            <>
+              <GuessInput
+                key={`${item.countryId}:${item.facet}`}
+                locale={locale}
+                t={t.guess}
+                autoFocus={answers.length > 0}
+                onGuess={(guessed) => {
+                  answer(guessed.id);
+                  return null;
+                }}
+              />
+              <button type="button" className={`${BUTTON_QUIET} mt-4 w-full`} onClick={() => answer(null)}>
+                {t.practice.dontKnow}
+              </button>
+            </>
+          )}
+        </div>
+        {feedback && !feedback.correct && <CountryCard country={country} locale={locale} t={t} />}
 
-        <p className="mt-6 border-t border-line pt-4 text-[0.9375rem] text-muted">
+        <p className="px-1 text-[0.9375rem] text-muted">
           {t.practice.freeNote}{" "}
           <Link href={ROUTES[locale].free} className={TEXT_LINK}>
             {t.practice.free}

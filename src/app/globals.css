@@ -35,12 +35,12 @@
   --tile-mark: #b4d6d6;
   --focus: #062f38;
   --error: #870a30;
-  /* Atlas: sand for what is being learned, then verdigris deepening with each Leitner box. */
-  --atlas-learning: #e6d6a8;
-  --atlas-1: #7cc0a8;
-  --atlas-2: #4c9e85;
-  --atlas-3: #2c7f67;
-  --atlas-4: #17594a;
+  /* Atlas: yellow for what is being learned, then green deepening with each Leitner box. */
+  --atlas-learning: #ffd257;
+  --atlas-1: #a9e8bd;
+  --atlas-2: #5fd79b;
+  --atlas-3: #16b877;
+  --atlas-4: #067a50;
   /* Atlas: undiscovered countries as blank paper with a dashed outline. */
   --blank: #fdfcf6;
   --blank-edge: #9fb2ac;
@@ -104,13 +104,13 @@
   --tile-mark: #1d6470;
   --focus: #eafcf8;
   --error: #ffd0d9;
-  --atlas-learning: #a08a52;
-  --atlas-1: #5fae93;
-  --atlas-2: #7fcbaf;
-  --atlas-3: #a2e1c9;
-  --atlas-4: #c8f6e4;
-  --blank: #16211f;
-  --blank-edge: #7f9a93;
+  --atlas-learning: #e0ad45;
+  --atlas-1: #2b9d80;
+  --atlas-2: #3cbf95;
+  --atlas-3: #55dfb0;
+  --atlas-4: #a6ffdc;
+  --blank: #2c3b47;
+  --blank-edge: #7ba3a8;
   --blank-edge-width: 1;
   --sky-middle: #0a5560;
   --sky-glow: transparent;
@@ -166,13 +166,13 @@
     --tile-mark: #1d6470;
     --focus: #eafcf8;
     --error: #ffd0d9;
-    --atlas-learning: #a08a52;
-    --atlas-1: #5fae93;
-    --atlas-2: #7fcbaf;
-    --atlas-3: #a2e1c9;
-    --atlas-4: #c8f6e4;
-    --blank: #16211f;
-    --blank-edge: #7f9a93;
+    --atlas-learning: #e0ad45;
+    --atlas-1: #2b9d80;
+    --atlas-2: #3cbf95;
+    --atlas-3: #55dfb0;
+    --atlas-4: #a6ffdc;
+    --blank: #2c3b47;
+    --blank-edge: #7ba3a8;
     --blank-edge-width: 1;
     --sky-middle: #0a5560;
     --sky-glow: transparent;
@@ -210,8 +210,6 @@
   --color-muted: var(--muted);
   --color-verdete: var(--verdete);
   --color-verdete-soft: var(--verdete-soft);
-  --color-on-verdete: var(--on-verdete);
-  --color-ocean: var(--ocean);
   --color-tile: var(--tile);
   --color-panel: var(--panel);
   --color-line: var(--line);
@@ -220,13 +218,8 @@
   --color-glass-edge: var(--glass-edge);
   --color-act: var(--act);
   --color-on-act: var(--on-act);
-  --color-act-lip: var(--act-lip);
   --color-fill: var(--fill);
   --color-error: var(--error);
-  --color-stamp-red: var(--stamp-red);
-  --color-stamp-green: var(--stamp-green);
-  --color-stamp-violet: var(--stamp-violet);
-  --color-stamp-blue: var(--stamp-blue);
   --color-stamp-paper: var(--stamp-paper);
   --shadow-glass: 0 18px 44px -18px var(--glass-shade), inset 0 1px 0 var(--glass-edge);
   --shadow-lip: 0 4px 0 var(--act-lip);

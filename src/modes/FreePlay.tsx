@@ -8,6 +8,7 @@ import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { useFreeRound } from "@/lib/free-round";
 import { ResultPanel } from "@/ui/ResultPanel";
+import { GLASS } from "@/ui/styles";
 import { FlagBoard } from "./Flag";
 import { HotColdBoard } from "./HotCold";
 
@@ -49,14 +50,14 @@ export default function FreePlay({ locale }: { locale: Locale }) {
     <>
       <p className="mb-4 max-w-[40rem] text-muted">{t.free.intro}</p>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div role="group" aria-label={t.free.modesLabel} className="flex rounded-xl border-[1.5px] border-line-strong p-1">
+        <div role="group" aria-label={t.free.modesLabel} className={`${GLASS} flex rounded-full! p-1`}>
           {FREE_MODES.map((m) => (
             <button
               key={m}
               type="button"
               aria-pressed={m === mode}
               onClick={() => m !== mode && next(m)}
-              className="min-h-11 cursor-pointer rounded-lg px-4 font-bold text-ink hover:bg-verdete-soft aria-pressed:bg-verdete aria-pressed:text-on-verdete"
+              className="min-h-11 cursor-pointer rounded-full px-4 font-semibold text-ink hover:bg-paper-deep aria-pressed:bg-act aria-pressed:text-on-act"
             >
               {t.modes[m].name}
             </button>

@@ -30,7 +30,7 @@ export function InfoTip({ label, text }: { label: string; text: string }) {
       <button
         type="button"
         // The ::after gives a bigger hit area than the drawn circle.
-        className="relative grid size-7 cursor-pointer place-items-center rounded-full border-[1.5px] border-line-strong bg-transparent font-[Georgia,serif] text-[0.9375rem] font-extrabold text-muted italic after:absolute after:-inset-2 after:content-[''] aria-expanded:border-ink aria-expanded:text-ink"
+        className="relative grid size-7 cursor-pointer place-items-center rounded-full border-[1.5px] border-line-strong bg-transparent font-[Georgia,serif] text-[0.9375rem] font-semibold text-muted italic after:absolute after:-inset-2 after:content-[''] aria-expanded:border-ink aria-expanded:text-ink"
         aria-label={label}
         aria-expanded={open}
         aria-controls={id}
@@ -38,7 +38,7 @@ export function InfoTip({ label, text }: { label: string; text: string }) {
       >
         i
       </button>
-      <span id={id} role="note" className="absolute top-[calc(100%-0.25rem)] left-0 z-20 w-max max-w-[min(20rem,100%)] rounded-[0.875rem] border-[1.5px] border-line-strong bg-panel px-3.5 py-2.5 text-[0.9375rem] leading-[1.4] text-ink shadow-[0_6px_20px_rgb(14_26_25/0.25)]" hidden={!open}>
+      <span id={id} role="note" className="absolute top-[calc(100%-0.25rem)] left-0 z-20 w-max max-w-[min(20rem,100%)] rounded-2xl border border-glass-edge bg-panel px-3.5 py-2.5 text-[0.9375rem] leading-[1.4] text-ink shadow-glass" hidden={!open}>
         {text}
       </span>
     </span>
