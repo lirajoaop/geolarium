@@ -3,12 +3,17 @@ package store
 import (
 	"context"
 	"errors"
+	"net"
 	"os"
+	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lirajoaop/geolarium/server/internal/daily"
 )
@@ -17,6 +22,12 @@ import (
 // (`npx supabase start`, then TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres).
 // Connections act as the daily_server role, so they also prove its grants are enough.
 func open(t *testing.T) (*Postgres, *pgxpool.Pool, string) {
+	t.Helper()
+	return openVia(t, nil)
+}
+
+// openVia is open with a dialer of the test's own.
+func openVia(t *testing.T, dial pgconn.DialFunc) (*Postgres, *pgxpool.Pool, string) {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -35,6 +46,10 @@ func open(t *testing.T) (*Postgres, *pgxpool.Pool, string) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		t.Fatal(err)
+	}
+	Configure(cfg)
+	if dial != nil {
+		cfg.ConnConfig.DialFunc = dial
 	}
 	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error {
 		_, err := c.Exec(ctx, "set role daily_server")
@@ -64,9 +79,123 @@ func TestAnswerIsFrozenOnFirstUse(t *testing.T) {
 	if err != nil || first != "BRA" {
 		t.Fatalf("got %q, %v", first, err)
 	}
-	again, err := s.Answer(ctx, daily.Flag, 90001, func() string { return "ARG" })
-	if err != nil || again != "BRA" {
-		t.Fatalf("the answer changed to %q (%v)", again, err)
+	// Another instance, or this one restarted, remembers nothing of its own.
+	other := NewPostgres(s.pool)
+	for range 2 {
+		again, err := other.Answer(ctx, daily.Flag, 90001, func() string { return "ARG" })
+		if err != nil || again != "BRA" {
+			t.Fatalf("the answer changed to %q (%v)", again, err)
+		}
+	}
+}
+
+// trips counts the round trips to the database: a write after a read begins one.
+type trips struct {
+	net.Conn
+	count   *atomic.Int32
+	waiting atomic.Bool
+}
+
+func (c *trips) Write(b []byte) (int, error) {
+	if !c.waiting.Swap(true) {
+		c.count.Add(1)
+	}
+	return c.Conn.Write(b)
+}
+
+func (c *trips) Read(b []byte) (int, error) {
+	n, err := c.Conn.Read(b)
+	if n > 0 {
+		c.waiting.Store(false)
+	}
+	return n, err
+}
+
+// The service and the database are far apart, so each round trip of a guess is time the player waits.
+func TestAGuessTakesTwoRoundTrips(t *testing.T) {
+	var count atomic.Int32
+	s, _, user := openVia(t, func(ctx context.Context, network, addr string) (net.Conn, error) {
+		conn, err := (&net.Dialer{}).DialContext(ctx, network, addr)
+		if err != nil {
+			return nil, err
+		}
+		return &trips{Conn: conn, count: &count}, nil
+	})
+	ctx := context.Background()
+	guess := func(day int, id string, status daily.Status) {
+		t.Helper()
+		answer, err := s.Answer(ctx, daily.Flag, day, func() string { return "BRA" })
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Update(ctx, user, daily.Flag, day, answer, func(p daily.Play) (daily.Play, error) {
+			p.Guesses, p.Status = append(p.Guesses, id), status
+			return p, nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The first round prepares the statements of the connection and reads the answer of the second one.
+	guess(90010, "ARG", daily.Playing)
+	guess(90010, "BRA", daily.Won)
+	guess(90011, "ARG", daily.Playing)
+
+	// Players pause between guesses for longer than the pool trusts an idle connection.
+	time.Sleep(1100 * time.Millisecond)
+	count.Store(0)
+	guess(90011, "CHL", daily.Playing)
+	if n := count.Load(); n != 2 {
+		t.Errorf("a guess took %d round trips, want 2", n)
+	}
+	count.Store(0)
+	guess(90011, "BRA", daily.Won)
+	if n := count.Load(); n != 2 {
+		t.Errorf("the guess that ends the round took %d round trips, want 2", n)
+	}
+}
+
+func TestAGuessSurvivesALostConnection(t *testing.T) {
+	s, admin, user := open(t)
+	ctx := context.Background()
+	guess := func(id string) (daily.Play, error) {
+		return s.Update(ctx, user, daily.Flag, 90012, "BRA", func(p daily.Play) (daily.Play, error) {
+			p.Guesses, p.Status = append(p.Guesses, id), daily.Playing
+			return p, nil
+		})
+	}
+	if _, err := guess("ARG"); err != nil {
+		t.Fatal(err)
+	}
+	// Every idle connection of the pool dies, as when the pooler restarts.
+	for _, conn := range s.pool.AcquireAllIdle(ctx) {
+		pid := conn.Conn().PgConn().PID()
+		conn.Release()
+		if _, err := admin.Exec(ctx, "select pg_terminate_backend($1, 5000)", pid); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, err := guess("CHL")
+	if err != nil || !slices.Equal(p.Guesses, []string{"ARG", "CHL"}) {
+		t.Fatalf("the guess after the loss: %+v %v", p, err)
+	}
+}
+
+func TestARefusedMoveLeavesTheConnectionUsable(t *testing.T) {
+	s, _, user := open(t)
+	ctx := context.Background()
+	boom := errors.New("rule broke")
+	for range 3 {
+		if _, err := s.Update(ctx, user, daily.Flag, 90013, "BRA", func(p daily.Play) (daily.Play, error) {
+			return p, boom
+		}); !errors.Is(err, boom) {
+			t.Fatalf("got %v", err)
+		}
+	}
+	if _, found, err := s.Play(ctx, user, daily.Flag, 90013); err != nil || found {
+		t.Fatalf("a refused first move left a round behind: found=%v err=%v", found, err)
+	}
+	if n := s.pool.Stat().NewConnsCount(); n > 2 {
+		t.Errorf("%d connections opened: refused moves are not giving theirs back", n)
 	}
 }
 

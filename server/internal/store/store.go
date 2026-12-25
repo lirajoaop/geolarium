@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -29,11 +31,45 @@ type Store interface {
 }
 
 // Postgres is the Store over a connection pool.
-type Postgres struct{ pool *pgxpool.Pool }
+type Postgres struct {
+	pool *pgxpool.Pool
+	// answers holds the stored answers already read, by round. They never change.
+	answers sync.Map
+}
 
 func NewPostgres(pool *pgxpool.Pool) *Postgres { return &Postgres{pool: pool} }
 
+// unchecked marks a context whose connection is taken without a ping.
+type unchecked struct{}
+
+// Configure sets a pool up for a database far from the service, where each
+// round trip is felt: one connection stays open, and callers that can start
+// over on a new connection skip the ping of an idle one.
+func Configure(cfg *pgxpool.Config) {
+	cfg.MinConns = max(cfg.MinConns, 1)
+	cfg.ShouldPing = func(ctx context.Context, p pgxpool.ShouldPingParams) bool {
+		return ctx.Value(unchecked{}) == nil && p.IdleDuration > time.Second
+	}
+}
+
+type round struct {
+	mode daily.Mode
+	day  int
+}
+
 func (s *Postgres) Answer(ctx context.Context, mode daily.Mode, day int, derive func() string) (string, error) {
+	if known, ok := s.answers.Load(round{mode, day}); ok {
+		return known.(string), nil
+	}
+	answer, err := s.storedAnswer(ctx, mode, day, derive)
+	if err != nil {
+		return "", err
+	}
+	s.answers.Store(round{mode, day}, answer)
+	return answer, nil
+}
+
+func (s *Postgres) storedAnswer(ctx context.Context, mode daily.Mode, day int, derive func() string) (string, error) {
 	var answer string
 	err := s.pool.QueryRow(ctx,
 		`select country_id from public.daily_answers where mode = $1 and day = $2`, string(mode), day).Scan(&answer)
@@ -69,82 +105,113 @@ func (s *Postgres) Play(ctx context.Context, user string, mode daily.Mode, day i
 
 func (s *Postgres) Update(ctx context.Context, user string, mode daily.Mode, day int, answer string,
 	rule func(daily.Play) (daily.Play, error)) (daily.Play, error) {
-	tx, err := s.pool.Begin(ctx)
+	conn, current, err := s.lock(ctx, user, mode, day)
 	if err != nil {
 		return daily.Play{}, err
 	}
-	defer tx.Rollback(ctx)
-
-	if _, err := tx.Exec(ctx,
-		`insert into public.daily_plays (user_id, mode, day) values ($1, $2, $3) on conflict do nothing`,
-		user, string(mode), day); err != nil {
-		return daily.Play{}, err
-	}
-	var current daily.Play
-	var status string
-	if err := tx.QueryRow(ctx,
-		`select guesses, hints, status, unranked from public.daily_plays
-		 where user_id = $1 and mode = $2 and day = $3 for update`,
-		user, string(mode), day).Scan(&current.Guesses, &current.Hints, &status, &current.Unranked); err != nil {
-		return daily.Play{}, err
-	}
-	current.Status = daily.Status(status)
+	defer release(ctx, conn)
 
 	next, err := rule(current)
 	if err != nil {
 		return current, err
 	}
-	justEnded := next.Finished() && !current.Finished()
-	// Frozen as the round ends, so a later change to the curve leaves past days alone.
-	// An unranked round is worth nothing: the server saw only part of it.
-	var points *int
-	if justEnded && !next.Unranked {
-		n := daily.Points(mode, next)
-		points = &n
-	}
-	if _, err := tx.Exec(ctx,
-		`update public.daily_plays
-		 set guesses = $4, hints = $5, status = $6, unranked = $8,
-		     finished_at = case when $7 then now() else finished_at end,
-		     points = case when $7 then $9 else points end
-		 where user_id = $1 and mode = $2 and day = $3`,
-		user, string(mode), day, next.Guesses, next.Hints, string(next.Status), justEnded, next.Unranked, points); err != nil {
-		return current, err
-	}
-	if justEnded && !next.Unranked {
-		if err := handToSync(ctx, tx, user, mode, day, next.RoundJSON(answer)); err != nil {
-			return current, fmt.Errorf("handing the round to the sync: %w", err)
-		}
-	}
-	if err := tx.Commit(ctx); err != nil {
+	if err := save(ctx, conn, user, mode, day, answer, current, next); err != nil {
 		return current, err
 	}
 	return next, nil
 }
 
+// lock begins a transaction that holds the player's round, creating it if
+// needed. A connection found dead is replaced once: nothing was saved on it.
+func (s *Postgres) lock(ctx context.Context, user string, mode daily.Mode, day int) (*pgxpool.Conn, daily.Play, error) {
+	conn, play, err := s.tryLock(context.WithValue(ctx, unchecked{}, true), user, mode, day)
+	if errors.Is(err, errConnLost) && ctx.Err() == nil {
+		conn, play, err = s.tryLock(ctx, user, mode, day)
+	}
+	return conn, play, err
+}
+
+var errConnLost = errors.New("connection lost")
+
+func (s *Postgres) tryLock(ctx context.Context, user string, mode daily.Mode, day int) (*pgxpool.Conn, daily.Play, error) {
+	conn, err := s.pool.Acquire(ctx)
+	if err != nil {
+		return nil, daily.Play{}, err
+	}
+	var p daily.Play
+	var status string
+	// One batch is one round trip.
+	batch := &pgx.Batch{}
+	batch.Queue(`begin`)
+	batch.Queue(`insert into public.daily_plays (user_id, mode, day) values ($1, $2, $3) on conflict do nothing`,
+		user, string(mode), day)
+	batch.Queue(`select guesses, hints, status, unranked from public.daily_plays
+		 where user_id = $1 and mode = $2 and day = $3 for update`,
+		user, string(mode), day).QueryRow(func(row pgx.Row) error {
+		return row.Scan(&p.Guesses, &p.Hints, &status, &p.Unranked)
+	})
+	if err := conn.SendBatch(ctx, batch).Close(); err != nil {
+		if conn.Conn().IsClosed() {
+			err = fmt.Errorf("%w: %w", errConnLost, err)
+		}
+		release(ctx, conn)
+		return nil, daily.Play{}, err
+	}
+	p.Status = daily.Status(status)
+	return conn, p, nil
+}
+
+// release gives a connection back to the pool, undoing a transaction left open.
+func release(ctx context.Context, conn *pgxpool.Conn) {
+	if pg := conn.Conn().PgConn(); !pg.IsClosed() && pg.TxStatus() != 'I' {
+		conn.Exec(ctx, `rollback`)
+	}
+	conn.Release()
+}
+
 // quotaExceeded is the error the row quota raises (private.enforce_progress_quota).
 const quotaExceeded = "54000"
 
-// handToSync copies a finished round to the player's synced rounds. A player
-// over their row quota keeps the play, which still ends: only the copy for
-// their other devices is skipped. The savepoint keeps that failure from
-// aborting the transaction.
-func handToSync(ctx context.Context, tx pgx.Tx, user string, mode daily.Mode, day int, round []byte) error {
-	sp, err := tx.Begin(ctx)
-	if err != nil {
-		return err
+// save writes the round after a move and commits. A ranked round that ends is
+// also copied to the player's synced rounds. A player over their row quota
+// keeps the play, which still ends: only the copy for their other devices is
+// skipped, back to the savepoint.
+func save(ctx context.Context, conn *pgxpool.Conn, user string, mode daily.Mode, day int, answer string,
+	current, next daily.Play) error {
+	justEnded := next.Finished() && !current.Finished()
+	ranked := justEnded && !next.Unranked
+	// Frozen as the round ends, so a later change to the curve leaves past days alone.
+	// An unranked round is worth nothing: the server saw only part of it.
+	var points *int
+	if ranked {
+		n := daily.Points(mode, next)
+		points = &n
 	}
-	_, err = sp.Exec(ctx,
-		`insert into public.daily_rounds (user_id, mode, day, round) values ($1, $2, $3, $4::jsonb)
-		 on conflict do nothing`,
-		user, string(mode), day, string(round))
+	batch := &pgx.Batch{}
+	batch.Queue(
+		`update public.daily_plays
+		 set guesses = $4, hints = $5, status = $6, unranked = $8,
+		     finished_at = case when $7 then now() else finished_at end,
+		     points = case when $7 then $9 else points end
+		 where user_id = $1 and mode = $2 and day = $3`,
+		user, string(mode), day, next.Guesses, next.Hints, string(next.Status), justEnded, next.Unranked, points)
+	if ranked {
+		batch.Queue(`savepoint played`)
+		batch.Queue(
+			`insert into public.daily_rounds (user_id, mode, day, round) values ($1, $2, $3, $4::jsonb)
+			 on conflict do nothing`,
+			user, string(mode), day, string(next.RoundJSON(answer)))
+	}
+	batch.Queue(`commit`)
+	err := conn.SendBatch(ctx, batch).Close()
+
 	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == quotaExceeded {
+	if ranked && errors.As(err, &pgErr) && pgErr.Code == quotaExceeded {
 		slog.Warn("round not synced: player over the row quota", "user", user, "mode", mode, "day", day)
-		return sp.Rollback(ctx)
+		if _, err := conn.Exec(ctx, `rollback to savepoint played`); err != nil {
+			return err
+		}
+		_, err = conn.Exec(ctx, `commit`)
 	}
-	if err != nil {
-		return err
-	}
-	return sp.Commit(ctx)
+	return err
 }
