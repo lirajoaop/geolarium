@@ -70,6 +70,11 @@ const (
 	codeLength   = 8
 )
 
+// validCode reports whether a code could be of a group.
+func validCode(code string) bool {
+	return len(code) == codeLength && strings.Trim(code, codeAlphabet) == ""
+}
+
 func newCode() (string, error) {
 	var b strings.Builder
 	for range codeLength {
@@ -109,6 +114,10 @@ func scanGroup(row pgx.CollectableRow) (Group, error) {
 	err := row.Scan(&g.ID, &g.Name, &g.Code, &g.Members, &g.Owner)
 	return g, err
 }
+
+// validID reports whether an id has the one form the service gives out. uuid.Validate
+// also takes others, and Postgres fails on some of them.
+func validID(id string) bool { return len(id) == 36 && uuid.Validate(id) == nil }
 
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
@@ -185,6 +194,9 @@ func (s *Postgres) List(ctx context.Context, user string) ([]Group, error) {
 
 func (s *Postgres) Invite(ctx context.Context, user, code string) (Invite, error) {
 	var i Invite
+	if !validCode(code) {
+		return i, ErrNoGroup
+	}
 	err := s.pool.QueryRow(ctx,
 		`select g.name, count(*), bool_or(m.user_id = $1)
 		 from public.groups g join public.group_members m on m.group_id = g.id
@@ -196,6 +208,9 @@ func (s *Postgres) Invite(ctx context.Context, user, code string) (Invite, error
 }
 
 func (s *Postgres) Join(ctx context.Context, user, code string) (g Group, err error) {
+	if !validCode(code) {
+		return Group{}, ErrNoGroup
+	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		refused := mayEnter(ctx, tx, user)
 		if refused != nil && !errors.Is(refused, ErrNoNickname) && !errors.Is(refused, ErrManyGroups) {
@@ -234,7 +249,7 @@ func (s *Postgres) Join(ctx context.Context, user, code string) (g Group, err er
 }
 
 func (s *Postgres) Leave(ctx context.Context, user, group string) error {
-	if uuid.Validate(group) != nil {
+	if !validID(group) {
 		return ErrNoGroup
 	}
 	tag, err := s.pool.Exec(ctx, `delete from public.group_members where group_id = $1 and user_id = $2`, group, user)
@@ -244,29 +259,65 @@ func (s *Postgres) Leave(ctx context.Context, user, group string) error {
 	return err
 }
 
-// asOwner runs a change to a group for its owner, with the group locked, and reads the group after it.
-func (s *Postgres) asOwner(ctx context.Context, user, group string, change func(pgx.Tx) error) (g Group, err error) {
-	if uuid.Validate(group) != nil {
+// ownGroup reads a group for its owner; anyone else is refused.
+func ownGroup(ctx context.Context, tx pgx.Tx, user, group string) (Group, error) {
+	g, err := groupOf(ctx, tx, user, group)
+	if err == nil && !g.Owner {
+		return Group{}, ErrNotOwner
+	}
+	return g, err
+}
+
+func changeCode(ctx context.Context, tx pgx.Tx, group string) error {
+	return withNewCode(ctx, tx, func(tx pgx.Tx, code string) error {
+		_, err := tx.Exec(ctx, `update public.groups set code = $2 where id = $1`, group, code)
+		return err
+	})
+}
+
+func (s *Postgres) Remove(ctx context.Context, user, group, member string) (g Group, err error) {
+	if !validID(group) {
+		return Group{}, ErrNoGroup
+	}
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// Before the member goes: removing the owner would hand the group to the next one.
+		if _, err := ownGroup(ctx, tx, user, group); err != nil {
+			return err
+		}
+		if !validID(member) {
+			return ErrNoMember
+		}
+		// The member first and then the group, which the trigger locks: the order of leaving and of
+		// erasing an account, so neither can deadlock with this. The owner leaves through Leave.
+		tag, err := tx.Exec(ctx,
+			`delete from public.group_members where id = $1 and group_id = $2 and user_id <> $3`, member, group, user)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrNoMember
+		}
+		if err := changeCode(ctx, tx, group); err != nil {
+			return err
+		}
+		g, err = ownGroup(ctx, tx, user, group)
+		return err
+	})
+	return g, err
+}
+
+func (s *Postgres) NewCode(ctx context.Context, user, group string) (g Group, err error) {
+	if !validID(group) {
 		return Group{}, ErrNoGroup
 	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `select 1 from public.groups where id = $1 for update`, group); err != nil {
 			return err
 		}
-		before, err := groupOf(ctx, tx, user, group)
-		if err != nil {
+		if _, err := ownGroup(ctx, tx, user, group); err != nil {
 			return err
 		}
-		if !before.Owner {
-			return ErrNotOwner
-		}
-		if err := change(tx); err != nil {
-			return err
-		}
-		if err := withNewCode(ctx, tx, func(tx pgx.Tx, code string) error {
-			_, err := tx.Exec(ctx, `update public.groups set code = $2 where id = $1`, group, code)
-			return err
-		}); err != nil {
+		if err := changeCode(ctx, tx, group); err != nil {
 			return err
 		}
 		g, err = groupOf(ctx, tx, user, group)
@@ -275,27 +326,8 @@ func (s *Postgres) asOwner(ctx context.Context, user, group string, change func(
 	return g, err
 }
 
-func (s *Postgres) Remove(ctx context.Context, user, group, member string) (Group, error) {
-	return s.asOwner(ctx, user, group, func(tx pgx.Tx) error {
-		if uuid.Validate(member) != nil {
-			return ErrNoMember
-		}
-		// The owner leaves through Leave.
-		tag, err := tx.Exec(ctx,
-			`delete from public.group_members where id = $1 and group_id = $2 and user_id <> $3`, member, group, user)
-		if err == nil && tag.RowsAffected() == 0 {
-			return ErrNoMember
-		}
-		return err
-	})
-}
-
-func (s *Postgres) NewCode(ctx context.Context, user, group string) (Group, error) {
-	return s.asOwner(ctx, user, group, func(pgx.Tx) error { return nil })
-}
-
 func (s *Postgres) Plays(ctx context.Context, user, group string, first, last int) ([]ranking.Member, []ranking.Play, error) {
-	if uuid.Validate(group) != nil {
+	if !validID(group) {
 		return nil, nil, ErrNoGroup
 	}
 	rows, _ := s.pool.Query(ctx,
