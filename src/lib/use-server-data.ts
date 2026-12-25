@@ -7,8 +7,8 @@ type Read<T> = { key: string; data?: T; failure?: ApiFailure };
 /**
  * What the server answers to `load`, read again when `key` changes, when the
  * player comes back to the page and on `reload`. After a failure the last
- * answer stays, with the failure beside it. Once answered with the `final`
- * failure, the window getting the focus no longer reads it.
+ * answer stays, with the failure beside it. The `final` failure takes the
+ * answer away, and the window getting the focus no longer reads it.
  */
 export function useServerData<T>(key: string, load: () => Promise<T>, final?: ApiFailure) {
   const [read, setRead] = useState<Read<T> | null>(null);
@@ -29,9 +29,10 @@ export function useServerData<T>(key: string, load: () => Promise<T>, final?: Ap
       }
       // Only the last request counts, and none once the page has moved on.
       if (mine !== last) return;
-      over = final !== undefined && next.failure === final;
+      const ended = final !== undefined && next.failure === final;
+      over = ended;
       setRereading(false);
-      setRead((now) => ("failure" in next && now?.key === key ? { ...now, failure: next.failure } : next));
+      setRead((now) => ("failure" in next && !ended && now?.key === key ? { ...now, failure: next.failure } : next));
     }
     const comeBack = () => {
       if (over) return;
@@ -42,6 +43,8 @@ export function useServerData<T>(key: string, load: () => Promise<T>, final?: Ap
     window.addEventListener("focus", comeBack);
     return () => {
       last = -1;
+      // Whatever runs this effect again, a page shown again included, starts with a read.
+      setRereading(true);
       window.removeEventListener("focus", comeBack);
     };
   }, [key, asked, final]);
