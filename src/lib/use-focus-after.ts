@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, type FocusEvent } from "react";
 
 /**
  * Moves the focus with `land` when a button that held it goes away, so a
@@ -17,6 +17,10 @@ export function useFocusAfter(gone: boolean, land: () => void) {
   return {
     onFocus: () => {
       held.current = true;
+    },
+    // Not called when React removes the button. When the window loses the focus, the button is still the active element.
+    onBlur: (event: FocusEvent) => {
+      if (document.activeElement !== event.currentTarget) held.current = false;
     },
   };
 }

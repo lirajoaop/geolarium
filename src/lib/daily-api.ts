@@ -33,7 +33,11 @@ export class DailyApiError extends Error {
   }
 }
 
-/** True when the server refused a day that is over: asking again gets the same. A day still to come is refused only until it begins. */
+/**
+ * True when the server refused a day that is over: it has no round of this
+ * player there, and gets one only from a move. A day still to come is refused
+ * only until it begins.
+ */
 export function isOver(error: unknown, day: number, today: number): boolean {
   return error instanceof DailyApiError && error.code === "closed" && day < today;
 }
