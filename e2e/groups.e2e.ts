@@ -11,6 +11,10 @@ const profile = (nickname: string) => ({ "geolarium:profile": { nickname, gender
 async function createGroup(page: Page, name: string, locale: Locale = "pt"): Promise<string> {
   const { groups } = CONTENT[locale];
   await page.goto(ROUTES[locale].groups);
+  await expect(page.getByLabel(groups.groupName)).toBeAttached();
+  // With a group already, the form is folded under it.
+  const another = page.getByText(groups.another);
+  if (await another.isVisible()) await another.click();
   await page.getByLabel(groups.groupName).fill(name);
   await page.getByRole("button", { name: groups.create }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
@@ -50,9 +54,9 @@ test("friends compare today's challenge, each after finishing it", async ({ brow
   await expect(bia).toHaveURL(ROUTES.pt.groups);
   await expect(row(bia, "Turma da escola", "Ana Lima")).toContainText(g.today.waiting);
 
-  await win(ana, 1);
+  await win(ana, 5);
   await ana.goto(ROUTES.pt.groups);
-  await expect(row(ana, "Turma da escola", "Ana Lima")).toContainText(/2 palpites, \d+ pontos/);
+  await expect(row(ana, "Turma da escola", "Ana Lima")).toContainText(/6 palpites, \d+ pontos/);
 
   // Bia still has the challenge ahead: she learns that Ana played, and nothing else.
   await bia.reload();
@@ -71,7 +75,7 @@ test("friends compare today's challenge, each after finishing it", async ({ brow
   await expect(lines).toHaveCount(2);
   await expect(lines.first()).toContainText("Bia Souza");
   await expect(lines.first()).toContainText("1 palpite,");
-  await expect(lines.nth(1)).toContainText("2 palpites,");
+  await expect(lines.nth(1)).toContainText("6 palpites,");
 
   await bia.getByRole("button", { name: g.periods.week }).click();
   await expect(bia.getByText(g.weekNote)).toBeVisible();
