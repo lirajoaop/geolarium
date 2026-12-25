@@ -25,7 +25,7 @@ never holds it. It reads and writes the same Postgres as Supabase (tables `daily
 | `DAILY_SECRET` | 32+ random characters; changing it changes the answers of days not asked yet |
 | `SUPABASE_URL` | Project URL; its `/auth/v1/.well-known/jwks.json` checks the tokens |
 | `SUPABASE_JWT_SECRET` | Optional, only for projects that still sign with a shared secret (HS256) |
-| `FLAGS_BASE_URL` | Where the site serves `<iso2>.svg`, e.g. `https://geolarium.vercel.app/flags` |
+| `FLAGS_BASE_URL` | Where the site serves `<iso2>.svg`, e.g. `https://geolarium.vercel.app/flags`. A new drawing there shows within an hour |
 | `ALLOWED_ORIGINS` | Comma-separated origins of the site (CORS); `*` is refused |
 | `PORT` | Defaults to 8080 |
 | `CLIENT_IP_HEADER` | Behind a proxy, the header holding the caller's address, e.g. `X-Forwarded-For` |
