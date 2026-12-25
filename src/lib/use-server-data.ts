@@ -7,15 +7,17 @@ type Read<T> = { key: string; data?: T; failure?: ApiFailure };
 /**
  * What the server answers to `load`, read again when `key` changes, when the
  * player comes back to the page and on `reload`. After a failure the last
- * answer stays, with the failure beside it.
+ * answer stays, with the failure beside it. Once answered with the `final`
+ * failure, coming back to the page no longer reads it.
  */
-export function useServerData<T>(key: string, load: () => Promise<T>) {
+export function useServerData<T>(key: string, load: () => Promise<T>, final?: ApiFailure) {
   const [read, setRead] = useState<Read<T> | null>(null);
   const [asked, setAsked] = useState(0);
   const ask = useEffectEvent(load);
 
   useEffect(() => {
     let last = 0;
+    let over = false;
     async function run() {
       const mine = ++last;
       let next: Read<T>;
@@ -25,15 +27,20 @@ export function useServerData<T>(key: string, load: () => Promise<T>) {
         next = { key, failure: failureOf(error) };
       }
       // Only the last request counts, and none once the page has moved on.
-      if (mine === last) setRead((now) => ("failure" in next && now?.key === key ? { ...now, failure: next.failure } : next));
+      if (mine !== last) return;
+      over = final !== undefined && next.failure === final;
+      setRead((now) => ("failure" in next && now?.key === key ? { ...now, failure: next.failure } : next));
     }
+    const comeBack = () => {
+      if (!over) void run();
+    };
     void run();
-    window.addEventListener("focus", run);
+    window.addEventListener("focus", comeBack);
     return () => {
       last = -1;
-      window.removeEventListener("focus", run);
+      window.removeEventListener("focus", comeBack);
     };
-  }, [key, asked]);
+  }, [key, asked, final]);
 
   const current = read?.key === key ? read : null;
   return {

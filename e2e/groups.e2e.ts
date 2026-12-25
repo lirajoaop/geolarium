@@ -104,6 +104,15 @@ test("whoever runs the group removes a member, and the old invite stops working"
 
   await bia.goto(`${INVITE_ROUTE.pt}/${code}`);
   await expect(bia.getByRole("heading", { name: g.inviteGone })).toBeVisible();
+  // Coming back to the page does not ask for the dead code again.
+  let asked = 0;
+  bia.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/v1/invites/")) asked++;
+  });
+  await bia.evaluate(() => window.dispatchEvent(new Event("focus")));
+  // Nothing to wait for: a request would have left well within this.
+  await bia.waitForTimeout(1000);
+  expect(asked).toBe(0);
 
   await ana.getByRole("button", { name: g.leave }).click();
   await expect(ana.getByText(g.leaveLast)).toBeVisible();
