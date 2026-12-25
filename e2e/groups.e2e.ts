@@ -283,8 +283,11 @@ test("with the server out of reach, the group stays on screen under one notice, 
     await route.continue();
   });
   const answered = page.waitForResponse((response) => isRanking(new URL(response.url())));
-  await retry.click();
+  await retry.press("Enter");
   await expect(alerts).toHaveCount(0);
+  // The button went away with the focus, which goes to the group and not to the top of the page.
+  const heading = board.getByRole("heading", { name: "Colegas", exact: true });
+  await expect(heading).toBeFocused();
   held.resolve();
   await answered;
   await expect(alerts).toHaveCount(0);
@@ -307,13 +310,25 @@ test("with the server out of reach, the group stays on screen under one notice, 
   await expect(board.getByRole("alert")).toHaveText(g.failures.offline!);
   await expect(alerts).toHaveCount(1);
   await page.unroute(groupRequests);
-  await board.getByRole("button", { name: g.retry }).click();
+  await board.getByRole("button", { name: g.retry }).press("Enter");
   await expect(alerts).toHaveCount(0);
+  await expect(heading).toBeFocused();
+
+  // A button the player had already left takes the focus nowhere when it goes away.
+  await loseServer();
+  await expect(retry).toHaveCount(1);
+  await retry.focus();
+  await retry.blur();
+  await page.unroute(groupRequests);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(alerts).toHaveCount(0);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(heading).not.toBeFocused();
 });
 
 test("a first read that fails shows only the message and the retry, which brings the group", async ({ browser, player }) => {
   const page = await player.device(browser, profile("Ana Lima"));
-  await createGroup(page, "Colegas");
+  const code = await createGroup(page, "Colegas");
 
   await page.route(groupRequests, (route) => route.abort());
   await page.reload();
@@ -327,9 +342,21 @@ test("a first read that fails shows only the message and the retry, which brings
   await expect(page.getByLabel(g.groupName)).toHaveCount(0);
 
   await page.unroute(groupRequests);
-  await retry.click();
+  await retry.press("Enter");
   await expect(row(page, "Colegas", "Ana Lima")).toBeVisible();
   await expect(main.getByRole("alert")).toHaveCount(0);
+  const heading = page.getByRole("heading", { name: "Colegas", exact: true });
+  await expect(heading).toBeFocused();
+
+  // The invite's retry leaves the focus on the group too, with no outline for who uses the mouse.
+  const inviteRequests = (url: URL) => url.pathname.startsWith("/v1/invites/");
+  await page.route(inviteRequests, (route) => route.abort());
+  await page.goto(`${INVITE_ROUTE.pt}/${code}`);
+  await expect(main.getByRole("alert")).toHaveText([g.failures.offline!]);
+  await page.unroute(inviteRequests);
+  await retry.click();
+  await expect(heading).toBeFocused();
+  expect(await heading.evaluate((element) => element.matches(":focus-visible"))).toBe(false);
 });
 
 test("another account signed in from another tab takes the group off the screen", async ({ browser, player, friend }) => {

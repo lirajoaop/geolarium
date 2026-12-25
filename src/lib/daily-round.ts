@@ -22,12 +22,12 @@ import { shareGrid, shareLevels, shareScore } from "@/engine/share";
 import type { Locale } from "@/engine/types";
 import type { GuessResult } from "@/modes/board";
 import { useAccount } from "./account";
-import { DailyApiError, dailyApi, SERVER_DAILY } from "./daily-api";
+import { DailyApiError, dailyApi, isOver, SERVER_DAILY } from "./daily-api";
 import { roundKm } from "./clues";
 import { countryIds } from "./game-data";
 import { readUntilDone } from "./read-retry";
 import { readProgress, updateProgress, useProgress } from "./store";
-import { useToday } from "./today";
+import { currentDay, useToday } from "./today";
 
 /**
  * The day of a daily mode's round. It turns over at midnight only while the
@@ -139,14 +139,19 @@ function useServerDailyRound(mode: PlayableMode) {
     );
   }
 
-  // Picks up the round another device (or an earlier visit) left on the server, trying until it is read.
+  // Picks up the round another device (or an earlier visit) left on the server, trying until it is read or its day is over.
   useEffect(() => {
     if (player === null) return;
     let cancelled = false;
     const stop = readUntilDone(async () => {
       const local = readProgress().daily[mode][day];
       if (local && local.status !== "playing") return;
-      await pull(() => cancelled);
+      try {
+        await pull(() => cancelled);
+      } catch (error) {
+        if (isOver(error, day, currentDay())) return;
+        throw error;
+      }
       if (!cancelled) setCheckedKey(roundKey);
     });
     return () => {

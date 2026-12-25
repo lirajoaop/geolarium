@@ -33,6 +33,15 @@ export class DailyApiError extends Error {
   }
 }
 
+/**
+ * True when the server refused a day that is over: it has no round of this
+ * player there, and gets one only from a move. A day still to come is refused
+ * only until it begins.
+ */
+export function isOver(error: unknown, day: number, today: number): boolean {
+  return error instanceof DailyApiError && error.code === "closed" && day < today;
+}
+
 const STATUS_CODES: Record<number, DailyFailure> = { 400: "bad_request", 401: "unauthorized", 403: "closed", 429: "rate_limited" };
 
 /** How long a read goes without an answer before it counts as offline. A move has no limit: it may have been taken. */
