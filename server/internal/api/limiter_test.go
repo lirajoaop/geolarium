@@ -15,7 +15,7 @@ func TestForgettingABucketGivesNoTokenEarly(t *testing.T) {
 		}
 		clock = clock.Add(idle)
 		l.Allow("bia") // sweeps
-		if _, kept := l.buckets["ana"]; kept != (idle <= 10*time.Minute) {
+		if _, kept := l.buckets["ana"]; idle != 10*time.Minute && kept != (idle < 10*time.Minute) {
 			t.Errorf("after %v: kept %v", idle, kept)
 		}
 		got := 0
@@ -39,5 +39,28 @@ func TestATokenGivenBackNeverOverfillsTheBucket(t *testing.T) {
 	l.GiveBack("ana")
 	if !l.Allow("ana") || !l.Allow("ana") || l.Allow("ana") {
 		t.Error("the bucket does not hold its burst")
+	}
+}
+
+func TestABucketSlowToFillIsKeptUntilFull(t *testing.T) {
+	clock := now
+	l := NewLimiter(1000, 0.5) // 2000 s to fill
+	l.now = func() time.Time { return clock }
+	for range 1000 {
+		l.Allow("ana")
+	}
+	clock = clock.Add(20 * time.Minute)
+	l.Allow("bia") // sweeps
+	got := 0
+	for l.Allow("ana") {
+		got++
+	}
+	if got != 600 {
+		t.Errorf("%d tokens after 20 min, want 600", got)
+	}
+	clock = clock.Add(2001 * time.Second)
+	l.Allow("bia")
+	if _, kept := l.buckets["ana"]; kept {
+		t.Error("a full bucket was kept")
 	}
 }

@@ -59,14 +59,14 @@ func (l *Limiter) GiveBack(client string) {
 	}
 }
 
-// sweep forgets clients whose bucket has been full for a while, so the map cannot grow forever.
+// sweep forgets clients whose bucket is full again, so the map cannot grow forever.
 func (l *Limiter) sweep(now time.Time) {
 	if now.Sub(l.lastSweep) < time.Minute {
 		return
 	}
 	l.lastSweep = now
 	for client, b := range l.buckets {
-		if now.Sub(b.at) > 10*time.Minute {
+		if b.tokens+now.Sub(b.at).Seconds()*l.rate >= l.burst {
 			delete(l.buckets, client)
 		}
 	}
