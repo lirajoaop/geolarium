@@ -123,6 +123,9 @@ test("an invite opened signed out is waiting after the sign-in", async ({ page, 
   await page.reload();
   await page.getByRole("link", { name: t.account.toInvite }).click();
   await expect(page.getByRole("heading", { name: "Família" })).toBeVisible();
+  // Opened, the invite is no longer offered.
+  await page.goto(ROUTES.pt.signin);
+  await expect(page.getByRole("link", { name: t.account.toProfile })).toBeVisible();
 });
 
 test("the groups fit from phones to desktops, with every button on one line", async ({ browser, player }) => {
@@ -158,7 +161,7 @@ test("the groups fit from phones to desktops, with every button on one line", as
   }
 });
 
-test("before the first guess, the daily says whether the round will count", async ({ page, browser, player }) => {
+test("before the first guess, the daily says whether the round will count", async ({ page, browser, player, friend }) => {
   const signedInPage = await player.device(browser);
   for (const mode of ["hotcold", "flag"] as const) {
     const [miss] = misses(await answerOf(mode, today()), 1);
@@ -181,4 +184,15 @@ test("before the first guess, the daily says whether the round will count", asyn
   await page.goto(ROUTES.pt.hotcold);
   await page.getByRole("link", { name: g.signInToCount }).click();
   await expect(page.getByLabel(t.account.email)).toBeVisible();
+
+  // The code by email is another test's business.
+  const { session } = await friend.signIn();
+  await store(page, signedIn(session));
+  await page.reload();
+  await page.getByRole("link", { name: t.account.toChallenge }).click();
+  await expect(page).toHaveURL(ROUTES.pt.hotcold);
+  await expect(page.getByRole("combobox", { name: t.guess.label })).toBeVisible();
+  // Back on the challenge, it is no longer offered.
+  await page.goto(ROUTES.pt.signin);
+  await expect(page.getByRole("link", { name: t.account.toProfile })).toBeVisible();
 });

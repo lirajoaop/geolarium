@@ -6,7 +6,8 @@ import { CONTENT, INVITE_ROUTE, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { Orb } from "@/globe/Orb";
 import { currentAccount, sendCode, useAccount, verifyCode, type CodeRequest } from "@/lib/account";
-import { GROUPS_ENABLED, rememberedInvite } from "@/lib/groups-api";
+import { rememberedDestination } from "@/lib/after-sign-in";
+import { GROUPS_ENABLED } from "@/lib/groups-api";
 import { CHALLENGE_ENABLED, prepareChallenge, solveChallenge } from "@/lib/turnstile";
 import { Balloon } from "@/ui/Balloon";
 import { Stamp } from "@/ui/Stamp";
@@ -168,17 +169,26 @@ export default function SignIn({ locale }: { locale: Locale }) {
     setError(null);
   }
 
+  /** The signed-in panel's button: back to what brought the player here, or else to the profile. */
+  function onward(): { href: string; label: string } {
+    const destination = rememberedDestination();
+    if (destination && "mode" in destination) return { href: ROUTES[locale][destination.mode], label: t.account.toChallenge };
+    if (destination && GROUPS_ENABLED) {
+      return { href: `${INVITE_ROUTE[locale]}/${encodeURIComponent(destination.invite)}`, label: t.account.toInvite };
+    }
+    return { href: ROUTES[locale].profile, label: t.account.toProfile };
+  }
+
   function panel() {
     if (account.status === "loading") return <p className="text-muted">{t.loading}</p>;
     if (account.status === "off") return <Heading title={scene.email} text={t.account.unavailable} />;
     if (account.status === "signed-in") {
-      // An invite brought the player here: it is what they came for.
-      const invite = GROUPS_ENABLED ? rememberedInvite() : null;
+      const { href, label } = onward();
       return (
         <>
           <Heading title={scene.signedIn} text={t.account.signedInAs(account.email)} />
-          <Link href={invite ? `${INVITE_ROUTE[locale]}/${encodeURIComponent(invite)}` : ROUTES[locale].profile} className={SUBMIT}>
-            {invite ? t.account.toInvite : t.account.toProfile}
+          <Link href={href} className={SUBMIT}>
+            {label}
           </Link>
         </>
       );

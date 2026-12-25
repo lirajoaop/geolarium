@@ -1041,6 +1041,63 @@ it("gives no token, instead of an outage, to a request whose session ended meanw
   expect(app.currentAccount()).toEqual(ended);
 });
 
+describe("the place to come back to after the sign-in", () => {
+  beforeEach(() => {
+    const tab = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => tab.get(key) ?? null,
+      setItem: (key: string, value: string) => void tab.set(key, value),
+      removeItem: (key: string) => void tab.delete(key),
+    });
+  });
+
+  /** A signed-out page where the player was on the way to a challenge, then signed in. */
+  async function cameFromFlag() {
+    const app = await open();
+    const destination = await import("./after-sign-in");
+    destination.rememberDestination({ mode: "flag" });
+    await app.verifyCode("ana@example.com", "123456");
+    await settle();
+    expect(destination.rememberedDestination()).toEqual({ mode: "flag" });
+    return { app, ...destination };
+  }
+
+  type App = Awaited<ReturnType<typeof open>>;
+
+  it.each([
+    ["the player signs out", (app: App) => app.signOut()],
+    ["the account is erased", (app: App) => app.deleteAccount()],
+    ["the session expires", () => otherTab({ [AUTH_KEY]: null, [SIGNED_IN_KEY]: null })],
+    ["another account takes over", () => otherTab(signedInAs("bia"))],
+  ])("is gone when %s", async (_, end) => {
+    const { app, rememberedDestination } = await cameFromFlag();
+    await end(app);
+    await settle();
+    expect(rememberedDestination()).toBe(null);
+  });
+
+  it("stays when remembered after signing out, for the next sign-in", async () => {
+    const { app, rememberDestination, rememberedDestination } = await cameFromFlag();
+    await app.signOut();
+    rememberDestination({ mode: "hotcold" });
+    await app.verifyCode("bia@example.com", "123456");
+    await settle();
+    expect(rememberedDestination()).toEqual({ mode: "hotcold" });
+  });
+
+  it("is not offered to another account when the sign-in ended while the page was away", async () => {
+    await cameFromFlag();
+    // The page loads again, already signed out.
+    storage.delete(AUTH_KEY);
+    storage.delete(SIGNED_IN_KEY);
+    const app = await open();
+    const { rememberedDestination } = await import("./after-sign-in");
+    await app.verifyCode("bia@example.com", "123456");
+    await settle();
+    expect(rememberedDestination()).toBe(null);
+  });
+});
+
 describe("signing out here", () => {
   it("ends without the notice, even when the client cannot load", async () => {
     server.loads = false;

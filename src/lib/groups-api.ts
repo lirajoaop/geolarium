@@ -86,23 +86,3 @@ export function codeIn(typed: string): string {
     return code;
   }
 }
-
-/** The invite a signed-out player was looking at, kept in this tab until they come back from signing in. */
-const INVITE_KEY = "geolarium:invite";
-
-export function rememberInvite(code: string | null) {
-  try {
-    if (code === null) sessionStorage.removeItem(INVITE_KEY);
-    else sessionStorage.setItem(INVITE_KEY, code);
-  } catch {
-    // Storage blocked: the player opens the link again.
-  }
-}
-
-export function rememberedInvite(): string | null {
-  try {
-    return sessionStorage.getItem(INVITE_KEY);
-  } catch {
-    return null;
-  }
-}
