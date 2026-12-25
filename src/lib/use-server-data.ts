@@ -44,6 +44,8 @@ export function useServerData<T>(key: string, load: () => Promise<T>, final?: Ap
 
   const current = read?.key === key ? read : null;
   return {
+    /** The latest answer as a whole: another one each time the server is heard. */
+    answer: current,
     data: current?.data,
     failure: current?.failure,
     reload: () => setAsked((n) => n + 1),

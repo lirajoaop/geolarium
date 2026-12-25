@@ -29,6 +29,8 @@ const row = (page: Page, group: string, nickname: string, period = g.periods.day
 /** The daily server's requests about groups, and none of the site's pages. */
 const groupRequests = (url: URL) => url.pathname.startsWith("/v1/groups");
 
+const isRanking = (url: URL) => url.pathname.endsWith("/ranking");
+
 /** Wins today's Hot/Cold after this many misses. */
 async function win(page: Page, missed: number) {
   const answer = await answerOf("hotcold", today());
@@ -222,30 +224,41 @@ test("before the first guess, the daily says whether the round will count", asyn
   await expect(page.getByRole("link", { name: t.account.toProfile })).toBeVisible();
 });
 
-test("with the server out of reach, the group stays on screen and each retry reads its part again", async ({ browser, player }) => {
+test("with the server out of reach, the group stays on screen under one notice, which reads it all again", async ({ browser, player }) => {
   const page = await player.device(browser, profile("Ana Lima"));
   const code = await createGroup(page, "Colegas");
   await expect(row(page, "Colegas", "Ana Lima")).toBeVisible();
 
   await page.route(groupRequests, (route) => route.abort());
+  const failed = [(url: URL) => url.pathname === "/v1/groups", isRanking].map((wanted) =>
+    page.waitForEvent("requestfailed", (request) => wanted(new URL(request.url()))),
+  );
   // The player comes back to the page, which reads it all again.
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await Promise.all(failed);
   const main = page.getByRole("main");
   const board = main.getByRole("region", { name: "Colegas", exact: true });
   const alerts = main.getByRole("alert");
   const retry = main.getByRole("button", { name: g.retry });
-  // The list of groups and the board are read apart, so each says that it failed.
-  await expect(alerts).toHaveText([g.failures.offline!, g.failures.offline!]);
-  await expect(retry).toHaveCount(2);
-  await expect(board.getByRole("alert")).toBeVisible();
+  // The list of groups and the board are read apart and failed alike: one notice, above the board.
+  await expect(alerts).toHaveText([g.failures.offline!]);
+  await expect(retry).toHaveCount(1);
+  await expect(board.getByRole("alert")).toHaveCount(0);
   await expect(row(page, "Colegas", "Ana Lima")).toBeVisible();
   await expect(board.getByText(code, { exact: true })).toBeVisible();
 
   await page.unroute(groupRequests);
-  // The list's comes first, above the board.
-  await retry.first().click();
-  await expect(alerts).toHaveCount(1);
-  await board.getByRole("button", { name: g.retry }).click();
+  // The board is answered after the list: the notice does not move into it meanwhile.
+  const held = Promise.withResolvers<void>();
+  await page.route(isRanking, async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+  const answered = page.waitForResponse((response) => isRanking(new URL(response.url())));
+  await retry.click();
+  await expect(alerts).toHaveCount(0);
+  held.resolve();
+  await answered;
   await expect(alerts).toHaveCount(0);
   await expect(row(page, "Colegas", "Ana Lima")).toBeVisible();
 });
