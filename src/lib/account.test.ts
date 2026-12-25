@@ -507,9 +507,9 @@ describe("another tab", () => {
 
   it("renewing the session changes nothing here", async () => {
     const app = await open(signedInAs("ana"));
-    const sameSignIn = app.watchSignIn();
+    const accountChanged = app.watchAccount();
     otherTab({ [AUTH_KEY]: { ...signedInAs("ana")[AUTH_KEY], access_token: "renewed" } });
-    expect(sameSignIn()).toBe(true);
+    expect(accountChanged()).toBe(false);
     expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "ana@example.com" });
   });
 
@@ -651,13 +651,13 @@ describe("a page that was not told of another tab", () => {
 
   it("does not renew the new account's token for a request of the last one", async () => {
     const app = await open(signedInAs("ana"));
-    const sameSignIn = app.watchSignIn();
-    expect(sameSignIn()).toBe(true);
+    const accountChanged = app.watchAccount();
+    expect(accountChanged()).toBe(false);
     biaSignedIn();
-    expect(sameSignIn()).toBe(false);
+    expect(accountChanged()).toBe(true);
     expect(await app.refreshedAccessToken()).toBe(null);
     expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "bia@example.com" });
-    expect(sameSignIn()).toBe(false);
+    expect(accountChanged()).toBe(true);
   });
 
   it("stops a long push halfway when the account changes", async () => {
@@ -763,6 +763,19 @@ describe("signing in after another account", () => {
     expect(JSON.parse(storage.get(AUTH_KEY)!).user.id).toBe("carol");
     expect(server.calls).not.toContain("signOut");
     expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "carol@example.com" });
+  });
+
+  it("shows nobody signed in when it cannot tell and the code had replaced another tab's account", async () => {
+    const app = await open({ [PROGRESS_KEY]: { version: 2, daily: { hotcold: {}, flag: {} }, events: [], sync: { owner: "ana", cursor: 0, events: [], rounds: [], skipped: 0 } } });
+    const bob = app.verifyCode("bob@example.com", "123456");
+    // Carol signs in elsewhere while Bob's code is on its way, and his session is stored over hers.
+    otherTab({ [SIGNED_IN_KEY]: true, [AUTH_KEY]: signedInAs("carol")[AUTH_KEY] });
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "carol@example.com" });
+    server.database = NO_NETWORK;
+    await settle();
+    expect(await bob).toBe(false);
+    expect(storage.has(AUTH_KEY)).toBe(false);
+    expect(app.currentAccount()).toEqual(ended);
   });
 
   it("does not sign in while it cannot tell", async () => {
@@ -1018,6 +1031,14 @@ describe("the profile", () => {
     await settle();
     expect(server.profiles).toEqual({ bia: named("Ana") });
   });
+});
+
+it("gives no token, instead of an outage, to a request whose session ended meanwhile", async () => {
+  const app = await open(signedInAs("ana"));
+  const token = app.accessToken();
+  otherTab({ [AUTH_KEY]: null, [SIGNED_IN_KEY]: null });
+  expect(await token).toBe(null);
+  expect(app.currentAccount()).toEqual(ended);
 });
 
 describe("signing out here", () => {

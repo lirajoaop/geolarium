@@ -5,17 +5,17 @@ const session = vi.hoisted(() => ({
   token: "old" as string | null,
   refreshed: "new" as string | null,
   unreachable: false,
-  /** Counts the sign-ins: another player's once it moves. */
-  signIn: 1,
+  /** Who the stored session belongs to; null once it ended. */
+  player: "ana" as string | null,
 }));
 
 vi.mock("./account", () => ({
   SessionUnreachable: class SessionUnreachable extends Error {},
   isSignedIn: () => session.signedIn,
   accessToken: async () => session.token,
-  watchSignIn: () => {
-    const mine = session.signIn;
-    return () => session.signIn === mine;
+  watchAccount: () => {
+    const mine = session.player;
+    return () => session.player !== null && session.player !== mine;
   },
   refreshedAccessToken: async () => {
     if (session.unreachable) {
@@ -51,6 +51,7 @@ async function api() {
 
 beforeEach(() => {
   session.signedIn = true;
+  session.player = "ana";
   session.token = "old";
   session.refreshed = "new";
   session.unreachable = false;
@@ -115,7 +116,7 @@ describe("dailyApi", () => {
 
   it("does not repeat a refused guess as the player who signed in meanwhile", async () => {
     const sent = serve(() => {
-      session.signIn++;
+      session.player = "bob";
       return json(401, { error: "unauthorized" });
     });
     const dailyApi = await api();
@@ -123,9 +124,27 @@ describe("dailyApi", () => {
     expect(sent.map((s) => s.auth)).toEqual(["Bearer old"]);
   });
 
+  it("tells a session that ended during the guess from a change of account", async () => {
+    serve(() => {
+      session.player = session.refreshed = null;
+      return json(401, { error: "unauthorized" });
+    });
+    const dailyApi = await api();
+    await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).rejects.toMatchObject({ code: "unauthorized" });
+  });
+
+  it("takes the answer to a guess whose player signed out meanwhile", async () => {
+    serve(() => {
+      session.player = null;
+      return json(200, reply);
+    });
+    const dailyApi = await api();
+    await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).resolves.toEqual(reply);
+  });
+
   it("keeps an answer that comes late from the player who signed in meanwhile", async () => {
     serve(() => {
-      session.signIn++;
+      session.player = "bob";
       return json(200, { ...reply, correct: true, status: "won" });
     });
     const dailyApi = await api();
@@ -135,8 +154,9 @@ describe("dailyApi", () => {
   it("takes the answer to an anonymous guess even if the player signs in meanwhile", async () => {
     session.signedIn = false;
     session.token = null;
+    session.player = null;
     serve(() => {
-      session.signIn++;
+      session.player = "bob";
       return json(200, reply);
     });
     const dailyApi = await api();

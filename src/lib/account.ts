@@ -484,8 +484,8 @@ export function resumeAccount() {
 
 /**
  * The signed-in player's access token, for servers that validate it; null
- * when signed out or offline. Throws `SessionUnreachable` if the sign-in ended
- * meanwhile, so a request of one player never goes out as another.
+ * when signed out or offline. Throws `SessionUnreachable` if another sign-in
+ * began meanwhile, so a request of one player never goes out as another.
  */
 export async function accessToken(): Promise<string | null> {
   if (!ACCOUNTS_ENABLED || !readJson<boolean>(SIGNED_IN_KEY)) return null;
@@ -499,14 +499,23 @@ export async function accessToken(): Promise<string | null> {
     // Offline: no token.
   }
   if (signIn === mine && changedElsewhere()) followOtherTab();
-  if (signIn !== mine) throw new SessionUnreachable();
-  return token;
+  if (signIn === mine) return token;
+  // Ended, with nobody in its place: there is no token to give.
+  if (!storedUser()) return null;
+  throw new SessionUnreachable();
 }
 
-/** Tells, from now on, whether the sign-in of this moment is still the one in this browser. */
-export function watchSignIn(): () => boolean {
-  const mine = signIn;
-  return () => signIn === mine && !changedElsewhere();
+/**
+ * Tells, from now on, whether another account took the place of the one of
+ * this moment. A sign-in that only ended leaves its progress here, for its
+ * late answers to be saved in.
+ */
+export function watchAccount(): () => boolean {
+  const mine = owner ?? storedUser()?.id;
+  return () => {
+    const user = storedUser();
+    return user !== null && user.id !== mine;
+  };
 }
 
 /** True on a device that signed in and has not signed out, whatever the state of its token. */
@@ -651,7 +660,10 @@ export async function verifyCode(email: string, code: string): Promise<boolean> 
     try {
       await keepErasedAccount(supabase, id);
     } catch {
-      if (current()) dropSession();
+      if (!current()) return false;
+      dropSession();
+      // Another tab's account was on screen, and this code's session had replaced its own.
+      if (owner) close(true);
       return false;
     }
     if (!current()) {

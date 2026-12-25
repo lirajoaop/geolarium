@@ -1,7 +1,7 @@
 import type { HintFact } from "@/engine/round";
 import type { GuessReply, ServerState } from "@/engine/server-round";
 import type { DailyMode } from "@/engine/types";
-import { accessToken, isSignedIn, refreshedAccessToken, SessionUnreachable, watchSignIn } from "./account";
+import { accessToken, isSignedIn, refreshedAccessToken, SessionUnreachable, watchAccount } from "./account";
 
 /**
  * The daily server. With its address set, the daily challenge is played
@@ -56,10 +56,10 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   // A signed-in device never plays anonymous: its round would split between
   // the server and this device. With no token it renews one, or stops.
   const signedIn = isSignedIn();
-  const sameSignIn = watchSignIn();
+  const accountChanged = watchAccount();
   /** One player's request is not repeated as another, nor its answer saved in the other's progress. */
   const checkPlayer = () => {
-    if (signedIn && !sameSignIn()) throw new DailyApiError("offline");
+    if (signedIn && accountChanged()) throw new DailyApiError("offline");
   };
   const token = signedIn ? ((await ask(accessToken)) ?? (await ask(refreshedAccessToken))) : null;
   if (signedIn && !token) throw new DailyApiError("unauthorized");
@@ -70,7 +70,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     if (response.status === 401 && token) {
       checkPlayer();
       const renewed = await ask(refreshedAccessToken);
-      if (renewed) checkPlayer();
+      checkPlayer();
       if (renewed) response = await send(method, path, body, renewed);
     }
   } catch {
