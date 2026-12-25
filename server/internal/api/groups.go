@@ -1,9 +1,12 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -136,19 +139,41 @@ func (s *server) createGroup(w http.ResponseWriter, r *http.Request, user string
 	s.replyGroup(w, http.StatusCreated, g, err)
 }
 
-// invite shows what a code leads to, so the player knows the group before joining.
-func (s *server) invite(w http.ResponseWriter, r *http.Request, user string) {
-	i, err := s.Groups.Invite(r.Context(), user, cleanCode(r.PathValue("code")))
+func newWrongCodes() *Limiter { return NewLimiter(10, 1.0/60) }
+
+// withCode asks the store about the code in the path; false when it was
+// refused, and answered. The player's token is spent before asking, so that
+// parallel requests cannot pass the limit, and given back unless the code was wrong.
+func withCode[T any](s *server, w http.ResponseWriter, r *http.Request, user string,
+	ask func(ctx context.Context, user, code string) (T, error)) (found T, ok bool) {
+	wait, ok := s.WrongCodes.Take(user)
+	if !ok {
+		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+		fail(w, http.StatusTooManyRequests, "rate_limited")
+		return found, false
+	}
+	found, err := ask(r.Context(), user, cleanCode(r.PathValue("code")))
+	if !errors.Is(err, store.ErrNoGroup) {
+		s.WrongCodes.GiveBack(user)
+	}
 	if err != nil {
 		s.groupError(w, err)
-		return
+		return found, false
 	}
-	reply(w, http.StatusOK, map[string]any{"name": i.Name, "members": i.Members, "joined": i.Joined})
+	return found, true
+}
+
+// invite shows what a code leads to, so the player knows the group before joining.
+func (s *server) invite(w http.ResponseWriter, r *http.Request, user string) {
+	if i, ok := withCode(s, w, r, user, s.Groups.Invite); ok {
+		reply(w, http.StatusOK, map[string]any{"name": i.Name, "members": i.Members, "joined": i.Joined})
+	}
 }
 
 func (s *server) join(w http.ResponseWriter, r *http.Request, user string) {
-	g, err := s.Groups.Join(r.Context(), user, cleanCode(r.PathValue("code")))
-	s.replyGroup(w, http.StatusOK, g, err)
+	if g, ok := withCode(s, w, r, user, s.Groups.Join); ok {
+		reply(w, http.StatusOK, groupJSON(g))
+	}
 }
 
 func (s *server) newCode(w http.ResponseWriter, r *http.Request, user string) {
