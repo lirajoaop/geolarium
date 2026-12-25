@@ -77,7 +77,8 @@ function useLocalDailyRound(mode: PlayableMode) {
   /** The box move today's round made on that card. */
   const step = progress ? boxStep(progress.events, target, MODE_FACET[mode], dailyEventId(mode, day)) : null;
 
-  return { day, round, limit, card, step, flagUrl: undefined as string | undefined, guess, surrender, hint };
+  const flagUrl = undefined as string | undefined;
+  return { day, round, limit, card, step, flagUrl, serverChecked: false, guess, surrender, hint };
 }
 
 /** The failure of a daily server call, as the board reports it. */
@@ -102,6 +103,10 @@ function useServerDailyRound(mode: PlayableMode) {
   const player = account.status === "signed-in" ? account.email : null;
   const signedIn = player !== null;
   const round = progress?.daily[mode][day] ?? newRound(HIDDEN_TARGET);
+  const roundKey = `${player} ${mode} ${day}`;
+  /** The key of the round last read from the server; dropped when the player, mode or day changes. */
+  const [checkedKey, setCheckedKey] = useState<string | null>(null);
+  if (checkedKey !== null && checkedKey !== roundKey) setCheckedKey(null);
 
   /** Applies a change to the round as it is when the server answers, not when the request left. */
   function change(next: (round: Round) => Round) {
@@ -134,11 +139,13 @@ function useServerDailyRound(mode: PlayableMode) {
     const local = readProgress().daily[mode][day];
     if (local && local.status !== "playing") return;
     let cancelled = false;
-    pull(() => cancelled);
+    pull(() => cancelled).then((read) => {
+      if (read && !cancelled) setCheckedKey(roundKey);
+    });
     return () => {
       cancelled = true;
     };
-    // `pull` only closes over `mode` and `day`.
+    // `pull` and `roundKey` depend on nothing but these.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player, mode, day]);
 
@@ -186,7 +193,9 @@ function useServerDailyRound(mode: PlayableMode) {
   const card = known ? progress?.cards[cardKey(round.target, MODE_FACET[mode])] : undefined;
   const step = progress && known ? boxStep(progress.events, round.target, MODE_FACET[mode], dailyEventId(mode, day)) : null;
 
-  return { day, round, limit, card, step, flagUrl: dailyApi.flagUrl(day) as string | undefined, guess, surrender, hint };
+  const flagUrl = dailyApi.flagUrl(day) as string | undefined;
+  const serverChecked = checkedKey === roundKey;
+  return { day, round, limit, card, step, flagUrl, serverChecked, guess, surrender, hint };
 }
 
 /** Today's round of a daily mode: kept by the daily server when one is configured, else by the browser. */
