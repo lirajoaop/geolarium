@@ -26,6 +26,7 @@ import type { GlobeArrow, GlobeBalloon, GlobePin } from "@/globe/Globe";
 import { BUTTON_QUIET, GLASS, GROUP_TITLE } from "@/ui/styles";
 import { GLOBE, HORIZON_GLOBE, SKY } from "@/globe/styles";
 import { guessMessage, useMoveMessage, type BoardProps } from "./board";
+import { RankedNotice } from "./RankedNotice";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
@@ -59,6 +60,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
       onGuess={guess}
       onHint={hint}
       onGiveUp={surrender}
+      notice={<RankedNotice locale={locale} round={round} />}
       introInTitle
       result={
         <ResultPanel
@@ -81,7 +83,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
 }
 
 /** One Hot/Cold round: the globe of guesses coloured by distance, the input and the ranked list. */
-export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, result, introInTitle }: BoardProps) {
+export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, notice, result, introInTitle }: BoardProps) {
   const t = CONTENT[locale];
   const [moveMessage, run] = useMoveMessage(t.guess);
   const overtime = inOvertime(round, limit);
@@ -224,6 +226,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
             <>
               {/* On a phone the daily page has the intro in a tip by the title, to keep the globe and the field in view. */}
               <p className={`${INTRO} ${introInTitle ? "max-split:hidden" : ""}`}>{t.hotcold.intro}</p>
+              {notice}
               <GuessInput
                 locale={locale}
                 t={t.guess}

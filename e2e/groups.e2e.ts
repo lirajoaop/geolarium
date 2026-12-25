@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { CONTENT, INVITE_ROUTE, ROUTES } from "@/content";
 import type { Locale } from "@/engine/types";
-import { answerOf, misses, send, today } from "./challenge";
+import { answerOf, misses, nameOf, send, today } from "./challenge";
 import { signedIn, store, test } from "./player";
 
 const t = CONTENT.pt;
@@ -156,4 +156,29 @@ test("the groups fit from phones to desktops, with every button on one line", as
       }
     }
   }
+});
+
+test("before the first guess, the daily says whether the round will count", async ({ page, browser, player }) => {
+  const signedInPage = await player.device(browser);
+  for (const mode of ["hotcold", "flag"] as const) {
+    const [miss] = misses(await answerOf(mode, today()), 1);
+    await signedInPage.goto(ROUTES.pt[mode]);
+    await expect(signedInPage.getByText(g.counts)).toBeVisible();
+    await send(signedInPage, miss);
+    await expect(signedInPage.getByRole("listitem").filter({ hasText: nameOf(miss) })).toBeVisible();
+    await expect(signedInPage.getByText(g.counts)).toHaveCount(0);
+
+    for (const locale of ["pt", "en"] as const) {
+      await page.goto(ROUTES[locale][mode]);
+      const link = page.getByRole("link", { name: CONTENT[locale].groups.signInToCount });
+      for (const width of [320, 375, 412, 768, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(link).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${locale} ${mode} at ${width} px`).toBe(width);
+      }
+    }
+  }
+  await page.goto(ROUTES.pt.hotcold);
+  await page.getByRole("link", { name: g.signInToCount }).click();
+  await expect(page.getByLabel(t.account.email)).toBeVisible();
 });

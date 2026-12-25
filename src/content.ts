@@ -330,6 +330,8 @@ const pt = {
   groups: {
     name: "Grupos",
     blurb: "O placar do diário entre você e seus amigos.",
+    counts: "Vale no ranking entre amigos",
+    signInToCount: "Entre para valer no ranking",
     unavailable: "Os grupos não estão disponíveis agora. Os desafios diários continuam normalmente.",
     signedOutTitle: "Jogue contra quem você conhece",
     signedOut: "Entre na sua conta para criar um grupo, convidar amigos e comparar os pontos do dia e da semana.",
@@ -820,6 +822,8 @@ const en: Content = {
   groups: {
     name: "Groups",
     blurb: "The daily challenge ranking between you and your friends.",
+    counts: "Counts in the friends' ranking",
+    signInToCount: "Sign in to count in the ranking",
     unavailable: "Groups are not available right now. The daily challenges go on as usual.",
     signedOutTitle: "Play against people you know",
     signedOut: "Sign in to create a group, invite friends and compare the points of the day and of the week.",

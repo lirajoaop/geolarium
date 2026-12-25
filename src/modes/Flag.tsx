@@ -24,6 +24,7 @@ import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
 import { BUTTON_QUIET, GLASS, GROUP_TITLE } from "@/ui/styles";
 import { guessMessage, useMoveMessage, type BoardProps } from "./board";
+import { RankedNotice } from "./RankedNotice";
 
 /** A tile of the flag veil, hatched. */
 const TILE =
@@ -55,6 +56,7 @@ export default function Flag({ locale }: { locale: Locale }) {
       onGuess={guess}
       onHint={hint}
       onGiveUp={surrender}
+      notice={<RankedNotice locale={locale} round={round} />}
       result={
         <ResultPanel
           round={round}
@@ -125,6 +127,7 @@ export function FlagBoard({
   onGuess,
   onHint,
   onGiveUp,
+  notice,
   result,
 }: BoardProps & { tileSeed: number | string; flagUrl?: string }) {
   const t = CONTENT[locale];
@@ -210,6 +213,7 @@ export function FlagBoard({
               <p className="mb-3 max-h-24 overflow-hidden text-muted transition-[max-height,opacity,margin] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:mb-0 max-split:in-data-keyboard:max-h-0 max-split:in-data-keyboard:opacity-0">
                 {t.flag.intro}
               </p>
+              {notice}
               <GuessInput
                 locale={locale}
                 t={t.guess}
