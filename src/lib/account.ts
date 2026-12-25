@@ -49,10 +49,10 @@ const DEBOUNCE_MS = 2000;
 /** How long signing out waits for the last sync: without an answer, the player leaves anyway. */
 const SIGN_OUT_MS = 4000;
 /** Coming back to a tab fires several events at once: they become one sync. */
-const WAKE_MS = 100;
+export const WAKE_MS = 100;
 /** Wait before a failed sync is tried again. It doubles with each failure, up to the longest. */
-const RETRY_MS = 10_000;
-const LONGEST_RETRY_MS = 5 * 60_000;
+export const RETRY_MS = 10_000;
+export const LONGEST_RETRY_MS = 5 * 60_000;
 /** How long a sync goes without an answer before the player is told the server is out of reach. It goes on trying. */
 const PATIENCE_MS = 8_000;
 

@@ -35,6 +35,9 @@ export class DailyApiError extends Error {
 
 const STATUS_CODES: Record<number, DailyFailure> = { 400: "bad_request", 401: "unauthorized", 403: "closed", 429: "rate_limited" };
 
+/** How long a read goes without an answer before it counts as offline. A move has no limit: it may have been taken. */
+const READ_MS = 15_000;
+
 async function send(method: string, path: string, body: unknown, token: string | null): Promise<Response> {
   return fetch(`${DAILY_API_URL}${path}`, {
     method,
@@ -44,6 +47,7 @@ async function send(method: string, path: string, body: unknown, token: string |
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: method === "GET" ? AbortSignal.timeout(READ_MS) : undefined,
   });
 }
 
@@ -55,6 +59,11 @@ async function ask(token: () => Promise<string | null>): Promise<string | null> 
     if (error instanceof SessionUnreachable) throw new DailyApiError("offline");
     throw error;
   }
+}
+
+/** An answer that stopped halfway is no answer; one that is not JSON is the server's fault. */
+function cutShort(error: unknown): never {
+  throw error instanceof SyntaxError ? error : new DailyApiError("offline");
 }
 
 /** One request to the daily server, as the signed-in player when there is one. */
@@ -83,7 +92,7 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
     throw new DailyApiError("offline");
   }
   if (response.ok) {
-    const reply = (response.status === 204 ? undefined : await response.json()) as T;
+    const reply = (response.status === 204 ? undefined : await response.json().catch(cutShort)) as T;
     checkPlayer();
     return reply;
   }

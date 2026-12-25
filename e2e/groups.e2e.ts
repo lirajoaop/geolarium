@@ -164,6 +164,20 @@ test("the groups fit from phones to desktops, with every button on one line", as
   }
 });
 
+test("a round that could not be read is read once the network is back", async ({ browser, player }) => {
+  const page = await player.device(browser);
+  await page.route("**/v1/daily/state*", (route) => route.abort());
+  const failed = page.waitForEvent("requestfailed", (request) => request.url().includes("/v1/daily/state"));
+  await page.goto(ROUTES.pt.hotcold);
+  await failed;
+  await expect(page.getByText(g.counts)).toBeAttached();
+  await expect(page.getByText(g.counts)).toBeHidden();
+  await page.unroute("**/v1/daily/state*");
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  // Sooner than the first timed retry, so the event is what brought the read.
+  await expect(page.getByText(g.counts)).toBeVisible({ timeout: 5_000 });
+});
+
 test("before the first guess, the daily says whether the round will count", async ({ page, browser, player, friend }) => {
   const signedInPage = await player.device(browser);
   // The claim waits for the server to say what it holds of the round.

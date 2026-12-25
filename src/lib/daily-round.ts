@@ -15,6 +15,7 @@ import {
   HIDDEN_TARGET,
   isPartial,
   roundFromState,
+  type ServerState,
 } from "@/engine/server-round";
 import { encodeResult } from "@/engine/result-code";
 import { shareGrid, shareLevels, shareScore } from "@/engine/share";
@@ -24,6 +25,7 @@ import { useAccount } from "./account";
 import { DailyApiError, dailyApi, SERVER_DAILY } from "./daily-api";
 import { roundKm } from "./clues";
 import { countryIds } from "./game-data";
+import { readUntilDone } from "./read-retry";
 import { readProgress, updateProgress, useProgress } from "./store";
 import { useToday } from "./today";
 
@@ -115,34 +117,41 @@ function useServerDailyRound(mode: PlayableMode) {
     });
   }
 
-  /** Brings in the round the server holds; false when it could not be read. */
-  async function pull(isCancelled = () => false): Promise<boolean> {
-    try {
-      const state = await dailyApi.state(mode, day);
-      const server = roundFromState(state);
-      if (server && !isCancelled()) change((now) => adoptServerRound(now, server, isPartial(state)));
-      return true;
-    } catch {
-      return false;
-    }
+  /** Brings in the round the server holds; rejects when it could not be read. An answer from before a guess made here is asked for again. */
+  async function pull(isCancelled = () => false) {
+    const played = () => readProgress().daily[mode][day]?.guesses.length;
+    let before: number | undefined;
+    let state: ServerState;
+    do {
+      before = played();
+      state = await dailyApi.state(mode, day);
+    } while (played() !== before && !isCancelled());
+    const server = roundFromState(state);
+    if (server && !isCancelled()) change((now) => adoptServerRound(now, server, isPartial(state)));
   }
 
   /** True when the server says the round already ended (on another device) and that round was brought in. */
   async function endedElsewhere(error: unknown): Promise<boolean> {
-    return signedIn && error instanceof DailyApiError && error.code === "finished" && (await pull());
+    if (!signedIn || !(error instanceof DailyApiError) || error.code !== "finished") return false;
+    return pull().then(
+      () => true,
+      () => false,
+    );
   }
 
-  // Picks up the round another device (or an earlier visit) left on the server.
+  // Picks up the round another device (or an earlier visit) left on the server, trying until it is read.
   useEffect(() => {
     if (player === null) return;
-    const local = readProgress().daily[mode][day];
-    if (local && local.status !== "playing") return;
     let cancelled = false;
-    pull(() => cancelled).then((read) => {
-      if (read && !cancelled) setCheckedKey(roundKey);
+    const stop = readUntilDone(async () => {
+      const local = readProgress().daily[mode][day];
+      if (local && local.status !== "playing") return;
+      await pull(() => cancelled);
+      if (!cancelled) setCheckedKey(roundKey);
     });
     return () => {
       cancelled = true;
+      stop();
       setCheckedKey(null);
     };
     // `pull` and `roundKey` depend on nothing but these.
