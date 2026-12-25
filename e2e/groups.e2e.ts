@@ -189,6 +189,8 @@ test("before the first guess, the daily says whether the round will count", asyn
   const { session } = await friend.signIn();
   await store(page, signedIn(session));
   await page.reload();
+  // The first sync redraws the page: past it, only the destination can change the button.
+  await page.waitForLoadState("networkidle");
   await page.getByRole("link", { name: t.account.toChallenge }).click();
   await expect(page).toHaveURL(ROUTES.pt.hotcold);
   await expect(page.getByRole("combobox", { name: t.guess.label })).toBeVisible();
