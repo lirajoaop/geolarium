@@ -108,13 +108,10 @@ describe("readUntilDone", () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
-  it("gives up when the player is not authorized", async () => {
-    const read = vi.fn(() => Promise.reject(new DailyApiError("unauthorized")));
+  it("goes on after a refused token, which the server may refuse only for a while", async () => {
+    const read = vi.fn(async () => {}).mockImplementationOnce(() => Promise.reject(new DailyApiError("unauthorized")));
     readUntilDone(read);
-    await pass(0);
-    comeBack();
-    await pass(60 * 60_000);
-    expect(read).toHaveBeenCalledTimes(1);
-    expect(vi.getTimerCount()).toBe(0);
+    await pass(10_000);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 });

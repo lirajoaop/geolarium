@@ -15,6 +15,7 @@ import {
   HIDDEN_TARGET,
   isPartial,
   roundFromState,
+  type ServerState,
 } from "@/engine/server-round";
 import { encodeResult } from "@/engine/result-code";
 import { shareGrid, shareLevels, shareScore } from "@/engine/share";
@@ -116,9 +117,15 @@ function useServerDailyRound(mode: PlayableMode) {
     });
   }
 
-  /** Brings in the round the server holds; rejects when it could not be read. */
+  /** Brings in the round the server holds; rejects when it could not be read. An answer from before a guess made here is asked for again. */
   async function pull(isCancelled = () => false) {
-    const state = await dailyApi.state(mode, day);
+    const played = () => readProgress().daily[mode][day]?.guesses.length;
+    let before: number | undefined;
+    let state: ServerState;
+    do {
+      before = played();
+      state = await dailyApi.state(mode, day);
+    } while (played() !== before && !isCancelled());
     const server = roundFromState(state);
     if (server && !isCancelled()) change((now) => adoptServerRound(now, server, isPartial(state)));
   }

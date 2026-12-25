@@ -35,6 +35,9 @@ export class DailyApiError extends Error {
 
 const STATUS_CODES: Record<number, DailyFailure> = { 400: "bad_request", 401: "unauthorized", 403: "closed", 429: "rate_limited" };
 
+/** How long a read goes without an answer before it counts as offline. A move has no limit: it may have been taken. */
+const READ_MS = 15_000;
+
 async function send(method: string, path: string, body: unknown, token: string | null): Promise<Response> {
   return fetch(`${DAILY_API_URL}${path}`, {
     method,
@@ -44,6 +47,7 @@ async function send(method: string, path: string, body: unknown, token: string |
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: method === "GET" ? AbortSignal.timeout(READ_MS) : undefined,
   });
 }
 

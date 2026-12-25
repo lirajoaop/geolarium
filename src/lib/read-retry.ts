@@ -1,10 +1,9 @@
 import { LONGEST_RETRY_MS, RETRY_MS, WAKE_MS } from "./account";
-import { DailyApiError } from "./daily-api";
 
 /**
  * Runs `read` at once and, while it fails, again after a growing wait and when
  * the network or the player comes back, one at a time. It ends with the first
- * success or an `unauthorized` failure. Returns what stops it.
+ * success. Returns what stops it before that.
  */
 export function readUntilDone(read: () => Promise<void>): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -39,9 +38,8 @@ export function readUntilDone(read: () => Promise<void>): () => void {
     try {
       await read();
       stop();
-    } catch (error) {
+    } catch {
       if (stopped) return;
-      if (error instanceof DailyApiError && error.code === "unauthorized") return stop();
       if (woken) return readIn(WAKE_MS);
       readIn(retryMs);
       retryMs = Math.min(retryMs * 2, LONGEST_RETRY_MS);

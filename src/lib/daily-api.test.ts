@@ -71,6 +71,24 @@ describe("dailyApi", () => {
     expect(sent.map((s) => s.body?.prior)).toEqual([5, 6, 3]);
   });
 
+  it("gives up on a read without an answer, and never on a move", async () => {
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
+    const answer = Promise.withResolvers<Response>();
+    vi.stubGlobal("fetch", (_url: string, { signal }: RequestInit) => {
+      signal?.addEventListener("abort", () => answer.reject(signal.reason));
+      return signal ? answer.promise : Promise.resolve(json(200, reply));
+    });
+    const dailyApi = await api();
+    await dailyApi.guess("hotcold", 151, "ARG", 0);
+    expect(timeout).not.toHaveBeenCalled();
+    const read = dailyApi.state("hotcold", 151);
+    await vi.waitFor(() => expect(timeout).toHaveBeenCalledOnce());
+    limit.abort();
+    await expect(read).rejects.toMatchObject({ code: "offline" });
+    timeout.mockRestore();
+  });
+
   it("renews an expired session and plays on with the new token", async () => {
     const sent = serve((s) => (s.auth === "Bearer old" ? json(401, { error: "unauthorized" }) : json(200, reply)));
     const dailyApi = await api();
