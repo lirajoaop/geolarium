@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useImperativeHandle, useState, type Ref } from "react";
 import { CONTENT, INVITE_ROUTE, ROUTES, type Content, type PlayableMode } from "@/content";
 import { TITLES } from "@/engine/titles";
 import type { Progress } from "@/engine/progress";
 import type { Locale } from "@/engine/types";
+import { boardNotice } from "@/lib/board-notice";
+import type { ApiFailure } from "@/lib/daily-api";
 import { groupsApi, type Board, type BoardRow, type Group, type Period } from "@/lib/groups-api";
 import { titleName } from "@/lib/standing";
 import { readProgress, useProgress } from "@/lib/store";
@@ -142,22 +144,33 @@ function Manage({ group, rows, t, onChange, onLeave }: { group: Group; rows: Boa
   );
 }
 
+export type BoardHandle = { reload: () => void };
+
 /** A group's ranking for today or for the week, its invite and what the player can change. */
 export default function GroupBoard({
   locale,
   group,
+  listFailure,
   onChange,
   onLeave,
+  ref,
 }: {
   locale: Locale;
   group: Group;
+  /** Why the page's list of groups was not read, which the page says itself. */
+  listFailure: ApiFailure | undefined;
+  ref: Ref<BoardHandle>;
   onChange: (group: Group) => void;
   onLeave: () => void;
 }) {
   const t = CONTENT[locale];
   const g = t.groups;
   const [period, setPeriod] = useState<Period>("day");
-  const { data: board, failure, reload } = useServerData(`${group.id}:${period}`, () => readBoard(group.id, period));
+  const { answer, data: board, failure, rereading, reload } = useServerData(`${group.id}:${period}`, () => readBoard(group.id, period));
+  useImperativeHandle(ref, () => ({ reload }));
+  const [covered, setCovered] = useState<typeof answer>(null);
+  const notice = boardNotice(answer, listFailure, covered, rereading);
+  if (notice.covered !== covered) setCovered(notice.covered);
   const { name, code } = group;
   const rows = board?.members;
   const changed = (group: Group) => {
@@ -189,15 +202,15 @@ export default function GroupBoard({
         </div>
       </div>
 
-      {failure && (
+      {notice.failure && (
         <div className="px-4 pb-4 md:px-6">
-          <Failure failure={failure} t={t} />
+          <Failure failure={notice.failure} t={t} />
           <button type="button" onClick={reload} className={`${BUTTON_QUIET} mt-3`}>
             {g.retry}
           </button>
         </div>
       )}
-      {!board && !failure && <p className="px-4 pb-4 text-muted md:px-6">{t.loading}</p>}
+      {!board && !notice.failure && (!failure || rereading) && <p className="px-4 pb-4 text-muted md:px-6">{t.loading}</p>}
       {board && (
         <>
           {period === "week" && <p className="px-4 pb-3 text-[0.9375rem] text-muted md:px-6">{g.weekNote}</p>}

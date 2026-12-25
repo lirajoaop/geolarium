@@ -20,7 +20,7 @@ const TITLE = `${HEADLINE} mt-1 text-[1.8125rem] leading-[1.06] break-words md:t
 function Invitation({ locale, code, t }: { locale: Locale; code: string; t: Content }) {
   const g = t.groups;
   const router = useRouter();
-  const { data: invite, failure, reload } = useServerData(`invite:${code}`, () => groupsApi.invite(code));
+  const { data: invite, failure, reload } = useServerData(`invite:${code}`, () => groupsApi.invite(code), "no_group");
   const joining = useRequest();
   // It has been followed: signing in again later does not bring the player back here.
   useEffect(() => reachDestination("invite"), []);
@@ -35,7 +35,7 @@ function Invitation({ locale, code, t }: { locale: Locale; code: string; t: Cont
       },
     );
 
-  if (!invite && failure === "no_group") {
+  if (failure === "no_group") {
     return (
       <>
         <h1 className={TITLE}>{g.inviteGone}</h1>

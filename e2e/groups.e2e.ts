@@ -29,6 +29,9 @@ const row = (page: Page, group: string, nickname: string, period = g.periods.day
 /** The daily server's requests about groups, and none of the site's pages. */
 const groupRequests = (url: URL) => url.pathname.startsWith("/v1/groups");
 
+const isList = (url: URL) => url.pathname === "/v1/groups";
+const isRanking = (url: URL) => url.pathname.endsWith("/ranking");
+
 /** Wins today's Hot/Cold after this many misses. */
 async function win(page: Page, missed: number) {
   const answer = await answerOf("hotcold", today());
@@ -93,6 +96,9 @@ test("whoever runs the group removes a member, and the old invite stops working"
   await bia.getByLabel(g.code).fill(code.toLowerCase());
   await bia.getByRole("button", { name: g.join }).click();
   await expect(row(bia, "Vizinhos", "Bia Souza")).toBeVisible();
+  const invite = await bia.context().newPage();
+  await invite.goto(`${INVITE_ROUTE.pt}/${code}`);
+  await expect(invite.getByRole("heading", { name: "Vizinhos" })).toBeVisible();
 
   await ana.reload();
   await ana.getByText(g.manage).click();
@@ -102,8 +108,21 @@ test("whoever runs the group removes a member, and the old invite stops working"
   await expect(row(ana, "Vizinhos", "Bia Souza")).toHaveCount(0);
   await expect(ana.getByText(code)).toHaveCount(0);
 
+  // The invite was open when its code was replaced: coming back to it says so.
+  await invite.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(invite.getByRole("heading", { name: g.inviteGone })).toBeVisible();
+
   await bia.goto(`${INVITE_ROUTE.pt}/${code}`);
   await expect(bia.getByRole("heading", { name: g.inviteGone })).toBeVisible();
+  // Coming back to the page does not ask for the dead code again.
+  let asked = 0;
+  bia.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/v1/invites/")) asked++;
+  });
+  await bia.evaluate(() => window.dispatchEvent(new Event("focus")));
+  // Nothing to wait for: a request would have left well within this.
+  await bia.waitForTimeout(1000);
+  expect(asked).toBe(0);
 
   await ana.getByRole("button", { name: g.leave }).click();
   await expect(ana.getByText(g.leaveLast)).toBeVisible();
@@ -227,32 +246,65 @@ test("before the first guess, the daily says whether the round will count", asyn
   await expect(page.getByRole("link", { name: t.account.toProfile })).toBeVisible();
 });
 
-test("with the server out of reach, the group stays on screen and each retry reads its part again", async ({ browser, player }) => {
+test("with the server out of reach, the group stays on screen under one notice, which reads it all again", async ({ browser, player }) => {
   const page = await player.device(browser, profile("Ana Lima"));
   const code = await createGroup(page, "Colegas");
   await expect(row(page, "Colegas", "Ana Lima")).toBeVisible();
 
-  await page.route(groupRequests, (route) => route.abort());
-  // The player comes back to the page, which reads it all again.
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const failed = (wanted: (url: URL) => boolean) => page.waitForEvent("requestfailed", (request) => wanted(new URL(request.url())));
+  /** The server goes away and the player comes back to the page, which reads it all again. */
+  async function loseServer() {
+    await page.route(groupRequests, (route) => route.abort());
+    const both = Promise.all([failed(isList), failed(isRanking)]);
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await both;
+  }
+  await loseServer();
   const main = page.getByRole("main");
   const board = main.getByRole("region", { name: "Colegas", exact: true });
   const alerts = main.getByRole("alert");
   const retry = main.getByRole("button", { name: g.retry });
-  // The list of groups and the board are read apart, so each says that it failed.
-  await expect(alerts).toHaveText([g.failures.offline!, g.failures.offline!]);
-  await expect(retry).toHaveCount(2);
-  await expect(board.getByRole("alert")).toBeVisible();
+  // The list of groups and the board are read apart and failed alike: one notice, above the board.
+  await expect(alerts).toHaveText([g.failures.offline!]);
+  await expect(retry).toHaveCount(1);
+  await expect(board.getByRole("alert")).toHaveCount(0);
   await expect(row(page, "Colegas", "Ana Lima")).toBeVisible();
   await expect(board.getByText(code, { exact: true })).toBeVisible();
 
   await page.unroute(groupRequests);
-  // The list's comes first, above the board.
-  await retry.first().click();
-  await expect(alerts).toHaveCount(1);
-  await board.getByRole("button", { name: g.retry }).click();
+  // The board is answered after the list: the notice does not move into it meanwhile.
+  const held = Promise.withResolvers<void>();
+  await page.route(isRanking, async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+  const answered = page.waitForResponse((response) => isRanking(new URL(response.url())));
+  await retry.click();
+  await expect(alerts).toHaveCount(0);
+  held.resolve();
+  await answered;
   await expect(alerts).toHaveCount(0);
   await expect(row(page, "Colegas", "Ana Lima")).toBeVisible();
+
+  // This time only the list comes back, after the board failed again: the board says so itself.
+  await page.unroute(isRanking);
+  await loseServer();
+  await expect(alerts).toHaveCount(1);
+  await expect(board.getByRole("alert")).toHaveCount(0);
+  const listHeld = Promise.withResolvers<void>();
+  await page.route(isList, async (route) => {
+    await listHeld.promise;
+    await route.continue();
+  });
+  const boardFailed = failed(isRanking);
+  await retry.click();
+  await boardFailed;
+  listHeld.resolve();
+  await expect(board.getByRole("alert")).toHaveText(g.failures.offline!);
+  await expect(alerts).toHaveCount(1);
+  await page.unroute(groupRequests);
+  await board.getByRole("button", { name: g.retry }).click();
+  await expect(alerts).toHaveCount(0);
 });
 
 test("a first read that fails shows only the message and the retry, which brings the group", async ({ browser, player }) => {

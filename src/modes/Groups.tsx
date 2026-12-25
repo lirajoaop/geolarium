@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { use } from "react";
+import { use, useRef } from "react";
 import { browser } from "react-dom";
 import { CONTENT, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
@@ -10,7 +10,7 @@ import { chooseGroup, chosenGroup, useChosenGroup } from "@/lib/chosen-group";
 import { groupsApi, GROUPS_ENABLED, type Group } from "@/lib/groups-api";
 import { useServerData } from "@/lib/use-server-data";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE } from "@/ui/styles";
-import GroupBoard from "./GroupBoard";
+import GroupBoard, { type BoardHandle } from "./GroupBoard";
 import { EnterForms, Failure } from "./GroupForms";
 
 const TITLE = `${HEADLINE} text-[1.625rem] leading-[1.08] md:text-[2.25rem]`;
@@ -22,6 +22,7 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
     return { groups: await groupsApi.list(), chosenBefore };
   });
   const chosen = useChosenGroup();
+  const board = useRef<BoardHandle>(null);
   // Next.js keeps this page while the player follows an invite: the list from before does not have that group yet.
   const outdated = data && chosen !== data.chosenBefore && !data.groups.some(({ id }) => id === chosen);
 
@@ -29,6 +30,13 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
   function entered(group: Group) {
     chooseGroup(group.id);
     show([...(data?.groups.filter(({ id }) => id !== group.id) ?? []), group]);
+    // The group may be the one already on screen, with a board that was not read.
+    board.current?.reload();
+  }
+  /** The list's notice speaks for the board too when both failed alike, so its button reads both. */
+  function readAgain() {
+    reload();
+    board.current?.reload();
   }
 
   if (!data || (outdated && !failure)) {
@@ -46,7 +54,7 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
   const notRead = failure && (
     <div className={`${GLASS} px-4 pt-1 pb-4 md:px-6`}>
       <Failure failure={failure} t={t} />
-      <button type="button" onClick={reload} className={`${BUTTON_QUIET} mt-3`}>
+      <button type="button" onClick={readAgain} className={`${BUTTON_QUIET} mt-3`}>
         {g.retry}
       </button>
     </div>
@@ -82,8 +90,10 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
       )}
       <GroupBoard
         key={shown.id}
+        ref={board}
         locale={locale}
         group={shown}
+        listFailure={failure}
         onChange={(group) => show(groups.map((one) => (one.id === group.id ? group : one)))}
         onLeave={() => show(groups.filter((one) => one !== shown))}
       />
