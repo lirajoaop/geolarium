@@ -97,7 +97,10 @@ function useServerDailyRound(mode: PlayableMode) {
   const limit = GUESS_LIMIT[mode];
   const day = useRoundDay(mode);
   const progress = useProgress();
-  const signedIn = useAccount().status === "signed-in";
+  const account = useAccount();
+  /** Who is signed in: another tab may change the account without signing out. */
+  const player = account.status === "signed-in" ? account.email : null;
+  const signedIn = player !== null;
   const round = progress?.daily[mode][day] ?? newRound(HIDDEN_TARGET);
 
   /** Applies a change to the round as it is when the server answers, not when the request left. */
@@ -127,7 +130,7 @@ function useServerDailyRound(mode: PlayableMode) {
 
   // Picks up the round another device (or an earlier visit) left on the server.
   useEffect(() => {
-    if (!signedIn) return;
+    if (player === null) return;
     const local = readProgress().daily[mode][day];
     if (local && local.status !== "playing") return;
     let cancelled = false;
@@ -137,7 +140,7 @@ function useServerDailyRound(mode: PlayableMode) {
     };
     // `pull` only closes over `mode` and `day`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, mode, day]);
+  }, [player, mode, day]);
 
   async function guess(id: string): Promise<GuessResult> {
     const now = readProgress().daily[mode][day] ?? newRound(HIDDEN_TARGET);

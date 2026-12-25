@@ -45,6 +45,8 @@ const SIGNED_IN_KEY = "geolarium:signed-in";
 const AUTH_KEY = "geolarium:auth";
 /** Wait after a change before syncing, so a burst of answers goes in one push. */
 const DEBOUNCE_MS = 2000;
+/** How long signing out waits for the last sync: without an answer, the player leaves anyway. */
+const SIGN_OUT_MS = 4000;
 /** Coming back to a tab fires several events at once: they become one sync. */
 const WAKE_MS = 100;
 /** Wait before a failed sync is tried again. It doubles with each failure, up to the longest. */
@@ -435,6 +437,12 @@ function close(ended: boolean) {
   setAccount({ status: "signed-out", ended });
 }
 
+/** True when another tab stored another account's session and this one still shows the last. */
+function changedElsewhere(): boolean {
+  const user = storedUser();
+  return owner !== null && user !== null && user.id !== owner;
+}
+
 /** Follows what another tab did: signed out, signed in, or changed account. */
 function followOtherTab() {
   const user = isSignedIn() ? storedUser() : null;
@@ -460,8 +468,9 @@ export function resumeAccount() {
   if (!ACCOUNTS_ENABLED || started) return;
   started = true;
   window.addEventListener("storage", (event) => {
-    // A null key means the whole storage was cleared.
-    if (event.key === SIGNED_IN_KEY || event.key === null) followOtherTab();
+    // A null key means the whole storage was cleared. A change of account may
+    // leave the flag as it was, which fires no event, but never the session.
+    if (event.key === SIGNED_IN_KEY || event.key === AUTH_KEY || event.key === null) followOtherTab();
   });
   // A page restored by the Back button was not told of what happened meanwhile.
   window.addEventListener("pageshow", (event) => {
@@ -489,8 +498,15 @@ export async function accessToken(): Promise<string | null> {
   } catch {
     // Offline: no token.
   }
+  if (signIn === mine && changedElsewhere()) followOtherTab();
   if (signIn !== mine) throw new SessionUnreachable();
   return token;
+}
+
+/** Tells, from now on, whether the sign-in of this moment is still the one in this browser. */
+export function watchSignIn(): () => boolean {
+  const mine = signIn;
+  return () => signIn === mine && !changedElsewhere();
 }
 
 /** True on a device that signed in and has not signed out, whatever the state of its token. */
@@ -562,6 +578,7 @@ export async function refreshedAccessToken(): Promise<string | null> {
   try {
     const { auth } = await client();
     const { data, error } = await auth.refreshSession();
+    if (signIn === mine && changedElsewhere()) followOtherTab();
     if (signIn !== mine) return null;
     if (data.session) return data.session.access_token;
     if (error && unreachable(error)) throw new SessionUnreachable();
@@ -627,13 +644,21 @@ export async function verifyCode(email: string, code: string): Promise<boolean> 
     const supabase = await client();
     const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
     if (error || !data.user) return false;
+    const { id } = data.user;
+    const mine = signIn;
+    /** False once another tab signed in to another account: that session is not this code's to drop. */
+    const current = () => signIn === mine && storedUser()?.id === id;
     try {
-      await keepErasedAccount(supabase, data.user.id);
+      await keepErasedAccount(supabase, id);
     } catch {
-      dropSession();
+      if (current()) dropSession();
       return false;
     }
-    begin({ id: data.user.id, email: data.user.email ?? email });
+    if (!current()) {
+      followOtherTab();
+      return owner === id;
+    }
+    begin({ id, email: data.user.email ?? email });
     return true;
   } catch {
     return false;
@@ -658,14 +683,19 @@ function endSignIn(mine: number, id: string | null) {
 }
 
 /**
- * Sends what is left, if there is a network, then signs out of this browser.
+ * Sends what is left, if the server answers soon, then signs out of this browser.
  * Progress stays here and keeps playing offline; it joins the same account
  * again on the next sign-in.
  */
 export async function signOut() {
   const mine = signIn;
   const id = owner;
-  if (mayReach()) await sync().catch(() => {});
+  if (mayReach()) {
+    let limit: ReturnType<typeof setTimeout> | undefined;
+    const waited = new Promise<void>((resolve) => (limit = setTimeout(resolve, SIGN_OUT_MS)));
+    await Promise.race([sync().catch(() => {}), waited]);
+    clearTimeout(limit);
+  }
   endSignIn(mine, id);
 }
 

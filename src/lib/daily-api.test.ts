@@ -5,12 +5,18 @@ const session = vi.hoisted(() => ({
   token: "old" as string | null,
   refreshed: "new" as string | null,
   unreachable: false,
+  /** Counts the sign-ins: another player's once it moves. */
+  signIn: 1,
 }));
 
 vi.mock("./account", () => ({
   SessionUnreachable: class SessionUnreachable extends Error {},
   isSignedIn: () => session.signedIn,
   accessToken: async () => session.token,
+  watchSignIn: () => {
+    const mine = session.signIn;
+    return () => session.signIn === mine;
+  },
   refreshedAccessToken: async () => {
     if (session.unreachable) {
       const { SessionUnreachable } = await import("./account");
@@ -105,6 +111,36 @@ describe("dailyApi", () => {
     const dailyApi = await api();
     await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).rejects.toMatchObject({ code: "offline" });
     expect(sent).toHaveLength(0);
+  });
+
+  it("does not repeat a refused guess as the player who signed in meanwhile", async () => {
+    const sent = serve(() => {
+      session.signIn++;
+      return json(401, { error: "unauthorized" });
+    });
+    const dailyApi = await api();
+    await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).rejects.toMatchObject({ code: "offline" });
+    expect(sent.map((s) => s.auth)).toEqual(["Bearer old"]);
+  });
+
+  it("keeps an answer that comes late from the player who signed in meanwhile", async () => {
+    serve(() => {
+      session.signIn++;
+      return json(200, { ...reply, correct: true, status: "won" });
+    });
+    const dailyApi = await api();
+    await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).rejects.toMatchObject({ code: "offline" });
+  });
+
+  it("takes the answer to an anonymous guess even if the player signs in meanwhile", async () => {
+    session.signedIn = false;
+    session.token = null;
+    serve(() => {
+      session.signIn++;
+      return json(200, reply);
+    });
+    const dailyApi = await api();
+    await expect(dailyApi.guess("hotcold", 151, "ARG", 0)).resolves.toEqual(reply);
   });
 
   it("plays anonymous when nobody is signed in", async () => {
