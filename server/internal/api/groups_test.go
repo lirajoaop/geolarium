@@ -5,7 +5,9 @@ import (
 	"errors"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/lirajoaop/geolarium/server/internal/daily"
 	"github.com/lirajoaop/geolarium/server/internal/ranking"
@@ -13,7 +15,10 @@ import (
 )
 
 // fakeGroups answers every request with what it holds, and keeps what it was asked.
+// With hold, it answers only once that is closed.
 type fakeGroups struct {
+	mu      sync.Mutex
+	hold    chan struct{}
 	group   store.Group
 	list    []store.Group
 	members []ranking.Member
@@ -22,7 +27,14 @@ type fakeGroups struct {
 	asked   []any
 }
 
-func (f *fakeGroups) ask(args ...any) { f.asked = args }
+func (f *fakeGroups) ask(args ...any) {
+	f.mu.Lock()
+	f.asked = args
+	f.mu.Unlock()
+	if f.hold != nil {
+		<-f.hold
+	}
+}
 
 func (f *fakeGroups) Create(_ context.Context, user, name string) (store.Group, error) {
 	f.ask("create", user, name)
@@ -57,9 +69,9 @@ func (f *fakeGroups) Plays(_ context.Context, user, group string, first, last in
 	return f.members, f.plays, f.err
 }
 
-func withGroups(t *testing.T) (*env, *fakeGroups) {
+func withGroups(t *testing.T, mutate ...func(*Config)) (*env, *fakeGroups) {
 	f := &fakeGroups{group: store.Group{ID: "g1", Name: "Família", Code: "ABCD2345", Members: 2, Owner: true}}
-	return setup(t, func(c *Config) { c.Groups = f }), f
+	return setup(t, append(mutate, func(c *Config) { c.Groups = f })...), f
 }
 
 var groupRequests = []struct {
@@ -236,5 +248,109 @@ func TestGroupsAreRateLimitedAndOpenToTheSite(t *testing.T) {
 	e.h.ServeHTTP(w, pre)
 	if w.Code != 204 || !strings.Contains(w.Header().Get("Access-Control-Allow-Methods"), "DELETE") {
 		t.Errorf("preflight: %d %v", w.Code, w.Header())
+	}
+}
+
+// tryCodes sends n requests with an invite code, by both routes in turn, and tells if all were answered so.
+func (e *env) tryCodes(n int, token string, code int, name any) {
+	e.t.Helper()
+	for i := range n {
+		method := []string{"GET", "POST"}[i%2]
+		if r := e.call(method, "/v1/invites/ABCD2345", token, nil); r.code != code || r.body["error"] != name {
+			e.t.Fatalf("%s, try %d of %d: %d %s, want %d %v", method, i+1, n, r.code, r.raw, code, name)
+		}
+	}
+}
+
+func TestWrongCodesRunOut(t *testing.T) {
+	e, f := withGroups(t)
+	f.err = store.ErrNoGroup
+	e.tryCodes(10, "tok-ana", 404, "no_group")
+	f.asked = nil
+	e.tryCodes(2, "tok-ana", 429, "rate_limited")
+	f.err = nil
+	e.tryCodes(2, "tok-ana", 429, "rate_limited")
+	if f.asked != nil {
+		t.Errorf("the database was asked with no try left: %v", f.asked)
+	}
+
+	e.tryCodes(2, "tok-bia", 200, nil)
+	if r := e.call("GET", "/v1/groups", "tok-ana", nil); r.code != 200 {
+		t.Errorf("another route: %d %s", r.code, r.raw)
+	}
+}
+
+func TestOnlyAWrongCodeSpendsATry(t *testing.T) {
+	e, f := withGroups(t)
+	for _, c := range []struct {
+		err  error
+		code int
+		name any
+	}{
+		{nil, 200, nil},
+		{store.ErrNoNickname, 409, "no_nickname"},
+		{store.ErrGroupFull, 409, "group_full"},
+		{store.ErrManyGroups, 409, "too_many_groups"},
+		{errors.New("the database is down"), 500, "internal"},
+	} {
+		f.err = c.err
+		e.tryCodes(12, "tok-ana", c.code, c.name)
+	}
+	f.err = store.ErrNoGroup
+	e.tryCodes(10, "tok-ana", 404, "no_group")
+	e.tryCodes(1, "tok-ana", 429, "rate_limited")
+}
+
+func TestATryComesBackEachMinute(t *testing.T) {
+	clock := now
+	e, f := withGroups(t, func(c *Config) {
+		c.WrongCodes = newWrongCodes()
+		c.WrongCodes.now = func() time.Time { return clock }
+	})
+	f.err = store.ErrNoGroup
+	e.tryCodes(10, "tok-ana", 404, "no_group")
+	for _, c := range []struct {
+		after time.Duration
+		wait  string
+	}{{0, "60"}, {20 * time.Second, "40"}, {39500 * time.Millisecond, "1"}} {
+		clock = clock.Add(c.after)
+		if r := e.call("GET", "/v1/invites/ABCD2345", "tok-ana", nil); r.code != 429 || r.header.Get("Retry-After") != c.wait {
+			t.Errorf("%d, Retry-After %q, want %s", r.code, r.header.Get("Retry-After"), c.wait)
+		}
+	}
+	clock = clock.Add(time.Second)
+	e.tryCodes(1, "tok-ana", 404, "no_group")
+	e.tryCodes(1, "tok-ana", 429, "rate_limited")
+
+	clock = clock.Add(time.Minute)
+	f.err = nil
+	e.tryCodes(5, "tok-ana", 200, nil)
+}
+
+func TestParallelWrongCodesKeepToTheLimit(t *testing.T) {
+	e, f := withGroups(t)
+	f.err, f.hold = store.ErrNoGroup, make(chan struct{})
+	const sent = 40
+	codes := make(chan int, sent)
+	for range sent {
+		go func() { codes <- e.call("POST", "/v1/invites/ABCD2345", "tok-ana", nil).code }()
+	}
+	// The database answers nobody until all those over the limit were refused.
+	for i := range sent {
+		want := 429
+		if i >= sent-10 {
+			want = 404
+		}
+		if i == sent-10 {
+			close(f.hold)
+		}
+		select {
+		case got := <-codes:
+			if got != want {
+				t.Fatalf("answer %d: %d, want %d", i+1, got, want)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("only %d were refused: the others went on to the database", i)
+		}
 	}
 }

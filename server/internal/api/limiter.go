@@ -26,6 +26,12 @@ func NewLimiter(burst, ratePerSecond float64) *Limiter {
 
 // Allow spends a token of the client's bucket, if it has one.
 func (l *Limiter) Allow(client string) bool {
+	_, ok := l.Take(client)
+	return ok
+}
+
+// Take is Allow that also says how long until there is a token, when there is none.
+func (l *Limiter) Take(client string) (wait time.Duration, ok bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
@@ -38,10 +44,19 @@ func (l *Limiter) Allow(client string) bool {
 	b.tokens = min(l.burst, b.tokens+now.Sub(b.at).Seconds()*l.rate)
 	b.at = now
 	if b.tokens < 1 {
-		return false
+		return time.Duration((1 - b.tokens) / l.rate * float64(time.Second)), false
 	}
 	b.tokens--
-	return true
+	return 0, true
+}
+
+// GiveBack returns a token that was spent. A bucket forgotten meanwhile is full already.
+func (l *Limiter) GiveBack(client string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if b, ok := l.buckets[client]; ok {
+		b.tokens = min(l.burst, b.tokens+1)
+	}
 }
 
 // sweep forgets clients whose bucket has been full for a while, so the map cannot grow forever.

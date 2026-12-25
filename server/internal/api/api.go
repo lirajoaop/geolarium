@@ -33,6 +33,8 @@ type Config struct {
 	Now            func() time.Time
 	AllowedOrigins []string
 	Limiter        *Limiter
+	// WrongCodes limits the wrong invite codes of an account; the default is 10 at once, then one a minute.
+	WrongCodes *Limiter
 	// ClientIP names the caller for rate limiting; the default is the connection's address.
 	ClientIP func(*http.Request) string
 }
@@ -49,6 +51,9 @@ func New(cfg Config) http.Handler {
 			}
 			return host
 		}
+	}
+	if cfg.WrongCodes == nil {
+		cfg.WrongCodes = newWrongCodes()
 	}
 	s := &server{cfg}
 	mux := http.NewServeMux()

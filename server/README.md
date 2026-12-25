@@ -38,6 +38,8 @@ All of it needs a signed-in player, and shares the rate limit by address. Errors
 - The owner is the oldest member. If they leave or erase the account, the next one owns the group;
   a group goes with its last member.
 - A group a player is not in answers `no_group`, like one that does not exist.
+- An account may try 10 wrong codes at once, then one more each minute. With none left, both invite routes
+  answer `rate_limited` whatever the code. A good code, or any other refusal, does not count.
 - Members see each other's nickname, title and points. The ids in the table are the group's own, never the account's.
 - Only ranked rounds score. How a round went could help whoever still has it to play, so the points of
   each mode of today stay closed (`open`) until the player finishes theirs. Until then the day's table
@@ -114,5 +116,5 @@ Set the new value and restart; nothing else is needed. Keep the old one out of t
 
 ### Limits of one instance
 
-The rate limit lives in memory: with more than one instance each keeps its own count. Run one instance
-until that matters.
+The rate limits (by address, and of wrong invite codes by account) live in memory: with more than one
+instance each keeps its own count. Run one instance until that matters.

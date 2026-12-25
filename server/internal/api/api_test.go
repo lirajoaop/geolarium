@@ -119,9 +119,10 @@ func setup(t *testing.T, mutate ...func(*Config)) *env {
 }
 
 type resp struct {
-	code int
-	body map[string]any
-	raw  string
+	code   int
+	header http.Header
+	body   map[string]any
+	raw    string
 }
 
 func (e *env) call(method, path, token string, body any) resp {
@@ -138,7 +139,7 @@ func (e *env) call(method, path, token string, body any) resp {
 	}
 	w := httptest.NewRecorder()
 	e.h.ServeHTTP(w, r)
-	out := resp{code: w.Code, raw: w.Body.String()}
+	out := resp{code: w.Code, header: w.Header(), raw: w.Body.String()}
 	json.Unmarshal(w.Body.Bytes(), &out.body)
 	return out
 }
