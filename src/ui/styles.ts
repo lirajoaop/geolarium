@@ -24,6 +24,11 @@ export const GROUP_TITLE = "text-[0.9375rem] font-semibold text-muted";
  */
 export const GLASS =
   "rounded-[1.625rem] border border-glass-edge bg-glass shadow-glass backdrop-blur-xl backdrop-saturate-150 not-supports-[backdrop-filter:blur(1px)]:bg-panel";
+/** A card that is a link itself, with a drawing beside its text. */
+export const CARD = `${GLASS} group relative h-full overflow-hidden text-ink no-underline transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0`;
+export const CARD_TEXT = "relative flex min-w-0 flex-1 flex-col";
+export const CARD_TITLE = "font-display text-[1.375rem] leading-[1.1] font-semibold tracking-[-0.02em]";
+export const CARD_BLURB = "mt-1 text-muted";
 /** Headline of a scene. */
 export const HEADLINE = "font-display font-semibold tracking-[-0.035em] text-balance";
 

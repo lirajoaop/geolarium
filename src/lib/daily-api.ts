@@ -22,8 +22,13 @@ export type DailyFailure =
   | "bad_request"
   | "internal";
 
+/** Why a request about groups was refused (`server/internal/api/groups.go`). */
+export type GroupFailure = "no_group" | "no_member" | "bad_name" | "not_owner" | "no_nickname" | "group_full" | "too_many_groups";
+
+export type ApiFailure = DailyFailure | GroupFailure;
+
 export class DailyApiError extends Error {
-  constructor(readonly code: DailyFailure) {
+  constructor(readonly code: ApiFailure) {
     super(code);
   }
 }
@@ -52,7 +57,8 @@ async function refreshedAccessToken(): Promise<string | null> {
   }
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** One request to the daily server, as the signed-in player when there is one. */
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   // A signed-in device never plays anonymous: its round would split between
   // the server and this device. With no token it renews one, or stops.
   const signedIn = isSignedIn();
@@ -69,9 +75,9 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   } catch {
     throw new DailyApiError("offline");
   }
-  if (response.ok) return (await response.json()) as T;
+  if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
   const failure = (await response.json().catch(() => null)) as { error?: string } | null;
-  const code = failure?.error as DailyFailure | undefined;
+  const code = failure?.error as ApiFailure | undefined;
   throw new DailyApiError(code ?? STATUS_CODES[response.status] ?? "internal");
 }
 

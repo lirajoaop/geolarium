@@ -369,6 +369,9 @@ function onProfileChange() {
   syncIn(DEBOUNCE_MS);
 }
 
+/** Syncs right away, and waits for it to end, well or not. */
+export const syncNow = (): Promise<void> => sync();
+
 function syncIn(ms: number) {
   clearTimeout(timer);
   timer = setTimeout(() => void sync(), ms);

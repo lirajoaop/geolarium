@@ -8,6 +8,7 @@ import { msUntilNextDay } from "@/engine/daily";
 import { roundOutcome } from "@/engine/overtime";
 import { overtimeGuesses, type Round } from "@/engine/round";
 import { BoxClimb } from "@/ui/BoxClimb";
+import { ShareButton } from "@/ui/ShareButton";
 import { Stamp } from "@/ui/Stamp";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 
@@ -52,32 +53,6 @@ function Countdown({ t }: { t: Content["result"] }) {
   );
 }
 
-function ShareButton({ text, t }: { text: string; t: Content["result"] }) {
-  const [copied, setCopied] = useState(false);
-
-  async function share() {
-    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
-      try {
-        await navigator.share({ text });
-        return;
-      } catch {
-        // Cancelled or unsupported: fall back to the clipboard.
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {}
-  }
-
-  return (
-    <button type="button" className={BUTTON_PRIMARY} onClick={share}>
-      {copied ? t.copied : t.share}
-    </button>
-  );
-}
-
 /** End of round: outcome and score, then sharing and the wait for tomorrow, or the next free round. */
 export function ResultPanel({ round, limit, score, play, practice, step = null, t, climb }: Props) {
   const outcome = roundOutcome(round, limit) ?? "gaveUp";
@@ -109,7 +84,7 @@ export function ResultPanel({ round, limit, score, play, practice, step = null, 
             {play.shareText.split("\n").slice(1, -1).join("\n")}
           </pre>
           <div className="flex flex-wrap gap-2">
-            <ShareButton text={play.shareText} t={t} />
+            <ShareButton text={play.shareText} label={t.share} copied={t.copied} />
             <Link href={play.lobbyHref} className={BUTTON_QUIET}>
               {t.back}
             </Link>

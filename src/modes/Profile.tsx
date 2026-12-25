@@ -10,6 +10,7 @@ import { GENDERS } from "@/engine/profile";
 import type { Level } from "@/engine/progression";
 import type { Locale } from "@/engine/types";
 import { countryIds } from "@/lib/game-data";
+import { GROUPS_ENABLED } from "@/lib/groups-api";
 import { updateProfile, useProfile } from "@/lib/profile";
 import { standingOf, titleName } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
@@ -18,6 +19,7 @@ import { Meter } from "@/ui/Meter";
 import { BUTTON_PRIMARY, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 import AccountPanel from "./AccountPanel";
 import DailyStats from "./DailyStats";
+import { GroupsCard } from "./GroupsCard";
 import Nickname from "./Nickname";
 import { PlayerOrb } from "./PlayerOrb";
 import Stamps from "./Stamps";
@@ -155,6 +157,8 @@ export default function Profile({ locale }: { locale: Locale }) {
           </div>
         </div>
       )}
+
+      {GROUPS_ENABLED && <GroupsCard locale={locale} />}
 
       <AccountPanel locale={locale} />
 

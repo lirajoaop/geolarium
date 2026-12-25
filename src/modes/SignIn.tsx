@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRef, useState, type RefObject } from "react";
-import { CONTENT, ROUTES, type Content } from "@/content";
+import { CONTENT, INVITE_ROUTE, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { Orb } from "@/globe/Orb";
 import { sendCode, useAccount, verifyCode, type CodeRequest } from "@/lib/account";
+import { GROUPS_ENABLED, rememberedInvite } from "@/lib/groups-api";
 import { CHALLENGE_ENABLED, prepareChallenge, solveChallenge } from "@/lib/turnstile";
 import { Balloon } from "@/ui/Balloon";
 import { Stamp } from "@/ui/Stamp";
@@ -170,11 +171,13 @@ export default function SignIn({ locale }: { locale: Locale }) {
     if (account.status === "loading") return <p className="text-muted">{t.loading}</p>;
     if (account.status === "off") return <Heading title={scene.email} text={t.account.unavailable} />;
     if (account.status === "signed-in") {
+      // An invite brought the player here: it is what they came for.
+      const invite = GROUPS_ENABLED ? rememberedInvite() : null;
       return (
         <>
           <Heading title={scene.signedIn} text={t.account.signedInAs(account.email)} />
-          <Link href={ROUTES[locale].profile} className={SUBMIT}>
-            {t.account.toProfile}
+          <Link href={invite ? `${INVITE_ROUTE[locale]}/${encodeURIComponent(invite)}` : ROUTES[locale].profile} className={SUBMIT}>
+            {invite ? t.account.toInvite : t.account.toProfile}
           </Link>
         </>
       );

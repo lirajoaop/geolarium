@@ -50,14 +50,17 @@ export const store = (page: Page, items: Record<string, unknown>) =>
 export const stored = (page: Page, key: string) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), key);
 
-export const test = base.extend<{ player: Player }>({
-  player: async ({}, provide) => {
-    const email = `e2e-${crypto.randomUUID()}@example.com`;
-    const password = crypto.randomUUID();
-    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-    if (error) throw error;
-    await provide(new Player(data.user.id, email, password));
-    // Their rows go with them (`on delete cascade`).
-    await admin.auth.admin.deleteUser(data.user.id);
-  },
+/** A new account for the test, erased with its rows when it ends (`on delete cascade`). */
+async function withPlayer(provide: (player: Player) => Promise<void>) {
+  const email = `e2e-${crypto.randomUUID()}@example.com`;
+  const password = crypto.randomUUID();
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error) throw error;
+  await provide(new Player(data.user.id, email, password));
+  await admin.auth.admin.deleteUser(data.user.id);
+}
+
+export const test = base.extend<{ player: Player; friend: Player }>({
+  player: ({}, provide) => withPlayer(provide),
+  friend: ({}, provide) => withPlayer(provide),
 });

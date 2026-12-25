@@ -5,12 +5,13 @@ import { Shell } from "@/ui/Shell";
 import { PAGE_TITLE } from "@/ui/styles";
 import Atlas from "./Atlas";
 import FreePlay from "./FreePlay";
+import Groups from "./Groups";
 import Practice from "./Practice";
 import Profile from "./Profile";
 
-const SCREENS = { atlas: Atlas, practice: Practice, free: FreePlay, profile: Profile };
+const SCREENS = { atlas: Atlas, practice: Practice, free: FreePlay, profile: Profile, groups: Groups };
 
-/** Atlas, practice, free play and profile: the title is server-rendered, the player's progress only in the browser. */
+/** Atlas, practice, free play, profile and groups: the title is server-rendered, the player's progress only in the browser. */
 export function PersonalPage({ locale, page }: { locale: Locale; page: keyof typeof SCREENS }) {
   const t = CONTENT[locale];
   const Screen = SCREENS[page];
