@@ -12,7 +12,7 @@ const otherBrowsers: Project[] = (["firefox", "webkit"] as const).map((browserNa
 export default defineConfig({
   testDir: "e2e",
   testMatch: "*.e2e.ts",
-  // One player at a time: every request comes from the same address and shares its rate limit.
+  // One player at a time: every request comes from the same address.
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   // On a busy machine the local Supabase can take several seconds to sign a player in or send an email.
@@ -41,6 +41,8 @@ export default defineConfig({
         FLAGS_BASE_URL: `${SITE_URL}/flags`,
         ALLOWED_ORIGINS: SITE_URL,
         PORT: String(DAILY_PORT),
+        // The players of every test share one address.
+        RATE_LIMIT_BURST: "100000",
       },
     },
     {

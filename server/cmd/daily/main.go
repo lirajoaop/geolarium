@@ -34,6 +34,8 @@ type config struct {
 	port        string
 	ipHeader    string
 	ipHops      int
+	// burst is how many requests a caller may make at once.
+	burst int
 }
 
 // loadConfig reads the environment and refuses to start on anything unsafe.
@@ -67,6 +69,14 @@ func loadConfig(getenv func(string) string) (config, error) {
 	}
 	if slicesContain(c.origins, "*") {
 		return c, errors.New("ALLOWED_ORIGINS must list origins, not *")
+	}
+	c.burst = 60
+	if v := getenv("RATE_LIMIT_BURST"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return c, errors.New("RATE_LIMIT_BURST must be a whole number of 1 or more")
+		}
+		c.burst = n
 	}
 	c.ipHops = 1
 	if v := getenv("TRUSTED_PROXIES"); v != "" {
@@ -155,8 +165,8 @@ func run() error {
 		Secret:         cfg.secret,
 		Now:            time.Now,
 		AllowedOrigins: cfg.origins,
-		// 60 requests at once, then one every two seconds: far above a day's play.
-		Limiter:  api.NewLimiter(60, 0.5),
+		// 60 requests at once by default, then one every two seconds: far above a day's play.
+		Limiter:  api.NewLimiter(float64(cfg.burst), 0.5),
 		ClientIP: clientIP(cfg.ipHeader, cfg.ipHops),
 	})
 	srv := &http.Server{

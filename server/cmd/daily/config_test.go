@@ -101,3 +101,22 @@ func TestTrustedProxies(t *testing.T) {
 		}
 	}
 }
+
+func TestRateLimitBurst(t *testing.T) {
+	if c, _ := loadConfig(env(valid)); c.burst != 60 {
+		t.Errorf("default burst %d", c.burst)
+	}
+	for value, ok := range map[string]bool{"500": true, "0": false, "-1": false, "many": false} {
+		m := map[string]string{"RATE_LIMIT_BURST": value}
+		for k, v := range valid {
+			m[k] = v
+		}
+		c, err := loadConfig(env(m))
+		if (err == nil) != ok {
+			t.Errorf("RATE_LIMIT_BURST=%s: err %v", value, err)
+		}
+		if ok && c.burst != 500 {
+			t.Errorf("RATE_LIMIT_BURST=%s: burst %d", value, c.burst)
+		}
+	}
+}
