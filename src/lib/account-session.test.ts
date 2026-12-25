@@ -112,12 +112,15 @@ describe("signing out with no network while the client still tries to renew the 
   /** Which player each request was signed as, by address. */
   let sent: { path: string; as: string | null }[];
   const navigator = { onLine: true };
+  /** Who the next code signs in. */
+  let next: string;
 
   /** Ana's page, with her token lapsed and its renewal hanging. */
   async function openAna() {
     storage.set(AUTH_KEY, JSON.stringify(sessionOf("ana", true)));
     storage.set("geolarium:signed-in", "true");
     sent = [];
+    next = "bob";
     navigator.onLine = false;
     vi.stubGlobal("navigator", navigator);
     const renewal = new Promise<Response>((resolve, reject) => {
@@ -129,7 +132,7 @@ describe("signing out with no network while the client still tries to renew the 
       const as = token ? JSON.parse(Buffer.from(token, "base64url").toString()).sub : null;
       sent.push({ path, as });
       if (path === "/auth/v1/token") return (await renewal).clone();
-      if (path === "/auth/v1/verify") return json(200, sessionOf("bob"));
+      if (path === "/auth/v1/verify") return json(200, sessionOf(next));
       if (path === "/auth/v1/user") return json(200, sessionOf(as).user);
       if (path === "/auth/v1/logout") return new Response(null, { status: 204 });
       if (path === "/rest/v1/rpc/account_exists") return json(200, true as never);
@@ -175,6 +178,42 @@ describe("signing out with no network while the client still tries to renew the 
     expect(stored()).toBe("bob");
     const signIn = sent.findIndex(({ path }) => path === "/auth/v1/verify");
     expect(sent.slice(signIn + 1).filter(({ path, as }) => path.startsWith("/rest") && as !== "bob")).toEqual([]);
+  });
+
+  it("leaves the same player's next sign-in alone when the renewal is refused", async () => {
+    const account = await openAna();
+    void account.signOut();
+    await vi.advanceTimersByTimeAsync(0);
+    navigator.onLine = true;
+    next = "ana";
+    expect(await account.verifyCode("ana@example.com", "123456")).toBe(true);
+    answerRenewal(json(400, { error_code: "refresh_token_not_found", msg: "Not found" }));
+    await vi.advanceTimersByTimeAsync(70_000);
+    expect(account.currentAccount()).toMatchObject({ status: "signed-in", email: "ana@example.com", failed: false });
+    expect(stored()).toBe("ana");
+  });
+
+  it("gives no token of the last player to a request still waiting for one", async () => {
+    const account = await openAna();
+    const token = account.accessToken().catch((error) => error);
+    void account.signOut();
+    await vi.advanceTimersByTimeAsync(0);
+    navigator.onLine = true;
+    await account.verifyCode("bob@example.com", "123456");
+    answerRenewal(json(200, sessionOf("ana")));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await token).toBeInstanceOf(account.SessionUnreachable);
+  });
+
+  it("leaves no timer of the last player's client behind", async () => {
+    const account = await openAna();
+    storage.delete(AUTH_KEY);
+    storage.delete("geolarium:signed-in");
+    window.dispatchEvent(Object.assign(new Event("storage"), { key: "geolarium:signed-in" }));
+    answerRenewal(json(400, { error_code: "refresh_token_not_found", msg: "Not found" }));
+    await vi.advanceTimersByTimeAsync(70_000);
+    expect(account.currentAccount().status).toBe("signed-out");
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("leaves alone the account another tab signed in to", async () => {

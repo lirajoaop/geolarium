@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -318,6 +319,69 @@ func TestJoiningWhileTheLastMemberLeaves(t *testing.T) {
 		if exists := groupExists(t, admin, g.ID); exists != (joining == nil) {
 			t.Fatalf("group there: %v, joining said %v", exists, joining)
 		}
+	}
+}
+
+// Whoever leaves or erases the account locks their membership and then the group. Removing them has to
+// follow the same order, or each could wait for the other.
+func TestRemovingAMemberWhoIsLeaving(t *testing.T) {
+	s, admin, _ := open(t)
+	ctx := context.Background()
+	ana, bia := newPlayer(t, admin, "Ana"), newPlayer(t, admin, "Bia")
+	g := create(t, s, ana)
+	join(t, s, bia, g.Code)
+	member := memberID(t, admin, g.ID, bia)
+
+	leaving, err := admin.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer leaving.Rollback(ctx)
+	var pid int
+	if err := leaving.QueryRow(ctx, "select pg_backend_pid() from public.group_members where id = $1 for update", member).Scan(&pid); err != nil {
+		t.Fatal(err)
+	}
+	removed := make(chan error, 1)
+	go func() { _, err := s.Remove(ctx, ana, g.ID, member); removed <- err }()
+	waiting := false
+	for deadline := time.Now().Add(5 * time.Second); !waiting && time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if err := admin.QueryRow(ctx,
+			"select exists (select 1 from pg_stat_activity where $1 = any(pg_blocking_pids(pid)))", pid).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !waiting {
+		t.Fatal("the removal did not wait for the member")
+	}
+	if _, err := leaving.Exec(ctx, "select 1 from public.groups where id = $1 for update nowait", g.ID); err != nil {
+		t.Fatalf("the removal holds the group while it waits: %v", err)
+	}
+	if _, err := leaving.Exec(ctx, "delete from public.group_members where id = $1", member); err != nil {
+		t.Fatal(err)
+	}
+	if err := leaving.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wantErr(t, "removing whoever left", <-removed, ErrNoMember)
+}
+
+// Refused before the database, which this store does not have.
+func TestMalformedCodesAndIDsLeadToNoGroup(t *testing.T) {
+	s, ctx, user := &Postgres{}, context.Background(), uuid.NewString()
+	for _, code := range []string{"", "ABCD234", "ABCD23456", "ABCD2340", "abcd2345", "ABC\x00D234", "ABCDÉ23"} {
+		_, err := s.Invite(ctx, user, code)
+		wantErr(t, "the invite "+code, err, ErrNoGroup)
+		_, err = s.Join(ctx, user, code)
+		wantErr(t, "joining "+code, err, ErrNoGroup)
+	}
+	for _, id := range []string{"", "g1", "urn:uuid:" + uuid.NewString(), "{" + uuid.NewString() + "}"} {
+		wantErr(t, "leaving "+id, s.Leave(ctx, user, id), ErrNoGroup)
+		_, err := s.NewCode(ctx, user, id)
+		wantErr(t, "a new code for "+id, err, ErrNoGroup)
+		_, err = s.Remove(ctx, user, id, uuid.NewString())
+		wantErr(t, "removing from "+id, err, ErrNoGroup)
+		_, _, err = s.Plays(ctx, user, id, 0, 0)
+		wantErr(t, "the plays of "+id, err, ErrNoGroup)
 	}
 }
 
