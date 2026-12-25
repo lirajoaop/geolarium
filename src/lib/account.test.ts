@@ -43,7 +43,7 @@ const server = vi.hoisted(() => ({
 }));
 
 vi.mock("@supabase/supabase-js", () => ({
-  createClient: () => {
+  createClient: (_url: string, _key: string, { auth: { storage } }: { auth: { storage: Storage } }) => {
     if (!server.loads) throw new Error("offline");
     return {
       auth: {
@@ -53,22 +53,23 @@ vi.mock("@supabase/supabase-js", () => ({
           await server.answers;
           return { error: server.user };
         },
-        getSession: async () => ({ data: { session: JSON.parse(localStorage.getItem("geolarium:auth") ?? "null") } }),
+        getSession: async () => ({ data: { session: JSON.parse(storage.getItem("geolarium:auth") ?? "null") } }),
         refreshSession: async () => {
           server.calls.push("refresh");
           return { data: { session: server.refresh ? null : { access_token: "new" } }, error: server.refresh };
         },
         verifyOtp: async ({ email }: { email: string }) => {
           const user = { id: email.split("@")[0], email };
-          localStorage.setItem("geolarium:auth", JSON.stringify({ user, access_token: "fresh" }));
+          storage.setItem("geolarium:auth", JSON.stringify({ user, access_token: "fresh" }));
           return { data: { user }, error: null };
         },
         signOut: async () => {
           server.calls.push("signOut");
-          localStorage.removeItem("geolarium:auth");
+          storage.removeItem("geolarium:auth");
           server.listeners.forEach((listener) => listener("SIGNED_OUT"));
           return { error: null };
         },
+        dispose: async () => {},
       },
       rpc: async (
         name: string,
@@ -82,7 +83,7 @@ vi.mock("@supabase/supabase-js", () => ({
         } = {},
       ) => {
         server.calls.push(name);
-        const caller = JSON.parse(localStorage.getItem("geolarium:auth") ?? "null")?.user.id;
+        const caller = JSON.parse(storage.getItem("geolarium:auth") ?? "null")?.user.id;
         if (server.takes) await new Promise((resolve) => setTimeout(resolve, server.takes));
         if (name === "account_exists") {
           const reply = { data: !server.erased.includes(args.account!), error: server.database };
@@ -502,6 +503,34 @@ describe("another tab", () => {
     await settle();
     expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bia@example.com" });
     expect(storage.get(SIGNED_IN_KEY)).toBe("true");
+  });
+});
+
+describe("another tab changing account while this one waits for the last sync", () => {
+  let answer: () => void;
+  beforeEach(() => {
+    server.answers = new Promise((resolve) => (answer = resolve));
+  });
+
+  it("is not signed out by it", async () => {
+    const app = await open(signedInAs("ana"));
+    void app.signOut();
+    otherTab(signedInAs("bob"));
+    answer();
+    await settle();
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bob@example.com" });
+    expect(storage.has(AUTH_KEY)).toBe(true);
+  });
+
+  it("does not have its account erased by it", async () => {
+    const app = await open(signedInAs("ana"));
+    const erased = app.deleteAccount();
+    otherTab(signedInAs("bob"));
+    answer();
+    await settle();
+    expect(await erased).toBe(false);
+    expect(server.calls).not.toContain("delete_account");
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bob@example.com" });
   });
 });
 

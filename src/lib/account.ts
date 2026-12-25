@@ -124,29 +124,78 @@ async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   return new Response(null, { status: 503 });
 }
 
-let clientPromise: Promise<SupabaseClient> | null = null;
+/**
+ * Where a client keeps the session: this browser's storage, until the client
+ * is let go. From then on it has a copy of its own, so a renewal it still had
+ * on the way cannot remove or replace the session of the next sign-in.
+ */
+function sessionStore() {
+  let own: Map<string, string> | null = null;
+  return {
+    storage: {
+      getItem: (key: string) => (own ? (own.get(key) ?? null) : localStorage.getItem(key)),
+      setItem: (key: string, value: string) => void (own ? own.set(key, value) : localStorage.setItem(key, value)),
+      removeItem: (key: string) => void (own ? own.delete(key) : localStorage.removeItem(key)),
+    },
+    letGo(session: string | null) {
+      own = new Map(session === null ? [] : [[AUTH_KEY, session]]);
+    },
+  };
+}
+
+type Connection = { client: Promise<SupabaseClient>; letGo: (session: string | null) => void };
+
+/** The client in use. Each sign-in ends with its own. */
+let connection: Connection | null = null;
+
+function connect(): Connection {
+  const { storage, letGo } = sessionStore();
+  const opened: Connection = {
+    letGo,
+    client: import("@supabase/supabase-js")
+      .then(({ createClient }) => {
+        const supabase = createClient(URL!, KEY!, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: AUTH_KEY, storage },
+          global: { fetch: authFetch },
+        });
+        // The client drops a session the auth server refused to renew. A session
+        // stored by now is a newer sign-in from another tab, not the dropped one.
+        supabase.auth.onAuthStateChange((event) => {
+          if (event !== "SIGNED_OUT" || connection !== opened) return;
+          if (account.status === "signed-in" && !storedUser()) close(true);
+        });
+        return supabase;
+      })
+      .catch((error) => {
+        // Offline before the client was downloaded: the next call tries again.
+        if (connection === opened) connection = null;
+        throw error;
+      }),
+  };
+  return opened;
+}
 
 /** The Supabase client, loaded on first use so signed-out players never download it. */
 function client(): Promise<SupabaseClient> {
-  clientPromise ??= import("@supabase/supabase-js")
-    .then(({ createClient }) => {
-      const supabase = createClient(URL!, KEY!, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: AUTH_KEY },
-        global: { fetch: authFetch },
-      });
-      // The client drops a session the auth server refused to renew. A session
-      // stored by now is a newer sign-in from another tab, not the dropped one.
-      supabase.auth.onAuthStateChange((event) => {
-        if (event === "SIGNED_OUT" && account.status === "signed-in" && !storedUser()) close(true);
-      });
-      return supabase;
+  connection ??= connect();
+  return connection.client;
+}
+
+/**
+ * Lets the client go, cut off from this browser's storage. With a `session`,
+ * it first tells the server that the session is over, if it can be reached.
+ */
+function disconnect(session: string | null = null) {
+  const left = connection;
+  connection = null;
+  if (!left) return;
+  left.letGo(session);
+  void left.client
+    .then(async ({ auth }) => {
+      if (session !== null) await auth.signOut({ scope: "local" }).catch(() => {});
+      await auth.dispose();
     })
-    .catch((error) => {
-      // Offline before the client was downloaded: the next call tries again.
-      clientPromise = null;
-      throw error;
-    });
-  return clientPromise;
+    .catch(() => {});
 }
 
 /**
@@ -183,6 +232,8 @@ function remoteFor(supabase: SupabaseClient, owner: string, onAnswer: () => void
 
 /** The account this tab is syncing with. */
 let owner: string | null = null;
+/** Counts the sign-ins that began or ended here, so an answer to an earlier one is told apart. */
+let signIn = 0;
 let running: Promise<void> | null = null;
 let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -197,15 +248,24 @@ function sync(): Promise<void> {
     again = true;
     return running;
   }
-  running = (async () => {
+  const mine = signIn;
+  const run = (async () => {
     do {
       again = false;
       await syncStep();
-    } while (again);
+    } while (signIn === mine && again);
   })().finally(() => {
-    running = null;
+    if (running === run) running = null;
   });
-  return running;
+  running = run;
+  return run;
+}
+
+/** Leaves behind the sync on the way: its answers are ignored, and the next one does not wait for it. */
+function abandonSync() {
+  signIn++;
+  running = null;
+  again = false;
 }
 
 /** True until the auth server confirms the session, asked again whenever the player comes back. */
@@ -214,10 +274,11 @@ let unconfirmed = true;
 async function syncStep() {
   if (account.status !== "signed-in" || !owner) return;
   const id = owner;
+  const mine = signIn;
   // Another tab changed the account and this one was not told (restored by the Back button, say).
   if (storedUser()?.id !== id) return followOtherTab();
   /** False once this sign-in ended, or gave way to another account, while the sync was on the way. */
-  const current = () => account.status === "signed-in" && owner === id && storedUser()?.id === id;
+  const current = () => signIn === mine && storedUser()?.id === id;
   const report = (change: { failed: SyncFailure | false; lastSync?: number }) => {
     if (account.status === "signed-in" && current()) setAccount({ ...account, syncing: false, ...change });
   };
@@ -261,7 +322,7 @@ async function syncStep() {
     retryMs = RETRY_MS;
   } catch (error) {
     // The player signed out, or changed account, without waiting for this sync.
-    if (account.status !== "signed-in" || owner !== id) return;
+    if (signIn !== mine) return;
     // Everything stays local until a new try, unless the session is what failed.
     if (!(error instanceof SessionUnreachable)) await confirmSession().catch(() => {});
     report({ failed: error instanceof PushRefused ? "refused" : "offline" });
@@ -347,6 +408,7 @@ function watch() {
 function begin({ id, email }: User) {
   updateProgress((p) => retrySkipped(startSync(p, id)));
   updateProfile((p) => startProfileSync(p, id));
+  abandonSync();
   owner = id;
   unconfirmed = true;
   writeJson(SIGNED_IN_KEY, true);
@@ -355,10 +417,17 @@ function begin({ id, email }: User) {
   void sync();
 }
 
+/** Cuts this tab off from the account it was signed in to, with whatever is still on the way. */
+function leave() {
+  stopWatching?.();
+  abandonSync();
+  owner = null;
+  disconnect();
+}
+
 /** Stops syncing and shows this browser signed out. Progress and profile stay here. */
 function close(ended: boolean) {
-  stopWatching?.();
-  owner = null;
+  leave();
   writeJson(SIGNED_IN_KEY, null);
   setAccount({ status: "signed-out", ended });
 }
@@ -370,7 +439,7 @@ function followOtherTab() {
     if (user?.id === owner) return;
     // Another account's sign-in is not this tab's to end, only to follow.
     if (!user) return close(true);
-    stopWatching?.();
+    leave();
   }
   if (!user) return;
   // That tab saved the progress as the new account's: adopting an older copy would bring the last one's back.
@@ -426,25 +495,24 @@ type AuthFailure = { name?: string; code?: string };
 /** An auth failure that says nothing about the session (see `authFetch`). */
 const unreachable = (error: AuthFailure) => error.name === "AuthRetryableFetchError";
 
-/** Removes the session from this browser. The server is told when it can be reached. */
-async function dropSession() {
-  try {
-    await (await client()).auth.signOut({ scope: "local" });
-  } catch {
-    // The client never loaded, so the session is still where it left it.
-    writeJson(AUTH_KEY, null);
-  }
+/** Removes the session from this browser, at once. The server is told if it can be reached. */
+function dropSession() {
+  const session = readJson<object>(AUTH_KEY);
+  writeJson(AUTH_KEY, null);
+  disconnect(session && JSON.stringify(session));
 }
 
 /**
- * Ends this browser's sign-in, for a session the auth server no longer
+ * Ends sign-in number `mine`, whose session the auth server no longer
  * honours. Progress stays here, and the next sign-in adopts it.
  */
-async function expireSession() {
-  // Already signed out here: the answer came late.
-  if (account.status !== "signed-in") return;
+function expireSession(mine: number) {
+  // Already over here: the answer came late.
+  if (signIn !== mine || account.status !== "signed-in") return;
+  // Another tab signed in to another account, or already dropped the session.
+  if (storedUser()?.id !== owner) return followOtherTab();
+  dropSession();
   close(true);
-  await dropSession();
 }
 
 /**
@@ -453,19 +521,21 @@ async function expireSession() {
  * the answer could not be had.
  */
 async function confirmSession(): Promise<boolean> {
+  const mine = signIn;
   let error: AuthFailure | null;
   try {
     ({ error } = await (await client()).auth.getUser());
   } catch {
     throw new SessionUnreachable();
   }
+  if (signIn !== mine) return false;
   if (!error) return true;
   if (unreachable(error)) throw new SessionUnreachable();
   if (error.name !== "AuthSessionMissingError" && error.code !== "user_not_found") {
     // The token was refused, not the session (this device's clock is behind, say): a new one settles it.
     return (await refreshedAccessToken()) !== null;
   }
-  await expireSession();
+  expireSession(mine);
   return false;
 }
 
@@ -477,9 +547,11 @@ async function confirmSession(): Promise<boolean> {
  */
 export async function refreshedAccessToken(): Promise<string | null> {
   if (!isSignedIn()) return null;
+  const mine = signIn;
   try {
     const { auth } = await client();
     const { data, error } = await auth.refreshSession();
+    if (signIn !== mine) return null;
     if (data.session) return data.session.access_token;
     if (error && unreachable(error)) throw new SessionUnreachable();
     if (error?.name === "AuthRefreshDiscardedError") {
@@ -490,7 +562,7 @@ export async function refreshedAccessToken(): Promise<string | null> {
   } catch {
     throw new SessionUnreachable();
   }
-  await expireSession();
+  expireSession(mine);
   return null;
 }
 
@@ -543,7 +615,7 @@ export async function verifyCode(email: string, code: string): Promise<boolean> 
     try {
       await keepErasedAccount(supabase, data.user.id);
     } catch {
-      await dropSession();
+      dropSession();
       return false;
     }
     begin({ id: data.user.id, email: data.user.email ?? email });
@@ -559,9 +631,12 @@ export async function verifyCode(email: string, code: string): Promise<boolean> 
  * again on the next sign-in.
  */
 export async function signOut() {
+  const mine = signIn;
   if (mayReach()) await sync().catch(() => {});
+  // Another tab changed the account meanwhile: that sign-in is not the one to end.
+  if (signIn !== mine && account.status === "signed-in") return;
+  dropSession();
   close(false);
-  await dropSession();
 }
 
 /**
@@ -570,15 +645,19 @@ export async function signOut() {
  * Returns false if the server did not confirm.
  */
 export async function deleteAccount(): Promise<boolean> {
+  const mine = signIn;
   try {
-    await sync().catch(() => {});
+    // Held from the start: if another tab changes the account, this client is left without a session.
     const supabase = await client();
+    await sync().catch(() => {});
+    if (signIn !== mine) return false;
     const { error } = await supabase.rpc("delete_account");
     if (error) return false;
+    if (signIn !== mine) return true;
     updateProgress(forgetAccount);
     updateProfile(forgetProfileAccount);
+    dropSession();
     close(false);
-    await dropSession();
     return true;
   } catch {
     return false;
