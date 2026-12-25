@@ -233,9 +233,11 @@ func TestTheRankingTellsNoSecret(t *testing.T) {
 
 func TestGroupsAreRateLimitedAndOpenToTheSite(t *testing.T) {
 	f := &fakeGroups{}
-	e := setup(t, func(c *Config) { c.Groups, c.Limiter = f, NewLimiter(0, 2) })
+	e := setup(t, func(c *Config) { c.Groups, c.Limiter = f, NewLimiter(2, 0.01) })
 	for range 2 {
-		e.call("GET", "/v1/invites/ABCD2345", "tok-ana", nil)
+		if r := e.call("GET", "/v1/invites/ABCD2345", "tok-ana", nil); r.code != 200 {
+			t.Errorf("within the limit: %d %s", r.code, r.raw)
+		}
 	}
 	if r := e.call("GET", "/v1/invites/ABCD2345", "tok-ana", nil); r.code != 429 {
 		t.Errorf("a third try at a code: %d", r.code)
