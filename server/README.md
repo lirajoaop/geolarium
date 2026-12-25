@@ -12,7 +12,11 @@ never holds it. It reads and writes the same Postgres as Supabase (tables `daily
 - A ranked round gets its points as it ends (`internal/daily/points.go`, the same rule as the game's
   `src/engine/scoring.ts`), and they are never recomputed.
 - The answer of a day is derived from `DAILY_SECRET` and frozen in `daily_answers` the first time
-  anyone asks. Only today and yesterday can be asked about.
+  anyone asks. Only today and yesterday can be asked about. Each process reads it from the database
+  once and keeps it in memory: restart the service after changing a row of `daily_answers` by hand.
+- The database may be far away, so a signed-in guess takes two round trips to it on a connection already in
+  use: one batch locks the round, another saves it and commits (`internal/store/store.go`). A store
+  test counts them. The first guess on a new connection also prepares the statements: four.
 - Endpoints: `GET /healthz`, `POST /v1/daily/{guess,hint,giveup}`, `GET /v1/daily/state`
   (signed in), `GET /v1/daily/flag` (the picture of today's Flag challenge).
 - Groups of friends compare their ranked rounds (see below).
