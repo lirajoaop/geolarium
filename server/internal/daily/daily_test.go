@@ -243,3 +243,15 @@ func TestHintsCountTheGuessesTheDeviceHolds(t *testing.T) {
 		t.Errorf("hint with too few guesses: %v", err)
 	}
 }
+
+func TestWeekRunsFromMondayToSunday(t *testing.T) {
+	for day := range 400 {
+		first, last := Week(day)
+		if day < first || day > last || last-first != 6 {
+			t.Fatalf("day %d is outside its week %d to %d", day, first, last)
+		}
+		if got := epoch.AddDate(0, 0, first).Weekday(); got != time.Monday {
+			t.Fatalf("the week of day %d begins on a %s", day, got)
+		}
+	}
+}

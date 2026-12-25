@@ -26,6 +26,7 @@ import (
 type Config struct {
 	Geo            *geo.Geo
 	Store          store.Store
+	Groups         store.Groups
 	Auth           auth.Verifier
 	Flags          FlagSource
 	Secret         []byte
@@ -57,6 +58,7 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("POST /v1/daily/giveup", s.limited(s.giveUp))
 	mux.HandleFunc("GET /v1/daily/state", s.limited(s.state))
 	mux.HandleFunc("GET /v1/daily/flag", s.limited(s.flag))
+	s.groupRoutes(mux)
 	return s.cors(mux)
 }
 
@@ -67,7 +69,7 @@ func (s *server) cors(next http.Handler) http.Handler {
 			h.Set("Access-Control-Allow-Origin", origin)
 			h.Set("Vary", "Origin")
 			h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
-			h.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			h.Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
 			h.Set("Access-Control-Max-Age", "600")
 		}
 		if r.Method == http.MethodOptions {
