@@ -62,6 +62,13 @@ func DayIndex(at time.Time) int {
 	return int(date.Sub(epoch).Hours() / 24)
 }
 
+// Week is the first and last day of the week a day is in, Monday to Sunday.
+// Day 0 was a Thursday.
+func Week(day int) (first, last int) {
+	sinceMonday := ((day+3)%7 + 7) % 7
+	return day - sinceMonday, day - sinceMonday + 6
+}
+
 // Answer is the country of the day for a mode. Each cycle of len(ids) days
 // walks a permutation seeded from the secret, so no country repeats until
 // every one has been the answer, and nobody without the secret can know it.
