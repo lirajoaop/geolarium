@@ -22,8 +22,8 @@ type Store interface {
 	Play(ctx context.Context, user string, mode daily.Mode, day int) (p daily.Play, found bool, err error)
 	// Update runs a rule over a player's round, creating it if needed, in one
 	// transaction that locks the round: concurrent guesses queue up. If the
-	// rule returns an error nothing is saved. A round that ends is also handed
-	// to the player's synced rounds, unless it is unranked.
+	// rule returns an error nothing is saved. A round that ends gets its points
+	// and is also handed to the player's synced rounds, unless it is unranked.
 	Update(ctx context.Context, user string, mode daily.Mode, day int, answer string,
 		rule func(daily.Play) (daily.Play, error)) (daily.Play, error)
 }
@@ -95,12 +95,20 @@ func (s *Postgres) Update(ctx context.Context, user string, mode daily.Mode, day
 		return current, err
 	}
 	justEnded := next.Finished() && !current.Finished()
+	// Frozen as the round ends, so a later change to the curve leaves past days alone.
+	// An unranked round is worth nothing: the server saw only part of it.
+	var points *int
+	if justEnded && !next.Unranked {
+		n := daily.Points(mode, next)
+		points = &n
+	}
 	if _, err := tx.Exec(ctx,
 		`update public.daily_plays
 		 set guesses = $4, hints = $5, status = $6, unranked = $8,
-		     finished_at = case when $7 then now() else finished_at end
+		     finished_at = case when $7 then now() else finished_at end,
+		     points = case when $7 then $9 else points end
 		 where user_id = $1 and mode = $2 and day = $3`,
-		user, string(mode), day, next.Guesses, next.Hints, string(next.Status), justEnded, next.Unranked); err != nil {
+		user, string(mode), day, next.Guesses, next.Hints, string(next.Status), justEnded, next.Unranked, points); err != nil {
 		return current, err
 	}
 	if justEnded && !next.Unranked {

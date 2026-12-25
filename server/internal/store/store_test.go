@@ -217,3 +217,47 @@ func TestARoundStillEndsWhenThePlayerIsOverTheQuota(t *testing.T) {
 		t.Errorf("%d rounds synced past the quota", rounds)
 	}
 }
+
+func TestPointsAreFrozenWhenARankedRoundEnds(t *testing.T) {
+	s, admin, user := open(t)
+	ctx := context.Background()
+	points := func(day int) (n *int) {
+		t.Helper()
+		if err := admin.QueryRow(ctx, "select points from public.daily_plays where user_id = $1 and day = $2", user, day).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	end := func(day int, status daily.Status, unranked bool, guesses ...string) {
+		t.Helper()
+		if _, err := s.Update(ctx, user, daily.Flag, day, "BRA", func(p daily.Play) (daily.Play, error) {
+			p.Guesses, p.Status, p.Unranked = guesses, status, unranked
+			return p, nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	end(90007, daily.Playing, false, "ARG")
+	if got := points(90007); got != nil {
+		t.Errorf("a round in play has %d points", *got)
+	}
+	end(90007, daily.Won, false, "ARG", "BRA")
+	if got := points(90007); got == nil || *got != 870 {
+		t.Errorf("won on the second guess: %v points, want 870", got)
+	}
+	// Whatever is written to a finished round later, its points stay.
+	end(90007, daily.Won, false, "ARG", "CHL", "BRA")
+	if got := points(90007); got == nil || *got != 870 {
+		t.Errorf("the points of a finished round changed to %v", got)
+	}
+
+	end(90008, daily.Lost, false, "ARG")
+	if got := points(90008); got == nil || *got != 0 {
+		t.Errorf("a lost round has %v points, want 0", got)
+	}
+	end(90009, daily.Won, true, "BRA")
+	if got := points(90009); got != nil {
+		t.Errorf("an unranked round has %d points", *got)
+	}
+}

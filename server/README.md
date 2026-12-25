@@ -9,6 +9,8 @@ never holds it. It reads and writes the same Postgres as Supabase (tables `daily
 - Signed-in players have the round kept here (repeated guesses, hints only in overtime, the end of
   the round are the server's rules). Anonymous players get the same clues with no state, and their
   rounds never count for a ranking.
+- A ranked round gets its points as it ends (`internal/daily/points.go`, the same rule as the game's
+  `src/engine/scoring.ts`), and they are never recomputed.
 - The answer of a day is derived from `DAILY_SECRET` and frozen in `daily_answers` the first time
   anyone asks. Only today and yesterday can be asked about.
 - Endpoints: `GET /healthz`, `POST /v1/daily/{guess,hint,giveup}`, `GET /v1/daily/state`
