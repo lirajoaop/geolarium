@@ -115,6 +115,10 @@ func (s *server) user(w http.ResponseWriter, r *http.Request) (string, bool) {
 		return "", false
 	}
 	id, err := s.Auth.Verify(token)
+	if errors.Is(err, auth.ErrNoKeys) {
+		s.internal(w, err)
+		return "", false
+	}
 	if err != nil {
 		fail(w, http.StatusUnauthorized, "unauthorized")
 		return "", false
@@ -191,7 +195,12 @@ func (s *server) round(w http.ResponseWriter, r *http.Request, mode string, day 
 		if user == "" || prior > 0 {
 			return t, true
 		}
-		if _, found, err := s.Store.Play(r.Context(), user, t.mode, t.day); err == nil && found {
+		_, found, err := s.Store.Play(r.Context(), user, t.mode, t.day)
+		if err != nil {
+			s.internal(w, err)
+			return target{}, false
+		}
+		if found {
 			return t, true
 		}
 	}

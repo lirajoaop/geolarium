@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -183,6 +184,30 @@ func TestAFailedRefreshKeepsTheKeysAndIsNotRetriedAtOnce(t *testing.T) {
 	v.Verify(f.token(t, nil))
 	if f.hits != 3 {
 		t.Errorf("fetched the keys %d times, want 3 (retried after refetchAfter)", f.hits)
+	}
+}
+
+// A project that is down says nothing about the token: only once it answers is a token refused.
+func TestWithoutTheKeysATokenIsNotRefused(t *testing.T) {
+	f := newFixture(t)
+	v := New(f.server.URL, issuer, "")
+	clock := time.Now()
+	v.now = func() time.Time { return clock }
+	f.down = true
+	for range 2 { // the second without asking the project again
+		if _, err := v.Verify(f.token(t, nil)); !errors.Is(err, ErrNoKeys) {
+			t.Errorf("with the project down: %v, want ErrNoKeys", err)
+		}
+	}
+	if f.hits != 1 {
+		t.Errorf("fetched the keys %d times, want 1", f.hits)
+	}
+	f.down, f.revoked = false, true
+	clock = clock.Add(refetchAfter)
+	for range 2 {
+		if _, err := v.Verify(f.token(t, nil)); err == nil || errors.Is(err, ErrNoKeys) {
+			t.Errorf("with a key the project does not have: %v, want a refusal", err)
+		}
 	}
 }
 
