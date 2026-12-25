@@ -221,8 +221,8 @@ test("the account card fits the narrowest phones while it syncs and when the ser
     // While silent, the server never answers.
     if (silent) return;
     if (!route.request().url().endsWith("/push_progress")) return route.continue();
-    // The answer PostgREST gives when the database raises.
-    await route.fulfill({ status: 400, headers: { "access-control-allow-origin": "*" }, json: { code: "P0001", message: "refused" } });
+    // The answer when the account is full.
+    await route.fulfill({ status: 400, headers: { "access-control-allow-origin": "*" }, json: { code: "54000", message: "refused" } });
   });
   for (const locale of ["pt", "en"] as const) {
     const { account } = CONTENT[locale];

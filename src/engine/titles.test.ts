@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AnswerEvent, ProgressEvent } from "./events";
+import { dailyEventId, type AnswerEvent, type ProgressEvent } from "./events";
 import { emptyProgress, type Progress } from "./progress";
 import type { Round } from "./round";
 import { stamp } from "./test-stamp";
@@ -130,6 +130,12 @@ describe("latestTitles", () => {
     expect(before.indexOf("bullseye")).toBeGreaterThan(before.indexOf("firstColour"));
     expect(before.indexOf("bullseye")).toBeLessThan(before.indexOf("roundTheWorld"));
     expect(ids(withEvents(log, { hotcold: { "9": won(["AAA"]) } }), 1)).toEqual(["bullseye"]);
+  });
+
+  it("places a daily milestone among the answers of its day when the log has its event", () => {
+    const daily = { ...right("AAA", 1, "location"), id: dailyEventId("hotcold", 1), origin: "daily" as const };
+    const order = ids(withEvents([daily, right("BBB", 1), right("CCC", 1)], { hotcold: { "1": won(["AAA"]) } }), TITLES.length);
+    expect(order.indexOf("bullseye")).toBeLessThan(order.indexOf("traveller:Europe"));
   });
 
   it("counts a streak across both modes and restarts it after a gap", () => {
