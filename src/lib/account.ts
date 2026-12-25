@@ -48,6 +48,8 @@ const AUTH_KEY = "geolarium:auth";
 const DEBOUNCE_MS = 2000;
 /** How long signing out waits for the last sync: without an answer, the player leaves anyway. */
 const SIGN_OUT_MS = 4000;
+/** How long erasing the account waits for the last sync and, after it, for the server to confirm. */
+const ERASE_MS = 10_000;
 /** Coming back to a tab fires several events at once: they become one sync. */
 export const WAKE_MS = 100;
 /** Wait before a failed sync is tried again. It doubles with each failure, up to the longest. */
@@ -61,8 +63,11 @@ export type Account =
   | { status: "loading" }
   /** `ended`: the sign-in ended without a click in this tab (another tab, another device, an expired session). */
   | { status: "signed-out"; ended?: boolean }
-  /** `failed`: why the last sync did not finish; "refused" when the server was read but did not take what is here. */
-  | { status: "signed-in"; email: string; syncing: boolean; lastSync: number | null; failed: SyncFailure | false };
+  /**
+   * `signIn`: a new number at each sign-in, even of the same email.
+   * `failed`: why the last sync did not finish; "refused" when the server was read but did not take what is here.
+   */
+  | { status: "signed-in"; signIn: number; email: string; syncing: boolean; lastSync: number | null; failed: SyncFailure | false };
 
 export type SyncFailure = "offline" | "refused";
 
@@ -243,6 +248,10 @@ let running: Promise<void> | null = null;
 let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let retryMs = RETRY_MS;
+/** The client to erase this sign-in's account with, once the last sync ends. Attempts made meanwhile share it. */
+let preparing: Promise<SupabaseClient> | null = null;
+/** This sign-in's request to erase the account, while it has no answer. */
+let erasing: Promise<Erasure> | null = null;
 
 /** False only when the browser knows it has no network; true promises nothing. */
 const mayReach = () => navigator.onLine !== false;
@@ -271,6 +280,8 @@ function abandonSync() {
   signIn++;
   running = null;
   again = false;
+  preparing = null;
+  erasing = null;
   retryMs = RETRY_MS;
 }
 
@@ -422,7 +433,7 @@ function begin({ id, email }: User) {
   owner = id;
   unconfirmed = true;
   writeJson(SIGNED_IN_KEY, true);
-  setAccount({ status: "signed-in", email, syncing: false, lastSync: null, failed: false });
+  setAccount({ status: "signed-in", signIn, email, syncing: false, lastSync: null, failed: false });
   watch();
   void sync();
 }
@@ -718,28 +729,72 @@ export async function signOut() {
   endSignIn(mine, id);
 }
 
+/** "unconfirmed": the server was asked and may have erased the account, but its answer did not come. */
+export type Erasure = "erased" | "unconfirmed" | "failed";
+
+/** What `promise` gives, or `late` if it takes longer than `ms`. */
+async function within<T, L>(ms: number, promise: Promise<T>, late: L): Promise<T | L> {
+  let limit: ReturnType<typeof setTimeout> | undefined;
+  const waited = new Promise<L>((resolve) => (limit = setTimeout(() => resolve(late), ms)));
+  try {
+    return await Promise.race([promise, waited]);
+  } finally {
+    clearTimeout(limit);
+  }
+}
+
+/** Runs the last sync before the account is erased, well or not, and gives the client to erase it with. */
+function prepareErasure(): Promise<SupabaseClient> {
+  const ready = client()
+    .then(async (supabase) => {
+      await sync().catch(() => {});
+      return supabase;
+    })
+    .finally(() => {
+      if (preparing === ready) preparing = null;
+    });
+  return ready;
+}
+
+/** Asks the server to erase account `id`. Whenever it confirms, sign-in number `mine` ends here. */
+function requestErasure(supabase: SupabaseClient, mine: number, id: string): Promise<Erasure> {
+  const reachable = mayReach();
+  const request = (async (): Promise<Erasure> => {
+    const { error } = await supabase.rpc("delete_account");
+    // Only an answer from the database carries a code: without one, the account may be gone.
+    if (error) return error.code || !reachable ? "failed" : "unconfirmed";
+    forgetErased(id);
+    endSignIn(mine, id);
+    return "erased";
+  })().finally(() => {
+    if (erasing === request) erasing = null;
+  });
+  return request;
+}
+
 /**
  * Erases the account and everything the server holds for it, then signs out of
  * this browser. Progress and profile stay here, and the next account adopts them.
- * Returns false if the server did not confirm.
+ * It answers within twice `ERASE_MS`; a confirmation that comes later still signs out.
  */
-export async function deleteAccount(): Promise<boolean> {
+export async function deleteAccount(): Promise<Erasure> {
   const mine = signIn;
   const id = owner;
-  if (!id) return false;
+  if (!id) return "failed";
   try {
-    // Held from the start: if another tab changes the account, this client is left without a session.
-    const supabase = await client();
-    await sync().catch(() => {});
-    // The request is signed with the stored session, which another tab may have replaced without this one being told.
-    if (signIn === mine && storedUser()?.id !== id) followOtherTab();
-    if (signIn !== mine) return false;
-    const { error } = await supabase.rpc("delete_account");
-    if (error) return false;
-    forgetErased(id);
-    endSignIn(mine, id);
-    return true;
+    // Asked again before the server answered: the request on the way serves both.
+    if (!erasing) {
+      // Held from the start: if another tab changes the account, this client is left without a session.
+      preparing ??= prepareErasure();
+      const supabase = await within(ERASE_MS, preparing, null);
+      // The request is signed with the stored session, which another tab may have replaced without this one being told.
+      if (signIn === mine && storedUser()?.id !== id) followOtherTab();
+      // With that sync still on the way, this device may lack what only the server has.
+      if (signIn !== mine || !supabase) return "failed";
+      erasing ??= requestErasure(supabase, mine, id);
+    }
+    return await within(ERASE_MS, erasing, "unconfirmed");
   } catch {
-    return false;
+    return "failed";
   }
 }

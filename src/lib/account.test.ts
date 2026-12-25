@@ -28,6 +28,8 @@ const server = vi.hoisted(() => ({
   takes: 0,
   /** The auth server answers once this settles. */
   answers: Promise.resolve() as Promise<void>,
+  /** The database answers a request to erase an account once this settles. */
+  erases: Promise.resolve() as Promise<void>,
   calls: [] as string[],
   events: [] as unknown[],
   /** Rows only a full read reaches. */
@@ -86,6 +88,7 @@ vi.mock("@supabase/supabase-js", () => ({
         server.calls.push(name);
         const caller = JSON.parse(storage.getItem("geolarium:auth") ?? "null")?.user.id;
         if (server.takes) await new Promise((resolve) => setTimeout(resolve, server.takes));
+        if (name === "delete_account") await server.erases;
         if (name === "account_exists") {
           const reply = { data: !server.erased.includes(args.account!), error: server.database };
           server.onAsk();
@@ -165,7 +168,7 @@ async function open(stored: Record<string, unknown> = {}) {
 const settle = () => vi.advanceTimersByTimeAsync(3_000);
 
 beforeEach(() => {
-  Object.assign(server, { user: null, refresh: null, database: null, refusal: null, erased: [], loads: true, takes: 0, answers: Promise.resolve(), calls: [], events: [], late: [], profiles: {}, profileRefusal: null, onPush: () => {}, onPushProfile: () => {}, onAsk: () => {}, listeners: [] });
+  Object.assign(server, { user: null, refresh: null, database: null, refusal: null, erased: [], loads: true, takes: 0, answers: Promise.resolve(), erases: Promise.resolve(), calls: [], events: [], late: [], profiles: {}, profileRefusal: null, onPush: () => {}, onPushProfile: () => {}, onAsk: () => {}, listeners: [] });
   vi.useFakeTimers();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://supabase.test");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "key");
@@ -524,6 +527,38 @@ describe("another tab", () => {
   });
 });
 
+describe("the number of a sign-in", () => {
+  type App = Awaited<ReturnType<typeof open>>;
+  const signInOf = (app: App) => {
+    const account = app.currentAccount();
+    return account.status === "signed-in" ? account.signIn : null;
+  };
+
+  it.each<[string, (app: App) => unknown]>([
+    ["the same email signs in again", (app) => app.signOut().then(() => app.verifyCode("ana@example.com", "123456"))],
+    ["the account is erased and the same email signs in", (app) => app.deleteAccount().then(() => app.verifyCode("ana@example.com", "123456"))],
+    ["another tab changes the account", () => otherTab(signedInAs("bob"))],
+  ])("changes when %s", async (_, change) => {
+    const app = await open(signedInAs("ana"));
+    const first = signInOf(app);
+    expect(first).toEqual(expect.any(Number));
+    await change(app);
+    await settle();
+    expect(app.currentAccount()).toMatchObject(signedIn);
+    expect(signInOf(app)).not.toBe(first);
+  });
+
+  it("stays while the sign-in lasts", async () => {
+    const app = await open(signedInAs("ana"));
+    const first = signInOf(app);
+    otherTab({ [AUTH_KEY]: { ...signedInAs("ana")[AUTH_KEY], access_token: "renewed" } });
+    app.play();
+    await settle();
+    expect(app.currentAccount()).toMatchObject(signedIn);
+    expect(signInOf(app)).toBe(first);
+  });
+});
+
 describe("another tab changing account while this one waits for the last sync", () => {
   let answer: () => void;
   beforeEach(() => {
@@ -546,7 +581,7 @@ describe("another tab changing account while this one waits for the last sync", 
     otherTab(signedInAs("bob"));
     answer();
     await settle();
-    expect(await erased).toBe(false);
+    expect(await erased).toBe("failed");
     expect(server.calls).not.toContain("delete_account");
     expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bob@example.com" });
   });
@@ -580,7 +615,7 @@ it("erases the account without the notice of a lost session when a sync finds it
   server.user = NO_USER;
   page.dispatchEvent(new Event("visibilitychange"));
   await vi.advanceTimersByTimeAsync(60_000);
-  expect(await erased).toBe(true);
+  expect(await erased).toBe("erased");
   expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
   expect(JSON.parse(storage.get(PROGRESS_KEY)!).sync).toBeUndefined();
 });
@@ -633,7 +668,7 @@ describe("a page that was not told of another tab", () => {
     biaSignedIn();
     server.takes = 0;
     await settle();
-    if (leave === "deleteAccount") expect(await left).toBe(false);
+    if (leave === "deleteAccount") expect(await left).toBe("failed");
     await settle();
     expect(server.calls).not.toContain("delete_account");
     expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bia@example.com" });
@@ -804,13 +839,157 @@ describe("erasing the account here", () => {
     const app = await open(signedInAs("ana"));
     app.play();
     await settle();
-    await expect(app.deleteAccount()).resolves.toBe(true);
+    await expect(app.deleteAccount()).resolves.toBe("erased");
     expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
     expect(app.events()).toEqual(["e1"]);
     server.events = [];
     await app.verifyCode("bia@example.com", "123456");
     await settle();
     expect(server.events).toEqual([answer]);
+  });
+
+  /** What the player is told within the ten seconds each wait may take, or within `ms`, if anything. */
+  async function told(erasure: Promise<string>, ms = 10_000) {
+    let outcome: string | undefined;
+    void erasure.then((o) => (outcome = o));
+    await vi.advanceTimersByTimeAsync(ms);
+    return outcome;
+  }
+  const requests = () => server.calls.filter((call) => call === "delete_account").length;
+
+  it("gives up when the last sync hangs, and does not erase once it ends", async () => {
+    let answerSync!: () => void;
+    server.answers = new Promise((resolve) => (answerSync = resolve));
+    const app = await open(signedInAs("ana"));
+    expect(await told(app.deleteAccount())).toBe("failed");
+
+    server.events = [{ ...answer, id: "elsewhere" }];
+    answerSync();
+    await settle();
+    expect(requests()).toBe(0);
+    expect(app.currentAccount()).toMatchObject(signedIn);
+    expect(app.events()).toEqual(["elsewhere"]);
+
+    expect(await told(app.deleteAccount())).toBe("erased");
+  });
+
+  it("waits, when asked again, for the last sync already asked for", async () => {
+    const app = await open(signedInAs("ana"));
+    server.calls = [];
+    server.takes = 8_000;
+    void app.syncNow();
+    // That sync and the last one, eight seconds each.
+    expect(await told(app.deleteAccount())).toBe("failed");
+    expect(requests()).toBe(0);
+    expect(await told(app.deleteAccount(), 20_000)).toBe("erased");
+    expect(server.calls.filter((call) => call === "pull_progress")).toHaveLength(2);
+  });
+
+  it("does not wait for the last account's sync to erase the next account", async () => {
+    server.answers = new Promise(() => {});
+    const app = await open(signedInAs("ana"));
+    expect(await told(app.deleteAccount())).toBe("failed");
+    server.answers = Promise.resolve();
+    otherTab(signedInAs("bob"));
+    await settle();
+    expect(await told(app.deleteAccount())).toBe("erased");
+  });
+
+  it.each([
+    ["is refused by the database", { code: "57014" }, true, "failed"],
+    ["gets no answer", NO_NETWORK, true, "unconfirmed"],
+    ["cannot leave without a network", NO_NETWORK, false, "failed"],
+  ])("tells what is known when the request %s", async (_, failure, onLine, outcome) => {
+    const app = await open(signedInAs("ana"));
+    vi.stubGlobal("navigator", { onLine });
+    server.database = failure;
+    expect(await told(app.deleteAccount())).toBe(outcome);
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "ana@example.com" });
+  });
+
+  describe("while the server does not confirm", () => {
+    let confirm: () => void;
+    beforeEach(() => {
+      server.erases = new Promise((resolve) => (confirm = resolve));
+    });
+
+    it("says so in seconds, and stays signed in", async () => {
+      const app = await open(signedInAs("ana"));
+      expect(await told(app.deleteAccount())).toBe("unconfirmed");
+      expect(requests()).toBe(1);
+      expect(app.currentAccount()).toMatchObject(signedIn);
+    });
+
+    it("finishes the job when the confirmation comes late", async () => {
+      const app = await open(signedInAs("ana"));
+      app.play();
+      await settle();
+      expect(await told(app.deleteAccount())).toBe("unconfirmed");
+
+      confirm();
+      await settle();
+      expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+      expect(storage.has(AUTH_KEY)).toBe(false);
+      expect(app.events()).toEqual(["e1"]);
+      expect(JSON.parse(storage.get(PROGRESS_KEY)!).sync).toBeUndefined();
+    });
+
+    it.each(["here", "in another tab"])("leaves alone another account signed in %s before the late confirmation", async (where) => {
+      const app = await open(signedInAs("ana"));
+      expect(await told(app.deleteAccount())).toBe("unconfirmed");
+      if (where === "here") {
+        await app.signOut();
+        await app.verifyCode("bob@example.com", "123456");
+      } else {
+        otherTab(signedInAs("bob"));
+      }
+      await settle();
+
+      confirm();
+      await settle();
+      expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bob@example.com" });
+      expect(JSON.parse(storage.get(AUTH_KEY)!).user.id).toBe("bob");
+      expect(JSON.parse(storage.get(PROGRESS_KEY)!).sync.owner).toBe("bob");
+    });
+
+    it("waits for the same request when asked again", async () => {
+      const app = await open(signedInAs("ana"));
+      expect(await told(app.deleteAccount())).toBe("unconfirmed");
+      expect(await told(app.deleteAccount())).toBe("unconfirmed");
+      const erased = app.deleteAccount();
+      confirm();
+      expect(await told(erased)).toBe("erased");
+      expect(requests()).toBe(1);
+      expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+    });
+
+    it("asks again, after a new sync, once that request has failed", async () => {
+      const app = await open(signedInAs("ana"));
+      expect(await told(app.deleteAccount())).toBe("unconfirmed");
+      server.refusal = { code: "57014" };
+      confirm();
+      await settle();
+      expect(app.currentAccount()).toMatchObject(signedIn);
+
+      server.refusal = null;
+      server.events = [{ ...answer, id: "elsewhere" }];
+      expect(await told(app.deleteAccount())).toBe("erased");
+      expect(requests()).toBe(2);
+      expect(app.events()).toEqual(["elsewhere"]);
+    });
+
+    it("does not take the last account's request for one of the next account", async () => {
+      const app = await open(signedInAs("ana"));
+      expect(await told(app.deleteAccount())).toBe("unconfirmed");
+      otherTab(signedInAs("bob"));
+      await settle();
+      server.erases = new Promise(() => {});
+      const erased = app.deleteAccount();
+      confirm();
+      expect(await told(erased)).toBe("unconfirmed");
+      expect(requests()).toBe(2);
+      expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bob@example.com" });
+    });
   });
 });
 
