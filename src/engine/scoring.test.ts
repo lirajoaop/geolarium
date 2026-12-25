@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import sharedCases from "../../server/internal/daily/testdata/points.json";
 import { FLAG_GUESS_LIMIT } from "./flag";
 import { HOTCOLD_GUESS_LIMIT } from "./hotcold";
 import { giveUp, newRound, type Round } from "./round";
@@ -49,5 +50,14 @@ describe("roundScore", () => {
     const playing = { ...newRound("BRA"), guesses: ["ARG"] };
     expect(roundScore(playing, "hotcold")).toBe(0);
     expect(roundScore(giveUp(playing), "flag")).toBe(0);
+  });
+
+  it("agrees with the daily server on every shared case", () => {
+    const scored = sharedCases.map((c) => {
+      const guesses = Array.from({ length: c.guesses }, (_, i) => `X${i}`);
+      const round: Round = { ...newRound("BRA"), guesses, hints: c.hints, status: c.status as Round["status"] };
+      return { ...c, points: roundScore(round, c.mode as DailyMode) };
+    });
+    expect(scored).toEqual(sharedCases);
   });
 });

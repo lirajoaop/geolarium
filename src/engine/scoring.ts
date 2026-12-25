@@ -8,6 +8,10 @@ import type { DailyMode } from "./types";
  * guess within the mode's limit, and at most 400 in overtime, never below 50.
  * Only the curve between 1000 and 500 differs, because a first guess means
  * different things: luck in Hot/Cold, knowing the flag in Flag.
+ *
+ * The daily server scores ranked rounds with the same rule
+ * (`server/internal/daily/points.go`). A change here goes there too, and both
+ * are tested against `server/internal/daily/testdata/points.json`.
  */
 export const FIRST_GUESS_SCORE = 1000;
 export const AT_LIMIT_SCORE = 500;

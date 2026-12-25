@@ -2,7 +2,7 @@
 -- server's own role, which can do the diário's work and nothing more.
 -- Run with `npx supabase test db`.
 begin;
-select plan(26);
+select plan(30);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com');
@@ -60,6 +60,26 @@ select lives_ok(
   $$ update public.daily_plays set guesses = array['ARG', 'BRA'], status = 'won', finished_at = now()
      where user_id = '00000000-0000-0000-0000-00000000000a' and mode = 'flag' and day = 1 $$,
   'and updates it'
+);
+select lives_ok(
+  $$ update public.daily_plays set points = 870
+     where user_id = '00000000-0000-0000-0000-00000000000a' and mode = 'flag' and day = 1 $$,
+  'a finished round has points'
+);
+select throws_ok(
+  $$ update public.daily_plays set points = 1001
+     where user_id = '00000000-0000-0000-0000-00000000000a' $$,
+  '23514', null, 'never more than a first guess is worth'
+);
+select throws_ok(
+  $$ update public.daily_plays set unranked = true
+     where user_id = '00000000-0000-0000-0000-00000000000a' $$,
+  '23514', null, 'an unranked round has no points'
+);
+select throws_ok(
+  $$ insert into public.daily_plays (user_id, mode, day, points)
+     values ('00000000-0000-0000-0000-00000000000a', 'flag', 2, 0) $$,
+  '23514', null, 'nor has one in play'
 );
 select throws_ok(
   $$ update public.daily_plays set status = 'cheated'
