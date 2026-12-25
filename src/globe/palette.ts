@@ -1,15 +1,15 @@
 /**
- * The heat scale, in OKLCH so lightness and chroma change evenly: a quiet
- * lilac grey for cold guesses, through amber and orange, to a deep crimson
+ * The heat scale, in OKLCH so lightness and chroma change evenly: lilac for
+ * cold guesses, through yellow and orange, to a deep crimson
  * for countries touching the target.
  */
 type Stop = { at: number; l: number; c: number; h: number };
 
 export const HEAT_STOPS: readonly Stop[] = [
-  { at: 0, l: 0.76, c: 0.035, h: 285 },
-  { at: 0.45, l: 0.83, c: 0.13, h: 85 },
-  { at: 0.75, l: 0.7, c: 0.18, h: 50 },
-  { at: 1, l: 0.5, c: 0.19, h: 18 },
+  { at: 0, l: 0.74, c: 0.105, h: 285 },
+  { at: 0.4, l: 0.84, c: 0.15, h: 88 },
+  { at: 0.72, l: 0.71, c: 0.195, h: 48 },
+  { at: 1, l: 0.53, c: 0.215, h: 20 },
 ];
 
 function lerpHue(a: number, b: number, t: number): number {
@@ -66,4 +66,4 @@ export function heatHex(heat: number): string {
 }
 
 /** Colours of the shared squares (levels 0–4, then the answer), sampled from the heat scale. */
-export const LEVEL_HEX = [heatHex(0.1), heatHex(0.32), heatHex(0.57), heatHex(0.85), heatHex(1), "#1f6f5c"] as const;
+export const LEVEL_HEX = [heatHex(0.1), heatHex(0.32), heatHex(0.57), heatHex(0.85), heatHex(1), "#10c57b"] as const;

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { HeadingArrow } from "./HeadingArrow";
 
 type Props = {
-  /** Heat colour of the guess, or the target's verdigris. */
+  /** Heat colour of the guess, or the target's green. */
   color: string;
   name: string;
   detail: ReactNode;
@@ -14,7 +14,7 @@ type Props = {
 /** One guess in a result list: colour swatch, country, its distance and, when given, the way to go. */
 export function GuessRow({ color, name, detail, isTarget, heading }: Props) {
   return (
-    <li className={`flex items-center gap-3 rounded-xl bg-panel px-3 py-2.5 ${isTarget ? "outline-2 outline-verdete" : ""}`}>
+    <li className={`flex items-center gap-3 rounded-2xl bg-panel/70 px-3 py-2.5 ${isTarget ? "outline-2 outline-verdete" : ""}`}>
       <span
         className="size-5 flex-none rounded-full shadow-[inset_0_0_0_1.5px_var(--guess-edge)]"
         style={{ background: color }}

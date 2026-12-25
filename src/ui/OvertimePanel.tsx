@@ -56,9 +56,9 @@ export function OvertimePanel({ round, limit, target, facts, locale, t, giveUpLa
   return (
     <section
       aria-labelledby="overtime-title"
-      className="mt-4 mb-3 rounded-[1.25rem] border-2 border-line-strong bg-panel p-4"
+      className="mt-4 mb-3 rounded-[1.25rem] border-[1.5px] border-line-strong p-4"
     >
-      <h2 id="overtime-title" className="font-display text-xl font-extrabold">
+      <h2 id="overtime-title" className="font-display text-xl font-semibold">
         ⏱️ {t.title}
       </h2>
       <p className="mt-1 text-[0.9375rem] text-muted">{t.body(limit)}</p>

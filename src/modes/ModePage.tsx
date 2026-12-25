@@ -3,6 +3,7 @@ import { CONTENT, type PlayableMode } from "@/content";
 import type { Locale } from "@/engine/types";
 import { InfoTip } from "@/ui/InfoTip";
 import { Shell } from "@/ui/Shell";
+import { PAGE_TITLE } from "@/ui/styles";
 import Flag from "./Flag";
 import HotCold from "./HotCold";
 
@@ -13,7 +14,7 @@ export function ModePage({ locale, mode }: { locale: Locale; mode: PlayableMode 
   return (
     <Shell locale={locale} page={mode}>
       <div className="relative flex items-baseline gap-2.5">
-        <h1 className="mt-1 mb-3 text-[1.75rem] font-extrabold">{t.modes[mode].name}</h1>
+        <h1 className={PAGE_TITLE}>{t.modes[mode].name}</h1>
         {/* On a phone the Hot/Cold intro waits here, so the globe and the field fit above the keyboard. */}
         {mode === "hotcold" && <InfoTip label={t.hotcold.about} text={t.hotcold.intro} />}
       </div>

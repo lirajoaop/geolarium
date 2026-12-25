@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import type { Content } from "@/content";
 import type { Country, Locale } from "@/engine/types";
 import { search } from "@/lib/game-data";
-import { BUTTON_PRIMARY } from "./styles";
+import { BUTTON_PRIMARY, FIELD } from "./styles";
 
 type Props = {
   locale: Locale;
@@ -70,7 +70,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
         <input
           id={`${id}-input`}
           // 17px text, so iOS doesn't zoom in.
-          className="min-h-12 min-w-0 flex-1 appearance-none rounded-xl border-[1.5px] border-line-strong bg-panel px-4 text-[1.0625rem] text-ink focus:border-ink [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+          className={`${FIELD} [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none`}
           // A search field, so Chrome on Android may leave out its password, card and address bar above the keyboard.
           type="search"
           role="combobox"
@@ -94,7 +94,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
           }}
           onKeyDown={onKeyDown}
         />
-        <button type="submit" className={BUTTON_PRIMARY} aria-disabled={pending || undefined}>
+        <button type="submit" className={`${BUTTON_PRIMARY} max-[22rem]:px-4`} aria-disabled={pending || undefined}>
           {t.submit}
         </button>
       </div>
@@ -104,7 +104,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
         aria-label={t.suggestions}
         hidden={!open}
         // With the phone keyboard up on Hot/Cold, the list opens upwards over the globe.
-        className="absolute inset-x-0 top-[3.375rem] z-10 rounded-xl border-[1.5px] border-ink bg-panel p-1 shadow-[0_10px_30px_rgb(14_26_25/0.18)] max-split:in-data-keyboard:top-auto max-split:in-data-keyboard:bottom-[calc(100%+0.375rem)] max-split:in-data-keyboard:flex max-split:in-data-keyboard:flex-col-reverse"
+        className="absolute inset-x-0 top-[3.5rem] z-10 rounded-[1.25rem] border border-line-strong bg-panel p-1.5 shadow-[0_10px_30px_rgb(14_26_25/0.18)] max-split:in-data-keyboard:top-auto max-split:in-data-keyboard:bottom-[calc(100%+0.375rem)] max-split:in-data-keyboard:flex max-split:in-data-keyboard:flex-col-reverse"
       >
         {suggestions.map((country, i) => (
           <li
@@ -112,7 +112,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
             id={`${id}-opt-${i}`}
             role="option"
             aria-selected={i === active}
-            className="cursor-pointer rounded-lg p-3 hover:bg-verdete-soft aria-selected:bg-verdete-soft"
+            className="cursor-pointer rounded-[0.875rem] p-3 hover:bg-verdete-soft aria-selected:bg-verdete-soft"
             onPointerDown={(e) => {
               e.preventDefault();
               submit(country);
@@ -122,7 +122,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
           </li>
         ))}
       </ul>
-      <p id={`${id}-error`} className="mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold text-(--error)" role="alert">
+      <p id={`${id}-error`} className="mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold text-error" role="alert">
         {error}
       </p>
     </form>

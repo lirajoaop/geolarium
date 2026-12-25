@@ -1,17 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useMemo } from "react";
+import { use, useEffect } from "react";
 import { browser } from "react-dom";
 import { CONTENT, ROUTES, type Content } from "@/content";
-import { atlasTotals, countryBoxes } from "@/engine/atlas";
-import { MASTERED_BOX } from "@/engine/leitner";
+import { atlasTotals } from "@/engine/atlas";
 import { currentStreak, modeStats } from "@/engine/progress";
 import { GENDERS } from "@/engine/profile";
 import type { Level } from "@/engine/progression";
 import type { Locale } from "@/engine/types";
-import { Orb } from "@/globe/Orb";
-import { countries, countryIds } from "@/lib/game-data";
+import { countryIds } from "@/lib/game-data";
 import { updateProfile, useProfile } from "@/lib/profile";
 import { standingOf, titleName } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
@@ -21,6 +19,7 @@ import { BUTTON_PRIMARY, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 import AccountPanel from "./AccountPanel";
 import DailyStats from "./DailyStats";
 import Nickname from "./Nickname";
+import { PlayerOrb } from "./PlayerOrb";
 import Stamps from "./Stamps";
 
 const DAILY_MODES = ["hotcold", "flag"] as const;
@@ -88,18 +87,6 @@ export default function Profile({ locale }: { locale: Locale }) {
     );
   }, [standing]);
 
-  const cards = progress?.cards;
-  const lands = useMemo(() => {
-    const known = new Set<string>();
-    const learning = new Set<string>();
-    for (const { id, numeric } of cards ? countries : []) {
-      const boxes = Object.values(countryBoxes(cards!, id));
-      if (boxes.every((box) => box === MASTERED_BOX)) known.add(numeric);
-      else if (boxes.some((box) => box > 0)) learning.add(numeric);
-    }
-    return { known, learning };
-  }, [cards]);
-
   if (!progress || !standing) return null;
   const gender = profile?.gender ?? "neutral";
   const inUse = standing.titles.find((s) => s.earned && s.title.id === profile?.title);
@@ -108,7 +95,7 @@ export default function Profile({ locale }: { locale: Locale }) {
   return (
     <div className="grid gap-4 md:gap-5">
       <section className="grid items-center gap-x-10 md:min-h-96 md:grid-cols-[1fr_minmax(0,25rem)]">
-        <Orb known={lands.known} learning={lands.learning} className="mx-auto mt-2 w-[min(72vw,19rem)] md:order-last md:w-full" />
+        <PlayerOrb className="mx-auto mt-2 w-[min(72vw,19rem)] md:order-last md:w-full" />
         <div className="relative mt-5 min-w-0">
           {empty && (
             <>

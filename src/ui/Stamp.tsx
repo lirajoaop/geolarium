@@ -1,3 +1,5 @@
+import { TITLES, type Title } from "@/engine/titles";
+
 const INKS = ["var(--stamp-red)", "var(--stamp-green)", "var(--stamp-violet)", "var(--stamp-blue)"] as const;
 const TILTS = [-9, 6, -4, 11, 3, -6, 8, -3];
 /** Widest a line of text gets inside a stamp, and the width of a letter per unit of font size. */
@@ -23,6 +25,9 @@ const FRAMES = [
     <circle cx="60" cy="60" r="44" />
   </g>,
 ];
+
+/** Each title always gets the same frame, ink and tilt. */
+export const stampLook = (title: Title) => TITLES.findIndex(({ id }) => id === title.id);
 
 /** Splits a name in two lines of similar length. */
 export function stampLines(name: string): string[] {

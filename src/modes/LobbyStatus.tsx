@@ -13,9 +13,12 @@ import { useProfile } from "@/lib/profile";
 import { standingOf, titleName } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
-import { CARD_CTA, CARD_CTA_QUIET } from "@/ui/styles";
+import { Stamp, stampLines, stampLook } from "@/ui/Stamp";
+import { CARD_CTA, CARD_FACT, CARD_FACT_QUIET, GLASS } from "@/ui/styles";
 
 const BROWSER_ONLY = "Depends on today's date and progress saved in this browser.";
+/** How many of the earned stamps the profile card shows: the last ones of the catalogue, where the milestones are. */
+const SHOWN = 3;
 const PLAYABLE: PlayableMode[] = ["hotcold", "flag"];
 
 export function TodayLine({ locale }: { locale: Locale }) {
@@ -46,9 +49,10 @@ export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMod
       : round.status === "lost"
         ? t.lost
         : t.resume(round.guesses.length);
+  const over = round && round.status !== "playing";
   return (
     <>
-      <span className={`${CARD_CTA} ${round?.status === "won" ? "before:content-['✓_']" : ""}`}>{cta}</span>
+      <span className={`${over ? `${CARD_FACT} text-[1.125rem]` : CARD_CTA} ${round?.status === "won" ? "before:content-['✓_']" : ""}`}>{cta}</span>
       <span className="text-[0.875rem] text-muted">{t.stats(stats.won, stats.played)}</span>
     </>
   );
@@ -65,15 +69,15 @@ export function StreakBox({ locale }: { locale: Locale }) {
   const perfect = currentStreak(progress, PLAYABLE, day, "perfect");
   return (
     <section
-      className="mt-6 grid grid-cols-[1fr_auto] items-center gap-x-4 rounded-[1.25rem] bg-verdete-soft p-[1.125rem]"
+      className={`${GLASS} grid grid-cols-[1fr_auto] items-center gap-x-4 p-5`}
       aria-labelledby="streak-title"
     >
-      <h2 id="streak-title" className="text-base font-bold">{t.title}</h2>
+      <h2 id="streak-title" className="text-[1.25rem] font-semibold">{t.title}</h2>
       {best === 0 ? (
         <p className="col-span-full text-[0.9375rem] text-muted">{t.empty}</p>
       ) : (
         <>
-          <p className="col-start-2 row-span-2 row-start-1 text-right font-display text-[2rem] leading-none font-extrabold tracking-[-0.01em]">{t.days(current)}</p>
+          <p className="col-start-2 row-span-2 row-start-1 text-right font-display text-[2.5rem] leading-none font-semibold tracking-[-0.035em]">{t.days(current)}</p>
           <p className="text-[0.9375rem] text-muted">{t.best(best)}</p>
           <p className="text-[0.9375rem] text-muted">{t.perfect(perfect)}</p>
         </>
@@ -90,10 +94,10 @@ export function PersonalStatus({ locale, page }: { locale: Locale; page: "atlas"
   const progress = useProgress();
   if (!progress) return null;
   if (page === "atlas") {
-    return <span className={CARD_CTA}>{t.atlas.card(atlasTotals(progress.cards, countryIds).facetsMastered)}</span>;
+    return <span className={CARD_FACT}>{t.atlas.card(atlasTotals(progress.cards, countryIds).facetsMastered)}</span>;
   }
   const due = trainingQueue(progress.cards, day, TRAINABLE_FACETS).length;
-  return <span className={due ? CARD_CTA : CARD_CTA_QUIET}>{t.practice.card(due)}</span>;
+  return <span className={due ? CARD_FACT : CARD_FACT_QUIET}>{t.practice.card(due)}</span>;
 }
 
 /** Status lines of the profile card: who the player is so far. */
@@ -105,13 +109,21 @@ export function ProfileStatus({ locale }: { locale: Locale }) {
   if (!progress) return null;
   const { level, titles } = standingOf(progress);
   const inUse = titles.find((s) => s.earned && s.title.id === profile?.title);
+  const earned = titles.filter((s) => s.earned).slice(-SHOWN);
   const who = [profile?.nickname, inUse && titleName(t, inUse.title, profile?.gender ?? "neutral")].filter(Boolean);
   return (
     <>
       {who.length > 0 && <span className="font-semibold break-words">{who.join(" · ")}</span>}
-      <span className={CARD_CTA}>
+      <span className={CARD_FACT}>
         {t.profile.level(level.level)} · {t.profile.xp(level.into, level.needed)}
       </span>
+      {earned.length > 0 && (
+        <span className="mt-2 flex gap-2">
+          {earned.map(({ title }) => (
+            <Stamp key={title.id} lines={stampLines(titleName(t, title, profile?.gender ?? "neutral"))} look={stampLook(title)} className="w-full min-w-0 max-w-22 flex-1" />
+          ))}
+        </span>
+      )}
     </>
   );
 }

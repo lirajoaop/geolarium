@@ -23,7 +23,7 @@ import { HeadingArrow } from "@/ui/HeadingArrow";
 import { OvertimePanel } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
 import type { GlobeArrow, GlobeBalloon, GlobePin } from "@/globe/Globe";
-import { BUTTON_QUIET } from "@/ui/styles";
+import { BUTTON_QUIET, GLASS, GROUP_TITLE } from "@/ui/styles";
 import { GLOBE, HORIZON_GLOBE, SKY } from "@/globe/styles";
 import { guessMessage, useMoveMessage, type BoardProps } from "./board";
 
@@ -37,7 +37,7 @@ const Globe = dynamic(() => import("@/globe/Globe"), {
   ),
 });
 
-const TARGET_COLOR = "var(--verdete)";
+const TARGET_COLOR = "var(--orb-known)";
 const MAX_REVEAL_ZOOM = 5;
 /** Where the balloon hangs over the answer it did not find. */
 const REVEAL_ALTITUDE = 0.35;
@@ -172,7 +172,11 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
       data-keyboard={keyboard ? "" : undefined}
       style={
         keyboard
-          ? ({ "--keyboard-visible": `${keyboard.visible}px`, "--keyboard-covered": `${keyboard.covered}px` } as React.CSSProperties)
+          ? ({
+              "--keyboard-visible": `${keyboard.visible}px`,
+              "--keyboard-covered": `${keyboard.covered}px`,
+              "--below-globe": lastId ? BELOW_GLOBE.guessed : BELOW_GLOBE.empty,
+            } as React.CSSProperties)
           : undefined
       }
     >
@@ -197,99 +201,99 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
         />
         {lastId && (
           <p
-            className="mt-2.5 flex items-center gap-2 rounded-full border-[1.5px] border-line-strong bg-panel px-3.5 py-2 text-[0.875rem] leading-[1.35] font-bold whitespace-nowrap text-ink"
+            className={`${GLASS} mt-2.5 flex items-center gap-2.5 rounded-full! px-4 py-2 text-[0.9375rem] leading-[1.35] font-semibold whitespace-nowrap text-ink`}
             aria-hidden="true"
           >
-            <span className="size-3 flex-none rounded-full" style={{ background: lastColor }} />
-            <span className="truncate">
-              <BalloonLabel round={round} id={lastId} won={won} locale={locale} />
-            </span>
+            <span className="size-4 flex-none rounded-full shadow-[inset_0_0_0_1.5px_var(--guess-edge)]" style={{ background: lastColor }} />
+            <BalloonLabel round={round} id={lastId} won={won} locale={locale} />
           </p>
         )}
         <div className="mt-2 flex items-center gap-2 text-[0.8125rem] text-muted" aria-hidden="true">
           <span>{t.hotcold.legendCold}</span>
-          <span className="h-2 flex-1 rounded-full" style={{ background: HEAT_GRADIENT }} />
+          <span className="h-2.5 flex-1 rounded-full" style={{ background: HEAT_GRADIENT }} />
           <span>{t.hotcold.legendHot}</span>
         </div>
         <p className="mt-2 text-center text-[0.8125rem] text-muted pointer-coarse:hidden">{t.hotcold.globeHint}</p>
       </div>
 
-      <div>
-        {finished ? (
-          <>
-            {result}
-            {target && <CountryCard country={target} locale={locale} t={t} />}
-          </>
-        ) : (
-          <>
-            {/* On a phone the daily page has the intro in a tip by the title, to keep the globe and the field in view. */}
-            <p className={`${INTRO} ${introInTitle ? "max-split:hidden" : ""}`}>{t.hotcold.intro}</p>
-            <GuessInput
-              locale={locale}
-              t={t.guess}
-              onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
-            />
-            {moveMessage && (
-              <p className="mt-1 text-[0.9375rem] font-semibold text-(--error)" role="alert">
-                {moveMessage}
-              </p>
-            )}
-            {overtime && (
-              <OvertimePanel
-                round={round}
-                limit={limit}
-                target={target}
-                facts={round.hintFacts}
+      <div className="grid min-w-0 grid-cols-1 gap-4">
+        {finished && result}
+        {finished && target && <CountryCard country={target} locale={locale} t={t} />}
+        <div className={`${GLASS} p-4 md:p-5`}>
+          {!finished && (
+            <>
+              {/* On a phone the daily page has the intro in a tip by the title, to keep the globe and the field in view. */}
+              <p className={`${INTRO} ${introInTitle ? "max-split:hidden" : ""}`}>{t.hotcold.intro}</p>
+              <GuessInput
                 locale={locale}
-                t={t.overtime}
-                giveUpLabel={t.hotcold.giveUp}
-                onHint={() => run(onHint)}
-                onGiveUp={() => run(onGiveUp)}
+                t={t.guess}
+                onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
               />
-            )}
-          </>
-        )}
+              {moveMessage && (
+                <p className="mt-1 text-[0.9375rem] font-semibold text-error" role="alert">
+                  {moveMessage}
+                </p>
+              )}
+              {overtime && (
+                <OvertimePanel
+                  round={round}
+                  limit={limit}
+                  target={target}
+                  facts={round.hintFacts}
+                  locale={locale}
+                  t={t.overtime}
+                  giveUpLabel={t.hotcold.giveUp}
+                  onHint={() => run(onHint)}
+                  onGiveUp={() => run(onGiveUp)}
+                />
+              )}
+            </>
+          )}
 
-        {ranked.length === 0 ? (
-          <p className="mt-4 text-muted">{t.hotcold.empty}</p>
-        ) : (
-          <section aria-labelledby="guesses-title">
-            <h2 id="guesses-title" className="mt-3 mb-2 text-[0.9375rem] font-bold text-muted">
-              {t.hotcold.closest} ·{" "}
-              {used <= limit ? t.overtime.used(used, limit) : `${t.overtime.used(limit, limit)} +${used - limit}`}
-            </h2>
-            <ol className="grid gap-1.5">
-              {ranked.map((g) => {
-                const isTarget = g.id === round.target;
-                const way = isTarget ? null : headingFor(round, g.id);
-                return (
-                  <GuessRow
-                    key={g.id}
-                    isTarget={isTarget}
-                    color={isTarget ? TARGET_COLOR : heatColor(g.heat)}
-                    name={getCountry(g.id).name[locale]}
-                    detail={isTarget ? "✓" : g.km === 0 ? t.hotcold.atBorder : t.hotcold.km(nf.format(g.km))}
-                    heading={
-                      way ? { degrees: way.degrees, label: t.compass[way.point], srPrefix: t.hotcold.head } : undefined
-                    }
-                  />
-                );
-              })}
-            </ol>
-          </section>
-        )}
+          {ranked.length === 0 ? (
+            <p className="mt-2 text-muted">{t.hotcold.empty}</p>
+          ) : (
+            <section aria-labelledby="guesses-title">
+              <h2 id="guesses-title" className={`${GROUP_TITLE} mb-2`}>
+                {t.hotcold.closest} ·{" "}
+                {used <= limit ? t.overtime.used(used, limit) : `${t.overtime.used(limit, limit)} +${used - limit}`}
+              </h2>
+              <ol className="grid gap-1.5">
+                {ranked.map((g) => {
+                  const isTarget = g.id === round.target;
+                  const way = isTarget ? null : headingFor(round, g.id);
+                  return (
+                    <GuessRow
+                      key={g.id}
+                      isTarget={isTarget}
+                      color={isTarget ? TARGET_COLOR : heatColor(g.heat)}
+                      name={getCountry(g.id).name[locale]}
+                      detail={isTarget ? "✓" : g.km === 0 ? t.hotcold.atBorder : t.hotcold.km(nf.format(g.km))}
+                      heading={
+                        way ? { degrees: way.degrees, label: t.compass[way.point], srPrefix: t.hotcold.head } : undefined
+                      }
+                    />
+                  );
+                })}
+              </ol>
+            </section>
+          )}
 
-        {!finished && !overtime && used > 0 && (
-          <button type="button" className={`${BUTTON_QUIET} mt-4 w-full`} onClick={() => run(onGiveUp)}>
-            {t.hotcold.giveUp}
-          </button>
-        )}
+          {!finished && !overtime && used > 0 && (
+            <button type="button" className={`${BUTTON_QUIET} mt-4 w-full`} onClick={() => run(onGiveUp)}>
+              {t.hotcold.giveUp}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-/** Under the balloon: the country, how far and which way to the answer, and how warm; or the landing. */
+/** Height from the globe to the bottom of the field: the legend, the panel's edge and some air, plus the last guess once there is one. */
+const BELOW_GLOBE = { empty: "8.5rem", guessed: "11.5rem" };
+
+/** Under the balloon: how warm the guess was, the country, how far and which way to the answer; or the landing. */
 function BalloonLabel({ round, id, won, locale }: { round: BoardProps["round"]; id: string; won: boolean; locale: Locale }) {
   const t = CONTENT[locale];
   const country = getCountry(id);
@@ -297,7 +301,7 @@ function BalloonLabel({ round, id, won, locale }: { round: BoardProps["round"]; 
   if (id === round.target) {
     return (
       <>
-        {name} <span className="font-normal text-muted">· {won ? t.hotcold.found : t.hotcold.wasHere}</span>
+        <span className="-mr-1.5 truncate">{name}</span> <span className="flex-none font-normal text-muted">· {won ? t.hotcold.found : t.hotcold.wasHere}</span>
       </>
     );
   }
@@ -306,11 +310,13 @@ function BalloonLabel({ round, id, won, locale }: { round: BoardProps["round"]; 
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
   return (
     <>
-      {name}{" "}
-      <span className="font-normal text-muted">
+      {d > 0 && <span className="flex-none text-[1.125rem] tracking-[-0.02em]">{t.hotcold.temperature[temperature(d)]}</span>}
+      {/* A long name gives way to the distance and the arrow. */}
+      <span className="-mr-1.5 truncate">{name}</span>
+      <span className="flex-none font-normal text-muted">
         · {d === 0 ? t.hotcold.atBorder : t.hotcold.km(nf.format(d))}{" "}
-        <HeadingArrow degrees={way.degrees} className="align-[-0.17em] text-ink" /> {t.compass[way.point]}
-        {d > 0 && ` · ${t.hotcold.temperature[temperature(d)]}`}
+        <HeadingArrow degrees={way.degrees} className="align-[-0.17em] text-ink" />
+        <span className="max-[26rem]:hidden"> {t.compass[way.point]}</span>
       </span>
     </>
   );

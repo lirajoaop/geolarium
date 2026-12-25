@@ -8,7 +8,7 @@ import type { Locale } from "@/engine/types";
 import { LEVEL_HEX } from "@/globe/palette";
 import { sharedHeadline } from "@/lib/shared-headline";
 import { Shell } from "@/ui/Shell";
-import { BUTTON_PRIMARY, BUTTON_QUIET } from "@/ui/styles";
+import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE } from "@/ui/styles";
 
 export async function sharedMetadata(locale: Locale, params: Promise<{ code: string }>): Promise<Metadata> {
   const { code } = await params;
@@ -45,12 +45,12 @@ async function SharedResult({ locale, params }: { locale: Locale; params: Promis
 
   return (
     <Shell locale={locale} page="lobby" otherHref={`${RESULT_ROUTE[other]}/${code}`}>
-      <div className="mx-auto max-w-[40rem] pt-6">
+      <div className={`${GLASS} mx-auto mt-6 max-w-[40rem] p-6 md:p-8`}>
         {result ? (
           <>
             <p className="font-semibold text-muted">{t.shared.kicker}</p>
-            <h1 className="mt-1 mb-3 text-[1.75rem] font-extrabold">{t.shared.title(result.number, t.modes[result.mode].name)}</h1>
-            <p className="font-display text-[1.375rem] font-bold">{sharedHeadline(t.shared, result)}</p>
+            <h1 className={`${HEADLINE} mt-1 mb-3 text-[2rem] leading-[1.04]`}>{t.shared.title(result.number, t.modes[result.mode].name)}</h1>
+            <p className="font-display text-[1.25rem] font-semibold">{sharedHeadline(t.shared, result)}</p>
             <div className="my-5 flex flex-col gap-1.5" role="img" aria-label={t.shared.gridLabel(result.levels.length)}>
               {groups.map((group) =>
                 group.rows.map((row, r) => (
@@ -69,7 +69,7 @@ async function SharedResult({ locale, params }: { locale: Locale; params: Promis
             </div>
           </>
         ) : (
-          <h1 className="mt-1 mb-3 text-[1.75rem] font-extrabold">Geolarium</h1>
+          <h1 className={`${HEADLINE} mt-1 mb-3 text-[2rem] leading-[1.04]`}>Geolarium</h1>
         )}
         <p className="mb-3 text-muted">{t.shared.invite}</p>
         <div className="flex flex-wrap gap-2">

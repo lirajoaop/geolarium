@@ -8,7 +8,8 @@ import { msUntilNextDay } from "@/engine/daily";
 import { roundOutcome } from "@/engine/overtime";
 import { overtimeGuesses, type Round } from "@/engine/round";
 import { BoxClimb } from "@/ui/BoxClimb";
-import { BUTTON_PRIMARY, BUTTON_QUIET, TEXT_LINK } from "@/ui/styles";
+import { Stamp } from "@/ui/Stamp";
+import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 
 function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -89,11 +90,18 @@ export function ResultPanel({ round, limit, score, play, practice, step = null, 
   ];
   return (
     <section
-      className={`rounded-[1.25rem] border-2 bg-panel p-5 ${won ? "border-verdete" : "border-line"}`}
+      className={`${GLASS} relative p-5 md:p-6`}
       aria-live="polite"
     >
-      <h2 className="text-[1.75rem] font-extrabold">{won ? (outcome === "won" ? t.won : t.overtime) : t.lost}</h2>
-      <p className="text-muted">{meta.join(" · ")}</p>
+      {won && (
+        <div className="absolute -top-8 right-3 w-28 animate-stamp rounded-full bg-stamp-paper p-1 motion-reduce:animate-none">
+          <Stamp lines={t.stamp} look={7} ink="var(--stamp-green)" />
+        </div>
+      )}
+      <h2 className={`${HEADLINE} text-[2rem] leading-[1.04] ${won ? "max-w-[calc(100%-7rem)]" : ""}`}>
+        {won ? (outcome === "won" ? t.won : t.overtime) : t.lost}
+      </h2>
+      <p className="mt-1.5 text-muted">{meta.join(" · ")}</p>
       <BoxClimb step={step} t={climb} />
       {play.kind === "daily" ? (
         <>
