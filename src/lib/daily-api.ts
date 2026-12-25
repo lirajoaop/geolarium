@@ -1,7 +1,7 @@
 import type { HintFact } from "@/engine/round";
 import type { GuessReply, ServerState } from "@/engine/server-round";
 import type { DailyMode } from "@/engine/types";
-import { accessToken, isSignedIn, refreshedAccessToken as renew, SessionUnreachable } from "./account";
+import { accessToken, isSignedIn, refreshedAccessToken, SessionUnreachable, watchAccount } from "./account";
 
 /**
  * The daily server. With its address set, the daily challenge is played
@@ -47,10 +47,10 @@ async function send(method: string, path: string, body: unknown, token: string |
   });
 }
 
-/** A new token, null when the session is gone; an unreachable auth server reads as offline. */
-async function refreshedAccessToken(): Promise<string | null> {
+/** Asks for a token, null when there is none; an unreachable auth server reads as offline. */
+async function ask(token: () => Promise<string | null>): Promise<string | null> {
   try {
-    return await renew();
+    return await token();
   } catch (error) {
     if (error instanceof SessionUnreachable) throw new DailyApiError("offline");
     throw error;
@@ -62,20 +62,31 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
   // A signed-in device never plays anonymous: its round would split between
   // the server and this device. With no token it renews one, or stops.
   const signedIn = isSignedIn();
-  const token = signedIn ? ((await accessToken()) ?? (await refreshedAccessToken())) : null;
+  const accountChanged = watchAccount();
+  /** One player's request is not repeated as another, nor its answer saved in the other's progress. */
+  const checkPlayer = () => {
+    if (signedIn && accountChanged()) throw new DailyApiError("offline");
+  };
+  const token = signedIn ? ((await ask(accessToken)) ?? (await ask(refreshedAccessToken))) : null;
   if (signedIn && !token) throw new DailyApiError("unauthorized");
   let response: Response;
   try {
     response = await send(method, path, body, token);
     // A refused token is renewed once, and never replaced by no token.
     if (response.status === 401 && token) {
-      const renewed = await refreshedAccessToken();
+      checkPlayer();
+      const renewed = await ask(refreshedAccessToken);
+      checkPlayer();
       if (renewed) response = await send(method, path, body, renewed);
     }
   } catch {
     throw new DailyApiError("offline");
   }
-  if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
+  if (response.ok) {
+    const reply = (response.status === 204 ? undefined : await response.json()) as T;
+    checkPlayer();
+    return reply;
+  }
   const failure = (await response.json().catch(() => null)) as { error?: string } | null;
   const code = failure?.error as ApiFailure | undefined;
   throw new DailyApiError(code ?? STATUS_CODES[response.status] ?? "internal");

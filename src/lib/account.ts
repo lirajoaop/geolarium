@@ -45,6 +45,8 @@ const SIGNED_IN_KEY = "geolarium:signed-in";
 const AUTH_KEY = "geolarium:auth";
 /** Wait after a change before syncing, so a burst of answers goes in one push. */
 const DEBOUNCE_MS = 2000;
+/** How long signing out waits for the last sync: without an answer, the player leaves anyway. */
+const SIGN_OUT_MS = 4000;
 /** Coming back to a tab fires several events at once: they become one sync. */
 const WAKE_MS = 100;
 /** Wait before a failed sync is tried again. It doubles with each failure, up to the longest. */
@@ -193,6 +195,8 @@ function disconnect(session: string | null = null) {
   void left.client
     .then(async ({ auth }) => {
       if (session !== null) await auth.signOut({ scope: "local" }).catch(() => {});
+      // A client still starting would set its timers again after being disposed of.
+      await auth.initialize();
       await auth.dispose();
     })
     .catch(() => {});
@@ -266,6 +270,7 @@ function abandonSync() {
   signIn++;
   running = null;
   again = false;
+  retryMs = RETRY_MS;
 }
 
 /** True until the auth server confirms the session, asked again whenever the player comes back. */
@@ -435,6 +440,12 @@ function close(ended: boolean) {
   setAccount({ status: "signed-out", ended });
 }
 
+/** True when another tab stored another account's session and this one still shows the last. */
+function changedElsewhere(): boolean {
+  const user = storedUser();
+  return owner !== null && user !== null && user.id !== owner;
+}
+
 /** Follows what another tab did: signed out, signed in, or changed account. */
 function followOtherTab() {
   const user = isSignedIn() ? storedUser() : null;
@@ -460,8 +471,9 @@ export function resumeAccount() {
   if (!ACCOUNTS_ENABLED || started) return;
   started = true;
   window.addEventListener("storage", (event) => {
-    // A null key means the whole storage was cleared.
-    if (event.key === SIGNED_IN_KEY || event.key === null) followOtherTab();
+    // A null key means the whole storage was cleared. A change of account may
+    // leave the flag as it was, which fires no event, but never the session.
+    if (event.key === SIGNED_IN_KEY || event.key === AUTH_KEY || event.key === null) followOtherTab();
   });
   // A page restored by the Back button was not told of what happened meanwhile.
   window.addEventListener("pageshow", (event) => {
@@ -473,16 +485,40 @@ export function resumeAccount() {
   else setAccount({ status: "signed-out" });
 }
 
-/** The signed-in player's access token, for servers that validate it; null when signed out or offline. */
+/**
+ * The signed-in player's access token, for servers that validate it; null
+ * when signed out or offline. Throws `SessionUnreachable` if another sign-in
+ * began meanwhile, so a request of one player never goes out as another.
+ */
 export async function accessToken(): Promise<string | null> {
   if (!ACCOUNTS_ENABLED || !readJson<boolean>(SIGNED_IN_KEY)) return null;
+  const mine = signIn;
+  let token: string | null = null;
   try {
     const supabase = await client();
     const { data } = await supabase.auth.getSession();
-    return data.session?.access_token ?? null;
+    token = data.session?.access_token ?? null;
   } catch {
-    return null;
+    // Offline: no token.
   }
+  if (signIn === mine && changedElsewhere()) followOtherTab();
+  if (signIn === mine) return token;
+  // Ended, with nobody in its place: there is no token to give.
+  if (!storedUser()) return null;
+  throw new SessionUnreachable();
+}
+
+/**
+ * Tells, from now on, whether another account took the place of the one of
+ * this moment. A sign-in that only ended leaves its progress here, for its
+ * late answers to be saved in.
+ */
+export function watchAccount(): () => boolean {
+  const mine = owner ?? storedUser()?.id;
+  return () => {
+    const user = storedUser();
+    return user !== null && user.id !== mine;
+  };
 }
 
 /** True on a device that signed in and has not signed out, whatever the state of its token. */
@@ -554,6 +590,7 @@ export async function refreshedAccessToken(): Promise<string | null> {
   try {
     const { auth } = await client();
     const { data, error } = await auth.refreshSession();
+    if (signIn === mine && changedElsewhere()) followOtherTab();
     if (signIn !== mine) return null;
     if (data.session) return data.session.access_token;
     if (error && unreachable(error)) throw new SessionUnreachable();
@@ -604,9 +641,13 @@ async function keepErasedAccount(supabase: SupabaseClient, next: string) {
   // The code was spent by now, so one failure is not enough to ask the player for another.
   if (error) ({ data: exists, error } = await ask());
   if (error) throw error;
-  if (exists) return;
-  updateProgress(forgetAccount);
-  updateProfile((p) => (p.sync?.owner === previous.owner ? forgetProfileAccount(p) : p));
+  if (!exists) forgetErased(previous.owner);
+}
+
+/** Keeps here, for the next account to adopt, what was synced with an account that no longer exists. */
+function forgetErased(id: string) {
+  updateProgress((p) => (p.sync?.owner === id ? forgetAccount(p) : p));
+  updateProfile((p) => (p.sync?.owner === id ? forgetProfileAccount(p) : p));
 }
 
 /** Signs in with the emailed code and starts syncing. */
@@ -615,13 +656,24 @@ export async function verifyCode(email: string, code: string): Promise<boolean> 
     const supabase = await client();
     const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
     if (error || !data.user) return false;
+    const { id } = data.user;
+    const mine = signIn;
+    /** False once another tab signed in to another account: that session is not this code's to drop. */
+    const current = () => signIn === mine && storedUser()?.id === id;
     try {
-      await keepErasedAccount(supabase, data.user.id);
+      await keepErasedAccount(supabase, id);
     } catch {
+      if (!current()) return false;
       dropSession();
+      // Another tab's account was on screen, and this code's session had replaced its own.
+      if (owner) close(true);
       return false;
     }
-    begin({ id: data.user.id, email: data.user.email ?? email });
+    if (!current()) {
+      followOtherTab();
+      return owner === id;
+    }
+    begin({ id, email: data.user.email ?? email });
     return true;
   } catch {
     return false;
@@ -629,17 +681,37 @@ export async function verifyCode(email: string, code: string): Promise<boolean> 
 }
 
 /**
- * Sends what is left, if there is a network, then signs out of this browser.
+ * Ends sign-in number `mine`, of account `id`, because the player asked to.
+ * A sign-in that took its place meanwhile, here or in another tab, stays.
+ */
+function endSignIn(mine: number, id: string | null) {
+  if (signIn === mine) {
+    const user = storedUser();
+    if (!user || user.id === id) {
+      dropSession();
+      return close(false);
+    }
+    followOtherTab();
+  }
+  // Signed out by something else while the player waited: what they asked for needs no notice.
+  if (account.status === "signed-out") setAccount({ status: "signed-out", ended: false });
+}
+
+/**
+ * Sends what is left, if the server answers soon, then signs out of this browser.
  * Progress stays here and keeps playing offline; it joins the same account
  * again on the next sign-in.
  */
 export async function signOut() {
   const mine = signIn;
-  if (mayReach()) await sync().catch(() => {});
-  // Another tab changed the account meanwhile: that sign-in is not the one to end.
-  if (signIn !== mine && account.status === "signed-in") return;
-  dropSession();
-  close(false);
+  const id = owner;
+  if (mayReach()) {
+    let limit: ReturnType<typeof setTimeout> | undefined;
+    const waited = new Promise<void>((resolve) => (limit = setTimeout(resolve, SIGN_OUT_MS)));
+    await Promise.race([sync().catch(() => {}), waited]);
+    clearTimeout(limit);
+  }
+  endSignIn(mine, id);
 }
 
 /**
@@ -649,18 +721,19 @@ export async function signOut() {
  */
 export async function deleteAccount(): Promise<boolean> {
   const mine = signIn;
+  const id = owner;
+  if (!id) return false;
   try {
     // Held from the start: if another tab changes the account, this client is left without a session.
     const supabase = await client();
     await sync().catch(() => {});
+    // The request is signed with the stored session, which another tab may have replaced without this one being told.
+    if (signIn === mine && storedUser()?.id !== id) followOtherTab();
     if (signIn !== mine) return false;
     const { error } = await supabase.rpc("delete_account");
     if (error) return false;
-    if (signIn !== mine) return true;
-    updateProgress(forgetAccount);
-    updateProfile(forgetProfileAccount);
-    dropSession();
-    close(false);
+    forgetErased(id);
+    endSignIn(mine, id);
     return true;
   } catch {
     return false;

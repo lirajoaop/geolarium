@@ -5,7 +5,7 @@ import { useRef, useState, type RefObject } from "react";
 import { CONTENT, INVITE_ROUTE, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { Orb } from "@/globe/Orb";
-import { sendCode, useAccount, verifyCode, type CodeRequest } from "@/lib/account";
+import { currentAccount, sendCode, useAccount, verifyCode, type CodeRequest } from "@/lib/account";
 import { GROUPS_ENABLED, rememberedInvite } from "@/lib/groups-api";
 import { CHALLENGE_ENABLED, prepareChallenge, solveChallenge } from "@/lib/turnstile";
 import { Balloon } from "@/ui/Balloon";
@@ -150,7 +150,8 @@ export default function SignIn({ locale }: { locale: Locale }) {
     setError(null);
     const ok = await verifyCode(email.trim(), code.trim());
     setBusy(null);
-    if (!ok) {
+    // Another tab may have signed in meanwhile: this page then shows that account.
+    if (!ok && currentAccount().status !== "signed-in") {
       setError(t.account.verifyFailed);
       setAttempts((n) => n + 1);
       // The next digit typed replaces the refused code.

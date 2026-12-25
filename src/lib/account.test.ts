@@ -69,6 +69,7 @@ vi.mock("@supabase/supabase-js", () => ({
           server.listeners.forEach((listener) => listener("SIGNED_OUT"));
           return { error: null };
         },
+        initialize: async () => ({ error: null }),
         dispose: async () => {},
       },
       rpc: async (
@@ -389,11 +390,14 @@ describe("a session that could not be checked", () => {
       expect(app.currentAccount()).toMatchObject(signedIn);
     });
 
-    it("keeps a sign-out waiting for the sync on the way, so none outlives its account", async () => {
+    it("signs out in seconds, giving the last sync only that long", async () => {
       const app = await open(signedInAs("ana"));
       void app.signOut();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(3_000);
       expect(app.currentAccount()).toMatchObject({ status: "signed-in" });
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+      expect(storage.has(AUTH_KEY)).toBe(false);
       answer();
       await settle();
       expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
@@ -495,6 +499,20 @@ describe("another tab", () => {
     expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "ana@example.com" });
   });
 
+  it("changing account is followed even when only the session changes", async () => {
+    const app = await open(signedInAs("ana"));
+    otherTab({ [AUTH_KEY]: signedInAs("bia")[AUTH_KEY] });
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "bia@example.com" });
+  });
+
+  it("renewing the session changes nothing here", async () => {
+    const app = await open(signedInAs("ana"));
+    const accountChanged = app.watchAccount();
+    otherTab({ [AUTH_KEY]: { ...signedInAs("ana")[AUTH_KEY], access_token: "renewed" } });
+    expect(accountChanged()).toBe(false);
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "ana@example.com" });
+  });
+
   it("changing account changes it here, without ending the new sign-in", async () => {
     const app = await open(signedInAs("ana"));
     otherTab(signedInAs("bia"));
@@ -532,6 +550,52 @@ describe("another tab changing account while this one waits for the last sync", 
     expect(server.calls).not.toContain("delete_account");
     expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bob@example.com" });
   });
+
+  it("does not lose the session of someone still signing in here", async () => {
+    const app = await open(signedInAs("ana"));
+    const left = app.signOut();
+    otherTab({ [AUTH_KEY]: null, [SIGNED_IN_KEY]: null });
+    // Bob's code is good, and the database takes a moment over the account that was here before.
+    server.takes = 1_000;
+    const signedInHere = app.verifyCode("bob@example.com", "123456");
+    await vi.advanceTimersByTimeAsync(100);
+    answer();
+    await left;
+    expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await signedInHere).toBe(true);
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bob@example.com" });
+  });
+});
+
+it("erases the account without the notice of a lost session when a sync finds it gone first", async () => {
+  const app = await open(signedInAs("ana"));
+  app.play();
+  await settle();
+  server.takes = 5_000;
+  const erased = app.deleteAccount();
+  // The last sync is over and the server is erasing the account.
+  await vi.advanceTimersByTimeAsync(6_000);
+  expect(server.calls).toContain("delete_account");
+  server.user = NO_USER;
+  page.dispatchEvent(new Event("visibilitychange"));
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(await erased).toBe(true);
+  expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+  expect(JSON.parse(storage.get(PROGRESS_KEY)!).sync).toBeUndefined();
+});
+
+it("starts each sign-in at the usual pace, however long the last one had been failing", async () => {
+  const app = await open(signedInAs("ana"));
+  server.refusal = { code: "54000", message: "progress quota exceeded" };
+  app.play();
+  await vi.advanceTimersByTimeAsync(60 * 60_000);
+  await app.signOut();
+  await app.verifyCode("bob@example.com", "123456");
+  await settle();
+  server.calls = [];
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(server.calls).toContain("push_progress");
 });
 
 describe("a page that was not told of another tab", () => {
@@ -559,6 +623,41 @@ describe("a page that was not told of another tab", () => {
     expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bia@example.com" });
     expect(server.events).toEqual([]);
     expect(app.events()).toEqual(["bia1"]);
+  });
+
+  it.each(["signOut", "deleteAccount"] as const)("ends nothing of the new account with %s", async (leave) => {
+    const app = await open(signedInAs("ana"));
+    server.takes = 1_000;
+    const left = app[leave]();
+    await vi.advanceTimersByTimeAsync(100);
+    biaSignedIn();
+    server.takes = 0;
+    await settle();
+    if (leave === "deleteAccount") expect(await left).toBe(false);
+    await settle();
+    expect(server.calls).not.toContain("delete_account");
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "bia@example.com" });
+    expect(JSON.parse(storage.get(AUTH_KEY)!).user.id).toBe("bia");
+    expect(app.events()).toEqual(["bia1"]);
+  });
+
+  it("gives no token of the new account to a request of the last one", async () => {
+    const app = await open(signedInAs("ana"));
+    biaSignedIn();
+    await expect(app.accessToken()).rejects.toBeInstanceOf(app.SessionUnreachable);
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "bia@example.com" });
+    expect(await app.accessToken()).toBe("old");
+  });
+
+  it("does not renew the new account's token for a request of the last one", async () => {
+    const app = await open(signedInAs("ana"));
+    const accountChanged = app.watchAccount();
+    expect(accountChanged()).toBe(false);
+    biaSignedIn();
+    expect(accountChanged()).toBe(true);
+    expect(await app.refreshedAccessToken()).toBe(null);
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "bia@example.com" });
+    expect(accountChanged()).toBe(true);
   });
 
   it("stops a long push halfway when the account changes", async () => {
@@ -650,6 +749,33 @@ describe("signing in after another account", () => {
     server.onAsk = () => (server.database = null);
     const app = await open(last);
     await expect(app.verifyCode("bia@example.com", "123456")).resolves.toBe(true);
+  });
+
+  it("leaves alone the account another tab signed in to while it cannot tell", async () => {
+    const app = await open({ [PROGRESS_KEY]: { version: 2, daily: { hotcold: {}, flag: {} }, events: [], sync: { owner: "ana", cursor: 0, events: [], rounds: [], skipped: 0 } } });
+    server.database = NO_NETWORK;
+    server.takes = 1_000;
+    const bob = app.verifyCode("bob@example.com", "123456");
+    await vi.advanceTimersByTimeAsync(100);
+    otherTab(signedInAs("carol"));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await bob).toBe(false);
+    expect(JSON.parse(storage.get(AUTH_KEY)!).user.id).toBe("carol");
+    expect(server.calls).not.toContain("signOut");
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "carol@example.com" });
+  });
+
+  it("shows nobody signed in when it cannot tell and the code had replaced another tab's account", async () => {
+    const app = await open({ [PROGRESS_KEY]: { version: 2, daily: { hotcold: {}, flag: {} }, events: [], sync: { owner: "ana", cursor: 0, events: [], rounds: [], skipped: 0 } } });
+    const bob = app.verifyCode("bob@example.com", "123456");
+    // Carol signs in elsewhere while Bob's code is on its way, and his session is stored over hers.
+    otherTab({ [SIGNED_IN_KEY]: true, [AUTH_KEY]: signedInAs("carol")[AUTH_KEY] });
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "carol@example.com" });
+    server.database = NO_NETWORK;
+    await settle();
+    expect(await bob).toBe(false);
+    expect(storage.has(AUTH_KEY)).toBe(false);
+    expect(app.currentAccount()).toEqual(ended);
   });
 
   it("does not sign in while it cannot tell", async () => {
@@ -905,6 +1031,14 @@ describe("the profile", () => {
     await settle();
     expect(server.profiles).toEqual({ bia: named("Ana") });
   });
+});
+
+it("gives no token, instead of an outage, to a request whose session ended meanwhile", async () => {
+  const app = await open(signedInAs("ana"));
+  const token = app.accessToken();
+  otherTab({ [AUTH_KEY]: null, [SIGNED_IN_KEY]: null });
+  expect(await token).toBe(null);
+  expect(app.currentAccount()).toEqual(ended);
 });
 
 describe("signing out here", () => {
