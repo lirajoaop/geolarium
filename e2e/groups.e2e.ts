@@ -26,6 +26,9 @@ async function createGroup(page: Page, name: string, locale: Locale = "pt"): Pro
 const row = (page: Page, group: string, nickname: string, period = g.periods.day) =>
   page.getByRole("list", { name: g.boardLabel(group, period) }).locator("> li").filter({ hasText: nickname });
 
+/** The daily server's requests about groups, and none of the site's pages. */
+const groupRequests = (url: URL) => url.pathname.startsWith("/v1/groups");
+
 /** Wins today's Hot/Cold after this many misses. */
 async function win(page: Page, missed: number) {
   const answer = await answerOf("hotcold", today());
@@ -161,6 +164,20 @@ test("the groups fit from phones to desktops, with every button on one line", as
   }
 });
 
+test("a round that could not be read is read once the network is back", async ({ browser, player }) => {
+  const page = await player.device(browser);
+  await page.route("**/v1/daily/state*", (route) => route.abort());
+  const failed = page.waitForEvent("requestfailed", (request) => request.url().includes("/v1/daily/state"));
+  await page.goto(ROUTES.pt.hotcold);
+  await failed;
+  await expect(page.getByText(g.counts)).toBeAttached();
+  await expect(page.getByText(g.counts)).toBeHidden();
+  await page.unroute("**/v1/daily/state*");
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  // Sooner than the first timed retry, so the event is what brought the read.
+  await expect(page.getByText(g.counts)).toBeVisible({ timeout: 5_000 });
+});
+
 test("before the first guess, the daily says whether the round will count", async ({ page, browser, player, friend }) => {
   const signedInPage = await player.device(browser);
   // The claim waits for the server to say what it holds of the round.
@@ -210,16 +227,94 @@ test("before the first guess, the daily says whether the round will count", asyn
   await expect(page.getByRole("link", { name: t.account.toProfile })).toBeVisible();
 });
 
-test("a round that could not be read is read once the network is back", async ({ browser, player }) => {
-  const page = await player.device(browser);
-  await page.route("**/v1/daily/state*", (route) => route.abort());
-  const failed = page.waitForEvent("requestfailed", (request) => request.url().includes("/v1/daily/state"));
+test("with the server out of reach, the group stays on screen and each retry reads its part again", async ({ browser, player }) => {
+  const page = await player.device(browser, profile("Ana Lima"));
+  const code = await createGroup(page, "Colegas");
+  await expect(row(page, "Colegas", "Ana Lima")).toBeVisible();
+
+  await page.route(groupRequests, (route) => route.abort());
+  // The player comes back to the page, which reads it all again.
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const main = page.getByRole("main");
+  const board = main.getByRole("region", { name: "Colegas", exact: true });
+  const alerts = main.getByRole("alert");
+  const retry = main.getByRole("button", { name: g.retry });
+  // The list of groups and the board are read apart, so each says that it failed.
+  await expect(alerts).toHaveText([g.failures.offline!, g.failures.offline!]);
+  await expect(retry).toHaveCount(2);
+  await expect(board.getByRole("alert")).toBeVisible();
+  await expect(row(page, "Colegas", "Ana Lima")).toBeVisible();
+  await expect(board.getByText(code, { exact: true })).toBeVisible();
+
+  await page.unroute(groupRequests);
+  // The list's comes first, above the board.
+  await retry.first().click();
+  await expect(alerts).toHaveCount(1);
+  await board.getByRole("button", { name: g.retry }).click();
+  await expect(alerts).toHaveCount(0);
+  await expect(row(page, "Colegas", "Ana Lima")).toBeVisible();
+});
+
+test("a first read that fails shows only the message and the retry, which brings the group", async ({ browser, player }) => {
+  const page = await player.device(browser, profile("Ana Lima"));
+  await createGroup(page, "Colegas");
+
+  await page.route(groupRequests, (route) => route.abort());
+  await page.reload();
+  const main = page.getByRole("main");
+  const retry = main.getByRole("button", { name: g.retry });
+  await expect(main.getByRole("alert")).toHaveText([g.failures.offline!]);
+  await expect(retry).toBeVisible();
+  // Not read is not the same as having no group: neither a board nor the forms.
+  await expect(page.getByRole("heading", { name: "Colegas", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: g.emptyTitle })).toHaveCount(0);
+  await expect(page.getByLabel(g.groupName)).toHaveCount(0);
+
+  await page.unroute(groupRequests);
+  await retry.click();
+  await expect(row(page, "Colegas", "Ana Lima")).toBeVisible();
+  await expect(main.getByRole("alert")).toHaveCount(0);
+});
+
+test("another account signed in from another tab takes the group off the screen", async ({ browser, player, friend }) => {
+  const page = await player.device(browser, profile("Ana Lima"));
+  const code = await createGroup(page, "Primos");
+  await expect(row(page, "Primos", "Ana Lima")).toBeVisible();
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(ROUTES.pt.profile);
+  await expect(otherTab.getByText(t.account.signedInAs(player.email))).toBeVisible();
+
+  const { session } = await friend.signIn();
+  await store(otherTab, signedIn(session));
+  await expect(page.getByRole("heading", { name: g.emptyTitle })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Primos", exact: true })).toHaveCount(0);
+  await expect(page.getByText(code)).toHaveCount(0);
+});
+
+test("the ranked notice gives way to the phone keyboard", async ({ browser }) => {
+  const phone = { width: 375, height: 812 };
+  // A touch phone with the page as Android's keyboard leaves it: much shorter than the screen.
+  const context = await browser.newContext({ viewport: { width: 375, height: 420 }, screen: phone, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
   await page.goto(ROUTES.pt.hotcold);
-  await failed;
-  await expect(page.getByText(g.counts)).toBeAttached();
-  await expect(page.getByText(g.counts)).toBeHidden();
-  await page.unroute("**/v1/daily/state*");
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  // Sooner than the first timed retry, so the event is what brought the read.
-  await expect(page.getByText(g.counts)).toBeVisible({ timeout: 5_000 });
+  // What the site reads to tell that a keyboard is up (`src/lib/use-keyboard-room.ts`).
+  expect(
+    await page.evaluate(() => ({
+      coarse: matchMedia("(pointer: coarse)").matches,
+      screen: screen.height,
+      shrunk: visualViewport!.height < screen.height * 0.75,
+    })),
+  ).toEqual({ coarse: true, screen: phone.height, shrunk: true });
+  // With the globe in, the board is listening for the field.
+  await expect(page.getByLabel(t.hotcold.globeLabel(0))).toBeVisible();
+
+  const notice = page.getByRole("link", { name: g.signInToCount });
+  const field = page.getByRole("combobox", { name: t.guess.label });
+  await expect(notice).toBeVisible();
+  await field.focus();
+  await expect(notice).toBeHidden();
+  // Resizing from here sets the screen along with the page: no keyboard, with the field still focused.
+  await page.setViewportSize(phone);
+  await expect(field).toBeFocused();
+  await expect(notice).toBeVisible();
 });
