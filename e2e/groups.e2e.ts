@@ -192,7 +192,9 @@ test("before the first guess, the daily says whether the round will count", asyn
   await page.getByRole("link", { name: t.account.toChallenge }).click();
   await expect(page).toHaveURL(ROUTES.pt.hotcold);
   await expect(page.getByRole("combobox", { name: t.guess.label })).toBeVisible();
-  // Back on the challenge, it is no longer offered.
+  // Back on the challenge, it is no longer offered: with the browser going back, or opening the page again.
+  await page.goBack();
+  await expect(page.getByRole("link", { name: t.account.toProfile })).toBeVisible();
   await page.goto(ROUTES.pt.signin);
   await expect(page.getByRole("link", { name: t.account.toProfile })).toBeVisible();
 });
