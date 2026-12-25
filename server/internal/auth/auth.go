@@ -39,7 +39,12 @@ type Keys struct {
 	keys    map[string]any
 	fetched time.Time // when the keys held were fetched
 	tried   time.Time // when a fetch was last attempted
+	failed  bool      // whether that attempt failed
 }
+
+// ErrNoKeys means the token could not be checked: the project did not hand out
+// its keys. It says nothing about the token.
+var ErrNoKeys = errors.New("signing keys unavailable")
 
 // refetchAfter keeps a flood of tokens with unknown key ids from hammering the project.
 const refetchAfter = time.Minute
@@ -60,7 +65,8 @@ func New(baseURL, issuer, hmacSecret string) *Keys {
 	}
 }
 
-// Verify returns the `sub` of a valid token of a signed-in player.
+// Verify returns the `sub` of a valid token of a signed-in player, or an error
+// that is ErrNoKeys when the token could not be checked.
 func (k *Keys) Verify(token string) (string, error) {
 	methods := []string{"ES256", "RS256"}
 	if len(k.secret) > 0 {
@@ -107,10 +113,13 @@ func (k *Keys) keyFor(t *jwt.Token) (any, error) {
 		return key, nil
 	}
 	if recentlyTried {
+		if k.failed {
+			return nil, ErrNoKeys
+		}
 		return nil, fmt.Errorf("unknown key %q", kid)
 	}
 	if err := k.fetch(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrNoKeys, err)
 	}
 	if key, ok := k.keys[kid]; ok {
 		return key, nil
@@ -129,7 +138,7 @@ type jwk struct {
 }
 
 func (k *Keys) fetch() error {
-	k.tried = k.now()
+	k.tried, k.failed = k.now(), true
 	resp, err := k.client.Get(k.jwksURL)
 	if err != nil {
 		return fmt.Errorf("fetching keys: %w", err)
@@ -150,7 +159,7 @@ func (k *Keys) fetch() error {
 			keys[j.Kid] = key
 		}
 	}
-	k.keys, k.fetched = keys, k.now()
+	k.keys, k.fetched, k.failed = keys, k.now(), false
 	return nil
 }
 

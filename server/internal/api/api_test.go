@@ -30,6 +30,7 @@ type fakeStore struct {
 	answers map[string]string
 	plays   map[string]daily.Play
 	rounds  map[string]string
+	down    error // what reading a play fails with
 }
 
 func newFakeStore() *fakeStore {
@@ -52,7 +53,7 @@ func (s *fakeStore) Play(_ context.Context, u string, m daily.Mode, d int) (dail
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	p, ok := s.plays[key(u, m, d)]
-	return p, ok, nil
+	return p, ok, s.down
 }
 
 func (s *fakeStore) Update(_ context.Context, u string, m daily.Mode, d int, answer string,
@@ -76,6 +77,9 @@ type fakeAuth map[string]string
 func (f fakeAuth) Verify(token string) (string, error) {
 	if u, ok := f[token]; ok {
 		return u, nil
+	}
+	if token == "tok-unchecked" {
+		return "", fmt.Errorf("%w: down", auth.ErrNoKeys)
 	}
 	return "", errors.New("bad token")
 }
@@ -280,6 +284,18 @@ func TestAuthorization(t *testing.T) {
 	}
 	if r := e.call("GET", "/v1/daily/state?mode=flag&day=151", "", nil); r.code != 401 {
 		t.Errorf("state without a token: %d", r.code)
+	}
+}
+
+// The server failing is not the player being signed out, nor the day being over.
+func TestTheServersOwnFailuresAreNotRefusals(t *testing.T) {
+	e := setup(t)
+	if r := e.guess("tok-unchecked", "flag", today, "BRA"); r.code != 500 || r.body["error"] != "internal" {
+		t.Errorf("a token that could not be checked: %d %s", r.code, r.raw)
+	}
+	e.store.down = errors.New("no database")
+	if r := e.guess("tok-ana", "flag", today-1, "BRA"); r.code != 500 || r.body["error"] != "internal" {
+		t.Errorf("yesterday's round that could not be read: %d %s", r.code, r.raw)
 	}
 }
 
