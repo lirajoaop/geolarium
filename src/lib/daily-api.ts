@@ -61,6 +61,11 @@ async function ask(token: () => Promise<string | null>): Promise<string | null> 
   }
 }
 
+/** An answer that stopped halfway is no answer; one that is not JSON is the server's fault. */
+function cutShort(error: unknown): never {
+  throw error instanceof SyntaxError ? error : new DailyApiError("offline");
+}
+
 /** One request to the daily server, as the signed-in player when there is one. */
 export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   // A signed-in device never plays anonymous: its round would split between
@@ -87,7 +92,7 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
     throw new DailyApiError("offline");
   }
   if (response.ok) {
-    const reply = (response.status === 204 ? undefined : await response.json()) as T;
+    const reply = (response.status === 204 ? undefined : await response.json().catch(cutShort)) as T;
     checkPlayer();
     return reply;
   }

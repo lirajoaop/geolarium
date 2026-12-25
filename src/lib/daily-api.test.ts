@@ -89,6 +89,12 @@ describe("dailyApi", () => {
     timeout.mockRestore();
   });
 
+  it("takes an answer that stops halfway as offline", async () => {
+    serve(() => new Response(new ReadableStream({ start: (body) => body.error(new DOMException("too long", "TimeoutError")) })));
+    const dailyApi = await api();
+    await expect(dailyApi.state("hotcold", 151)).rejects.toMatchObject({ code: "offline" });
+  });
+
   it("renews an expired session and plays on with the new token", async () => {
     const sent = serve((s) => (s.auth === "Bearer old" ? json(401, { error: "unauthorized" }) : json(200, reply)));
     const dailyApi = await api();
