@@ -29,11 +29,11 @@ export const viewport: Viewport = {
 export function RootDocument({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   return (
     <html lang={CONTENT[locale].htmlLang} className={`${fontVariables} scroll-pb-24 bg-paper text-ink md:scroll-pb-0`} suppressHydrationWarning>
-      {/* eslint-disable-next-line @next/next/no-head-element -- App Router root layout owns <head>; the theme script must run before paint */}
-      <head>
+      <body className="flex min-h-dvh flex-col">
+        {/* Sets the theme before anything is painted. Not in a <head> of our own: React can lose its place hydrating past one, and redraw the page or loop forever. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
-      <body className="flex min-h-dvh flex-col">{children}</body>
+        {children}
+      </body>
     </html>
   );
 }
