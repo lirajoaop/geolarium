@@ -166,6 +166,29 @@ test.describe("signed in", () => {
     expect(await savedRound(phone, "hotcold", day)).toMatchObject({ target: answer, guesses: [first, answer], status: "won" });
   });
 
+  test("a guess whose answer was lost shows its clue when sent again", async ({ browser, player }) => {
+    const day = today();
+    const answer = await answerOf("hotcold", day);
+    const [first, second] = misses(answer, 2);
+    const page = await player.device(browser);
+    await page.goto(ROUTES.pt.hotcold);
+    await guess(page, first);
+
+    // The server takes the guess, and the network drops the answer.
+    await page.route("**/v1/daily/guess", async (route) => {
+      await route.fetch();
+      await route.abort();
+    }, { times: 1 });
+    await send(page, second);
+    await expect(page.getByRole("alert").filter({ hasText: t.guess.offline })).toBeVisible();
+    await expect(row(page, second)).toHaveCount(0);
+
+    await guess(page, second);
+    const round = await savedRound(page, "hotcold", day);
+    expect(round).toMatchObject({ guesses: [first, second], status: "playing" });
+    expect(round?.clues?.[second].km).toBe(km(second, answer));
+  });
+
   // The server saw only the last guess: its short copy must not replace the whole round.
   test("a round begun signed out is synced whole", async ({ page, player }) => {
     const day = today();
