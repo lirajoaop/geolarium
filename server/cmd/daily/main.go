@@ -145,9 +145,11 @@ func run() error {
 		return fmt.Errorf("database: %w", err)
 	}
 
+	db := store.NewPostgres(pool)
 	handler := api.New(api.Config{
 		Geo:            g,
-		Store:          store.NewPostgres(pool),
+		Store:          db,
+		Groups:         db,
 		Auth:           auth.New(cfg.supabaseURL, cfg.issuer, cfg.jwtSecret),
 		Flags:          api.NewHTTPFlags(cfg.flagsURL),
 		Secret:         cfg.secret,

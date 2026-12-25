@@ -17,6 +17,8 @@ Optional sign-in (6-digit email code) and sync of the progress and the profile. 
   read has no `profile`, and the game keeps the profile on the device (`../src/engine/profile.ts`).
 - `migrations/` also hold the daily challenge tables (`daily_answers`, `daily_plays`) and the
   `daily_server` role, used only by the Go service in `../server`; players cannot read them.
+- `groups` and `group_members` hold the groups of friends of the ranking. Only the Go service reaches
+  them, under the same role. A trigger drops a group with its last member, however that member left.
 - `tests/`: pgTAP tests of the security rules and idempotency.
 - `templates/code.html`: the sign-in email, which must carry `{{ .Token }}`.
 
