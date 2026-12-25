@@ -163,6 +163,19 @@ test("the groups fit from phones to desktops, with every button on one line", as
 
 test("before the first guess, the daily says whether the round will count", async ({ page, browser, player, friend }) => {
   const signedInPage = await player.device(browser);
+  // The claim waits for the server to say what it holds of the round.
+  const answer = Promise.withResolvers<void>();
+  await signedInPage.route("**/v1/daily/state*", async (route) => {
+    await answer.promise;
+    await route.continue();
+  });
+  const asked = signedInPage.waitForRequest("**/v1/daily/state*");
+  await signedInPage.goto(ROUTES.pt.hotcold);
+  await asked;
+  await expect(signedInPage.getByText(g.counts)).toBeAttached();
+  await expect(signedInPage.getByText(g.counts)).toBeHidden();
+  answer.resolve();
+  await expect(signedInPage.getByText(g.counts)).toBeVisible();
   for (const mode of ["hotcold", "flag"] as const) {
     const [miss] = misses(await answerOf(mode, today()), 1);
     await signedInPage.goto(ROUTES.pt[mode]);
