@@ -166,10 +166,10 @@ export default function GroupBoard({
   const t = CONTENT[locale];
   const g = t.groups;
   const [period, setPeriod] = useState<Period>("day");
-  const { answer, data: board, failure, reload } = useServerData(`${group.id}:${period}`, () => readBoard(group.id, period));
+  const { answer, data: board, failure, rereading, reload } = useServerData(`${group.id}:${period}`, () => readBoard(group.id, period));
   useImperativeHandle(ref, () => ({ reload }));
   const [covered, setCovered] = useState<typeof answer>(null);
-  const notice = boardNotice(answer, listFailure, covered);
+  const notice = boardNotice(answer, listFailure, covered, rereading);
   if (notice.covered !== covered) setCovered(notice.covered);
   const { name, code } = group;
   const rows = board?.members;
@@ -210,7 +210,7 @@ export default function GroupBoard({
           </button>
         </div>
       )}
-      {!board && !failure && <p className="px-4 pb-4 text-muted md:px-6">{t.loading}</p>}
+      {!board && !notice.failure && (!failure || rereading) && <p className="px-4 pb-4 text-muted md:px-6">{t.loading}</p>}
       {board && (
         <>
           {period === "week" && <p className="px-4 pb-3 text-[0.9375rem] text-muted md:px-6">{g.weekNote}</p>}
