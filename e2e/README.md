@@ -18,7 +18,8 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
 - `profile.e2e.ts` reaches the profile from the header and the lobby and chooses a nickname.
 - `lobby.e2e.ts` checks the cards of the modes from phones to desktops: the button on one line, the drawing in its place.
 - `groups.e2e.ts` creates a group, follows its invite as another player and compares the ranking on both
-  sides, before and after each one finishes the challenge. It also checks the page from phones to desktops.
+  sides, before and after each one finishes the challenge. It also checks the page from phones to desktops and
+  what the daily says about the ranking before the first guess.
 - Each signed-in test creates a player (`player.ts`) and erases it at the end.
 - The run leaves `.next` built for these addresses: run `npm run build` again before `npm start`.
 - `csp.e2e.ts` opens every page under the Content-Security-Policy (`../src/lib/csp.ts`) and checks that

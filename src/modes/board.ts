@@ -40,6 +40,8 @@ export type BoardProps = {
   onGuess: (id: string) => GuessResult | Promise<GuessResult>;
   onHint: () => MoveResult | Promise<MoveResult>;
   onGiveUp: () => MoveResult | Promise<MoveResult>;
+  /** Shown above the field while the round is in play. */
+  notice?: ReactNode;
   /** Shown once the round has ended, above the country sheet. */
   result: ReactNode;
   /** The page title carries the intro as a tip on phones, so the board leaves it out there. */
