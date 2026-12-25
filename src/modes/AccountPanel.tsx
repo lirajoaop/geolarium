@@ -165,7 +165,8 @@ export default function AccountPanel({ locale }: { locale: Locale }) {
               <button type="button" onClick={() => void signOut()} className={BUTTON_QUIET}>
                 {t.account.signOut}
               </button>
-              <DeleteAccount t={t} />
+              {/* Next.js keeps this page while the player visits others: each sign-in starts over. */}
+              <DeleteAccount key={account.signIn} t={t} />
             </div>
             <p className="mt-2 text-[0.875rem] text-muted">{t.account.signOutHint}</p>
           </>

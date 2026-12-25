@@ -62,8 +62,11 @@ export type Account =
   | { status: "loading" }
   /** `ended`: the sign-in ended without a click in this tab (another tab, another device, an expired session). */
   | { status: "signed-out"; ended?: boolean }
-  /** `failed`: why the last sync did not finish; "refused" when the server was read but did not take what is here. */
-  | { status: "signed-in"; email: string; syncing: boolean; lastSync: number | null; failed: SyncFailure | false };
+  /**
+   * `signIn`: a new number at each sign-in, even of the same email.
+   * `failed`: why the last sync did not finish; "refused" when the server was read but did not take what is here.
+   */
+  | { status: "signed-in"; signIn: number; email: string; syncing: boolean; lastSync: number | null; failed: SyncFailure | false };
 
 export type SyncFailure = "offline" | "refused";
 
@@ -244,6 +247,8 @@ let running: Promise<void> | null = null;
 let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let retryMs = RETRY_MS;
+/** The client to erase this sign-in's account with, once the last sync ends. Attempts made meanwhile share it. */
+let preparing: Promise<SupabaseClient> | null = null;
 /** This sign-in's request to erase the account, while it has no answer. */
 let erasing: Promise<Erasure> | null = null;
 
@@ -274,6 +279,7 @@ function abandonSync() {
   signIn++;
   running = null;
   again = false;
+  preparing = null;
   erasing = null;
   retryMs = RETRY_MS;
 }
@@ -425,7 +431,7 @@ function begin({ id, email }: User) {
   owner = id;
   unconfirmed = true;
   writeJson(SIGNED_IN_KEY, true);
-  setAccount({ status: "signed-in", email, syncing: false, lastSync: null, failed: false });
+  setAccount({ status: "signed-in", signIn, email, syncing: false, lastSync: null, failed: false });
   watch();
   void sync();
 }
@@ -733,6 +739,19 @@ async function within<T, L>(ms: number, promise: Promise<T>, late: L): Promise<T
   }
 }
 
+/** Runs the last sync before the account is erased, well or not, and gives the client to erase it with. */
+function prepareErasure(): Promise<SupabaseClient> {
+  const ready = client()
+    .then(async (supabase) => {
+      await sync().catch(() => {});
+      return supabase;
+    })
+    .finally(() => {
+      if (preparing === ready) preparing = null;
+    });
+  return ready;
+}
+
 /** Asks the server to erase account `id`. Whenever it confirms, sign-in number `mine` ends here. */
 function requestErasure(supabase: SupabaseClient, mine: number, id: string): Promise<Erasure> {
   const reachable = mayReach();
@@ -762,11 +781,8 @@ export async function deleteAccount(): Promise<Erasure> {
     // Asked again before the server answered: the request on the way serves both.
     if (!erasing) {
       // Held from the start: if another tab changes the account, this client is left without a session.
-      const ready = client().then(async (supabase) => {
-        await sync().catch(() => {});
-        return supabase;
-      });
-      const supabase = await within(ERASE_MS, ready, null);
+      preparing ??= prepareErasure();
+      const supabase = await within(ERASE_MS, preparing, null);
       // The request is signed with the stored session, which another tab may have replaced without this one being told.
       if (signIn === mine && storedUser()?.id !== id) followOtherTab();
       // With that sync still on the way, this device may lack what only the server has.

@@ -527,6 +527,38 @@ describe("another tab", () => {
   });
 });
 
+describe("the number of a sign-in", () => {
+  type App = Awaited<ReturnType<typeof open>>;
+  const signInOf = (app: App) => {
+    const account = app.currentAccount();
+    return account.status === "signed-in" ? account.signIn : null;
+  };
+
+  it.each<[string, (app: App) => unknown]>([
+    ["the same email signs in again", (app) => app.signOut().then(() => app.verifyCode("ana@example.com", "123456"))],
+    ["the account is erased and the same email signs in", (app) => app.deleteAccount().then(() => app.verifyCode("ana@example.com", "123456"))],
+    ["another tab changes the account", () => otherTab(signedInAs("bob"))],
+  ])("changes when %s", async (_, change) => {
+    const app = await open(signedInAs("ana"));
+    const first = signInOf(app);
+    expect(first).toEqual(expect.any(Number));
+    await change(app);
+    await settle();
+    expect(app.currentAccount()).toMatchObject(signedIn);
+    expect(signInOf(app)).not.toBe(first);
+  });
+
+  it("stays while the sign-in lasts", async () => {
+    const app = await open(signedInAs("ana"));
+    const first = signInOf(app);
+    otherTab({ [AUTH_KEY]: { ...signedInAs("ana")[AUTH_KEY], access_token: "renewed" } });
+    app.play();
+    await settle();
+    expect(app.currentAccount()).toMatchObject(signedIn);
+    expect(signInOf(app)).toBe(first);
+  });
+});
+
 describe("another tab changing account while this one waits for the last sync", () => {
   let answer: () => void;
   beforeEach(() => {
@@ -816,11 +848,11 @@ describe("erasing the account here", () => {
     expect(server.events).toEqual([answer]);
   });
 
-  /** What the player is told within the ten seconds each wait may take, if anything. */
-  async function told(erasure: Promise<string>) {
+  /** What the player is told within the ten seconds each wait may take, or within `ms`, if anything. */
+  async function told(erasure: Promise<string>, ms = 10_000) {
     let outcome: string | undefined;
     void erasure.then((o) => (outcome = o));
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(ms);
     return outcome;
   }
   const requests = () => server.calls.filter((call) => call === "delete_account").length;
@@ -838,6 +870,28 @@ describe("erasing the account here", () => {
     expect(app.currentAccount()).toMatchObject(signedIn);
     expect(app.events()).toEqual(["elsewhere"]);
 
+    expect(await told(app.deleteAccount())).toBe("erased");
+  });
+
+  it("waits, when asked again, for the last sync already asked for", async () => {
+    const app = await open(signedInAs("ana"));
+    server.calls = [];
+    server.takes = 8_000;
+    void app.syncNow();
+    // That sync and the last one, eight seconds each.
+    expect(await told(app.deleteAccount())).toBe("failed");
+    expect(requests()).toBe(0);
+    expect(await told(app.deleteAccount(), 20_000)).toBe("erased");
+    expect(server.calls.filter((call) => call === "pull_progress")).toHaveLength(2);
+  });
+
+  it("does not wait for the last account's sync to erase the next account", async () => {
+    server.answers = new Promise(() => {});
+    const app = await open(signedInAs("ana"));
+    expect(await told(app.deleteAccount())).toBe("failed");
+    server.answers = Promise.resolve();
+    otherTab(signedInAs("bob"));
+    await settle();
     expect(await told(app.deleteAccount())).toBe("erased");
   });
 
@@ -909,7 +963,7 @@ describe("erasing the account here", () => {
       expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
     });
 
-    it("asks again once that request has failed", async () => {
+    it("asks again, after a new sync, once that request has failed", async () => {
       const app = await open(signedInAs("ana"));
       expect(await told(app.deleteAccount())).toBe("unconfirmed");
       server.refusal = { code: "57014" };
@@ -918,8 +972,10 @@ describe("erasing the account here", () => {
       expect(app.currentAccount()).toMatchObject(signedIn);
 
       server.refusal = null;
+      server.events = [{ ...answer, id: "elsewhere" }];
       expect(await told(app.deleteAccount())).toBe("erased");
       expect(requests()).toBe(2);
+      expect(app.events()).toEqual(["elsewhere"]);
     });
 
     it("does not take the last account's request for one of the next account", async () => {
