@@ -22,8 +22,11 @@ type fixture struct {
 	key    *ecdsa.PrivateKey
 	server *httptest.Server
 	hits   int
-	// down makes the key endpoint fail; revoked makes it publish no keys.
+	// down makes the key endpoint fail; revoked makes it publish no keys; garbled makes it answer something else.
 	down, revoked bool
+	garbled       string
+	// asked, when set, gets a value as each request arrives, which then waits for answer.
+	asked, answer chan struct{}
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -35,8 +38,16 @@ func newFixture(t *testing.T) *fixture {
 	f := &fixture{key: key}
 	f.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.hits++
+		if f.asked != nil {
+			f.asked <- struct{}{}
+			<-f.answer
+		}
 		if f.down {
 			http.Error(w, "down", http.StatusServiceUnavailable)
+			return
+		}
+		if f.garbled != "" {
+			w.Write([]byte(f.garbled))
 			return
 		}
 		if f.revoked {
@@ -208,6 +219,122 @@ func TestWithoutTheKeysATokenIsNotRefused(t *testing.T) {
 		if _, err := v.Verify(f.token(t, nil)); err == nil || errors.Is(err, ErrNoKeys) {
 			t.Errorf("with a key the project does not have: %v, want a refusal", err)
 		}
+	}
+}
+
+func TestAnAnswerWithoutTheKeysKeepsTheOnesHeld(t *testing.T) {
+	f := newFixture(t)
+	v := New(f.server.URL, issuer, "")
+	clock := time.Now()
+	v.now = func() time.Time { return clock }
+	if _, err := v.Verify(f.token(t, nil)); err != nil {
+		t.Fatal(err)
+	}
+	for _, answer := range []string{"{}", `{"keys":[{}]}`} {
+		f.garbled = answer
+		clock = clock.Add(keysMaxAge)
+		if _, err := v.Verify(f.token(t, nil)); err != nil {
+			t.Errorf("%s signed the player out: %v", answer, err)
+		}
+	}
+}
+
+func TestAnAgedKeyIsNotTrustedWhileTheKeysAreFetched(t *testing.T) {
+	f := newFixture(t)
+	v := New(f.server.URL, issuer, "")
+	good := f.token(t, nil)
+	clock := time.Now()
+	v.now = func() time.Time { return clock }
+	if _, err := v.Verify(good); err != nil {
+		t.Fatal(err)
+	}
+	clock = clock.Add(keysMaxAge)
+	f.revoked, f.asked, f.answer = true, make(chan struct{}), make(chan struct{})
+	results := make(chan error, 2)
+	verify := func() {
+		_, err := v.Verify(good)
+		results <- err
+	}
+	go verify()
+	<-f.asked // the refresh is under way
+	go verify()
+	select {
+	case err := <-results:
+		t.Errorf("answered before the refresh ended: %v", err)
+		results <- err
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(f.answer)
+	for range 2 {
+		if err := <-results; err == nil {
+			t.Error("a revoked key was accepted")
+		}
+	}
+}
+
+func TestATokenWhoseKeyIsHeldDoesNotWaitForAFetch(t *testing.T) {
+	f := newFixture(t)
+	v := New(f.server.URL, issuer, "")
+	good := f.token(t, nil)
+	clock := time.Now()
+	v.now = func() time.Time { return clock }
+	if _, err := v.Verify(good); err != nil {
+		t.Fatal(err)
+	}
+	clock = clock.Add(refetchAfter)
+	f.asked, f.answer = make(chan struct{}), make(chan struct{})
+	unknown := jwt.NewWithClaims(jwt.SigningMethodES256, jwt.MapClaims{})
+	unknown.Header["kid"] = "k2"
+	forged, err := unknown.SignedString(f.key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := make(chan error, 1)
+	go func() {
+		_, err := v.Verify(forged)
+		refused <- err
+	}()
+	<-f.asked // the fetch is under way
+	checked := make(chan error, 1)
+	go func() {
+		_, err := v.Verify(good)
+		checked <- err
+	}()
+	select {
+	case err := <-checked:
+		if err != nil {
+			t.Error(err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Error("a token whose key is held waited for the fetch")
+	}
+	close(f.answer)
+	if err := <-refused; err == nil || errors.Is(err, ErrNoKeys) {
+		t.Errorf("a key the project does not have: %v, want a refusal", err)
+	}
+}
+
+func TestTokensArrivingBeforeTheKeysShareOneFetch(t *testing.T) {
+	f := newFixture(t)
+	f.asked, f.answer = make(chan struct{}, 5), make(chan struct{})
+	v := New(f.server.URL, issuer, "")
+	good := f.token(t, nil)
+	results := make(chan error, 5)
+	for range 5 {
+		go func() {
+			_, err := v.Verify(good)
+			results <- err
+		}()
+	}
+	<-f.asked
+	close(f.answer)
+	for range 5 {
+		if err := <-results; err != nil {
+			t.Error(err)
+		}
+	}
+	if f.hits != 1 {
+		t.Errorf("fetched the keys %d times, want 1", f.hits)
 	}
 }
 

@@ -35,11 +35,12 @@ type Keys struct {
 	client  *http.Client
 	now     func() time.Time
 
-	mu      sync.Mutex
-	keys    map[string]any
-	fetched time.Time // when the keys held were fetched
-	tried   time.Time // when a fetch was last attempted
-	failed  bool      // whether that attempt failed
+	mu       sync.Mutex // never held while the project is asked
+	keys     map[string]any
+	fetched  time.Time     // when the keys held were fetched
+	tried    time.Time     // when a fetch was last attempted
+	failure  error         // why that attempt failed, if it did
+	fetching chan struct{} // closed when the fetch under way ends; nil without one
 }
 
 // ErrNoKeys means the token could not be checked: the project did not hand out
@@ -99,32 +100,50 @@ func (k *Keys) keyFor(t *jwt.Token) (any, error) {
 	kid, _ := t.Header["kid"].(string)
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	now := k.now()
-	recentlyTried := !k.tried.IsZero() && now.Sub(k.tried) < refetchAfter
-	if !k.fetched.IsZero() && now.Sub(k.fetched) >= keysMaxAge && !recentlyTried {
+	if !k.fetched.IsZero() && k.now().Sub(k.fetched) >= keysMaxAge {
 		// A failed refresh keeps the old keys: the project being briefly
 		// unreachable should not sign everyone out.
-		if err := k.fetch(); err != nil {
-			slog.Warn("refreshing signing keys failed; keeping the cached ones", "error", err)
+		if k.update() && k.failure != nil {
+			slog.Warn("refreshing signing keys failed; keeping the cached ones", "error", k.failure)
 		}
-		recentlyTried = true
 	}
 	if key, ok := k.keys[kid]; ok {
 		return key, nil
 	}
-	if recentlyTried {
-		if k.failed {
-			return nil, ErrNoKeys
-		}
-		return nil, fmt.Errorf("unknown key %q", kid)
-	}
-	if err := k.fetch(); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrNoKeys, err)
-	}
+	k.update()
 	if key, ok := k.keys[kid]; ok {
 		return key, nil
+	}
+	if k.failure != nil {
+		return nil, fmt.Errorf("%w: %w", ErrNoKeys, k.failure)
 	}
 	return nil, fmt.Errorf("unknown key %q", kid)
+}
+
+// update waits for the fetch under way or, without one, makes it, unless the
+// last was a short while ago; true when it made one. Called with the lock, it
+// lets go of it meanwhile, so tokens whose key is held and fresh do not wait.
+func (k *Keys) update() bool {
+	if done := k.fetching; done != nil {
+		k.mu.Unlock()
+		<-done
+		k.mu.Lock()
+		return false
+	}
+	if !k.tried.IsZero() && k.now().Sub(k.tried) < refetchAfter {
+		return false
+	}
+	done := make(chan struct{})
+	k.tried, k.fetching = k.now(), done
+	k.mu.Unlock()
+	keys, err := k.fetch()
+	k.mu.Lock()
+	k.fetching, k.failure = nil, err
+	if err == nil {
+		k.keys, k.fetched = keys, k.now()
+	}
+	close(done)
+	return true
 }
 
 type jwk struct {
@@ -137,21 +156,24 @@ type jwk struct {
 	E   string `json:"e"`
 }
 
-func (k *Keys) fetch() error {
-	k.tried, k.failed = k.now(), true
+func (k *Keys) fetch() (map[string]any, error) {
 	resp, err := k.client.Get(k.jwksURL)
 	if err != nil {
-		return fmt.Errorf("fetching keys: %w", err)
+		return nil, fmt.Errorf("fetching keys: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("fetching keys: status %d", resp.StatusCode)
+		return nil, fmt.Errorf("fetching keys: status %d", resp.StatusCode)
 	}
 	var set struct {
 		Keys []jwk `json:"keys"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&set); err != nil {
-		return fmt.Errorf("reading keys: %w", err)
+		return nil, fmt.Errorf("reading keys: %w", err)
+	}
+	// An empty list revokes every key; an answer without the list is not the project's.
+	if set.Keys == nil {
+		return nil, errors.New("reading keys: no list of keys")
 	}
 	keys := map[string]any{}
 	for _, j := range set.Keys {
@@ -159,8 +181,10 @@ func (k *Keys) fetch() error {
 			keys[j.Kid] = key
 		}
 	}
-	k.keys, k.fetched, k.failed = keys, k.now(), false
-	return nil
+	if len(set.Keys) > 0 && len(keys) == 0 {
+		return nil, errors.New("reading keys: none could be read")
+	}
+	return keys, nil
 }
 
 func (j jwk) public() (any, error) {
