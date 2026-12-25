@@ -468,6 +468,8 @@ const pt = {
     deleting: "Apagando…",
     deleteCancel: "Cancelar",
     deleteFailed: "Não deu para apagar a conta agora. Tente de novo em instantes.",
+    deleteUnconfirmed:
+      "O servidor ainda não confirmou, e a conta pode já ter sido apagada. Confira a conexão e tente de novo em instantes.",
   },
   titles: {
     rungs: {
@@ -958,6 +960,8 @@ const en: Content = {
     deleting: "Deleting…",
     deleteCancel: "Cancel",
     deleteFailed: "Couldn't delete the account right now. Try again in a moment.",
+    deleteUnconfirmed:
+      "The server hasn't confirmed yet, and the account may already be deleted. Check your connection and try again in a moment.",
   },
   titles: {
     rungs: {

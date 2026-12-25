@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CONTENT, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
-import { ACCOUNTS_ENABLED, deleteAccount, signOut, useAccount, type Account } from "@/lib/account";
+import { ACCOUNTS_ENABLED, deleteAccount, signOut, useAccount, type Account, type Erasure } from "@/lib/account";
 import { useProgress } from "@/lib/store";
 import { Balloon } from "@/ui/Balloon";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
@@ -79,16 +79,16 @@ function TripScene({ trip }: { trip: Trip }) {
 function DeleteAccount({ t }: { t: Content }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [outcome, setOutcome] = useState<Erasure | null>(null);
 
   async function confirm() {
     setBusy(true);
-    setFailed(false);
-    const ok = await deleteAccount();
-    // On success the panel switches to the signed-out view and this unmounts.
-    if (!ok) {
+    setOutcome(null);
+    const result = await deleteAccount();
+    // Once erased, even after an "unconfirmed", the panel switches to the signed-out view and this unmounts.
+    if (result !== "erased") {
       setBusy(false);
-      setFailed(true);
+      setOutcome(result);
     }
   }
 
@@ -111,9 +111,9 @@ function DeleteAccount({ t }: { t: Content }) {
           {t.account.deleteCancel}
         </button>
       </div>
-      {failed && (
+      {outcome && (
         <p role="alert" className="mt-2 text-[0.875rem] font-semibold text-error">
-          {t.account.deleteFailed}
+          {outcome === "unconfirmed" ? t.account.deleteUnconfirmed : t.account.deleteFailed}
         </p>
       )}
     </div>
