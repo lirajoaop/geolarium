@@ -23,7 +23,8 @@ type fixture struct {
 	server *httptest.Server
 	hits   int
 	// down makes the key endpoint fail; revoked makes it publish no keys; garbled makes it answer something else.
-	down, revoked, garbled bool
+	down, revoked bool
+	garbled       string
 	// asked, when set, gets a value as each request arrives, which then waits for answer.
 	asked, answer chan struct{}
 }
@@ -45,8 +46,8 @@ func newFixture(t *testing.T) *fixture {
 			http.Error(w, "down", http.StatusServiceUnavailable)
 			return
 		}
-		if f.garbled {
-			w.Write([]byte("{}"))
+		if f.garbled != "" {
+			w.Write([]byte(f.garbled))
 			return
 		}
 		if f.revoked {
@@ -229,10 +230,45 @@ func TestAnAnswerWithoutTheKeysKeepsTheOnesHeld(t *testing.T) {
 	if _, err := v.Verify(f.token(t, nil)); err != nil {
 		t.Fatal(err)
 	}
-	f.garbled = true
+	for _, answer := range []string{"{}", `{"keys":[{}]}`} {
+		f.garbled = answer
+		clock = clock.Add(keysMaxAge)
+		if _, err := v.Verify(f.token(t, nil)); err != nil {
+			t.Errorf("%s signed the player out: %v", answer, err)
+		}
+	}
+}
+
+func TestAnAgedKeyIsNotTrustedWhileTheKeysAreFetched(t *testing.T) {
+	f := newFixture(t)
+	v := New(f.server.URL, issuer, "")
+	good := f.token(t, nil)
+	clock := time.Now()
+	v.now = func() time.Time { return clock }
+	if _, err := v.Verify(good); err != nil {
+		t.Fatal(err)
+	}
 	clock = clock.Add(keysMaxAge)
-	if _, err := v.Verify(f.token(t, nil)); err != nil {
-		t.Errorf("a garbled answer signed the player out: %v", err)
+	f.revoked, f.asked, f.answer = true, make(chan struct{}), make(chan struct{})
+	results := make(chan error, 2)
+	verify := func() {
+		_, err := v.Verify(good)
+		results <- err
+	}
+	go verify()
+	<-f.asked // the refresh is under way
+	go verify()
+	select {
+	case err := <-results:
+		t.Errorf("answered before the refresh ended: %v", err)
+		results <- err
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(f.answer)
+	for range 2 {
+		if err := <-results; err == nil {
+			t.Error("a revoked key was accepted")
+		}
 	}
 }
 

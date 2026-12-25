@@ -100,23 +100,17 @@ func (k *Keys) keyFor(t *jwt.Token) (any, error) {
 	kid, _ := t.Header["kid"].(string)
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if !k.fetched.IsZero() && k.now().Sub(k.fetched) >= keysMaxAge && k.mayFetch() {
+	if !k.fetched.IsZero() && k.now().Sub(k.fetched) >= keysMaxAge {
 		// A failed refresh keeps the old keys: the project being briefly
 		// unreachable should not sign everyone out.
-		if k.refresh(); k.failure != nil {
+		if k.update() && k.failure != nil {
 			slog.Warn("refreshing signing keys failed; keeping the cached ones", "error", k.failure)
 		}
 	}
 	if key, ok := k.keys[kid]; ok {
 		return key, nil
 	}
-	if done := k.fetching; done != nil {
-		k.mu.Unlock()
-		<-done
-		k.mu.Lock()
-	} else if k.mayFetch() {
-		k.refresh()
-	}
+	k.update()
 	if key, ok := k.keys[kid]; ok {
 		return key, nil
 	}
@@ -126,14 +120,19 @@ func (k *Keys) keyFor(t *jwt.Token) (any, error) {
 	return nil, fmt.Errorf("unknown key %q", kid)
 }
 
-// mayFetch is false for a while after each attempt, also while it is under way.
-func (k *Keys) mayFetch() bool {
-	return k.tried.IsZero() || k.now().Sub(k.tried) >= refetchAfter
-}
-
-// refresh replaces the keys with the project's. Called with the lock, it lets go
-// of it meanwhile, so that tokens whose key is held do not wait.
-func (k *Keys) refresh() {
+// update waits for the fetch under way or, without one, makes it, unless the
+// last was a short while ago; true when it made one. Called with the lock, it
+// lets go of it meanwhile, so tokens whose key is held and fresh do not wait.
+func (k *Keys) update() bool {
+	if done := k.fetching; done != nil {
+		k.mu.Unlock()
+		<-done
+		k.mu.Lock()
+		return false
+	}
+	if !k.tried.IsZero() && k.now().Sub(k.tried) < refetchAfter {
+		return false
+	}
 	done := make(chan struct{})
 	k.tried, k.fetching = k.now(), done
 	k.mu.Unlock()
@@ -144,6 +143,7 @@ func (k *Keys) refresh() {
 		k.keys, k.fetched = keys, k.now()
 	}
 	close(done)
+	return true
 }
 
 type jwk struct {
@@ -180,6 +180,9 @@ func (k *Keys) fetch() (map[string]any, error) {
 		if key, err := j.public(); err == nil {
 			keys[j.Kid] = key
 		}
+	}
+	if len(set.Keys) > 0 && len(keys) == 0 {
+		return nil, errors.New("reading keys: none could be read")
 	}
 	return keys, nil
 }
