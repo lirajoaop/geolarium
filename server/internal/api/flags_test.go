@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -39,6 +41,8 @@ func TestHTTPFlagsFetchesOnceAndOnlyFlagFiles(t *testing.T) {
 	}
 }
 
+func svg(drawing string) string { return "<svg>" + drawing + "</svg>" }
+
 func TestHTTPFlagsFollowsTheSite(t *testing.T) {
 	drawing, etag, down := "old", `"1"`, false
 	var statuses []int
@@ -56,7 +60,7 @@ func TestHTTPFlagsFollowsTheSite(t *testing.T) {
 		}
 		w.WriteHeader(status)
 		if status == http.StatusOK {
-			w.Write([]byte(drawing))
+			w.Write([]byte(svg(drawing)))
 		}
 	}))
 	defer origin.Close()
@@ -86,11 +90,95 @@ func TestHTTPFlagsFollowsTheSite(t *testing.T) {
 		s.change()
 		statuses = nil
 		b, err := f.Flag(context.Background(), "br")
-		if err != nil || string(b) != s.want {
-			t.Errorf("%s: %q %v, want %q", s.name, b, err, s.want)
+		if err != nil || string(b) != svg(s.want) {
+			t.Errorf("%s: %q %v, want %q", s.name, b, err, svg(s.want))
 		}
 		if (s.asked == 0 && len(statuses) > 0) || (s.asked != 0 && (len(statuses) != 1 || statuses[0] != s.asked)) {
 			t.Errorf("%s: the site answered %v, want %d", s.name, statuses, s.asked)
 		}
+	}
+}
+
+func TestHTTPFlagsTakesOnlyDrawings(t *testing.T) {
+	body := svg("old")
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(body)) }))
+	defer origin.Close()
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	f := NewHTTPFlags(origin.URL)
+	f.now = func() time.Time { return now }
+	flag := func() string {
+		t.Helper()
+		b, err := f.Flag(context.Background(), "br")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	flag()
+	now = now.Add(flagFresh)
+	for _, bad := range []string{"", "<!doctype html><p>Try again later: /flags/br.svg</p>", "<svg>" + strings.Repeat(" ", flagMaxBytes)} {
+		body = bad
+		if got := flag(); got != svg("old") {
+			t.Errorf("%.20q took the place of the flag", got)
+		}
+		if _, err := NewHTTPFlags(origin.URL).Flag(context.Background(), "br"); err == nil {
+			t.Errorf("%.20q passed for a flag", bad)
+		}
+		now = now.Add(flagRetry)
+	}
+	body = svg("new")
+	if got := flag(); got != body {
+		t.Errorf("after the site is back: %q", got)
+	}
+}
+
+func TestAPlayerWhoLeavesDoesNotHoldTheOldFlag(t *testing.T) {
+	drawing := "old"
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(svg(drawing))) }))
+	defer origin.Close()
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	f := NewHTTPFlags(origin.URL)
+	f.now = func() time.Time { return now }
+	f.Flag(context.Background(), "br")
+	now, drawing = now.Add(flagFresh), "new"
+	gone, leave := context.WithCancel(context.Background())
+	leave()
+	f.Flag(gone, "br")
+	if b, err := f.Flag(context.Background(), "br"); err != nil || string(b) != svg("new") {
+		t.Errorf("%q %v", b, err)
+	}
+}
+
+func TestALateFailureKeepsTheNewFlag(t *testing.T) {
+	arrived, fail := make(chan struct{}), make(chan struct{})
+	var asked atomic.Int32
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch asked.Add(1) {
+		case 1:
+			w.Write([]byte(svg("old")))
+		case 2:
+			close(arrived)
+			<-fail
+			w.WriteHeader(http.StatusBadGateway)
+		default:
+			w.Write([]byte(svg("new")))
+		}
+	}))
+	defer origin.Close()
+	start := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	f := NewHTTPFlags(origin.URL)
+	f.now = func() time.Time { return start }
+	f.Flag(context.Background(), "br")
+	f.now = func() time.Time { return start.Add(flagFresh) }
+	slow := make(chan string)
+	go func() { b, _ := f.Flag(context.Background(), "br"); slow <- string(b) }()
+	<-arrived
+	f.Flag(context.Background(), "br")
+	close(fail)
+	if got := <-slow; got != svg("new") {
+		t.Errorf("the slow request got %q", got)
+	}
+	if b, _ := f.Flag(context.Background(), "br"); string(b) != svg("new") || asked.Load() != 3 {
+		t.Errorf("kept %q after %d requests", b, asked.Load())
 	}
 }

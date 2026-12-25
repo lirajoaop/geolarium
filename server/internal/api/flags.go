@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -22,6 +23,8 @@ const (
 	flagRetry = time.Minute
 	// flagPatience is how long that question may hold a player who can have the copy at hand.
 	flagPatience = 2 * time.Second
+	// flagMaxBytes is well above the largest flag, under 200 KB.
+	flagMaxBytes = 2 << 20
 )
 
 // HTTPFlags reads the flags the site itself serves (public/flags), so the
@@ -59,22 +62,25 @@ func (f *HTTPFlags) Flag(ctx context.Context, iso2 string) ([]byte, error) {
 		return kept.svg, nil
 	}
 	if ok {
+		// The answer is for everyone: a player who leaves meanwhile does not call it off.
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, flagPatience)
+		ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), flagPatience)
 		defer cancel()
 	}
 	got, err := f.fetch(ctx, iso2, kept)
-	if err != nil {
-		if !ok {
-			return nil, err
-		}
-		// An old drawing is better than none.
-		got = kept
-		got.until = f.now().Add(flagRetry)
+	if err != nil && !ok {
+		return nil, err
 	}
 	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err != nil {
+		// An old drawing is better than none, unless another request brought the new one meanwhile.
+		got = f.cache[iso2]
+		if got.until.Equal(kept.until) {
+			got.until = f.now().Add(flagRetry)
+		}
+	}
 	f.cache[iso2] = got
-	f.mu.Unlock()
 	return got.svg, nil
 }
 
@@ -99,9 +105,13 @@ func (f *HTTPFlags) fetch(ctx context.Context, iso2 string, kept flagCopy) (flag
 	if resp.StatusCode != http.StatusOK {
 		return flagCopy{}, fmt.Errorf("flag %s: status %d", iso2, resp.StatusCode)
 	}
-	svg, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	svg, err := io.ReadAll(io.LimitReader(resp.Body, flagMaxBytes+1))
 	if err != nil {
 		return flagCopy{}, err
+	}
+	// An error page sent as a success would take the place of a good copy.
+	if len(svg) > flagMaxBytes || !bytes.HasPrefix(svg, []byte("<svg")) {
+		return flagCopy{}, fmt.Errorf("flag %s: the site did not answer with an SVG", iso2)
 	}
 	return flagCopy{svg: svg, etag: resp.Header.Get("ETag"), until: until}, nil
 }
