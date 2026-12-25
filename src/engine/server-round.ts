@@ -125,12 +125,14 @@ function merged(local: Round, server: Round): Round {
  * Which round to keep when this device meets the server's: a finished round
  * wins over one in play (the server's first, if both ended), and between two
  * in play the one that has seen more guesses. A partial server round never
- * replaces the device's: the two are merged, so the guesses the server never
- * saw stay.
+ * replaces the device's, nor does one in play when each has guesses the other
+ * lacks: the two are merged, so no guess is lost.
  */
 export function adoptServerRound(local: Round, server: Round, partial = false): Round {
   if (local.status !== "playing") return local;
   if (partial) return merged(local, server);
   if (server.status !== "playing") return server;
+  const lacks = (round: Round, other: Round) => other.guesses.some((g) => !round.guesses.includes(g));
+  if (lacks(server, local) && lacks(local, server)) return merged(local, server);
   return server.guesses.length > local.guesses.length ? server : local;
 }
