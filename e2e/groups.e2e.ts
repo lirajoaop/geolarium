@@ -88,6 +88,23 @@ test("friends compare today's challenge, each after finishing it", async ({ brow
   await expect(row(bia, "Turma da escola", "Ana Lima", g.periods.week)).toContainText(/2\D*Ana Lima\D*\d{3}/);
 });
 
+test("a board left on screen shows who joins within a minute", async ({ browser, player, friend }) => {
+  const ana = await player.device(browser, profile("Ana Lima"));
+  await ana.clock.install();
+  const code = await createGroup(ana, "Plantão");
+  await expect(row(ana, "Plantão", "Ana Lima")).toBeVisible();
+
+  const bia = await friend.device(browser, profile("Bia Souza"));
+  await bia.goto(ROUTES.pt.groups);
+  await bia.getByLabel(g.code).fill(code);
+  await bia.getByRole("button", { name: g.join }).click();
+  await expect(row(bia, "Plantão", "Bia Souza")).toBeVisible();
+
+  await expect(row(ana, "Plantão", "Bia Souza")).toHaveCount(0);
+  await ana.clock.fastForward(60_000);
+  await expect(row(ana, "Plantão", "Bia Souza")).toBeVisible();
+});
+
 test("whoever runs the group removes a member, and the old invite stops working", async ({ browser, player, friend }) => {
   const ana = await player.device(browser, profile("Ana Lima"));
   const code = await createGroup(ana, "Vizinhos");

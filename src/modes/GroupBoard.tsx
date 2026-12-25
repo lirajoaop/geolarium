@@ -171,7 +171,7 @@ export default function GroupBoard({
   const t = CONTENT[locale];
   const g = t.groups;
   const [period, setPeriod] = useState<Period>("day");
-  const { answer, data: board, failure, rereading, reload } = useServerData(`${group.id}:${period}`, () => readBoard(group.id, period));
+  const { answer, data: board, failure, rereading, reload } = useServerData(`${group.id}:${period}`, () => readBoard(group.id, period), { live: true });
   const heading = useRef<HTMLHeadingElement>(null);
   const focus = () => heading.current?.focus({ preventScroll: true });
   useImperativeHandle(ref, () => ({ reload, focus }));

@@ -2,15 +2,19 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { ApiFailure } from "./daily-api";
 import { failureOf } from "./groups-api";
 
+/** How long a `live` answer stays on screen before it is read again. */
+const REREAD_MS = 60_000;
+
 type Read<T> = { key: string; data?: T; failure?: ApiFailure };
 
 /**
  * What the server answers to `load`, read again when `key` changes, when the
  * player comes back to the page and on `reload`. After a failure the last
  * answer stays, with the failure beside it. The `final` failure takes the
- * answer away, and the window getting the focus no longer reads it.
+ * answer away, and the window getting the focus no longer reads it. A `live`
+ * answer is also read again every minute while the page is on screen.
  */
-export function useServerData<T>(key: string, load: () => Promise<T>, final?: ApiFailure) {
+export function useServerData<T>(key: string, load: () => Promise<T>, { final, live = false }: { final?: ApiFailure; live?: boolean } = {}) {
   const [read, setRead] = useState<Read<T> | null>(null);
   const [asked, setAsked] = useState(0);
   const [rereading, setRereading] = useState(false);
@@ -19,8 +23,14 @@ export function useServerData<T>(key: string, load: () => Promise<T>, final?: Ap
   useEffect(() => {
     let last = 0;
     let over = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function readLater() {
+      clearTimeout(timer);
+      if (live) timer = setTimeout(() => (document.visibilityState === "visible" ? comeBack() : readLater()), REREAD_MS);
+    }
     async function run() {
       const mine = ++last;
+      readLater();
       let next: Read<T>;
       try {
         next = { key, data: await ask() };
@@ -43,11 +53,12 @@ export function useServerData<T>(key: string, load: () => Promise<T>, final?: Ap
     window.addEventListener("focus", comeBack);
     return () => {
       last = -1;
+      clearTimeout(timer);
       // Whatever runs this effect again, a page shown again included, starts with a read.
       setRereading(true);
       window.removeEventListener("focus", comeBack);
     };
-  }, [key, asked, final]);
+  }, [key, asked, final, live]);
 
   const current = read?.key === key ? read : null;
   function readAgain() {
