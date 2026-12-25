@@ -57,8 +57,8 @@ All of it needs a signed-in player, and shares the rate limit by address. Errors
 | `FLAGS_BASE_URL` | Where the site serves `<iso2>.svg`, e.g. `https://geolarium.vercel.app/flags`. A new drawing there shows within an hour |
 | `ALLOWED_ORIGINS` | Comma-separated origins of the site (CORS); `*` is refused |
 | `PORT` | Defaults to 8080 |
-| `CLIENT_IP_HEADER` | Behind a proxy, the header holding the caller's address, e.g. `X-Forwarded-For` |
-| `TRUSTED_PROXIES` | How many proxies append to that header (default 1); the caller is that many entries from the end |
+| `CLIENT_IP_HEADER` | Behind a proxy, the header holding the caller's address, e.g. `X-Real-IP` on Railway |
+| `TRUSTED_PROXIES` | For a header that lists addresses, like `X-Forwarded-For`: how many proxies append to it (default 1); the caller is that many entries from the end |
 | `RATE_LIMIT_BURST` | How many requests an address may make at once (default 60), refilled at one every two seconds |
 
 The migration creates the `daily_server` role with no login. Whoever deploys gives it one:
@@ -96,14 +96,16 @@ TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres go tes
    from the repo root). In its SQL editor give the role a login:
    `alter role daily_server login password '<long random password>'`.
 2. **Connection string.** Use the project's connection pooler in session mode, with the role as user:
-   `postgresql://daily_server.<project-ref>:<password>@<pooler-host>:5432/postgres`. Not transaction
-   mode (port 6543): pgx caches prepared statements, which that mode does not keep.
+   `postgresql://daily_server.<project-ref>:<password>@<pooler-host>:5432/postgres?sslmode=require&pool_max_conns=5`.
+   Not transaction mode (port 6543): pgx caches prepared statements, which that mode does not keep.
+   Without `pool_max_conns` the pool may open one connection per CPU of the host, more than the pooler allows.
 3. **Service.** On Railway, create a service from this repository with `server/` as the root directory;
-   it builds the `Dockerfile`. Railway sets `PORT`. Set the variables in the table above, with
-   `CLIENT_IP_HEADER=X-Forwarded-For` and `TRUSTED_PROXIES` set to how many entries the platform's
-   proxies append (check once with a request that sends its own `X-Forwarded-For`: the entry the
-   service picks must be your real address, not the one you sent). Without the header every caller
-   shares one rate limit; the service logs a warning at start.
+   it builds the `Dockerfile`. Set the variables in the table above, with `CLIENT_IP_HEADER=X-Real-IP`,
+   which Railway fills with the caller's address, and `PORT` as the port of the public domain.
+   Check it once: 100 requests at once to `GET /v1/daily/state`, each with a different `X-Real-IP` of its own,
+   must get about 60 answers `401` and the rest `429`. More than that means the header can be forged or
+   holds the address of a proxy. Without the header every caller shares one rate limit; the service logs
+   a warning at start.
 4. **Health.** Point the health check at `/healthz`.
 5. **Site.** Set `NEXT_PUBLIC_DAILY_API_URL` to the service's URL on Vercel and redeploy. Until then the
    site derives the daily in the browser, as before.
