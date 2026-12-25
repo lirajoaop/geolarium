@@ -390,11 +390,14 @@ describe("a session that could not be checked", () => {
       expect(app.currentAccount()).toMatchObject(signedIn);
     });
 
-    it("keeps a sign-out waiting for the sync on the way, so none outlives its account", async () => {
+    it("signs out in seconds, giving the last sync only that long", async () => {
       const app = await open(signedInAs("ana"));
       void app.signOut();
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(3_000);
       expect(app.currentAccount()).toMatchObject({ status: "signed-in" });
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
+      expect(storage.has(AUTH_KEY)).toBe(false);
       answer();
       await settle();
       expect(app.currentAccount()).toEqual({ status: "signed-out", ended: false });
@@ -493,6 +496,20 @@ describe("another tab", () => {
     expect(app.currentAccount()).toEqual({ status: "signed-out" });
     otherTab(signedInAs("ana"));
     await settle();
+    expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "ana@example.com" });
+  });
+
+  it("changing account is followed even when only the session changes", async () => {
+    const app = await open(signedInAs("ana"));
+    otherTab({ [AUTH_KEY]: signedInAs("bia")[AUTH_KEY] });
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "bia@example.com" });
+  });
+
+  it("renewing the session changes nothing here", async () => {
+    const app = await open(signedInAs("ana"));
+    const accountChanged = app.watchAccount();
+    otherTab({ [AUTH_KEY]: { ...signedInAs("ana")[AUTH_KEY], access_token: "renewed" } });
+    expect(accountChanged()).toBe(false);
     expect(app.currentAccount()).toMatchObject({ ...signedIn, email: "ana@example.com" });
   });
 
@@ -624,6 +641,25 @@ describe("a page that was not told of another tab", () => {
     expect(app.events()).toEqual(["bia1"]);
   });
 
+  it("gives no token of the new account to a request of the last one", async () => {
+    const app = await open(signedInAs("ana"));
+    biaSignedIn();
+    await expect(app.accessToken()).rejects.toBeInstanceOf(app.SessionUnreachable);
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "bia@example.com" });
+    expect(await app.accessToken()).toBe("old");
+  });
+
+  it("does not renew the new account's token for a request of the last one", async () => {
+    const app = await open(signedInAs("ana"));
+    const accountChanged = app.watchAccount();
+    expect(accountChanged()).toBe(false);
+    biaSignedIn();
+    expect(accountChanged()).toBe(true);
+    expect(await app.refreshedAccessToken()).toBe(null);
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "bia@example.com" });
+    expect(accountChanged()).toBe(true);
+  });
+
   it("stops a long push halfway when the account changes", async () => {
     const app = await open({
       ...signedInAs("ana"),
@@ -713,6 +749,33 @@ describe("signing in after another account", () => {
     server.onAsk = () => (server.database = null);
     const app = await open(last);
     await expect(app.verifyCode("bia@example.com", "123456")).resolves.toBe(true);
+  });
+
+  it("leaves alone the account another tab signed in to while it cannot tell", async () => {
+    const app = await open({ [PROGRESS_KEY]: { version: 2, daily: { hotcold: {}, flag: {} }, events: [], sync: { owner: "ana", cursor: 0, events: [], rounds: [], skipped: 0 } } });
+    server.database = NO_NETWORK;
+    server.takes = 1_000;
+    const bob = app.verifyCode("bob@example.com", "123456");
+    await vi.advanceTimersByTimeAsync(100);
+    otherTab(signedInAs("carol"));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await bob).toBe(false);
+    expect(JSON.parse(storage.get(AUTH_KEY)!).user.id).toBe("carol");
+    expect(server.calls).not.toContain("signOut");
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "carol@example.com" });
+  });
+
+  it("shows nobody signed in when it cannot tell and the code had replaced another tab's account", async () => {
+    const app = await open({ [PROGRESS_KEY]: { version: 2, daily: { hotcold: {}, flag: {} }, events: [], sync: { owner: "ana", cursor: 0, events: [], rounds: [], skipped: 0 } } });
+    const bob = app.verifyCode("bob@example.com", "123456");
+    // Carol signs in elsewhere while Bob's code is on its way, and his session is stored over hers.
+    otherTab({ [SIGNED_IN_KEY]: true, [AUTH_KEY]: signedInAs("carol")[AUTH_KEY] });
+    expect(app.currentAccount()).toMatchObject({ status: "signed-in", email: "carol@example.com" });
+    server.database = NO_NETWORK;
+    await settle();
+    expect(await bob).toBe(false);
+    expect(storage.has(AUTH_KEY)).toBe(false);
+    expect(app.currentAccount()).toEqual(ended);
   });
 
   it("does not sign in while it cannot tell", async () => {
@@ -968,6 +1031,14 @@ describe("the profile", () => {
     await settle();
     expect(server.profiles).toEqual({ bia: named("Ana") });
   });
+});
+
+it("gives no token, instead of an outage, to a request whose session ended meanwhile", async () => {
+  const app = await open(signedInAs("ana"));
+  const token = app.accessToken();
+  otherTab({ [AUTH_KEY]: null, [SIGNED_IN_KEY]: null });
+  expect(await token).toBe(null);
+  expect(app.currentAccount()).toEqual(ended);
 });
 
 describe("signing out here", () => {

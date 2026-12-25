@@ -1,7 +1,7 @@
 import type { HintFact } from "@/engine/round";
 import type { GuessReply, ServerState } from "@/engine/server-round";
 import type { DailyMode } from "@/engine/types";
-import { accessToken, isSignedIn, refreshedAccessToken, SessionUnreachable } from "./account";
+import { accessToken, isSignedIn, refreshedAccessToken, SessionUnreachable, watchAccount } from "./account";
 
 /**
  * The daily server. With its address set, the daily challenge is played
@@ -56,6 +56,11 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   // A signed-in device never plays anonymous: its round would split between
   // the server and this device. With no token it renews one, or stops.
   const signedIn = isSignedIn();
+  const accountChanged = watchAccount();
+  /** One player's request is not repeated as another, nor its answer saved in the other's progress. */
+  const checkPlayer = () => {
+    if (signedIn && accountChanged()) throw new DailyApiError("offline");
+  };
   const token = signedIn ? ((await ask(accessToken)) ?? (await ask(refreshedAccessToken))) : null;
   if (signedIn && !token) throw new DailyApiError("unauthorized");
   let response: Response;
@@ -63,13 +68,19 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     response = await send(method, path, body, token);
     // A refused token is renewed once, and never replaced by no token.
     if (response.status === 401 && token) {
+      checkPlayer();
       const renewed = await ask(refreshedAccessToken);
+      checkPlayer();
       if (renewed) response = await send(method, path, body, renewed);
     }
   } catch {
     throw new DailyApiError("offline");
   }
-  if (response.ok) return (await response.json()) as T;
+  if (response.ok) {
+    const reply = (await response.json()) as T;
+    checkPlayer();
+    return reply;
+  }
   const failure = (await response.json().catch(() => null)) as { error?: string } | null;
   const code = failure?.error as DailyFailure | undefined;
   throw new DailyApiError(code ?? STATUS_CODES[response.status] ?? "internal");
