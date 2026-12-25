@@ -35,7 +35,7 @@ function Invitation({ locale, code, t }: { locale: Locale; code: string; t: Cont
       },
     );
 
-  if (!invite && failure === "no_group") {
+  if (failure === "no_group") {
     return (
       <>
         <h1 className={TITLE}>{g.inviteGone}</h1>

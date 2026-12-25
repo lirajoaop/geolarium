@@ -96,6 +96,9 @@ test("whoever runs the group removes a member, and the old invite stops working"
   await bia.getByLabel(g.code).fill(code.toLowerCase());
   await bia.getByRole("button", { name: g.join }).click();
   await expect(row(bia, "Vizinhos", "Bia Souza")).toBeVisible();
+  const invite = await bia.context().newPage();
+  await invite.goto(`${INVITE_ROUTE.pt}/${code}`);
+  await expect(invite.getByRole("heading", { name: "Vizinhos" })).toBeVisible();
 
   await ana.reload();
   await ana.getByText(g.manage).click();
@@ -104,6 +107,10 @@ test("whoever runs the group removes a member, and the old invite stops working"
   await ana.getByRole("button", { name: g.removeConfirm, exact: true }).click();
   await expect(row(ana, "Vizinhos", "Bia Souza")).toHaveCount(0);
   await expect(ana.getByText(code)).toHaveCount(0);
+
+  // The invite was open when its code was replaced: coming back to it says so.
+  await invite.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(invite.getByRole("heading", { name: g.inviteGone })).toBeVisible();
 
   await bia.goto(`${INVITE_ROUTE.pt}/${code}`);
   await expect(bia.getByRole("heading", { name: g.inviteGone })).toBeVisible();
