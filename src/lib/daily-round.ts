@@ -104,9 +104,8 @@ function useServerDailyRound(mode: PlayableMode) {
   const signedIn = player !== null;
   const round = progress?.daily[mode][day] ?? newRound(HIDDEN_TARGET);
   const roundKey = `${player} ${mode} ${day}`;
-  /** The key of the round last read from the server; dropped when the player, mode or day changes. */
+  /** The key of the round last read from the server; dropped when it changes, and when Next.js hides the page. */
   const [checkedKey, setCheckedKey] = useState<string | null>(null);
-  if (checkedKey !== null && checkedKey !== roundKey) setCheckedKey(null);
 
   /** Applies a change to the round as it is when the server answers, not when the request left. */
   function change(next: (round: Round) => Round) {
@@ -144,6 +143,7 @@ function useServerDailyRound(mode: PlayableMode) {
     });
     return () => {
       cancelled = true;
+      setCheckedKey(null);
     };
     // `pull` and `roundKey` depend on nothing but these.
     // eslint-disable-next-line react-hooks/exhaustive-deps
