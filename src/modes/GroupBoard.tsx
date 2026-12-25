@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { CONTENT, INVITE_ROUTE, ROUTES, type Content, type PlayableMode } from "@/content";
 import { TITLES } from "@/engine/titles";
+import type { Progress } from "@/engine/progress";
 import type { Locale } from "@/engine/types";
 import { groupsApi, type Board, type BoardRow, type Group, type Period } from "@/lib/groups-api";
 import { titleName } from "@/lib/standing";
-import { useProgress } from "@/lib/store";
+import { readProgress, useProgress } from "@/lib/store";
 import { useServerData } from "@/lib/use-server-data";
 import { ShareButton } from "@/ui/ShareButton";
 import { BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
@@ -18,18 +19,32 @@ const PERIODS: Period[] = ["day", "week"];
 
 const nameOf = (row: BoardRow, t: Content) => row.nickname ?? t.groups.noNickname;
 
+/** A board, with the challenges of today that the player finished here before asking for it and the server does not know: played signed out. */
+type ReadBoard = Board & { elsewhere: PlayableMode[] };
+
+const finishedHere = (progress: Progress | null, mode: PlayableMode, day: number) => {
+  const round = progress?.daily[mode][day];
+  return round !== undefined && round.status !== "playing";
+};
+
+async function readBoard(group: string, period: Period): Promise<ReadBoard> {
+  const before = readProgress();
+  const board = await groupsApi.board(group, period);
+  return { ...board, elsewhere: MODES.filter((mode) => !board.open[mode] && finishedHere(before, mode, board.today)) };
+}
+
 /** How a member did in today's challenge of a mode, as far as the player may know. */
-function resultText(row: BoardRow, mode: PlayableMode, open: boolean, t: Content): string {
+function resultText(row: BoardRow, mode: PlayableMode, board: ReadBoard, t: Content): string {
   const s = t.groups.today;
   const round = row.rounds?.[mode];
-  if (!round) return s.waiting;
-  if (!open) return s.played;
+  if (!round) return row.you && board.elsewhere.includes(mode) ? s.elsewhere : s.waiting;
+  if (!board.open[mode]) return s.played;
   if (round.points === null || round.guesses === null) return s.unranked;
   // Every win is worth something.
   return round.points > 0 ? s.won(round.guesses, round.points) : s.lost;
 }
 
-function Row({ row, board, ranked, t }: { row: BoardRow; board: Board; ranked: boolean; t: Content }) {
+function Row({ row, board, ranked, t }: { row: BoardRow; board: ReadBoard; ranked: boolean; t: Content }) {
   const title = TITLES.find(({ id }) => id === row.title);
   return (
     <li className={`flex gap-3 px-4 py-3 md:px-6 ${row.you ? "bg-paper-deep/60" : ""}`}>
@@ -40,11 +55,11 @@ function Row({ row, board, ranked, t }: { row: BoardRow; board: Board; ranked: b
           {row.you && <span className="font-normal text-muted"> ({t.groups.you})</span>}
         </p>
         {title && <p className="text-[0.875rem] font-semibold text-verdete">{titleName(t, title, row.gender ?? "neutral")}</p>}
-        {row.rounds && (
+        {board.period === "day" && (
           <ul className="text-[0.875rem] text-muted md:flex md:flex-wrap md:gap-x-5">
             {MODES.map((mode) => (
               <li key={mode}>
-                {t.modes[mode].name}: {resultText(row, mode, board.open[mode], t)}
+                {t.modes[mode].name}: {resultText(row, mode, board, t)}
               </li>
             ))}
           </ul>
@@ -61,17 +76,16 @@ function Row({ row, board, ranked, t }: { row: BoardRow; board: Board; ranked: b
 }
 
 /** Why today's points of a mode are not on the board, and the way to open them. */
-function ClosedModes({ board, locale, t }: { board: Board; locale: Locale; t: Content }) {
+function ClosedModes({ board, locale, t }: { board: ReadBoard; locale: Locale; t: Content }) {
   const progress = useProgress();
-  const closed = MODES.filter((mode) => !board.open[mode]);
+  // Finished here since the board was read: the next one, on its way, has the points.
+  const closed = MODES.filter((mode) => !board.open[mode] && (board.elsewhere.includes(mode) || !finishedHere(progress, mode, board.today)));
   if (!closed.length) return null;
   return (
     <ul className="grid gap-2 px-4 pb-4 text-[0.9375rem] md:px-6">
       {closed.map((mode) => {
         const { name } = t.modes[mode];
-        const round = progress?.daily[mode][board.today];
-        // Finished here and unknown to the server: played before signing in.
-        if (round && round.status !== "playing") return <li key={mode}>{t.groups.closedElsewhere(name)}</li>;
+        if (board.elsewhere.includes(mode)) return <li key={mode}>{t.groups.closedElsewhere(name)}</li>;
         return (
           <li key={mode}>
             {t.groups.closed(name)}{" "}
@@ -85,7 +99,7 @@ function ClosedModes({ board, locale, t }: { board: Board; locale: Locale; t: Co
   );
 }
 
-function Manage({ group, rows, t, onChange, onLeave }: { group: Group; rows: BoardRow[]; t: Content; onChange: () => void; onLeave: () => void }) {
+function Manage({ group, rows, t, onChange, onLeave }: { group: Group; rows: BoardRow[]; t: Content; onChange: (group: Group) => void; onLeave: () => void }) {
   const g = t.groups;
   const last = rows.length === 1;
   return (
@@ -129,16 +143,26 @@ function Manage({ group, rows, t, onChange, onLeave }: { group: Group; rows: Boa
 }
 
 /** A group's ranking for today or for the week, its invite and what the player can change. */
-export default function GroupBoard({ locale, group, onChange }: { locale: Locale; group: Group; onChange: () => void }) {
+export default function GroupBoard({
+  locale,
+  group,
+  onChange,
+  onLeave,
+}: {
+  locale: Locale;
+  group: Group;
+  onChange: (group: Group) => void;
+  onLeave: () => void;
+}) {
   const t = CONTENT[locale];
   const g = t.groups;
   const [period, setPeriod] = useState<Period>("day");
-  const { data: board, failure, reload } = useServerData(`${group.id}:${period}`, () => groupsApi.board(group.id, period));
+  const { data: board, failure, reload } = useServerData(`${group.id}:${period}`, () => readBoard(group.id, period));
   const { name, code } = group;
   const rows = board?.members;
-  const refresh = () => {
+  const changed = (group: Group) => {
     reload();
-    onChange();
+    onChange(group);
   };
 
   return (
@@ -168,7 +192,7 @@ export default function GroupBoard({ locale, group, onChange }: { locale: Locale
       {failure && (
         <div className="px-4 pb-4 md:px-6">
           <Failure failure={failure} t={t} />
-          <button type="button" onClick={refresh} className={`${BUTTON_QUIET} mt-3`}>
+          <button type="button" onClick={reload} className={`${BUTTON_QUIET} mt-3`}>
             {g.retry}
           </button>
         </div>
@@ -195,7 +219,7 @@ export default function GroupBoard({ locale, group, onChange }: { locale: Locale
           </p>
         </div>
       </div>
-      {rows && <Manage group={group} rows={rows} t={t} onChange={refresh} onLeave={onChange} />}
+      {rows && <Manage group={group} rows={rows} t={t} onChange={changed} onLeave={onLeave} />}
     </section>
   );
 }

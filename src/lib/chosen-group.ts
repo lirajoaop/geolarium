@@ -16,7 +16,8 @@ export function chooseGroup(id: string) {
   listeners.forEach((l) => l());
 }
 
-function current(): string | null {
+/** The choice as it is now, for code outside React. */
+export function chosenGroup(): string | null {
   try {
     return (chosen ??= localStorage.getItem(KEY));
   } catch {
@@ -30,6 +31,6 @@ export const useChosenGroup = () =>
       listeners.add(l);
       return () => listeners.delete(l);
     },
-    current,
+    chosenGroup,
     () => null,
   );

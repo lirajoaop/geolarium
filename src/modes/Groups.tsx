@@ -6,7 +6,7 @@ import { browser } from "react-dom";
 import { CONTENT, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { useAccount } from "@/lib/account";
-import { chooseGroup, useChosenGroup } from "@/lib/chosen-group";
+import { chooseGroup, chosenGroup, useChosenGroup } from "@/lib/chosen-group";
 import { groupsApi, GROUPS_ENABLED, type Group } from "@/lib/groups-api";
 import { useServerData } from "@/lib/use-server-data";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE } from "@/ui/styles";
@@ -17,15 +17,21 @@ const TITLE = `${HEADLINE} text-[1.625rem] leading-[1.08] md:text-[2.25rem]`;
 
 function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
   const g = t.groups;
-  const { data: groups, failure, reload } = useServerData("groups", groupsApi.list);
+  const { data, failure, reload, replace } = useServerData("groups", async () => {
+    const chosenBefore = chosenGroup();
+    return { groups: await groupsApi.list(), chosenBefore };
+  });
   const chosen = useChosenGroup();
+  // Next.js keeps this page while the player follows an invite: the list from before does not have that group yet.
+  const outdated = data && chosen !== data.chosenBefore && !data.groups.some(({ id }) => id === chosen);
 
+  const show = (groups: Group[]) => replace({ groups, chosenBefore: chosenGroup() });
   function entered(group: Group) {
     chooseGroup(group.id);
-    reload();
+    show([...(data?.groups.filter(({ id }) => id !== group.id) ?? []), group]);
   }
 
-  if (!groups) {
+  if (!data || (outdated && !failure)) {
     if (!failure) return <p className="text-muted">{t.loading}</p>;
     return (
       <div className={`${GLASS} p-5 md:p-7`}>
@@ -36,7 +42,17 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
       </div>
     );
   }
+  const { groups } = data;
+  const notRead = failure && (
+    <div className={`${GLASS} px-4 pt-1 pb-4 md:px-6`}>
+      <Failure failure={failure} t={t} />
+      <button type="button" onClick={reload} className={`${BUTTON_QUIET} mt-3`}>
+        {g.retry}
+      </button>
+    </div>
+  );
   if (!groups.length) {
+    if (notRead) return notRead;
     return (
       <section className={`${GLASS} p-5 md:p-7`}>
         <h2 className={TITLE}>{g.emptyTitle}</h2>
@@ -48,6 +64,7 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
   const shown = groups.find(({ id }) => id === chosen) ?? groups[0];
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      {notRead}
       {groups.length > 1 && (
         <div role="group" aria-label={g.choose} className="flex flex-wrap gap-2">
           {groups.map((group) => (
@@ -63,7 +80,13 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
           ))}
         </div>
       )}
-      <GroupBoard key={shown.id} locale={locale} group={shown} onChange={reload} />
+      <GroupBoard
+        key={shown.id}
+        locale={locale}
+        group={shown}
+        onChange={(group) => show(groups.map((one) => (one.id === group.id ? group : one)))}
+        onLeave={() => show(groups.filter((one) => one !== shown))}
+      />
       <details className={`${GLASS} px-4 py-1 md:px-6`}>
         <summary className="flex min-h-11 w-fit cursor-pointer items-center font-semibold underline underline-offset-4">{g.another}</summary>
         <div className="pt-2 pb-4">

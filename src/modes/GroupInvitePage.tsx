@@ -32,7 +32,7 @@ async function Invite({ locale, params }: { locale: Locale; params: Params }) {
       <section className={`${GLASS} mx-auto mt-6 max-w-[34rem] p-5 md:p-8`}>
         <p className="font-semibold text-muted">{t.groups.inviteKicker}</p>
         <Suspense fallback={<p className="text-muted">{t.loading}</p>}>
-          <GroupInvite locale={locale} code={code} />
+          <GroupInvite locale={locale} param={code} />
         </Suspense>
       </section>
     </Shell>

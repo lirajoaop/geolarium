@@ -60,8 +60,13 @@ test("friends compare today's challenge, each after finishing it", async ({ brow
   await expect(row(bia, "Turma da escola", "Ana Lima")).not.toContainText("palpites");
   await expect(bia.getByText(g.closed(mode))).toBeVisible();
 
-  await win(bia, 0);
-  await bia.goto(ROUTES.pt.groups);
+  // There and back by the site's own links, which keep the board from before the round.
+  await bia.getByRole("link", { name: g.play(mode) }).click();
+  await send(bia, await answerOf("hotcold", today()));
+  await expect(bia.getByRole("heading", { name: t.result.won, exact: true })).toBeVisible();
+  await bia.goBack();
+  await expect(bia.getByText(g.closed(mode))).toHaveCount(0);
+  await expect(bia.getByText(g.closedElsewhere(mode))).toHaveCount(0);
   const lines = bia.getByRole("list", { name: g.boardLabel("Turma da escola", g.periods.day) }).locator("> li");
   await expect(lines).toHaveCount(2);
   await expect(lines.first()).toContainText("Bia Souza");
@@ -117,7 +122,7 @@ test("an invite opened signed out is waiting after the sign-in", async ({ page, 
 });
 
 test("the groups fit from phones to desktops, with every button on one line", async ({ browser, player }) => {
-  const long = "Geografia da turma do terceiro ano, noite";
+  const long = "Geografia da turma do terceiro ano noite";
   const page = await player.device(browser, profile("Maximiliana Oliveira"));
   const code = await createGroup(page, long);
   await createGroup(await player.device(browser, profile("Maximiliana Oliveira")), "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW");

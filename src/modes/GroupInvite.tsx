@@ -8,7 +8,7 @@ import { CONTENT, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { useAccount } from "@/lib/account";
 import { chooseGroup } from "@/lib/chosen-group";
-import { groupsApi, GROUPS_ENABLED, rememberInvite } from "@/lib/groups-api";
+import { codeIn, groupsApi, GROUPS_ENABLED, rememberInvite } from "@/lib/groups-api";
 import { useServerData } from "@/lib/use-server-data";
 import { BUTTON_PRIMARY, BUTTON_QUIET, HEADLINE } from "@/ui/styles";
 import { Failure, useRequest, WithNickname } from "./GroupForms";
@@ -89,10 +89,25 @@ function Invitation({ locale, code, t }: { locale: Locale; code: string; t: Cont
   );
 }
 
-/** What an invite link opens: the group to join, after signing in. */
-export default function GroupInvite({ locale, code }: { locale: Locale; code: string }) {
+/** The invite before signing in, remembered however the player gets to the sign-in. */
+function SignedOutInvite({ locale, code, t }: { locale: Locale; code: string; t: Content }) {
+  useEffect(() => rememberInvite(code), [code]);
+  return (
+    <>
+      <h1 className={TITLE}>{t.groups.inviteSignedOutTitle}</h1>
+      <p className="mt-2 mb-4">{t.groups.inviteSignedOut}</p>
+      <Link href={ROUTES[locale].signin} className={BUTTON_PRIMARY}>
+        {t.groups.signIn}
+      </Link>
+    </>
+  );
+}
+
+/** What an invite link opens: the group to join, after signing in. `param` is the code as the address has it. */
+export default function GroupInvite({ locale, param }: { locale: Locale; param: string }) {
   use(browser("Whoever is signed in is known only in this browser."));
   const t = CONTENT[locale];
+  const code = codeIn(param);
   const account = useAccount();
   if (!GROUPS_ENABLED || account.status === "off") {
     return (
@@ -103,16 +118,6 @@ export default function GroupInvite({ locale, code }: { locale: Locale; code: st
     );
   }
   if (account.status === "loading") return <p className="text-muted">{t.loading}</p>;
-  if (account.status === "signed-out") {
-    return (
-      <>
-        <h1 className={TITLE}>{t.groups.inviteSignedOutTitle}</h1>
-        <p className="mt-2 mb-4">{t.groups.inviteSignedOut}</p>
-        <Link href={ROUTES[locale].signin} onClick={() => rememberInvite(code)} className={BUTTON_PRIMARY}>
-          {t.groups.signIn}
-        </Link>
-      </>
-    );
-  }
+  if (account.status === "signed-out") return <SignedOutInvite locale={locale} code={code} t={t} />;
   return <Invitation key={`${account.email}:${code}`} locale={locale} code={code} t={t} />;
 }

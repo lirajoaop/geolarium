@@ -40,7 +40,10 @@ export function useServerData<T>(key: string, load: () => Promise<T>) {
     data: current?.data,
     failure: current?.failure,
     reload: () => setAsked((n) => n + 1),
-    /** Shows an answer another request already brought. */
-    replace: (data: T) => setRead({ key, data }),
+    /** Shows what another request already brought, and reads it again: an answer still on its way would be older. */
+    replace: (data: T) => {
+      setRead({ key, data });
+      setAsked((n) => n + 1);
+    },
   };
 }

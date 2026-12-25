@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Content } from "@/content";
+import { useAccount } from "@/lib/account";
 import type { ApiFailure } from "@/lib/daily-api";
 import { codeIn, failureOf, GROUP_NAME_MAX, GROUP_NAME_MIN, groupsApi, type Group } from "@/lib/groups-api";
 import { useProfile } from "@/lib/profile";
@@ -154,8 +155,11 @@ export function EnterForms({ t, onDone }: { t: Content; onDone: (group: Group) =
 /** Asks for a nickname first, from a player without one: the group needs something to call them. */
 export function WithNickname({ t, children }: { t: Content; children: React.ReactNode }) {
   const profile = useProfile();
+  const account = useAccount();
   if (!profile) return null;
   if (profile.nickname) return children;
+  // On a new device the account's nickname may still be on its way.
+  if (account.status === "signed-in" && account.lastSync === null && !account.failed) return <p className="text-muted">{t.loading}</p>;
   return (
     <>
       <h3 className="font-display text-[1.25rem] font-semibold">{t.groups.nicknameTitle}</h3>
@@ -183,15 +187,26 @@ export function Confirm<T>({
 }) {
   const [asking, setAsking] = useState(false);
   const { busy, failure, run } = useRequest();
+  const opener = useRef<HTMLButtonElement>(null);
+  const question = useRef<HTMLDivElement>(null);
+  const asked = useRef(false);
+
+  // The focus follows the player to the question, and back to the button that opened it.
+  useEffect(() => {
+    if (asking) question.current?.focus();
+    else if (asked.current) opener.current?.focus();
+    asked.current = asking;
+  }, [asking]);
+
   if (!asking) {
     return (
-      <button type="button" onClick={() => setAsking(true)} className={`${TEXT_LINK} min-h-11 max-w-full cursor-pointer text-left break-words`}>
+      <button ref={opener} type="button" onClick={() => setAsking(true)} className={`${TEXT_LINK} min-h-11 max-w-full cursor-pointer text-left break-words`}>
         {label}
       </button>
     );
   }
   return (
-    <div role="group" aria-label={label} className="w-full py-2">
+    <div ref={question} tabIndex={-1} role="group" aria-label={label} className="w-full py-2">
       <p className="text-[0.9375rem] break-words">{warning}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button

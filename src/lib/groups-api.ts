@@ -38,11 +38,12 @@ export type BoardRow = {
   /** Shared by members with the same points. */
   position: number;
   points: number;
-  /** The rounds the member finished today, in the board of the day only. */
+  /** The rounds the member finished today, in the board of the day only; missing when there are none. */
   rounds?: Partial<Record<DailyMode, TodayRound>>;
 };
 
 export type Board = {
+  period: Period;
   today: number;
   /** Whether the player asking has finished each of today's challenges: until then its points are left out. */
   open: Record<DailyMode, boolean>;
@@ -76,8 +77,15 @@ export const groupsApi = {
 
 export const failureOf = (error: unknown): ApiFailure => (error instanceof DailyApiError ? error.code : "internal");
 
-/** The code in what a player typed or pasted: the code itself, or the link that carries it. */
-export const codeIn = (typed: string) => typed.trim().replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").at(-1) ?? "";
+/** The code in what a player typed or pasted: the code itself, its link, or the whole message that carries the link. */
+export function codeIn(typed: string): string {
+  const code = [...typed.matchAll(/\/(?:grupo|group)\/([^\s/?#]+)/g)].at(-1)?.[1] ?? typed.trim();
+  try {
+    return decodeURIComponent(code);
+  } catch {
+    return code;
+  }
+}
 
 /** The invite a signed-out player was looking at, kept in this tab until they come back from signing in. */
 const INVITE_KEY = "geolarium:invite";

@@ -56,7 +56,7 @@ export function NicknameForm({ current, t, close, optional = true }: { current: 
         )}
       </div>
       <p id="nickname-hint" role={refused ? "alert" : undefined} className={`mt-2 text-[0.875rem] ${refused ? "font-semibold text-error" : "text-muted"}`}>
-        {refused ? t.profile.nicknameRefused(NICKNAME_MIN, NICKNAME_MAX) : hint}
+        {refused ? t.profile.nicknameRefused(NICKNAME_MIN, NICKNAME_MAX) : optional ? `${hint} ${t.profile.nicknameClear}` : hint}
       </p>
     </form>
   );

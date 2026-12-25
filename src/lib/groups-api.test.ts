@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CONTENT } from "@/content";
 
 const account = vi.hoisted(() => ({
   accessToken: vi.fn(async () => "token"),
@@ -6,6 +7,7 @@ const account = vi.hoisted(() => ({
   refreshedAccessToken: vi.fn(async () => null),
   SessionUnreachable: class extends Error {},
   syncNow: vi.fn(async () => {}),
+  watchAccount: () => () => false,
 }));
 vi.mock("./account", () => account);
 
@@ -52,4 +54,16 @@ it("finds the code in a pasted link", () => {
   expect(codeIn("https://geolarium.vercel.app/grupo/ABCD2345")).toBe("ABCD2345");
   expect(codeIn("https://geolarium.vercel.app/en/group/ABCD2345/?utm=x#top")).toBe("ABCD2345");
   expect(codeIn("  ")).toBe("");
+});
+
+it("finds the code in the whole message of an invite, whatever the group's name", () => {
+  for (const name of ["Amigos", "Quem sabe?", "Turma #1", "100% Brasil", "A/B"]) {
+    expect(codeIn(CONTENT.pt.groups.inviteText(name, "https://geolarium.vercel.app/grupo/ABCD2345"))).toBe("ABCD2345");
+    expect(codeIn(CONTENT.en.groups.inviteText(name, "https://geolarium.vercel.app/en/group/ABCD2345"))).toBe("ABCD2345");
+  }
+});
+
+it("reads a code as the address bar writes it", () => {
+  expect(codeIn("ABCD%202345")).toBe("ABCD 2345");
+  expect(codeIn("ABCD%2")).toBe("ABCD%2");
 });
