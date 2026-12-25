@@ -6,7 +6,7 @@ import { cleanNickname, NICKNAME_MAX, NICKNAME_MIN } from "@/engine/nickname";
 import { useAccount } from "@/lib/account";
 import { GROUPS_ENABLED } from "@/lib/groups-api";
 import { updateProfile, useProfile } from "@/lib/profile";
-import { BUTTON_PRIMARY, BUTTON_QUIET, FIELD, TEXT_LINK } from "@/ui/styles";
+import { BUTTON_PRIMARY, BUTTON_QUIET, FIELD } from "@/ui/styles";
 
 /** The field to choose a nickname. `close` is called once it is saved, or given up when that is an option. */
 export function NicknameForm({ current, t, close, optional = true }: { current: string | null; t: Content; close?: () => void; optional?: boolean }) {
@@ -77,9 +77,9 @@ export default function Nickname({ t }: { t: Content }) {
 
   if (editing) return <NicknameForm current={nickname} t={t} close={() => setEditing(false)} />;
   return (
-    <div className="flex flex-wrap items-center gap-x-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       {nickname && <p className="min-w-0 font-display text-[2.25rem] leading-[1.04] font-semibold tracking-[-0.035em] break-words md:text-[3rem]">{nickname}</p>}
-      <button ref={button} type="button" onClick={() => setEditing(true)} className={`${TEXT_LINK} min-h-11 cursor-pointer`}>
+      <button ref={button} type="button" onClick={() => setEditing(true)} className={BUTTON_QUIET}>
         {nickname ? t.profile.editNickname : t.profile.chooseNickname}
       </button>
     </div>
