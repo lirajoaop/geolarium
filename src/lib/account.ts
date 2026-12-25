@@ -26,6 +26,7 @@ import {
   type Pulled,
   type Remote,
 } from "@/engine/sync";
+import { claimDestination, forgetDestination } from "./after-sign-in";
 import { readProfile, subscribeProfile, updateProfile } from "./profile";
 import { readProgress, reloadProgress, subscribeProgress, updateProgress } from "./store";
 
@@ -414,6 +415,7 @@ function watch() {
 
 /** Starts syncing for a signed-in user: adopts this device's progress and profile, then syncs. */
 function begin({ id, email }: User) {
+  claimDestination(id);
   updateProgress((p) => retrySkipped(startSync(p, id)));
   updateProfile((p) => startProfileSync(p, id));
   abandonSync();
@@ -427,6 +429,8 @@ function begin({ id, email }: User) {
 
 /** Cuts this tab off from the account it was signed in to, with whatever is still on the way. */
 function leave() {
+  // The place to come back to was for this sign-in: the next one starts without it.
+  forgetDestination();
   stopWatching?.();
   abandonSync();
   owner = null;

@@ -427,6 +427,7 @@ const pt = {
     challengeHint: "É só para saber que você não é um robô.",
     toProfile: "Ver meu perfil",
     toInvite: "Ver o convite",
+    toChallenge: "Voltar ao desafio",
     unavailable: "As contas não estão disponíveis agora. Seu progresso continua salvo neste navegador.",
     /** Where the atlas is, on the profile's account card. */
     trips: {
@@ -918,6 +919,7 @@ const en: Content = {
     challengeHint: "This only checks that you're not a robot.",
     toProfile: "See my profile",
     toInvite: "See the invite",
+    toChallenge: "Back to the challenge",
     unavailable: "Accounts aren't available right now. Your progress is still saved in this browser.",
     trips: {
       local: "Your atlas only exists here",

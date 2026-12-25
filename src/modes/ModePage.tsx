@@ -6,6 +6,7 @@ import { Shell } from "@/ui/Shell";
 import { PAGE_TITLE } from "@/ui/styles";
 import Flag from "./Flag";
 import HotCold from "./HotCold";
+import { ReachDestination } from "./ReachDestination";
 
 /** A daily mode page: the title is server-rendered, the game only in the browser. */
 export function ModePage({ locale, mode }: { locale: Locale; mode: PlayableMode }) {
@@ -21,6 +22,7 @@ export function ModePage({ locale, mode }: { locale: Locale; mode: PlayableMode 
       <Suspense fallback={<p className="text-muted">{t.loading}</p>}>
         <Game locale={locale} />
       </Suspense>
+      <ReachDestination place={mode} />
     </Shell>
   );
 }

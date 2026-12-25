@@ -7,8 +7,9 @@ import { browser } from "react-dom";
 import { CONTENT, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { useAccount } from "@/lib/account";
+import { reachDestination, rememberDestination } from "@/lib/after-sign-in";
 import { chooseGroup } from "@/lib/chosen-group";
-import { codeIn, groupsApi, GROUPS_ENABLED, rememberInvite } from "@/lib/groups-api";
+import { codeIn, groupsApi, GROUPS_ENABLED } from "@/lib/groups-api";
 import { useServerData } from "@/lib/use-server-data";
 import { BUTTON_PRIMARY, BUTTON_QUIET, HEADLINE } from "@/ui/styles";
 import { Failure, useRequest, WithNickname } from "./GroupForms";
@@ -22,7 +23,7 @@ function Invitation({ locale, code, t }: { locale: Locale; code: string; t: Cont
   const { data: invite, failure, reload } = useServerData(`invite:${code}`, () => groupsApi.invite(code));
   const joining = useRequest();
   // It has been followed: signing in again later does not bring the player back here.
-  useEffect(() => rememberInvite(null), []);
+  useEffect(() => reachDestination("invite"), []);
 
   /** Joining again only brings the group back, so this also opens one the player is already in. */
   const enter = () =>
@@ -91,7 +92,7 @@ function Invitation({ locale, code, t }: { locale: Locale; code: string; t: Cont
 
 /** The invite before signing in, remembered however the player gets to the sign-in. */
 function SignedOutInvite({ locale, code, t }: { locale: Locale; code: string; t: Content }) {
-  useEffect(() => rememberInvite(code), [code]);
+  useEffect(() => rememberDestination({ invite: code }), [code]);
   return (
     <>
       <h1 className={TITLE}>{t.groups.inviteSignedOutTitle}</h1>

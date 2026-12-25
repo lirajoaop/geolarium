@@ -56,7 +56,7 @@ export default function Flag({ locale }: { locale: Locale }) {
       onGuess={guess}
       onHint={hint}
       onGiveUp={surrender}
-      notice={<RankedNotice locale={locale} round={round} />}
+      notice={<RankedNotice locale={locale} mode="flag" round={round} />}
       result={
         <ResultPanel
           round={round}

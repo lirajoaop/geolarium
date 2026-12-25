@@ -60,7 +60,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
       onGuess={guess}
       onHint={hint}
       onGiveUp={surrender}
-      notice={<RankedNotice locale={locale} round={round} />}
+      notice={<RankedNotice locale={locale} mode="hotcold" round={round} />}
       introInTitle
       result={
         <ResultPanel
