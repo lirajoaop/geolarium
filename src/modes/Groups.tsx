@@ -8,6 +8,7 @@ import type { Locale } from "@/engine/types";
 import { useAccount } from "@/lib/account";
 import { chooseGroup, chosenGroup, useChosenGroup } from "@/lib/chosen-group";
 import { groupsApi, GROUPS_ENABLED, type Group } from "@/lib/groups-api";
+import { useFocusAfter } from "@/lib/use-focus-after";
 import { useServerData } from "@/lib/use-server-data";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE } from "@/ui/styles";
 import GroupBoard, { type BoardHandle } from "./GroupBoard";
@@ -25,6 +26,12 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
   const board = useRef<BoardHandle>(null);
   // Next.js keeps this page while the player follows an invite: the list from before does not have that group yet.
   const outdated = data && chosen !== data.chosenBefore && !data.groups.some(({ id }) => id === chosen);
+
+  const emptyHeading = useRef<HTMLHeadingElement>(null);
+  const retryFocus = useFocusAfter(Boolean(data && !outdated && !failure), () => {
+    if (board.current) board.current.focus();
+    else emptyHeading.current?.focus({ preventScroll: true });
+  });
 
   const show = (groups: Group[]) => replace({ groups, chosenBefore: chosenGroup() });
   function entered(group: Group) {
@@ -44,7 +51,7 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
     return (
       <div className={`${GLASS} p-5 md:p-7`}>
         <Failure failure={failure} t={t} />
-        <button type="button" onClick={reload} className={`${BUTTON_QUIET} mt-3`}>
+        <button type="button" onClick={reload} {...retryFocus} className={`${BUTTON_QUIET} mt-3`}>
           {g.retry}
         </button>
       </div>
@@ -54,7 +61,7 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
   const notRead = failure && (
     <div className={`${GLASS} px-4 pt-1 pb-4 md:px-6`}>
       <Failure failure={failure} t={t} />
-      <button type="button" onClick={readAgain} className={`${BUTTON_QUIET} mt-3`}>
+      <button type="button" onClick={readAgain} {...retryFocus} className={`${BUTTON_QUIET} mt-3`}>
         {g.retry}
       </button>
     </div>
@@ -63,7 +70,7 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
     if (notRead) return notRead;
     return (
       <section className={`${GLASS} p-5 md:p-7`}>
-        <h2 className={TITLE}>{g.emptyTitle}</h2>
+        <h2 ref={emptyHeading} tabIndex={-1} className={TITLE}>{g.emptyTitle}</h2>
         <p className="mt-2 mb-5">{g.empty}</p>
         <EnterForms t={t} onDone={entered} />
       </section>

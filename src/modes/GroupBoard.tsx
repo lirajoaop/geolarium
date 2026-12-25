@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useImperativeHandle, useState, type Ref } from "react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { CONTENT, INVITE_ROUTE, ROUTES, type Content, type PlayableMode } from "@/content";
 import { TITLES } from "@/engine/titles";
 import type { Progress } from "@/engine/progress";
@@ -11,6 +11,7 @@ import type { ApiFailure } from "@/lib/daily-api";
 import { groupsApi, type Board, type BoardRow, type Group, type Period } from "@/lib/groups-api";
 import { titleName } from "@/lib/standing";
 import { readProgress, useProgress } from "@/lib/store";
+import { useFocusAfter } from "@/lib/use-focus-after";
 import { useServerData } from "@/lib/use-server-data";
 import { ShareButton } from "@/ui/ShareButton";
 import { BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
@@ -144,7 +145,11 @@ function Manage({ group, rows, t, onChange, onLeave }: { group: Group; rows: Boa
   );
 }
 
-export type BoardHandle = { reload: () => void };
+export type BoardHandle = {
+  reload: () => void;
+  /** Takes the focus to the group's name. */
+  focus: () => void;
+};
 
 /** A group's ranking for today or for the week, its invite and what the player can change. */
 export default function GroupBoard({
@@ -167,10 +172,13 @@ export default function GroupBoard({
   const g = t.groups;
   const [period, setPeriod] = useState<Period>("day");
   const { answer, data: board, failure, rereading, reload } = useServerData(`${group.id}:${period}`, () => readBoard(group.id, period));
-  useImperativeHandle(ref, () => ({ reload }));
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focus = () => heading.current?.focus({ preventScroll: true });
+  useImperativeHandle(ref, () => ({ reload, focus }));
   const [covered, setCovered] = useState<typeof answer>(null);
   const notice = boardNotice(answer, listFailure, covered, rereading);
   if (notice.covered !== covered) setCovered(notice.covered);
+  const retryFocus = useFocusAfter(!notice.failure, focus);
   const { name, code } = group;
   const rows = board?.members;
   const changed = (group: Group) => {
@@ -182,7 +190,7 @@ export default function GroupBoard({
     <section aria-labelledby="group-name" className={`${GLASS} overflow-hidden`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4 md:px-6 md:pt-5">
         <div className="min-w-0">
-          <h2 id="group-name" className={`${HEADLINE} text-[1.625rem] leading-[1.08] break-words md:text-[2rem]`}>
+          <h2 ref={heading} tabIndex={-1} id="group-name" className={`${HEADLINE} text-[1.625rem] leading-[1.08] break-words md:text-[2rem]`}>
             {name}
           </h2>
           <p className="text-[0.9375rem] text-muted">{g.members(rows?.length ?? group.members)}</p>
@@ -205,7 +213,7 @@ export default function GroupBoard({
       {notice.failure && (
         <div className="px-4 pb-4 md:px-6">
           <Failure failure={notice.failure} t={t} />
-          <button type="button" onClick={reload} className={`${BUTTON_QUIET} mt-3`}>
+          <button type="button" onClick={reload} {...retryFocus} className={`${BUTTON_QUIET} mt-3`}>
             {g.retry}
           </button>
         </div>

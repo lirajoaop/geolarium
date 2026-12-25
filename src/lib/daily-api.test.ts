@@ -196,3 +196,16 @@ describe("dailyApi", () => {
     expect(sent.map((s) => s.auth)).toEqual([null]);
   });
 });
+
+describe("isOver", () => {
+  it.each([
+    ["a day gone by that was refused", "closed", 150, true],
+    // The device's clock may be ahead of the server's around midnight.
+    ["today, refused until the server gets there", "closed", 151, false],
+    ["a day gone by with the server out of reach", "offline", 150, false],
+    ["a day gone by with the token refused", "unauthorized", 150, false],
+  ] as const)("%s", async (_, code, day, over) => {
+    const { DailyApiError, isOver } = await import("./daily-api");
+    expect(isOver(new DailyApiError(code), day, 151)).toBe(over);
+  });
+});

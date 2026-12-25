@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { use, useEffect } from "react";
+import { use, useEffect, useRef } from "react";
 import { browser } from "react-dom";
 import { CONTENT, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
@@ -10,6 +10,7 @@ import { useAccount } from "@/lib/account";
 import { reachDestination, rememberDestination } from "@/lib/after-sign-in";
 import { chooseGroup } from "@/lib/chosen-group";
 import { codeIn, groupsApi, GROUPS_ENABLED } from "@/lib/groups-api";
+import { useFocusAfter } from "@/lib/use-focus-after";
 import { useServerData } from "@/lib/use-server-data";
 import { BUTTON_PRIMARY, BUTTON_QUIET, HEADLINE } from "@/ui/styles";
 import { Failure, useRequest, WithNickname } from "./GroupForms";
@@ -22,6 +23,8 @@ function Invitation({ locale, code, t }: { locale: Locale; code: string; t: Cont
   const router = useRouter();
   const { data: invite, failure, reload } = useServerData(`invite:${code}`, () => groupsApi.invite(code), "no_group");
   const joining = useRequest();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const retryFocus = useFocusAfter(Boolean(invite) || failure === "no_group", () => heading.current?.focus({ preventScroll: true }));
   // It has been followed: signing in again later does not bring the player back here.
   useEffect(() => reachDestination("invite"), []);
 
@@ -38,7 +41,7 @@ function Invitation({ locale, code, t }: { locale: Locale; code: string; t: Cont
   if (failure === "no_group") {
     return (
       <>
-        <h1 className={TITLE}>{g.inviteGone}</h1>
+        <h1 ref={heading} tabIndex={-1} className={TITLE}>{g.inviteGone}</h1>
         <p className="mt-2 mb-4">{g.inviteGoneText}</p>
         <Link href={ROUTES[locale].groups} className={BUTTON_QUIET}>
           {g.toGroups}
@@ -53,7 +56,7 @@ function Invitation({ locale, code, t }: { locale: Locale; code: string; t: Cont
         {failure ? (
           <>
             <Failure failure={failure} t={t} />
-            <button type="button" onClick={reload} className={`${BUTTON_QUIET} mt-3`}>
+            <button type="button" onClick={reload} {...retryFocus} className={`${BUTTON_QUIET} mt-3`}>
               {g.retry}
             </button>
           </>
@@ -65,7 +68,7 @@ function Invitation({ locale, code, t }: { locale: Locale; code: string; t: Cont
   }
   return (
     <>
-      <h1 className={TITLE}>{invite.name}</h1>
+      <h1 ref={heading} tabIndex={-1} className={TITLE}>{invite.name}</h1>
       <p className="mt-1 text-muted">{g.members(invite.members)}</p>
       {invite.joined ? (
         <>
