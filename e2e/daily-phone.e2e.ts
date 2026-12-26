@@ -51,6 +51,9 @@ for (const mode of ["hotcold", "flag"] satisfies DailyMode[]) {
       await expect(page.locator("main figure, main canvas").first()).toBeVisible();
       await field.tap();
       await expectFits(page, "keyboard up");
+      // It all fits before the page stops gliding to the picture, 8 px from the top.
+      const picture = page.locator("main figure, main canvas").first();
+      await expect.poll(async () => Math.abs((await picture.boundingBox())!.y - 8)).toBeLessThanOrEqual(2);
       const top = await scrolled();
 
       // Typed key by key: Chrome only scrolls to the field for real typing.
