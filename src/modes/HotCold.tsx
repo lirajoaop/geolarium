@@ -61,9 +61,10 @@ export default function HotCold({ locale }: { locale: Locale }) {
       onHint={hint}
       onGiveUp={surrender}
       notice={<RankedNotice locale={locale} mode="hotcold" round={round} serverChecked={serverChecked} />}
-      introInTitle
+      introInTip
       result={
         <ResultPanel
+          locale={locale}
           round={round}
           limit={limit}
           score={roundScore(round, "hotcold")}
@@ -83,7 +84,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
 }
 
 /** One Hot/Cold round: the globe of guesses coloured by distance, the input and the ranked list. */
-export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, notice, result, introInTitle }: BoardProps) {
+export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, notice, result, introInTip }: BoardProps) {
   const t = CONTENT[locale];
   const [moveMessage, run] = useMoveMessage(t.guess);
   const overtime = inOvertime(round, limit);
@@ -228,8 +229,8 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
         <div className={`${GLASS} p-4 md:p-5`}>
           {!finished && (
             <>
-              {/* On a phone the daily page has the intro in a tip by the title, to keep the globe and the field in view. */}
-              <p className={`${INTRO} ${introInTitle ? "max-split:hidden" : ""}`}>{t.hotcold.intro}</p>
+              {/* On a phone the page has the intro in a tip above the globe, to keep the globe and the field in view. */}
+              <p className={`${INTRO} ${introInTip ? "max-split:hidden" : ""}`}>{t.hotcold.intro}</p>
               {notice}
               <GuessInput
                 locale={locale}

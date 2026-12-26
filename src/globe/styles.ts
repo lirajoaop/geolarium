@@ -3,7 +3,8 @@
  * its placeholder without loading the globe itself.
  */
 
-export const GLOBE = "relative mx-auto aspect-square max-h-[70dvh] w-full pointer-coarse:max-h-[48dvh]";
+/** On a touch screen, a page with more above the globe can lower its height with --globe-cap. */
+export const GLOBE = "relative mx-auto aspect-square max-h-[70dvh] w-full pointer-coarse:max-h-[var(--globe-cap,48dvh)]";
 
 /** The plain globe while it loads: an ocean disc. */
 export const GLOBE_LOADING = `${GLOBE} max-w-[70dvh] rounded-full bg-[radial-gradient(circle_at_32%_30%,var(--ocean),var(--ocean-deep))]`;

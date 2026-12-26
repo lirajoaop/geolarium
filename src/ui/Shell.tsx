@@ -9,6 +9,9 @@ import { SyncAgent } from "./SyncAgent";
 import { ThemeToggle } from "./ThemeToggle";
 import { UnlockNotice } from "./UnlockNotice";
 
+/** Pages with no game in play, which open with the unlock notice; the game screens place it themselves. */
+const NOTICE_PAGES: readonly Page[] = ["lobby", "groups"];
+
 const COLUMN = "mx-auto w-full max-w-[68rem] px-4";
 
 /** Header and footer shared by every page, in one locale. */
@@ -56,8 +59,11 @@ export function Shell({
           )}
         </div>
       </header>
-      <main className={`${COLUMN} flex-1 ${phoneMenu && !footer ? "pb-24 md:pb-8" : "pb-8"}`}>{children}</main>
-      <UnlockNotice locale={locale} page={page} />
+      {/* A stamp lands from beyond the edge of a phone: clipped, or it would widen the page. */}
+      <main className={`${COLUMN} flex-1 max-md:overflow-x-clip ${phoneMenu && !footer ? "pb-24 md:pb-8" : "pb-8"}`}>
+        {NOTICE_PAGES.includes(page) && <UnlockNotice locale={locale} className="mb-4 max-w-[26rem]" />}
+        {children}
+      </main>
       <SyncAgent />
       {phoneMenu && <Menu locale={locale} page={page} place="phone" />}
       {footer && (

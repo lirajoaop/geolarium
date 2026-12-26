@@ -32,6 +32,7 @@ import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { GLOBE_LOADING } from "@/globe/styles";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, GROUP_TITLE, METER_TRACK, SWATCH } from "@/ui/styles";
+import { UnlockNotice } from "@/ui/UnlockNotice";
 import { answerInAtlas, FindPanel, FlagPanel, type AtlasPlay } from "./AtlasPlay";
 import { StandingSummary } from "./Profile";
 
@@ -442,6 +443,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
             )}
           </div>
         )}
+        {(!play || play.answer) && <UnlockNotice locale={locale} />}
 
         <div className={`${GLASS} p-4 md:p-5`}>
           <p className="mb-3 text-muted">

@@ -59,6 +59,7 @@ export default function Flag({ locale }: { locale: Locale }) {
       notice={<RankedNotice locale={locale} mode="flag" round={round} serverChecked={serverChecked} />}
       result={
         <ResultPanel
+          locale={locale}
           round={round}
           limit={limit}
           score={roundScore(round, "flag")}
@@ -129,6 +130,7 @@ export function FlagBoard({
   onGiveUp,
   notice,
   result,
+  introInTip,
 }: BoardProps & { tileSeed: number | string; flagUrl?: string }) {
   const t = CONTENT[locale];
   const [moveMessage, run] = useMoveMessage(t.guess);
@@ -211,7 +213,7 @@ export function FlagBoard({
         <div className={`${GLASS} p-4 md:p-5`}>
           {!finished && (
             <>
-              <p className="mb-3 max-h-24 overflow-hidden text-muted transition-[max-height,opacity,margin] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:mb-0 max-split:in-data-keyboard:max-h-0 max-split:in-data-keyboard:opacity-0">
+              <p className={`mb-3 max-h-24 overflow-hidden text-muted transition-[max-height,opacity,margin] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:mb-0 max-split:in-data-keyboard:max-h-0 max-split:in-data-keyboard:opacity-0 ${introInTip ? "max-split:hidden" : ""}`}>
                 {t.flag.intro}
               </p>
               {notice}

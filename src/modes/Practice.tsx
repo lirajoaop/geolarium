@@ -22,6 +22,7 @@ import { useToday } from "@/lib/today";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
+import { UnlockNotice } from "@/ui/UnlockNotice";
 
 const Globe = dynamic(() => import("@/globe/Globe"), {
   ssr: false,
@@ -119,6 +120,7 @@ export default function Practice({ locale }: { locale: Locale }) {
       <section className={`${GLASS} grid max-w-[36rem] gap-3 p-6 md:p-8`} aria-live="polite">
         <h2 className={`${HEADLINE} text-[2rem] leading-[1.04]`}>{answers.length ? t.practice.doneTitle : t.practice.emptyTitle}</h2>
         {answers.length > 0 && <p className="text-muted">{t.practice.doneScore(right, answers.length)}</p>}
+        <UnlockNotice locale={locale} />
         <p>{next ? t.practice.nextReview(reviewWhen(t, next.day - today), next.count) : t.practice.emptyNew}</p>
         <p className="text-muted">{t.practice.freeNote}</p>
         <div className="flex flex-wrap gap-2">

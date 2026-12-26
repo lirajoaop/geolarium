@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Content } from "@/content";
 import type { BoxStep } from "@/engine/events";
+import type { Locale } from "@/engine/types";
 import { msUntilNextDay } from "@/engine/daily";
 import { roundOutcome } from "@/engine/overtime";
 import { overtimeGuesses, type Round } from "@/engine/round";
@@ -11,6 +12,7 @@ import { BoxClimb } from "@/ui/BoxClimb";
 import { ShareButton } from "@/ui/ShareButton";
 import { Stamp } from "@/ui/Stamp";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
+import { UnlockNotice } from "@/ui/UnlockNotice";
 
 function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -20,10 +22,11 @@ function formatCountdown(ms: number): string {
 
 /** A daily round shares its squares and counts down to tomorrow. */
 type Daily = { kind: "daily"; shareText: string; lobbyHref: string };
-/** A free round goes straight on to the next country. */
-type Free = { kind: "free"; onNext: () => void; nextLabel: string; backHref: string; backLabel: string };
+/** A free round goes straight on to the next country; `tally` sums up the session, shown here on phones. */
+type Free = { kind: "free"; onNext: () => void; nextLabel: string; backHref: string; backLabel: string; tally: string };
 
 type Props = {
+  locale: Locale;
   round: Round;
   /** The mode's guess limit, past which a win counts as overtime. */
   limit: number;
@@ -54,7 +57,7 @@ function Countdown({ t }: { t: Content["result"] }) {
 }
 
 /** End of round: outcome and score, then sharing and the wait for tomorrow, or the next free round. */
-export function ResultPanel({ round, limit, score, play, practice, step = null, t, climb }: Props) {
+export function ResultPanel({ locale, round, limit, score, play, practice, step = null, t, climb }: Props) {
   const outcome = roundOutcome(round, limit) ?? "gaveUp";
   const won = outcome !== "gaveUp";
   const meta = [
@@ -78,6 +81,7 @@ export function ResultPanel({ round, limit, score, play, practice, step = null, 
       </h2>
       <p className="mt-1.5 text-muted">{meta.join(" · ")}</p>
       <BoxClimb step={step} t={climb} />
+      <UnlockNotice locale={locale} className="mt-3" />
       {play.kind === "daily" ? (
         <>
           <pre className="my-3 font-[inherit] text-xl leading-[1.3] whitespace-pre-wrap" aria-hidden="true">
@@ -92,15 +96,18 @@ export function ResultPanel({ round, limit, score, play, practice, step = null, 
           <Countdown t={t} />
         </>
       ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {/* Endless rounds: the next one is a keypress away. */}
-          <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={play.onNext}>
-            {play.nextLabel}
-          </button>
-          <Link href={play.backHref} className={BUTTON_QUIET}>
-            {play.backLabel}
-          </Link>
-        </div>
+        <>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {/* Endless rounds: the next one is a keypress away. */}
+            <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={play.onNext}>
+              {play.nextLabel}
+            </button>
+            <Link href={play.backHref} className={BUTTON_QUIET}>
+              {play.backLabel}
+            </Link>
+          </div>
+          <p className="mt-2 text-[0.9375rem] text-muted tabular-nums split:hidden">{play.tally}</p>
+        </>
       )}
       {practice && (
         <p className="mt-2 text-[0.9375rem]">
