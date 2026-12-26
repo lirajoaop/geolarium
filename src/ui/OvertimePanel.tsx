@@ -67,7 +67,7 @@ export function overtimeOnPhone({ onHint, onGiveUp, ...shown }: Shown & Pick<Pro
   const { round, limit, t } = shown;
   const more = canTakeHint(round, limit);
   return {
-    note: hintsShown(shown).reverse().map(({ label, value }) => `${label}: ${value}`).join(" · ") || null,
+    notes: hintsShown(shown).reverse().map(({ label, value }) => `${label}: ${value}`),
     actions: (
       <div className="flex gap-2">
         {/* It stays after the last hint: giving up would move under the finger. */}

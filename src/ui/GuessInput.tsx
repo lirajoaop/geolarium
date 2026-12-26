@@ -15,8 +15,8 @@ type Props = {
   autoFocus?: boolean;
   /** What sits under the field; the suggestions take its place, in one row, on wide screens too. */
   under?: ReactNode;
-  /** Below the split breakpoint: actions that take turns with the suggestions under the field, why the last one failed, and a line for when nothing did. */
-  phone?: { actions: ReactNode; error: string | null; note: string | null } | null;
+  /** Below the split breakpoint: actions that take turns with the suggestions under the field, why the last one failed, and what to read in that line when nothing did, the latest first. */
+  phone?: { actions: ReactNode; error: string | null; notes: string[] } | null;
   /** The answer was right: the field keeps the focus, so the phone keyboard stays up, and submitting moves on. */
   done?: { answer: string; status: ReactNode; next: string; onNext: () => void } | null;
 };
@@ -119,7 +119,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }
   }
 
   const problem = error ?? phone?.error ?? null;
-  const note = !done && !problem ? phone?.note : null;
+  const noted = !done && !problem && Boolean(phone?.notes.length);
 
   const list = (
     <ul id={`${id}-list`} role="listbox" aria-label={t.suggestions} hidden={!open} className={inRow ? ROW : LIST}>
@@ -187,14 +187,23 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }
       </div>
       <p
         id={`${id}-error`}
-        className={`mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold ${done ? "text-verdete" : "text-error"} ${note ? "max-split:hidden" : ""}`}
+        className={`mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold ${done ? "text-verdete" : "text-error"} ${noted ? "max-split:hidden" : ""}`}
         role="alert"
       >
         {done ? done.status : (error ?? (phone?.error && <span className="split:hidden">{phone.error}</span>))}
       </p>
-      {note && (
-        <p className="mt-1 min-h-[1.5em] truncate text-[0.9375rem] font-semibold split:hidden" role="status">
-          {note}
+      {phone && (
+        // Always there and read one addition at a time: a screen reader says only the new note.
+        <p
+          className={noted ? "mt-1 min-h-[1.5em] truncate text-[0.9375rem] font-semibold split:hidden" : "sr-only split:hidden"}
+          role="status"
+          aria-atomic="false"
+        >
+          {phone.notes.map((note) => (
+            <span key={note} className="not-first:before:content-['_·_']">
+              {note}
+            </span>
+          ))}
         </p>
       )}
       {inRow ? (
