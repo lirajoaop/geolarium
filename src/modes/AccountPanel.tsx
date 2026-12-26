@@ -6,6 +6,7 @@ import { CONTENT, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { ACCOUNTS_ENABLED, deleteAccount, signOut, useAccount, type Account, type Erasure } from "@/lib/account";
 import { useProgress } from "@/lib/store";
+import { useQuestionFocus } from "@/lib/use-question-focus";
 import { Balloon } from "@/ui/Balloon";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE } from "@/ui/styles";
 
@@ -80,6 +81,7 @@ function DeleteAccount({ t }: { t: Content }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Erasure | null>(null);
+  const { opener, question } = useQuestionFocus(asking);
 
   async function confirm() {
     setBusy(true);
@@ -94,14 +96,14 @@ function DeleteAccount({ t }: { t: Content }) {
 
   if (!asking) {
     return (
-      <button type="button" onClick={() => setAsking(true)} className={BUTTON_QUIET}>
+      <button ref={opener} type="button" onClick={() => setAsking(true)} className={BUTTON_QUIET}>
         {t.account.delete}
       </button>
     );
   }
 
   return (
-    <div role="group" aria-label={t.account.delete} className="w-full border-t-[1.5px] border-line-strong pt-3">
+    <div ref={question} tabIndex={-1} role="group" aria-label={t.account.delete} className="w-full border-t-[1.5px] border-line-strong pt-3">
       <p className="text-[0.9375rem]">{t.account.deleteWarning}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" onClick={() => void confirm()} disabled={busy} className={`${BUTTON_PRIMARY} disabled:opacity-60`}>

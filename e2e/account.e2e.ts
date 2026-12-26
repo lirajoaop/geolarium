@@ -266,7 +266,15 @@ for (const [when, notice] of [
 
     const phone = await player.device(browser);
     await phone.goto(ROUTES.pt.profile);
-    await phone.getByRole("button", { name: t.delete }).click();
+    // From the keyboard, the focus goes to the question, back to the button, and to the question again.
+    const erase = phone.getByRole("button", { name: t.delete, exact: true });
+    const question = phone.getByRole("group", { name: t.delete });
+    await erase.press("Enter");
+    await expect(question).toBeFocused();
+    await phone.getByRole("button", { name: t.deleteCancel }).press("Enter");
+    await expect(erase).toBeFocused();
+    await erase.press("Enter");
+    await expect(question).toBeFocused();
     await phone.getByRole("button", { name: t.deleteConfirm }).click();
     await expect(phone.getByText(t.pitch)).toBeVisible();
 

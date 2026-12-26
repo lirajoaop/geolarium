@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { Content } from "@/content";
 import { useAccount } from "@/lib/account";
 import type { ApiFailure } from "@/lib/daily-api";
 import { codeIn, failureOf, GROUP_NAME_MAX, GROUP_NAME_MIN, groupsApi, type Group } from "@/lib/groups-api";
 import { useProfile } from "@/lib/profile";
+import { useQuestionFocus } from "@/lib/use-question-focus";
 import { BUTTON_PRIMARY, BUTTON_QUIET, FIELD, TEXT_LINK } from "@/ui/styles";
 import { NicknameForm } from "./Nickname";
 
@@ -187,16 +188,7 @@ export function Confirm<T>({
 }) {
   const [asking, setAsking] = useState(false);
   const { busy, failure, run } = useRequest();
-  const opener = useRef<HTMLButtonElement>(null);
-  const question = useRef<HTMLDivElement>(null);
-  const asked = useRef(false);
-
-  // The focus follows the player to the question, and back to the button that opened it.
-  useEffect(() => {
-    if (asking) question.current?.focus();
-    else if (asked.current) opener.current?.focus();
-    asked.current = asking;
-  }, [asking]);
+  const { opener, question } = useQuestionFocus(asking);
 
   if (!asking) {
     return (
