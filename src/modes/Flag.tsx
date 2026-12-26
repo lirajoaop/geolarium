@@ -105,7 +105,7 @@ function WhereItIs({ round, locale }: { round: BoardProps["round"]; locale: Loca
       <h2 id="where-title" className={`${GROUP_TITLE} mb-2`}>
         {t.flag.whereTitle}
       </h2>
-      <div className="mx-auto max-w-[26rem] max-split:max-w-[34dvh]">
+      <div className="mx-auto max-w-[26rem] max-split:max-w-[max(34svh,11rem)]">
         <Globe
           fills={fills}
           dots={dots}
@@ -283,7 +283,7 @@ export function FlagBoard({
           {round.guesses.length === 0 ? (
             <p className="mt-2 text-muted">{t.flag.empty}</p>
           ) : (
-            <GuessList over={finished} t={t.result}>
+            <GuessList over={finished} keep="last" t={t.result}>
               {round.guesses.map((id) => {
                 const country = getCountry(id);
                 if (id === round.target) {

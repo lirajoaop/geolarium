@@ -129,12 +129,12 @@ for (const mode of FREE_MODES) {
 }
 
 test("a long list of guesses folds on a phone once the round is over, and only there", async ({ browser }) => {
-  for (const width of [360, 1200]) {
+  for (const [mode, width] of [["hotcold", 360], ["flag", 360], ["hotcold", 1200]] as const) {
     const context = await browser.newContext({ viewport: { width, height: 660 } });
     const page = await context.newPage();
     await page.goto(ROUTES.pt.free);
-    const field = page.getByRole("combobox", { name: t.guess.label });
-    await expect(field).toBeVisible();
+    await page.getByRole("button", { name: t.modes[mode].name, exact: true }).click();
+    await expect(page.locator(mode === "flag" ? "main figure" : "main canvas")).toBeVisible();
     const target = await page.evaluate(() => JSON.parse(sessionStorage.getItem("geolarium:free")!).round.target as string);
     const rows = page.getByRole("main").getByRole("listitem").filter({ hasText: /km|✓|fronteira/ });
     const wrong = misses(target, 5);
@@ -148,6 +148,8 @@ test("a long list of guesses folds on a phone once the round is over, and only t
     const all = page.getByRole("button", { name: t.result.allGuesses(6) });
     if (width < 896) {
       await expect(rows).toHaveCount(3);
+      // Whichever way the list is sorted, the country found stays in view.
+      await expect(rows.filter({ hasText: "✓" })).toBeVisible();
       await all.click();
       await expect(page.getByRole("button", { name: t.result.fewerGuesses, expanded: true })).toBeVisible();
     } else {

@@ -295,7 +295,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
                 {t.hotcold.closest} ·{" "}
                 {used <= limit ? t.overtime.used(used, limit) : `${t.overtime.used(limit, limit)} +${used - limit}`}
               </h2>
-              <GuessList over={finished} t={t.result}>
+              <GuessList over={finished} keep="first" t={t.result}>
                 {ranked.map((g) => {
                   const isTarget = g.id === round.target;
                   const way = isTarget ? null : headingFor(round, g.id);
