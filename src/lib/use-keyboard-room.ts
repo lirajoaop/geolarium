@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 /** Room left on screen while the on-screen keyboard is up, in CSS pixels. */
 export type KeyboardRoom = {
@@ -99,7 +99,11 @@ const SIDE_BY_SIDE = "(min-width: 56rem)";
 
 /** On a phone, brings `stage` back to the top at each new `moment` of the game; 0 is the arrival, left alone. */
 export function useMomentAlign(stage: RefObject<HTMLElement | null>, moment: number) {
+  /** Next.js runs effects again when it shows a page it kept: the moment is not new then. */
+  const seen = useRef(0);
   useEffect(() => {
+    if (moment === seen.current) return;
+    seen.current = moment;
     if (moment > 0 && stage.current && !window.matchMedia(SIDE_BY_SIDE).matches) return glideToTop(stage.current);
   }, [stage, moment]);
 }
