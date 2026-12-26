@@ -10,7 +10,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { UnlockNotice } from "./UnlockNotice";
 
 /** Pages with no game in play, which open with the unlock notice; the game screens place it themselves. */
-const NOTICE_PAGES: readonly Page[] = ["lobby", "groups"];
+const NOTICE_PAGES: readonly Page[] = ["groups"];
 
 const COLUMN = "mx-auto w-full max-w-[68rem] px-4";
 
