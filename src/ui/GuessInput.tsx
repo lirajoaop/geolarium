@@ -15,9 +15,31 @@ type Props = {
   autoFocus?: boolean;
   /** What sits under the field; the suggestions take its place, in one row, on wide screens too. */
   under?: ReactNode;
+  /** Below the split breakpoint: actions that take turns with the suggestions under the field, why the last one failed, and a line for when nothing did. */
+  phone?: { actions: ReactNode; error: string | null; note: string | null } | null;
   /** The answer was right: the field keeps the focus, so the phone keyboard stays up, and submitting moves on. */
   done?: { answer: string; status: ReactNode; next: string; onNext: () => void } | null;
 };
+
+/** Once the outcome of a guess or an action is on screen, how long the actions ignore taps: the second one of a double tap would land on them. */
+const REST_MS = 600;
+
+function useRest() {
+  const since = useRef(-Infinity);
+  return {
+    start: () => {
+      // A slow phone can take longer than the rest itself to draw the outcome, so the count starts after that.
+      since.current = Infinity;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          since.current = performance.now();
+        }),
+      );
+    },
+    /** `touched` is when the finger did it: a busy page hears about it later. */
+    on: (touched: number) => touched - since.current < REST_MS,
+  };
+}
 
 /** The suggestions side by side, scrolling sideways when long names do not fit. */
 const ROW = "flex gap-2 overflow-x-auto [scrollbar-width:none]";
@@ -28,7 +50,7 @@ const LIST = `${ROW} mt-1 mb-3 split:absolute split:inset-x-0 split:top-[3.5rem]
 const LIST_OPTION = `${ROW_OPTION} split:rounded-[0.875rem] split:border-0 split:bg-transparent split:p-3 split:font-normal split:whitespace-normal split:hover:bg-verdete-soft split:aria-selected:bg-verdete-soft`;
 
 /** A combobox that matches names in both languages, accents and nicknames. */
-export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props) {
+export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }: Props) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const inRow = under !== undefined;
@@ -36,6 +58,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const rest = useRest();
   const suggestions = search.suggest(text, locale);
   const open = !done && !error && suggestions.length > 0 && text.trim().length > 0;
 
@@ -48,6 +71,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
     setPending(true);
     const message = await onGuess(country);
     setPending(false);
+    rest.start();
     setError(message);
     if (!message) {
       setText("");
@@ -82,6 +106,20 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
     // A single suggestion left is what the player means.
     submit(chosen ?? (suggestions.length === 1 ? suggestions[0] : undefined));
   }
+
+  function onAction(e: React.MouseEvent) {
+    if (pending || rest.on(e.timeStamp)) {
+      e.stopPropagation();
+      return;
+    }
+    rest.start();
+    // A refused name would open its suggestions again, over the actions.
+    setText("");
+    setError(null);
+  }
+
+  const problem = error ?? phone?.error ?? null;
+  const note = !done && !problem ? phone?.note : null;
 
   const list = (
     <ul id={`${id}-list`} role="listbox" aria-label={t.suggestions} hidden={!open} className={inRow ? ROW : LIST}>
@@ -149,18 +187,30 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
       </div>
       <p
         id={`${id}-error`}
-        className={`mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold ${done ? "text-verdete" : "text-error"}`}
+        className={`mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold ${done ? "text-verdete" : "text-error"} ${note ? "max-split:hidden" : ""}`}
         role="alert"
       >
-        {done ? done.status : error}
+        {done ? done.status : (error ?? (phone?.error && <span className="split:hidden">{phone.error}</span>))}
       </p>
+      {note && (
+        <p className="mt-1 min-h-[1.5em] truncate text-[0.9375rem] font-semibold split:hidden" role="status">
+          {note}
+        </p>
+      )}
       {inRow ? (
         <div className="mt-1 min-h-12">
           {list}
           {!open && under}
         </div>
       ) : (
-        list
+        <>
+          {list}
+          {!open && phone && (
+            <div className="mt-1 mb-3 min-h-12 split:hidden" onMouseDown={(e) => e.preventDefault()} onClickCapture={onAction}>
+              {phone.actions}
+            </div>
+          )}
+        </>
       )}
     </form>
   );
