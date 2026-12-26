@@ -40,8 +40,6 @@ const TARGET_COLOR = "var(--orb-known)";
 /** Enough zoom to make a small country plain to see while keeping its neighbours in view. */
 const MAX_REVEAL_ZOOM = 3;
 
-const ARROWS = { N: "↑", NE: "↗", E: "→", SE: "↘", S: "↓", SW: "↙", W: "←", NW: "↖" } as const;
-
 /** Today's Flag challenge. */
 export default function Flag({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
@@ -133,7 +131,6 @@ export function FlagBoard({
   onGiveUp,
   notice,
   result,
-  introInTip,
 }: BoardProps & { tileSeed: number | string; flagUrl?: string }) {
   const t = CONTENT[locale];
   const [moveMessage, runMove] = useMoveMessage(t.guess);
@@ -230,9 +227,8 @@ export function FlagBoard({
         <div className={`${GLASS} p-4 md:p-5`}>
           {!finished && (
             <>
-              <p className={`mb-3 max-h-24 overflow-hidden text-muted transition-[max-height,opacity,margin] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:mb-0 max-split:in-data-keyboard:max-h-0 max-split:in-data-keyboard:opacity-0 ${introInTip ? "max-split:hidden" : ""}`}>
-                {t.flag.intro}
-              </p>
+              {/* On a phone the intro is in a tip above the flag, to keep the flag and the field in view. */}
+              <p className="mb-3 text-muted max-split:hidden">{t.flag.intro}</p>
               {notice}
               <GuessInput
                 locale={locale}
@@ -290,24 +286,14 @@ export function FlagBoard({
                   return <GuessRow key={id} isTarget color="var(--orb-known)" name={country.name[locale]} detail="✓" />;
                 }
                 const d = clueFor(round, id).km;
-                const point = headingFor(round, id).point;
+                const way = headingFor(round, id);
                 return (
                   <GuessRow
                     key={id}
                     color={heatColor(d === 0 ? 1 : heat(d))}
                     name={country.name[locale]}
-                    detail={
-                      d === 0 ? (
-                        t.hotcold.neighbour
-                      ) : (
-                        <>
-                          <span className="sr-only">{t.flag.direction(nf.format(d), t.compass[point])}</span>
-                          <span aria-hidden="true">
-                            {nf.format(d)} km {ARROWS[point]}
-                          </span>
-                        </>
-                      )
-                    }
+                    detail={d === 0 ? t.hotcold.atBorder : t.hotcold.km(nf.format(d))}
+                    heading={{ degrees: way.degrees, label: t.compass[way.point], srPrefix: t.hotcold.head }}
                   />
                 );
               })}

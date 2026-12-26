@@ -34,7 +34,6 @@ export default function FreePlay({ locale }: { locale: Locale }) {
     onGuess: guess,
     onHint: hint,
     onGiveUp: surrender,
-    introInTip: true,
     result: (
       <ResultPanel
         locale={locale}
