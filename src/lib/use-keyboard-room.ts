@@ -64,11 +64,14 @@ const SETTLE_MS = 600;
 /** Glides the page so `element` sits at the top of the screen, and checks again once things settle. Returns the cleanup. */
 function glideToTop(element: HTMLElement) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const align = (behavior: ScrollBehavior) => {
+  const over = new AbortController();
+  /** Whether the element was already in its place. */
+  const glide = () => {
     const offset = element.getBoundingClientRect().top - KEYBOARD_MARGIN;
-    if (Math.abs(offset) > 2) window.scrollTo({ top: window.scrollY + offset, behavior });
+    if (Math.abs(offset) <= 2) return true;
+    window.scrollTo({ top: window.scrollY + offset, behavior: still ? "instant" : "smooth" });
+    return false;
   };
-  const glide = () => align(still ? "instant" : "smooth");
   glide();
   // The browser scrolls the focused field into view on its own as the keyboard opens, and can do it
   // after the glide above, cancelling it while the stage is still big; once the stage has shrunk the
@@ -76,11 +79,23 @@ function glideToTop(element: HTMLElement) {
   const settle = (e: TransitionEvent) => {
     if (e.propertyName === "width") glide();
   };
-  element.addEventListener("transitionend", settle);
-  const late = window.setTimeout(glide, SETTLE_MS);
+  element.addEventListener("transitionend", settle, { signal: over.signal });
+  // A slow phone can still be scrolling by then, and stop short as the stage shrinks under it:
+  // from there on, check each time the page stops, until it is right or the player scrolls it.
+  const land = () => {
+    if (glide()) over.abort();
+  };
+  const late = window.setTimeout(() => {
+    if (over.signal.aborted) return;
+    window.addEventListener("scrollend", land, { signal: over.signal });
+    land();
+  }, SETTLE_MS);
+  for (const gesture of ["touchmove", "wheel"]) {
+    window.addEventListener(gesture, () => over.abort(), { signal: over.signal, passive: true });
+  }
   return () => {
-    element.removeEventListener("transitionend", settle);
     window.clearTimeout(late);
+    over.abort();
   };
 }
 
