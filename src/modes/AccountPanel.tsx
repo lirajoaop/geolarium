@@ -8,7 +8,7 @@ import { ACCOUNTS_ENABLED, deleteAccount, signOut, useAccount, type Account, typ
 import { useProgress } from "@/lib/store";
 import { useQuestionFocus } from "@/lib/use-question-focus";
 import { Balloon } from "@/ui/Balloon";
-import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE } from "@/ui/styles";
+import { BUTTON_DANGER, BUTTON_DANGER_QUIET, BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE } from "@/ui/styles";
 
 /** How the atlas is doing on its way to the cloud. */
 type Trip = "local" | "ended" | "waiting" | "syncing" | "synced" | "offline" | "refused";
@@ -96,7 +96,7 @@ function DeleteAccount({ t }: { t: Content }) {
 
   if (!asking) {
     return (
-      <button ref={opener} type="button" onClick={() => setAsking(true)} className={BUTTON_QUIET}>
+      <button ref={opener} type="button" onClick={() => setAsking(true)} className={BUTTON_DANGER_QUIET}>
         {t.account.delete}
       </button>
     );
@@ -106,7 +106,7 @@ function DeleteAccount({ t }: { t: Content }) {
     <div ref={question} tabIndex={-1} role="group" aria-label={t.account.delete} className="w-full border-t-[1.5px] border-line-strong pt-3">
       <p className="text-[0.9375rem]">{t.account.deleteWarning}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => void confirm()} disabled={busy} className={`${BUTTON_PRIMARY} disabled:opacity-60`}>
+        <button type="button" onClick={() => void confirm()} disabled={busy} className={`${BUTTON_DANGER} disabled:opacity-60`}>
           {busy ? t.account.deleting : t.account.deleteConfirm}
         </button>
         <button type="button" onClick={() => setAsking(false)} disabled={busy} className={BUTTON_QUIET}>

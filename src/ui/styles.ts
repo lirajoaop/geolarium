@@ -3,6 +3,10 @@
 const BUTTON = "inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full px-6 text-[1rem] font-bold";
 export const BUTTON_PRIMARY = `${BUTTON} mb-1 border-0 bg-act text-on-act shadow-lip hover:brightness-110 active:translate-y-[3px] active:shadow-lip-pressed`;
 export const BUTTON_QUIET = `${BUTTON} border-[1.5px] border-line-strong bg-transparent text-ink hover:border-ink`;
+/** Opens a destructive action: red on hover and while pressed. */
+export const BUTTON_DANGER_QUIET = `${BUTTON} border-[1.5px] border-line-strong bg-transparent text-ink hover:border-danger hover:bg-danger hover:text-on-danger active:border-danger active:bg-danger active:text-on-danger`;
+/** Confirms a destructive action. */
+export const BUTTON_DANGER = `${BUTTON} mb-1 border-0 bg-danger text-on-danger shadow-[0_4px_0_color-mix(in_oklab,var(--danger),black_35%)] hover:brightness-110 active:translate-y-[3px] active:shadow-[0_1px_0_color-mix(in_oklab,var(--danger),black_35%)]`;
 /** A text input beside its button. */
 export const FIELD =
   "min-h-12 min-w-0 flex-1 appearance-none rounded-full border-[1.5px] border-line-strong bg-panel px-4 text-[1.0625rem] text-ink focus:border-ink min-[22rem]:px-5";
