@@ -1,5 +1,6 @@
 "use client";
 
+import type { Ref } from "react";
 import { reviewWhen, type Content } from "@/content";
 import { saveAtlasAnswer } from "@/engine/atlas-play";
 import { boxStep, isPracticeOnly } from "@/engine/events";
@@ -37,14 +38,14 @@ function stake(card: Card | undefined, today: number, t: Content): string {
   return t.atlasPlay.stakeDue(card.box);
 }
 
-const PANEL = `${GLASS} p-5`;
+const PANEL = `${GLASS} p-4 md:p-5`;
 const CLOSE =
   "inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[1.5rem] leading-none text-muted hover:bg-paper-deep hover:text-ink";
 
 function PanelHead({ title, onClose, t }: { title: string; onClose: () => void; t: Content }) {
   return (
     <div className="-mt-2 -mr-2 flex items-start justify-between gap-2">
-      <h2 className="mt-2 font-display text-[1.5rem] leading-[1.15] font-semibold tracking-[-0.02em]">{title}</h2>
+      <h2 className="mt-2 font-display text-[1.25rem] leading-[1.15] font-semibold tracking-[-0.02em] md:text-[1.5rem]">{title}</h2>
       <button type="button" className={CLOSE} aria-label={t.atlasPlay.close} onClick={onClose}>
         <span aria-hidden="true">×</span>
       </button>
@@ -100,6 +101,7 @@ function optionTone(id: string, play: Extract<AtlasPlay, { kind: "flag" }>): str
 
 /** A tapped country: which of four flags is its own. */
 export function FlagPanel({
+  ref,
   play,
   progress,
   today,
@@ -108,6 +110,8 @@ export function FlagPanel({
   onChange,
   onClose,
 }: {
+  /** Takes the focus when the question opens. */
+  ref: Ref<HTMLElement>;
   play: Extract<AtlasPlay, { kind: "flag" }>;
   progress: Progress;
   today: number;
@@ -121,7 +125,9 @@ export function FlagPanel({
 
   return (
     <section
-      className={PANEL}
+      ref={ref}
+      tabIndex={-1}
+      className={`${PANEL} scroll-mt-4`}
       aria-label={`${country.name[locale]} · ${t.facets.flag}`}
     >
       <PanelHead title={country.name[locale]} onClose={onClose} t={t} />
@@ -165,7 +171,7 @@ export function FlagPanel({
             {play.answer.correct ? t.atlasPlay.right : t.atlasPlay.wrongFlag}
           </h3>
           <Outcome progress={progress} countryId={country.id} facet="flag" answer={play.answer} today={today} t={t} />
-          <button type="button" className={`${BUTTON_PRIMARY} mt-3`} autoFocus onClick={onClose}>
+          <button type="button" className={`${BUTTON_PRIMARY} mt-3`} data-next="" onClick={onClose}>
             {t.atlasPlay.close}
           </button>
         </div>
@@ -176,6 +182,7 @@ export function FlagPanel({
 
 /** "Find on the globe": the question, then how close the tap was. */
 export function FindPanel({
+  ref,
   play,
   progress,
   today,
@@ -185,6 +192,8 @@ export function FindPanel({
   onNext,
   onClose,
 }: {
+  /** Takes the focus when the question opens. */
+  ref: Ref<HTMLElement>;
   play: Extract<AtlasPlay, { kind: "find" }>;
   progress: Progress;
   today: number;
@@ -196,25 +205,28 @@ export function FindPanel({
 }) {
   const country = getCountry(play.countryId);
   const card = progress.cards[cardKey(country.id, "location")];
+  /** A miss names the country, so it takes the place of the question. */
+  const missed = play.answer && !play.answer.correct ? t.atlasPlay.wrongFind(country.name[locale]) : null;
   return (
     <section
-      className={PANEL}
+      ref={ref}
+      tabIndex={-1}
+      className={`${PANEL} scroll-mt-4`}
       aria-label={t.atlasPlay.findAsk(country.name[locale])}
     >
-      <PanelHead title={t.atlasPlay.findAsk(country.name[locale])} onClose={onClose} t={t} />
+      <PanelHead title={missed ?? t.atlasPlay.findAsk(country.name[locale])} onClose={onClose} t={t} />
       {play.answer ? (
         <div aria-live="polite">
-          <h3 className="mt-2 font-display text-[1.375rem] font-semibold">
-            {play.answer.correct ? t.atlasPlay.right : t.atlasPlay.wrongFind(country.name[locale])}
-          </h3>
+          {/* For screen readers when the title already shows it. */}
+          <h3 className={missed ? "sr-only" : "mt-2 font-display text-[1.375rem] font-semibold"}>{missed ?? t.atlasPlay.right}</h3>
           {!play.answer.correct && play.picked && (
-            <p className="text-muted">
+            <p className="mt-1 text-muted">
               {t.atlasPlay.tappedGuess(getCountry(play.picked).name[locale], formatKm(km(play.picked, country.id), locale))}
             </p>
           )}
           <Outcome progress={progress} countryId={country.id} facet="location" answer={play.answer} today={today} t={t} />
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={onNext}>
+            <button type="button" className={BUTTON_PRIMARY} data-next="" onClick={onNext}>
               {t.atlasPlay.nextFind}
             </button>
             <button type="button" className={BUTTON_QUIET} onClick={onClose}>
@@ -224,13 +236,16 @@ export function FindPanel({
         </div>
       ) : (
         <>
-          <p className="mt-1 text-muted">{t.atlasPlay.findHint}</p>
-          <p className="mt-1 text-[0.8125rem] text-muted">
-            {t.facets.location} · {stake(card, today, t)}
-          </p>
-          <button type="button" className={`${BUTTON_QUIET} mt-3 w-full`} onClick={onDontKnow}>
-            {t.atlasPlay.dontKnow}
-          </button>
+          <p className="mt-1 text-muted max-split:sr-only">{t.atlasPlay.findHint}</p>
+          {/* Side by side on a phone, so the globe and the question fit the screen. */}
+          <div className="mt-2 flex items-center gap-3 split:mt-1 split:block">
+            <p className="min-w-0 flex-1 text-[0.8125rem] text-muted">
+              {t.facets.location} · {stake(card, today, t)}
+            </p>
+            <button type="button" className={`${BUTTON_QUIET} flex-none split:mt-3 split:w-full`} onClick={onDontKnow}>
+              {t.atlasPlay.dontKnow}
+            </button>
+          </div>
         </>
       )}
     </section>
