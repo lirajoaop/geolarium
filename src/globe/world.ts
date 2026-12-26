@@ -3,6 +3,7 @@ import { feature, mesh } from "topojson-client";
 import { presimplify, quantile, simplify } from "topojson-simplify";
 import type { Topology } from "topojson-specification";
 import { capOf, cappedLines, type Cap, type CappedLines } from "./cull";
+import { keepShapes, withoutFlatRings } from "./rings";
 
 type Shapes = {
   countries: Feature<Geometry>[];
@@ -21,15 +22,18 @@ const COARSE_SHARE = 0.1;
 
 let worldPromise: Promise<World> | null = null;
 
-function shapesOf(topology: Topology): Shapes {
+/** `detailed` lends its shape to the countries too small to have one in this map. */
+function shapesOf(topology: Topology, detailed?: Shapes): Shapes {
   const object = topology.objects.countries;
   const collection = feature(topology, object) as unknown as { features: Feature<Geometry>[] };
+  const shapes = collection.features.map((f) => ({ ...f, geometry: withoutFlatRings(f.geometry) }));
+  const countries = detailed ? keepShapes(shapes, detailed.countries) : shapes;
   const id = (geometry: { id?: string | number }) => String(geometry.id);
   const lines = (filter: (a: { id?: string | number }, b: { id?: string | number }) => boolean) =>
     cappedLines(mesh(topology, object as never, filter as never) as MultiLineString);
   return {
-    countries: collection.features,
-    caps: collection.features.map((f) => capOf(f.geometry)),
+    countries,
+    caps: countries.map((f) => capOf(f.geometry)),
     borders: lines((a, b) => a !== b),
     outline: (blank) => lines((a, b) => blank(id(a)) || blank(id(b))),
   };
@@ -42,7 +46,8 @@ export function loadWorld(): Promise<World> {
     // Simplifying keeps the arcs shared, so neighbours still meet along the same line.
     const weighted = presimplify(topology as never);
     const coarse = simplify(weighted, quantile(weighted, COARSE_SHARE)) as unknown as Topology;
-    return { ...shapesOf(topology), coarse: shapesOf(coarse) };
+    const detailed = shapesOf(topology);
+    return { ...detailed, coarse: shapesOf(coarse, detailed) };
   });
   return worldPromise;
 }
