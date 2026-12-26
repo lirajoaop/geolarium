@@ -199,8 +199,9 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }
           role="status"
           aria-atomic="false"
         >
-          {phone.notes.map((note) => (
-            <span key={note} className="not-first:before:content-['_·_']">
+          {phone.notes.map((note, i) => (
+            <span key={note}>
+              {i > 0 && <span aria-hidden="true"> · </span>}
               {note}
             </span>
           ))}
