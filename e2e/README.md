@@ -27,6 +27,8 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   the unlock notice waits for the end.
 - `free-play.e2e.ts` plays free rounds on phones: the field is on the first screen, the unlock notice covers nothing and does
   not come back once seen, and the next country starts at the stage.
+- `atlas.e2e.ts` plays the atlas on phones: the actions, "I don't know" and what follows an answer stay clear of the
+  floating menu, with the country to find in view.
 - Each signed-in test creates a player (`player.ts`) and erases it at the end.
 - The run leaves `.next` built for these addresses: run `npm run build` again before `npm start`.
 - `csp.e2e.ts` opens every page under the Content-Security-Policy (`../src/lib/csp.ts`) and checks that

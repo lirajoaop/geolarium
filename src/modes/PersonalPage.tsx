@@ -21,8 +21,9 @@ export function PersonalPage({ locale, page }: { locale: Locale; page: keyof typ
       {/* On the profile the nickname is what shows large. */}
       <div className="relative flex items-baseline gap-2.5">
         <h1 className={page === "profile" ? "sr-only" : PAGE_TITLE}>{t[page].name}</h1>
-        {/* On a phone the practice intro waits here, so a question fits the screen. */}
+        {/* On a phone the intro waits here, so the game fits the screen. */}
         {page === "practice" && <InfoTip label={t.hotcold.about} text={t.practice.intro} />}
+        {page === "atlas" && <InfoTip label={t.hotcold.about} text={`${t.atlas.intro} ${t.atlasPlay.tapHint}`} />}
       </div>
       <Suspense fallback={<p className="text-muted">{t.loading}</p>}>
         <Screen locale={locale} />
