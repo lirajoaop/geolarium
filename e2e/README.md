@@ -21,6 +21,8 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   sides, before and after each one finishes the challenge. It also checks the page from phones to desktops,
   a server out of reach, an account changed in another tab, what the daily says about the ranking before the
   first guess and how that notice gives way to the phone keyboard.
+- `daily-phone.e2e.ts` guesses in both daily modes with the phone keyboard up, typing key by key: the page stays still, the
+  suggestions open under the field and the field keeps the focus.
 - `practice.e2e.ts` plays practice on a phone with the keyboard up: every step fits the screen and the field keeps the focus.
 - Each signed-in test creates a player (`player.ts`) and erases it at the end.
 - The run leaves `.next` built for these addresses: run `npm run build` again before `npm start`.

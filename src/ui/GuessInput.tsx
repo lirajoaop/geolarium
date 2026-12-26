@@ -13,20 +13,19 @@ type Props = {
   onGuess: (country: Country) => string | null | Promise<string | null>;
   /** Focus the field on mount, for screens where answering follows a button press. */
   autoFocus?: boolean;
-  /** What sits under the field; the suggestions take its place, in one row, instead of opening over the page. */
+  /** What sits under the field; the suggestions take its place, in one row, on wide screens too. */
   under?: ReactNode;
   /** The answer was right: the field keeps the focus, so the phone keyboard stays up, and submitting moves on. */
   done?: { answer: string; status: ReactNode; next: string; onNext: () => void } | null;
 };
 
-const LIST =
-  // With the phone keyboard up on Hot/Cold, the list opens upwards over the globe.
-  "absolute inset-x-0 top-[3.5rem] z-10 rounded-[1.25rem] border border-line-strong bg-panel p-1.5 shadow-[0_10px_30px_rgb(14_26_25/0.18)] max-split:in-data-keyboard:top-auto max-split:in-data-keyboard:bottom-[calc(100%+0.375rem)] max-split:in-data-keyboard:flex max-split:in-data-keyboard:flex-col-reverse";
-const OPTION = "cursor-pointer rounded-[0.875rem] p-3 hover:bg-verdete-soft aria-selected:bg-verdete-soft";
 /** The suggestions side by side, scrolling sideways when long names do not fit. */
 const ROW = "flex gap-2 overflow-x-auto [scrollbar-width:none]";
 const ROW_OPTION =
   "flex min-h-12 flex-none cursor-pointer items-center rounded-full border-[1.5px] border-line-strong bg-panel px-4 font-semibold whitespace-nowrap hover:bg-verdete-soft aria-selected:border-ink aria-selected:bg-verdete-soft";
+/** The same row on a phone; beside the stage, a list that opens over the page. */
+const LIST = `${ROW} mt-1 mb-3 split:absolute split:inset-x-0 split:top-[3.5rem] split:z-10 split:my-0 split:flex-col split:gap-0 split:rounded-[1.25rem] split:border split:border-line-strong split:bg-panel split:p-1.5 split:shadow-[0_10px_30px_rgb(14_26_25/0.18)]`;
+const LIST_OPTION = `${ROW_OPTION} split:rounded-[0.875rem] split:border-0 split:bg-transparent split:p-3 split:font-normal split:whitespace-normal split:hover:bg-verdete-soft split:aria-selected:bg-verdete-soft`;
 
 /** A combobox that matches names in both languages, accents and nicknames. */
 export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props) {
@@ -58,7 +57,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     // Enter held down would skip the answer.
-    if (inRow && e.key === "Enter" && e.repeat) e.preventDefault();
+    if (e.key === "Enter" && e.repeat) e.preventDefault();
     if (done) return;
     if (e.key === "ArrowDown" && open) {
       e.preventDefault();
@@ -92,18 +91,10 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
           id={`${id}-opt-${i}`}
           role="option"
           aria-selected={i === active}
-          className={inRow ? ROW_OPTION : OPTION}
+          className={inRow ? ROW_OPTION : LIST_OPTION}
           // The row scrolls under the finger, so it waits for a whole tap; either way the field keeps the focus.
-          onPointerDown={
-            inRow
-              ? undefined
-              : (e) => {
-                  e.preventDefault();
-                  submit(country);
-                }
-          }
-          onMouseDown={inRow ? (e) => e.preventDefault() : undefined}
-          onClick={inRow ? () => submit(country) : undefined}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => submit(country)}
         >
           {country.name[locale]}
         </li>
@@ -151,12 +142,11 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
           className={`${BUTTON_PRIMARY} max-[22rem]:px-4`}
           aria-disabled={pending || undefined}
           // A tap here leaves the focus in the field, and the phone keyboard as it is.
-          onMouseDown={inRow ? (e) => e.preventDefault() : undefined}
+          onMouseDown={(e) => e.preventDefault()}
         >
           {done ? done.next : t.submit}
         </button>
       </div>
-      {!inRow && list}
       <p
         id={`${id}-error`}
         className={`mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold ${done ? "text-verdete" : "text-error"}`}
@@ -164,11 +154,13 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
       >
         {done ? done.status : error}
       </p>
-      {inRow && (
+      {inRow ? (
         <div className="mt-1 min-h-12">
           {list}
           {!open && under}
         </div>
+      ) : (
+        list
       )}
     </form>
   );

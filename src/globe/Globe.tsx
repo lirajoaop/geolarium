@@ -1096,7 +1096,10 @@ export default function Globe({
           </div>
         </>
       )}
-      <div className={`absolute flex flex-col gap-1.5 ${horizon ? "top-2 right-2" : "right-0 bottom-0"}`}>
+      {/* With the phone keyboard up the horizon globe is too small for the buttons; pinching still zooms. */}
+      <div
+        className={`absolute flex flex-col gap-1.5 ${horizon ? "top-2 right-2 max-split:in-data-keyboard:hidden" : "right-0 bottom-0"}`}
+      >
         <button type="button" className={ZOOM_BUTTON} onClick={() => zoomBy(1.6)} aria-label={zoomInLabel}>
           +
         </button>
