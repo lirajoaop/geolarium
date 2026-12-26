@@ -45,15 +45,17 @@ function EarnedStamp({ state, gender, t, shown }: Item & { shown: boolean }) {
   const name = titleName(t, title, gender);
   return (
     <li className="flex flex-col items-center text-center">
-      <p className="sr-only">
-        {name}: {t.profile.earned}
-      </p>
       <Stamp
         lines={stampLines(name)}
         look={stampLook(title)}
         className="w-full max-w-36 animate-stamp motion-reduce:animate-none"
       />
-      <p className="mt-1.5 text-[0.8125rem] leading-snug text-muted md:text-[0.875rem]">{titleGoal(t, title)}</p>
+      {/* Three to a row, the name inside the drawing is small on a phone. */}
+      <p className="mt-1.5 text-[0.875rem] leading-tight font-semibold md:sr-only">
+        {name}
+        <span className="sr-only">: {t.profile.earned}</span>
+      </p>
+      <p className="mt-0.5 text-[0.8125rem] leading-snug text-muted md:mt-1.5 md:text-[0.875rem]">{titleGoal(t, title)}</p>
       <button
         type="button"
         aria-pressed={shown}
