@@ -103,6 +103,7 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
         listFailure={failure}
         onChange={(group) => show(groups.map((one) => (one.id === group.id ? group : one)))}
         onLeave={() => show(groups.filter((one) => one !== shown))}
+        onGone={reload}
       />
       <details className={`${GLASS} px-4 py-1 md:px-6`}>
         <summary className="flex min-h-11 w-fit cursor-pointer items-center font-semibold underline underline-offset-4">{g.another}</summary>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { CONTENT, INVITE_ROUTE, ROUTES, type Content, type PlayableMode } from "@/content";
 import { TITLES } from "@/engine/titles";
 import type { Progress } from "@/engine/progress";
@@ -158,6 +158,7 @@ export default function GroupBoard({
   listFailure,
   onChange,
   onLeave,
+  onGone,
   ref,
 }: {
   locale: Locale;
@@ -167,11 +168,17 @@ export default function GroupBoard({
   ref: Ref<BoardHandle>;
   onChange: (group: Group) => void;
   onLeave: () => void;
+  /** The server no longer has this player in the group. */
+  onGone: () => void;
 }) {
   const t = CONTENT[locale];
   const g = t.groups;
   const [period, setPeriod] = useState<Period>("day");
-  const { answer, data: board, failure, rereading, reload } = useServerData(`${group.id}:${period}`, () => readBoard(group.id, period));
+  const { answer, data: board, failure, rereading, reload } = useServerData(`${group.id}:${period}`, () => readBoard(group.id, period), { live: true });
+  const gone = useEffectEvent(onGone);
+  useEffect(() => {
+    if (failure === "no_group") gone();
+  }, [failure]);
   const heading = useRef<HTMLHeadingElement>(null);
   const focus = () => heading.current?.focus({ preventScroll: true });
   useImperativeHandle(ref, () => ({ reload, focus }));

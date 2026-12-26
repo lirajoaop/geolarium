@@ -21,7 +21,7 @@ const TITLE = `${HEADLINE} mt-1 text-[1.8125rem] leading-[1.06] break-words md:t
 function Invitation({ locale, code, t }: { locale: Locale; code: string; t: Content }) {
   const g = t.groups;
   const router = useRouter();
-  const { data: invite, failure, reload } = useServerData(`invite:${code}`, () => groupsApi.invite(code), "no_group");
+  const { data: invite, failure, reload } = useServerData(`invite:${code}`, () => groupsApi.invite(code), { final: "no_group" });
   const joining = useRequest();
   const heading = useRef<HTMLHeadingElement>(null);
   const retryFocus = useFocusAfter(Boolean(invite) || failure === "no_group", () => heading.current?.focus({ preventScroll: true }));
