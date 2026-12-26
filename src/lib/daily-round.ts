@@ -130,9 +130,13 @@ function useServerDailyRound(mode: PlayableMode) {
     if (server && !isCancelled()) change((now) => adoptServerRound(now, server, isPartial(state)));
   }
 
-  /** True when the server says the round already ended (on another device) and that round was brought in. */
-  async function endedElsewhere(error: unknown): Promise<boolean> {
-    if (!signedIn || !(error instanceof DailyApiError) || error.code !== "finished") return false;
+  /**
+   * True when the server's round is ahead of this one and was brought in: it
+   * ended on another device, or took a guess whose answer never got here.
+   */
+  async function caughtUp(error: unknown): Promise<boolean> {
+    if (!signedIn || !(error instanceof DailyApiError)) return false;
+    if (error.code !== "finished" && error.code !== "repeated") return false;
     return pull().then(
       () => true,
       () => false,
@@ -178,7 +182,7 @@ function useServerDailyRound(mode: PlayableMode) {
 
   /** Giving up and hints share their failure: the round stays in play, the board says why. */
   async function failed(error: unknown): Promise<GuessResult> {
-    return (await endedElsewhere(error)) ? null : failure(error);
+    return (await caughtUp(error)) ? null : failure(error);
   }
 
   async function surrender(): Promise<GuessResult> {

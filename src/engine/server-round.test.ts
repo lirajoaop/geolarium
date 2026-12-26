@@ -166,6 +166,14 @@ describe("adoptServerRound", () => {
     const local = { ...server, guesses: [...server.guesses, "URY"], clues: { ...server.clues, URY: { km: 5, bearing: 6 } } };
     expect(adoptServerRound(local, server)).toBe(local);
   });
+
+  it("merges two rounds in play when each has guesses the other lacks", () => {
+    const local = applyReply(newRound(HIDDEN_TARGET), reply({ guess: "URY", km: 5 }));
+    const kept = adoptServerRound(local, server);
+    expect(kept.guesses).toEqual(["URY", "ARG", "CHL"]);
+    expect(Object.keys(kept.clues ?? {}).sort()).toEqual(["ARG", "CHL", "URY"]);
+    expect(kept.status).toBe("playing");
+  });
 });
 
 describe("adoptServerRound with a partial server round", () => {
