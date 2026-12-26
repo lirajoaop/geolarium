@@ -83,6 +83,8 @@ for (const locale of ["pt", "en"] as const) {
       await page.locator("#atlas-list-learning button").filter({ hasText: name }).tap();
       const flags = page.getByRole("list", { name: t.atlasPlay.choicesLabel });
       await expectClear(page, t, flags, "flags");
+      // The question takes the focus with its name, for a screen reader to say.
+      await expect(page.getByRole("region", { name: `${name} · ${t.facets.flag}`, exact: true })).toBeFocused();
       await flags.locator('button:not(:has(img[src*="/vc."]))').first().tap();
       await expectClear(page, t, page.getByRole("button", { name: t.atlasPlay.close, exact: true }).last(), "flag answer");
       await context.close();

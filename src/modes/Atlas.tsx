@@ -198,7 +198,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
   const [play, setPlay] = useState<AtlasPlay | null>(null);
   const [recentFinds, setRecentFinds] = useState<string[]>([]);
   const [expandedLists, setExpandedLists] = useState<ReadonlySet<string>>(new Set());
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const globeRef = useRef<HTMLDivElement>(null);
   const findRef = useRef<HTMLButtonElement>(null);
   const cards = useMemo(() => progress?.cards ?? {}, [progress]);
@@ -441,30 +441,30 @@ export default function Atlas({ locale }: { locale: Locale }) {
       {/* Right under the globe on a phone: what to play, or the question in its place. */}
       <div className="grid min-w-0 grid-cols-1 gap-4 max-split:order-1">
         {play && progress ? (
-          <div ref={panelRef} tabIndex={-1} className="scroll-mt-4 rounded-[1.625rem]">
-            {play.kind === "flag" ? (
-              <FlagPanel
-                play={play}
-                progress={progress}
-                today={today}
-                locale={locale}
-                t={t}
-                onChange={setPlay}
-                onClose={close}
-              />
-            ) : (
-              <FindPanel
-                play={play}
-                progress={progress}
-                today={today}
-                locale={locale}
-                t={t}
-                onDontKnow={() => answerFind(null)}
-                onNext={startFind}
-                onClose={close}
-              />
-            )}
-          </div>
+          play.kind === "flag" ? (
+            <FlagPanel
+              ref={panelRef}
+              play={play}
+              progress={progress}
+              today={today}
+              locale={locale}
+              t={t}
+              onChange={setPlay}
+              onClose={close}
+            />
+          ) : (
+            <FindPanel
+              ref={panelRef}
+              play={play}
+              progress={progress}
+              today={today}
+              locale={locale}
+              t={t}
+              onDontKnow={() => answerFind(null)}
+              onNext={startFind}
+              onClose={close}
+            />
+          )
         ) : (
           <div className="grid grid-cols-2 gap-2">
             <Link href={ROUTES[locale].practice} className={`${due ? BUTTON_PRIMARY : BUTTON_QUIET} ${ACTION}`}>

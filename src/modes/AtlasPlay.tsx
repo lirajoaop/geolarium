@@ -1,5 +1,6 @@
 "use client";
 
+import type { Ref } from "react";
 import { reviewWhen, type Content } from "@/content";
 import { saveAtlasAnswer } from "@/engine/atlas-play";
 import { boxStep, isPracticeOnly } from "@/engine/events";
@@ -100,6 +101,7 @@ function optionTone(id: string, play: Extract<AtlasPlay, { kind: "flag" }>): str
 
 /** A tapped country: which of four flags is its own. */
 export function FlagPanel({
+  ref,
   play,
   progress,
   today,
@@ -108,6 +110,8 @@ export function FlagPanel({
   onChange,
   onClose,
 }: {
+  /** Takes the focus when the question opens. */
+  ref: Ref<HTMLElement>;
   play: Extract<AtlasPlay, { kind: "flag" }>;
   progress: Progress;
   today: number;
@@ -121,7 +125,9 @@ export function FlagPanel({
 
   return (
     <section
-      className={PANEL}
+      ref={ref}
+      tabIndex={-1}
+      className={`${PANEL} scroll-mt-4`}
       aria-label={`${country.name[locale]} · ${t.facets.flag}`}
     >
       <PanelHead title={country.name[locale]} onClose={onClose} t={t} />
@@ -176,6 +182,7 @@ export function FlagPanel({
 
 /** "Find on the globe": the question, then how close the tap was. */
 export function FindPanel({
+  ref,
   play,
   progress,
   today,
@@ -185,6 +192,8 @@ export function FindPanel({
   onNext,
   onClose,
 }: {
+  /** Takes the focus when the question opens. */
+  ref: Ref<HTMLElement>;
   play: Extract<AtlasPlay, { kind: "find" }>;
   progress: Progress;
   today: number;
@@ -200,7 +209,9 @@ export function FindPanel({
   const missed = play.answer && !play.answer.correct ? t.atlasPlay.wrongFind(country.name[locale]) : null;
   return (
     <section
-      className={PANEL}
+      ref={ref}
+      tabIndex={-1}
+      className={`${PANEL} scroll-mt-4`}
       aria-label={t.atlasPlay.findAsk(country.name[locale])}
     >
       <PanelHead title={missed ?? t.atlasPlay.findAsk(country.name[locale])} onClose={onClose} t={t} />
