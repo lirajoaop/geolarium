@@ -77,7 +77,7 @@ function TripScene({ trip }: { trip: Trip }) {
 }
 
 /** Asks twice before erasing the account: the first button only reveals the warning. */
-function DeleteAccount({ t, onConfirm }: { t: Content; onConfirm: () => void }) {
+function DeleteAccount({ t, onLeaving }: { t: Content; onLeaving: (leaving: boolean) => void }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Erasure | null>(null);
@@ -85,7 +85,7 @@ function DeleteAccount({ t, onConfirm }: { t: Content; onConfirm: () => void }) 
 
   async function confirm() {
     if (busy) return;
-    onConfirm();
+    onLeaving(true);
     setBusy(true);
     setOutcome(null);
     const result = await deleteAccount();
@@ -93,6 +93,8 @@ function DeleteAccount({ t, onConfirm }: { t: Content; onConfirm: () => void }) 
     if (result !== "erased") {
       setBusy(false);
       setOutcome(result);
+      // An "unconfirmed" may still go through.
+      if (result === "failed") onLeaving(false);
     }
   }
 
@@ -139,8 +141,8 @@ export default function AccountPanel({ locale }: { locale: Locale }) {
     leaving.current = false;
     if (document.activeElement === document.body) title.current?.focus({ preventScroll: true });
   }, [account.status]);
-  const leave = () => {
-    leaving.current = true;
+  const setLeaving = (now: boolean) => {
+    leaving.current = now;
   };
 
   if (!ACCOUNTS_ENABLED || account.status === "off" || account.status === "loading") return null;
@@ -179,13 +181,13 @@ export default function AccountPanel({ locale }: { locale: Locale }) {
             <p className="mt-1 text-[0.9375rem] break-words text-muted">{t.account.signedInAs(account.email)}</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => {
-                  leave();
+                  setLeaving(true);
                   void signOut();
                 }} className={BUTTON_QUIET}>
                 {t.account.signOut}
               </button>
               {/* Next.js keeps this page while the player visits others: each sign-in starts over. */}
-              <DeleteAccount key={account.signIn} t={t} onConfirm={leave} />
+              <DeleteAccount key={account.signIn} t={t} onLeaving={setLeaving} />
             </div>
             <p className="mt-2 text-[0.875rem] text-muted">{t.account.signOutHint}</p>
           </>

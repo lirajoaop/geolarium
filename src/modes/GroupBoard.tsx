@@ -102,7 +102,7 @@ function ClosedModes({ board, locale, t }: { board: ReadBoard; locale: Locale; t
   );
 }
 
-function Manage({ group, rows, t, onChange, onRemove, onLeave }: { group: Group; rows: BoardRow[]; t: Content; onChange: (group: Group) => void; onRemove: (group: Group) => void; onLeave: () => void }) {
+function Manage({ group, rows, t, onChange, onRemove, onLeave }: { group: Group; rows: BoardRow[]; t: Content; onChange: (group: Group) => void; onRemove: (group: Group, focused: boolean) => void; onLeave: () => void }) {
   const g = t.groups;
   const last = rows.length === 1;
   return (
@@ -193,8 +193,8 @@ export default function GroupBoard({
     onChange(group);
   };
   /** The buttons of who left go with them. */
-  const removed = (group: Group) => {
-    focus();
+  const removed = (group: Group, focused: boolean) => {
+    if (focused) focus();
     changed(group);
   };
 

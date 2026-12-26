@@ -183,7 +183,8 @@ export function Confirm<T>({
   warning: string;
   confirm: string;
   action: () => Promise<T>;
-  onDone: (answer: T) => void;
+  /** `focused` says whether the player is still at the question, and not already doing something else. */
+  onDone: (answer: T, focused: boolean) => void;
   t: Content;
 }) {
   const [asking, setAsking] = useState(false);
@@ -207,8 +208,9 @@ export function Confirm<T>({
           aria-disabled={busy || undefined}
           onClick={() =>
             void run(action, (answer) => {
+              const active = document.activeElement;
               setAsking(false);
-              onDone(answer);
+              onDone(answer, active === document.body || Boolean(question.current?.contains(active)));
             })
           }
           className={`${BUTTON_DANGER} whitespace-nowrap aria-disabled:opacity-60`}

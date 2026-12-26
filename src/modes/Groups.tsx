@@ -39,7 +39,8 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
   useEffect(() => {
     if (!left.current) return;
     left.current = false;
-    landAfterLeaving();
+    // Not if the player is already doing something else.
+    if (document.activeElement === document.body) landAfterLeaving();
   }, [data]);
 
   const show = (groups: Group[]) => replace({ groups, chosenBefore: chosenGroup() });
