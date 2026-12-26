@@ -56,6 +56,9 @@ export function useKeyboardRoom(root: RefObject<HTMLElement | null>): KeyboardRo
   return room;
 }
 
+/** Where the stage and the panel sit side by side (the `split` breakpoint), the page does not need to move. */
+export const SIDE_BY_SIDE = "(min-width: 56rem)";
+
 /** Gap kept above the stage when it is scrolled to the top, in CSS pixels. */
 const KEYBOARD_MARGIN = 8;
 /** After the keyboard opens, when the browser's own scrolling and the stage's shrink are over, in ms. */
@@ -65,11 +68,13 @@ const SETTLE_MS = 600;
 function glideToTop(element: HTMLElement) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const over = new AbortController();
-  /** Whether the element was already in its place. */
+  /** Whether the element was already in its place, or as near as the page can scroll. */
   const glide = () => {
-    const offset = element.getBoundingClientRect().top - KEYBOARD_MARGIN;
-    if (Math.abs(offset) <= 2) return true;
-    window.scrollTo({ top: window.scrollY + offset, behavior: still ? "instant" : "smooth" });
+    const end = document.documentElement.scrollHeight - window.innerHeight;
+    const place = window.scrollY + element.getBoundingClientRect().top - KEYBOARD_MARGIN;
+    const top = Math.max(0, Math.min(place, end));
+    if (Math.abs(top - window.scrollY) <= 2) return true;
+    window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
     return false;
   };
   glide();
@@ -101,17 +106,14 @@ function glideToTop(element: HTMLElement) {
 }
 
 /**
- * Glides the page once so `stage` sits at the top of the screen while the keyboard is up.
+ * On a phone, glides the page so `stage` sits at the top of the screen while the keyboard is up.
  * The stage is expected to shrink in CSS meanwhile (a width transition).
  */
 export function useKeyboardAlign(stage: RefObject<HTMLElement | null>, keyboardUp: boolean) {
   useEffect(() => {
-    if (keyboardUp && stage.current) return glideToTop(stage.current);
+    if (keyboardUp && stage.current && !window.matchMedia(SIDE_BY_SIDE).matches) return glideToTop(stage.current);
   }, [stage, keyboardUp]);
 }
-
-/** Where the stage and the panel sit side by side (the `split` breakpoint), the page does not need to move. */
-export const SIDE_BY_SIDE = "(min-width: 56rem)";
 
 /** On a phone, brings `stage` back to the top at each new `moment` of the game; 0 is the arrival, left alone. */
 export function useMomentAlign(stage: RefObject<HTMLElement | null>, moment: number) {
