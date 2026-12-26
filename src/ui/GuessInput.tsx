@@ -21,16 +21,23 @@ type Props = {
   done?: { answer: string; status: ReactNode; next: string; onNext: () => void } | null;
 };
 
-/** After a guess or an action, how long the actions ignore taps: the second one of a double tap would land on them. */
+/** Once the outcome of a guess or an action is on screen, how long the actions ignore taps: the second one of a double tap would land on them. */
 const REST_MS = 600;
 
 function useRest() {
   const since = useRef(-Infinity);
   return {
     start: () => {
-      since.current = performance.now();
+      // A slow phone can take longer than the rest itself to draw the outcome, so the count starts after that.
+      since.current = Infinity;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          since.current = performance.now();
+        }),
+      );
     },
-    on: () => performance.now() - since.current < REST_MS,
+    /** `touched` is when the finger did it: a busy page hears about it later. */
+    on: (touched: number) => touched - since.current < REST_MS,
   };
 }
 
@@ -101,7 +108,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }
   }
 
   function onAction(e: React.MouseEvent) {
-    if (pending || rest.on()) {
+    if (pending || rest.on(e.timeStamp)) {
       e.stopPropagation();
       return;
     }
