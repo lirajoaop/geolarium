@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { CONTENT } from "@/content";
 import type { Locale } from "@/engine/types";
+import { InfoTip } from "@/ui/InfoTip";
 import { Shell } from "@/ui/Shell";
 import { PAGE_TITLE } from "@/ui/styles";
 import Atlas from "./Atlas";
@@ -18,7 +19,11 @@ export function PersonalPage({ locale, page }: { locale: Locale; page: keyof typ
   return (
     <Shell locale={locale} page={page}>
       {/* On the profile the nickname is what shows large. */}
-      <h1 className={page === "profile" ? "sr-only" : PAGE_TITLE}>{t[page].name}</h1>
+      <div className="relative flex items-baseline gap-2.5">
+        <h1 className={page === "profile" ? "sr-only" : PAGE_TITLE}>{t[page].name}</h1>
+        {/* On a phone the practice intro waits here, so a question fits the screen. */}
+        {page === "practice" && <InfoTip label={t.hotcold.about} text={t.practice.intro} />}
+      </div>
       <Suspense fallback={<p className="text-muted">{t.loading}</p>}>
         <Screen locale={locale} />
       </Suspense>

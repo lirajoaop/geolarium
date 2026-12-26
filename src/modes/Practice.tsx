@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { use, useMemo, useState } from "react";
+import { use, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES, type Content } from "@/content";
 import { heat } from "@/engine/distance";
@@ -16,6 +16,7 @@ import type { GlobeDot } from "@/globe/Globe";
 import { heatColor } from "@/globe/palette";
 import { GLOBE_LOADING } from "@/globe/styles";
 import { countryByNumeric, flagSrc, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
+import { useKeyboardAlign, useKeyboardRoom, useMomentAlign } from "@/lib/use-keyboard-room";
 import { newStamp, updateProgress, useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { CountryCard } from "@/ui/CountryCard";
@@ -30,6 +31,13 @@ const Globe = dynamic(() => import("@/globe/Globe"), {
 const TARGET_COLOR = "var(--orb-known)";
 /** Enough zoom to make a small country visible while keeping its neighbours in view. */
 const MAX_ZOOM = 3;
+
+/**
+ * On a phone the picture takes the height the panel leaves (--stage), so a question fits the screen
+ * with nothing to scroll. Without a keyboard the header, the title and the menu bar count too.
+ */
+const STAGE_HEIGHT = { closed: "calc(100svh - 29.25rem)", keyboard: "calc(var(--keyboard-visible) - 14.25rem)" };
+const STAGE_MOTION = "mx-auto transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none";
 
 /** The answer just given, shown until the player moves on. */
 type Feedback = { item: TrainingItem; guess: string | null; correct: boolean };
@@ -78,6 +86,12 @@ export default function Practice({ locale }: { locale: Locale }) {
   const [answers, setAnswers] = useState<boolean[]>([]);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
+  const boardRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const keyboard = useKeyboardRoom(boardRef);
+  useKeyboardAlign(stageRef, keyboard !== null);
+  useMomentAlign(stageRef, answers.length * 2 - (feedback ? 1 : 0));
+
   const cards = progress?.cards ?? {};
   const queue = trainingQueue(cards, today, TRAINABLE_FACETS);
   const item = feedback?.item ?? queue[0];
@@ -125,13 +139,27 @@ export default function Practice({ locale }: { locale: Locale }) {
   const country = getCountry(item.countryId);
   const box = feedback ? (cards[cardKey(item.countryId, item.facet)]?.box ?? 1) : item.box;
   const done = answers.length + (feedback ? 0 : 1);
+  const nextLabel = queue.length ? t.practice.next : t.practice.finish;
   const step = feedback && progress ? boxStep(progress.events, item.countryId, item.facet) : null;
 
   return (
-    <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
-      <div className="split:sticky split:top-4">
+    <div
+      ref={boardRef}
+      className="grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start"
+      data-keyboard={keyboard ? "" : undefined}
+      style={
+        {
+          "--stage-min": keyboard ? "6rem" : "9rem",
+          "--stage": keyboard ? STAGE_HEIGHT.keyboard : STAGE_HEIGHT.closed,
+          ...(keyboard && { "--keyboard-visible": `${keyboard.visible}px`, "--keyboard-covered": `${keyboard.covered}px` }),
+        } as React.CSSProperties
+      }
+    >
+      <div ref={stageRef} className="split:sticky split:top-4">
         {item.facet === "flag" ? (
-          <figure className="relative mx-auto max-w-[26rem] overflow-hidden rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass">
+          <figure
+            className={`${STAGE_MOTION} relative w-full max-w-[26rem] overflow-hidden rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass max-split:w-[min(100%,max(var(--stage-min),calc(var(--stage)*4/3)))]`}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
             <img
               src={flagSrc(country)}
@@ -141,58 +169,76 @@ export default function Practice({ locale }: { locale: Locale }) {
             />
           </figure>
         ) : (
-          <LocationQuestion item={item} feedback={feedback} locale={locale} t={t} />
+          <div className={`${STAGE_MOTION} max-split:w-[min(100%,max(var(--stage-min),var(--stage)))]`}>
+            <LocationQuestion item={item} feedback={feedback} locale={locale} t={t} />
+          </div>
         )}
       </div>
 
       <div className="grid min-w-0 grid-cols-1 gap-4">
         <div className={`${GLASS} p-4 md:p-5`}>
-          {answers.length === 0 && !feedback && <p className="mb-3 text-muted">{t.practice.intro}</p>}
-          <p className="flex justify-between gap-4 text-[0.9375rem] text-muted tabular-nums">
+          {/* On a phone the intro waits in a tip by the title. */}
+          {answers.length === 0 && !feedback && <p className="mb-3 text-muted max-split:hidden">{t.practice.intro}</p>}
+          <p className="flex justify-between gap-4 text-[0.9375rem] text-muted tabular-nums max-split:in-data-keyboard:mb-2">
             <span>{t.practice.progress(done, total)}</span>
             <span className={`font-semibold ${box >= MASTERED_BOX ? "text-verdete" : ""}`}>
               {t.facets[item.facet]} · {t.practice.boxLabel(box)}
             </span>
           </p>
-          <h2 className="mt-1 mb-3 text-[1.5rem] leading-[1.15] font-semibold">{t.practice.ask[item.facet]}</h2>
+          {/* The picture asks by itself while the keyboard takes half the screen; screen readers still get the question. */}
+          <h2 className="mt-1 mb-3 text-[1.5rem] leading-[1.15] font-semibold max-split:in-data-keyboard:sr-only">{t.practice.ask[item.facet]}</h2>
 
-          {feedback ? (
+          {feedback && !feedback.correct ? (
             <section className="border-t border-line pt-4" aria-live="polite">
               <h3 className="font-display text-[1.75rem] font-semibold tracking-[-0.02em]">
-                {feedback.correct ? t.practice.right : t.practice.wrong(country.name[locale])}
+                {t.practice.wrong(country.name[locale])}
               </h3>
-              {!feedback.correct && feedback.guess && (
+              {feedback.guess && (
                 <p className="text-muted">{t.practice.guessed(getCountry(feedback.guess).name[locale])}</p>
               )}
-              {feedback.correct && step && step.to > step.from ? (
-                <BoxClimb step={step} t={t.climb} />
-              ) : feedback.correct ? (
-                <p className="text-muted">{t.practice.moved(box)}</p>
-              ) : (
-                <p className="text-muted">{t.practice.reset}</p>
-              )}
+              <p className="text-muted">{t.practice.reset}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={moveOn}>
-                  {queue.length ? t.practice.next : t.practice.finish}
+                  {nextLabel}
                 </button>
               </div>
             </section>
           ) : (
-            <>
-              <GuessInput
-                key={`${item.countryId}:${item.facet}`}
-                locale={locale}
-                t={t.guess}
-                autoFocus={answers.length > 0}
-                onGuess={(guessed) => {
-                  answer(guessed.id);
-                  return null;
-                }}
-              />
-              <button type="button" className={`${BUTTON_QUIET} mt-4 w-full`} onClick={() => answer(null)}>
-                {t.practice.dontKnow}
-              </button>
-            </>
+            // A right answer shows in the same place, one Enter away from the next question.
+            <GuessInput
+              locale={locale}
+              t={t.guess}
+              autoFocus={answers.length > 0}
+              onGuess={(guessed) => {
+                answer(guessed.id);
+                return null;
+              }}
+              done={
+                feedback && {
+                  answer: country.name[locale],
+                  status: (
+                    <>
+                      {t.practice.right} <span className="sr-only">{t.practice.moved(box)}</span>
+                    </>
+                  ),
+                  next: nextLabel,
+                  onNext: moveOn,
+                }
+              }
+              under={
+                !feedback ? (
+                  <button type="button" className={`${BUTTON_QUIET} w-full`} onClick={() => answer(null)}>
+                    {t.practice.dontKnow}
+                  </button>
+                ) : step && step.to > step.from ? (
+                  <div className="*:mt-0">
+                    <BoxClimb step={step} t={t.climb} />
+                  </div>
+                ) : (
+                  <p className="text-muted">{t.practice.moved(box)}</p>
+                )
+              }
+            />
           )}
         </div>
         {feedback && !feedback.correct && <CountryCard country={country} locale={locale} t={t} />}

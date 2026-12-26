@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { Content } from "@/content";
 import type { Country, Locale } from "@/engine/types";
 import { search } from "@/lib/game-data";
@@ -13,17 +13,32 @@ type Props = {
   onGuess: (country: Country) => string | null | Promise<string | null>;
   /** Focus the field on mount, for screens where answering follows a button press. */
   autoFocus?: boolean;
+  /** What sits under the field; the suggestions take its place, in one row, instead of opening over the page. */
+  under?: ReactNode;
+  /** The answer was right: the field keeps the focus, so the phone keyboard stays up, and submitting moves on. */
+  done?: { answer: string; status: ReactNode; next: string; onNext: () => void } | null;
 };
 
+const LIST =
+  // With the phone keyboard up on Hot/Cold, the list opens upwards over the globe.
+  "absolute inset-x-0 top-[3.5rem] z-10 rounded-[1.25rem] border border-line-strong bg-panel p-1.5 shadow-[0_10px_30px_rgb(14_26_25/0.18)] max-split:in-data-keyboard:top-auto max-split:in-data-keyboard:bottom-[calc(100%+0.375rem)] max-split:in-data-keyboard:flex max-split:in-data-keyboard:flex-col-reverse";
+const OPTION = "cursor-pointer rounded-[0.875rem] p-3 hover:bg-verdete-soft aria-selected:bg-verdete-soft";
+/** The suggestions side by side, scrolling sideways when long names do not fit. */
+const ROW = "flex gap-2 overflow-x-auto [scrollbar-width:none]";
+const ROW_OPTION =
+  "flex min-h-12 flex-none cursor-pointer items-center rounded-full border-[1.5px] border-line-strong bg-panel px-4 font-semibold whitespace-nowrap hover:bg-verdete-soft aria-selected:border-ink aria-selected:bg-verdete-soft";
+
 /** A combobox that matches names in both languages, accents and nicknames. */
-export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
+export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props) {
   const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const inRow = under !== undefined;
   const [text, setText] = useState("");
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const suggestions = search.suggest(text, locale);
-  const open = !error && suggestions.length > 0 && text.trim().length > 0;
+  const open = !done && !error && suggestions.length > 0 && text.trim().length > 0;
 
   async function submit(country: Country | undefined) {
     if (!country) {
@@ -42,6 +57,9 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    // Enter held down would skip the answer.
+    if (inRow && e.key === "Enter" && e.repeat) e.preventDefault();
+    if (done) return;
     if (e.key === "ArrowDown" && open) {
       e.preventDefault();
       setActive((a) => (a + 1) % suggestions.length);
@@ -56,10 +74,42 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (done) {
+      done.onNext();
+      inputRef.current?.focus({ preventScroll: true });
+      return;
+    }
     const chosen = active >= 0 ? suggestions[active] : search.find(text);
     // A single suggestion left is what the player means.
     submit(chosen ?? (suggestions.length === 1 ? suggestions[0] : undefined));
   }
+
+  const list = (
+    <ul id={`${id}-list`} role="listbox" aria-label={t.suggestions} hidden={!open} className={inRow ? ROW : LIST}>
+      {suggestions.map((country, i) => (
+        <li
+          key={country.id}
+          id={`${id}-opt-${i}`}
+          role="option"
+          aria-selected={i === active}
+          className={inRow ? ROW_OPTION : OPTION}
+          // The row scrolls under the finger, so it waits for a whole tap; either way the field keeps the focus.
+          onPointerDown={
+            inRow
+              ? undefined
+              : (e) => {
+                  e.preventDefault();
+                  submit(country);
+                }
+          }
+          onMouseDown={inRow ? (e) => e.preventDefault() : undefined}
+          onClick={inRow ? () => submit(country) : undefined}
+        >
+          {country.name[locale]}
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <form className="relative" onSubmit={onSubmit} autoComplete="off">
@@ -68,6 +118,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
       </label>
       <div className="flex gap-2">
         <input
+          ref={inputRef}
           id={`${id}-input`}
           // 17px text, so iOS doesn't zoom in.
           className={`${FIELD} [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none`}
@@ -82,49 +133,43 @@ export function GuessInput({ locale, t, onGuess, autoFocus }: Props) {
           aria-invalid={error ? true : undefined}
           placeholder={t.placeholder}
           autoFocus={autoFocus}
-          value={text}
+          value={done ? done.answer : text}
           enterKeyHint="go"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
           onChange={(e) => {
+            if (done) return;
             setText(e.target.value);
             setActive(-1);
             setError(null);
           }}
           onKeyDown={onKeyDown}
         />
-        <button type="submit" className={`${BUTTON_PRIMARY} max-[22rem]:px-4`} aria-disabled={pending || undefined}>
-          {t.submit}
+        <button
+          type="submit"
+          className={`${BUTTON_PRIMARY} max-[22rem]:px-4`}
+          aria-disabled={pending || undefined}
+          // A tap here leaves the focus in the field, and the phone keyboard as it is.
+          onMouseDown={inRow ? (e) => e.preventDefault() : undefined}
+        >
+          {done ? done.next : t.submit}
         </button>
       </div>
-      <ul
-        id={`${id}-list`}
-        role="listbox"
-        aria-label={t.suggestions}
-        hidden={!open}
-        // With the phone keyboard up on Hot/Cold, the list opens upwards over the globe.
-        className="absolute inset-x-0 top-[3.5rem] z-10 rounded-[1.25rem] border border-line-strong bg-panel p-1.5 shadow-[0_10px_30px_rgb(14_26_25/0.18)] max-split:in-data-keyboard:top-auto max-split:in-data-keyboard:bottom-[calc(100%+0.375rem)] max-split:in-data-keyboard:flex max-split:in-data-keyboard:flex-col-reverse"
+      {!inRow && list}
+      <p
+        id={`${id}-error`}
+        className={`mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold ${done ? "text-verdete" : "text-error"}`}
+        role="alert"
       >
-        {suggestions.map((country, i) => (
-          <li
-            key={country.id}
-            id={`${id}-opt-${i}`}
-            role="option"
-            aria-selected={i === active}
-            className="cursor-pointer rounded-[0.875rem] p-3 hover:bg-verdete-soft aria-selected:bg-verdete-soft"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              submit(country);
-            }}
-          >
-            {country.name[locale]}
-          </li>
-        ))}
-      </ul>
-      <p id={`${id}-error`} className="mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold text-error" role="alert">
-        {error}
+        {done ? done.status : error}
       </p>
+      {inRow && (
+        <div className="mt-1 min-h-12">
+          {list}
+          {!open && under}
+        </div>
+      )}
     </form>
   );
 }
