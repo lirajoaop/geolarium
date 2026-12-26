@@ -147,6 +147,13 @@ test("a long list of guesses folds on a phone once the round is over, and only t
     await send(page, target);
     await expect(page.getByRole("heading", { name: t.result.won })).toBeVisible();
 
+    // A finger needs more height than a line of text: the link answers just above its letters too.
+    const wiki = page.getByRole("link", { name: t.fact.more });
+    await wiki.scrollIntoViewIfNeeded();
+    const box = (await wiki.boundingBox())!;
+    const above = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.textContent, [box.x + 20, box.y - 8]);
+    expect(above).toBe(t.fact.more);
+
     const all = page.getByRole("button", { name: t.result.allGuesses(6) });
     if (width < 896) {
       await expect(rows).toHaveCount(3);

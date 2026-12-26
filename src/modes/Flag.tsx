@@ -173,7 +173,7 @@ export function FlagBoard({
       }
     >
       <div ref={stageRef} className="split:sticky split:top-4">
-        <figure className="relative mx-auto aspect-[4/3] w-full max-w-[30rem] overflow-hidden rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(7rem,calc((var(--keyboard-visible)-13.5rem)*4/3)))]">
+        <figure className="relative mx-auto aspect-[4/3] w-full max-w-[30rem] overflow-hidden max-split:landscape:max-w-[52svh] rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(7rem,calc((var(--keyboard-visible)-13.5rem)*4/3)))]">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
           <img
             key={attempt}
