@@ -1,12 +1,14 @@
 "use client";
 
-import { use } from "react";
+import { use, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { FREE_MODES } from "@/engine/free-play";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { useFreeRound } from "@/lib/free-round";
+import { useMomentAlign } from "@/lib/use-keyboard-room";
+import { InfoTip } from "@/ui/InfoTip";
 import { ResultPanel } from "@/ui/ResultPanel";
 import { GLASS } from "@/ui/styles";
 import { FlagBoard } from "./Flag";
@@ -18,6 +20,12 @@ export default function FreePlay({ locale }: { locale: Locale }) {
   const t = CONTENT[locale];
   const { session, today, limit, card, step, guess, surrender, hint, next } = useFreeRound();
   const { mode, round } = session;
+  const tally = t.free.tally(session.won, session.played);
+
+  // The next country starts back at the stage, wherever the player was reading the last result.
+  const boardRef = useRef<HTMLDivElement>(null);
+  const [moment, setMoment] = useState(0);
+  useMomentAlign(boardRef, moment);
 
   const board = {
     locale,
@@ -26,17 +34,23 @@ export default function FreePlay({ locale }: { locale: Locale }) {
     onGuess: guess,
     onHint: hint,
     onGiveUp: surrender,
+    introInTip: true,
     result: (
       <ResultPanel
+        locale={locale}
         round={round}
         limit={limit}
         score={roundScore(round, mode)}
         play={{
           kind: "free",
-          onNext: () => next(),
+          onNext: () => {
+            next();
+            setMoment((m) => m + 1);
+          },
           nextLabel: t.free.next,
           backHref: ROUTES[locale].practice,
           backLabel: t.free.back,
+          tally,
         }}
         practice={card && card.due > today ? { when: reviewWhen(t, card.due - today) } : undefined}
         step={step}
@@ -48,8 +62,9 @@ export default function FreePlay({ locale }: { locale: Locale }) {
 
   return (
     <>
-      <p className="mb-4 max-w-[40rem] text-muted">{t.free.intro}</p>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      {/* On a phone the intro waits in a tip and the tally in the result, so the field fits the first screen. */}
+      <p className="mb-4 max-w-[40rem] text-muted max-split:hidden">{t.free.intro}</p>
+      <div className="relative mb-3 flex items-center justify-between gap-2 split:mb-5 split:gap-4">
         <div role="group" aria-label={t.free.modesLabel} className={`${GLASS} flex rounded-full! p-1`}>
           {FREE_MODES.map((m) => (
             <button
@@ -63,16 +78,19 @@ export default function FreePlay({ locale }: { locale: Locale }) {
             </button>
           ))}
         </div>
-        <p className="text-[0.9375rem] text-muted tabular-nums" aria-live="polite">
-          {t.free.tally(session.won, session.played)}
+        <InfoTip label={t.hotcold.about} text={`${t.free.intro} ${t[mode].intro}`} className="mr-1" />
+        <p className="text-[0.9375rem] text-muted tabular-nums max-split:hidden" aria-live="polite">
+          {tally}
         </p>
       </div>
       {/* A new key per round resets the input, the globe and the flag veil. */}
-      {mode === "hotcold" ? (
-        <HotColdBoard key={session.seed} {...board} />
-      ) : (
-        <FlagBoard key={session.seed} {...board} tileSeed={`free:${session.seed}`} />
-      )}
+      <div ref={boardRef} className="max-split:[--globe-cap:44dvh]">
+        {mode === "hotcold" ? (
+          <HotColdBoard key={session.seed} {...board} />
+        ) : (
+          <FlagBoard key={session.seed} {...board} tileSeed={`free:${session.seed}`} />
+        )}
+      </div>
     </>
   );
 }

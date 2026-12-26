@@ -53,11 +53,20 @@ test("practice fits above the phone keyboard, from question to question", async 
   await expect(page.getByRole("alert").filter({ hasText: t.practice.right })).toBeVisible();
   await expect(field).toBeFocused();
   await expectFits(page, "right answer");
+  // The title it unlocked waits for the end of the session.
+  const notice = page.getByRole("button", { name: t.profile.dismiss });
+  await expect(notice).toHaveCount(0);
 
   await page.getByRole("button", { name: t.practice.next }).tap();
   await expect(dontKnow).toBeVisible();
   await expect(field).toBeFocused();
   await expect(field).toHaveValue("");
   await expectFits(page, "next question");
+  await expect(notice).toHaveCount(0);
+
+  await dontKnow.tap();
+  await page.getByRole("button", { name: t.practice.finish }).tap();
+  await expect(page.getByRole("heading", { name: t.practice.doneTitle })).toBeVisible();
+  await expect(notice).toBeVisible();
   await context.close();
 });

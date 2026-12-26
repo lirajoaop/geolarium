@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 /** A round "i" button that opens a short note below it; a tap outside or Escape closes it. */
-export function InfoTip({ label, text }: { label: string; text: string }) {
+export function InfoTip({ label, text, className = "mb-2" }: { label: string; text: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
   const id = useId();
@@ -26,7 +26,7 @@ export function InfoTip({ label, text }: { label: string; text: string }) {
 
   // Side by side there is room for the intro itself, so the tip hides from the split breakpoint up.
   return (
-    <span ref={root} className="mb-2 inline-flex self-center split:hidden">
+    <span ref={root} className={`inline-flex self-center split:hidden ${className}`}>
       <button
         type="button"
         // The ::after gives a bigger hit area than the drawn circle.
