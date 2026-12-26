@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { regionName, type Content } from "@/content";
 import { canTakeHint, hintsTaken, type Hint } from "@/engine/overtime";
 import type { HintFact, Round } from "@/engine/round";
@@ -50,13 +51,47 @@ type Props = {
   onGiveUp: () => void | Promise<unknown>;
 };
 
-/** Past the guess limit: the hints taken so far, the next hint and giving up. */
+type Shown = Pick<Props, "round" | "target" | "facts" | "locale" | "t">;
+
+/** Each hint taken, with what it told. */
+const hintsShown = ({ round, target, facts, locale, t }: Shown) =>
+  hintsTaken(round).map((hint, i) => ({
+    hint,
+    label: t.hints[hint],
+    value: target ? hintValue(hint, target, locale) : factValue(facts?.[i], locale),
+  }));
+
+const PHONE_ACTION = `${BUTTON_QUIET} flex-1 px-3! whitespace-nowrap`;
+/** A tap leaves the focus in the field, and the phone keyboard up. */
+const keepFocus = (e: MouseEvent) => e.preventDefault();
+
+/** On a phone, the next hint and giving up sit right under the field, above the keyboard, with the latest hints. */
+export function overtimeOnPhone({ onHint, onGiveUp, ...shown }: Shown & Pick<Props, "limit" | "onHint" | "onGiveUp">) {
+  const { round, limit, t } = shown;
+  return {
+    note: hintsShown(shown).reverse().map(({ label, value }) => `${label}: ${value}`).join(" · ") || null,
+    actions: (
+      <div className="flex gap-2">
+        {canTakeHint(round, limit) && (
+          <button type="button" className={PHONE_ACTION} onMouseDown={keepFocus} onClick={onHint}>
+            {t.hintShort(HINT_COST)}
+          </button>
+        )}
+        <button type="button" className={PHONE_ACTION} onMouseDown={keepFocus} onClick={onGiveUp}>
+          {t.giveUpShort}
+        </button>
+      </div>
+    ),
+  };
+}
+
+/** Past the guess limit: the hints taken so far and, beside the stage, the next hint and giving up. */
 export function OvertimePanel({ round, limit, target, facts, locale, t, giveUpLabel, onHint, onGiveUp }: Props) {
-  const hints = hintsTaken(round);
+  const hints = hintsShown({ round, target, facts, locale, t });
   return (
     <section
       aria-labelledby="overtime-title"
-      className="mt-4 mb-3 rounded-[1.25rem] border-[1.5px] border-line-strong p-4"
+      className="mb-3 rounded-[1.25rem] border-[1.5px] border-line-strong p-3 split:mt-4 split:p-4"
     >
       <h2 id="overtime-title" className="font-display text-xl font-semibold">
         ⏱️ {t.title}
@@ -64,21 +99,20 @@ export function OvertimePanel({ round, limit, target, facts, locale, t, giveUpLa
       <p className="mt-1 text-[0.9375rem] text-muted">{t.body(limit)}</p>
       {hints.length > 0 && (
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.9375rem]">
-          {hints.map((hint, i) => (
+          {hints.map(({ hint, label, value }) => (
             <div key={hint} className="contents">
-              <dt className="font-bold">{t.hints[hint]}</dt>
-              <dd>{target ? hintValue(hint, target, locale) : factValue(facts?.[i], locale)}</dd>
+              <dt className="font-bold">{label}</dt>
+              <dd>{value}</dd>
             </div>
           ))}
         </dl>
       )}
-      <div className="mt-3 flex flex-col gap-2">
-        {canTakeHint(round, limit) ? (
+      {!canTakeHint(round, limit) && <p className="mt-3 text-[0.9375rem] text-muted">{t.noHints}</p>}
+      <div className="mt-3 flex flex-col gap-2 max-split:hidden">
+        {canTakeHint(round, limit) && (
           <button type="button" className={`${BUTTON_QUIET} w-full`} onClick={onHint}>
             {t.hint(HINT_COST)}
           </button>
-        ) : (
-          <p className="text-[0.9375rem] text-muted">{t.noHints}</p>
         )}
         <button type="button" className={`${BUTTON_QUIET} w-full`} onClick={onGiveUp}>
           {giveUpLabel}

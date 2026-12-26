@@ -16,11 +16,11 @@ import { GLOBE_LOADING } from "@/globe/styles";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
 import { clueFor, headingFor } from "@/lib/clues";
 import { countryByNumeric, flagSrc, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
-import { useKeyboardAlign, useKeyboardRoom } from "@/lib/use-keyboard-room";
+import { useKeyboardAlign, useKeyboardRoom, useMomentAlign } from "@/lib/use-keyboard-room";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
 import { GuessRow } from "@/ui/GuessRow";
-import { OvertimePanel } from "@/ui/OvertimePanel";
+import { OvertimePanel, overtimeOnPhone } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
 import { BUTTON_QUIET, GLASS, GROUP_TITLE } from "@/ui/styles";
 import { guessMessage, useMoveMessage, type BoardProps } from "./board";
@@ -152,6 +152,9 @@ export function FlagBoard({
   const stageRef = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboardRoom(boardRef);
   useKeyboardAlign(stageRef, keyboard !== null);
+  // The end of the round shows from the top of the stage; a round already over on arrival leaves the page alone.
+  const [arrivedOver] = useState(finished);
+  useMomentAlign(stageRef, finished && !arrivedOver ? 1 : 0);
 
   return (
     <div
@@ -221,6 +224,20 @@ export function FlagBoard({
                 locale={locale}
                 t={t.guess}
                 onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
+                phone={
+                  overtime
+                    ? overtimeOnPhone({
+                        round,
+                        limit,
+                        target,
+                        facts: round.hintFacts,
+                        locale,
+                        t: t.overtime,
+                        onHint: () => run(onHint),
+                        onGiveUp: () => run(onGiveUp),
+                      })
+                    : null
+                }
               />
               {moveMessage && (
                 <p className="mt-1 text-[0.9375rem] font-semibold text-error" role="alert">

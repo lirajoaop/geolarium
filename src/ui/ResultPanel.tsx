@@ -14,6 +14,9 @@ import { Stamp } from "@/ui/Stamp";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 import { UnlockNotice } from "@/ui/UnlockNotice";
 
+/** Focus without scrolling: the stage stays in view above the result. */
+const focusInPlace = (button: HTMLButtonElement | null) => button?.focus({ preventScroll: true });
+
 function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -99,7 +102,7 @@ export function ResultPanel({ locale, round, limit, score, play, practice, step 
         <>
           <div className="mt-3 flex flex-wrap gap-2">
             {/* Endless rounds: the next one is a keypress away. */}
-            <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={play.onNext}>
+            <button type="button" className={BUTTON_PRIMARY} ref={focusInPlace} onClick={play.onNext}>
               {play.nextLabel}
             </button>
             <Link href={play.backHref} className={BUTTON_QUIET}>

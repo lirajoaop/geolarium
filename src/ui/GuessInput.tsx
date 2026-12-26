@@ -15,9 +15,14 @@ type Props = {
   autoFocus?: boolean;
   /** What sits under the field; the suggestions take its place, in one row, on wide screens too. */
   under?: ReactNode;
+  /** Below the split breakpoint: actions that take turns with the suggestions under the field, and a line for when there is no error. */
+  phone?: { actions: ReactNode; note: string | null } | null;
   /** The answer was right: the field keeps the focus, so the phone keyboard stays up, and submitting moves on. */
   done?: { answer: string; status: ReactNode; next: string; onNext: () => void } | null;
 };
+
+/** After a guess, how long the actions ignore taps: a second tap on the suggestion would land on them. */
+const REST_MS = 600;
 
 /** The suggestions side by side, scrolling sideways when long names do not fit. */
 const ROW = "flex gap-2 overflow-x-auto [scrollbar-width:none]";
@@ -28,7 +33,7 @@ const LIST = `${ROW} mt-1 mb-3 split:absolute split:inset-x-0 split:top-[3.5rem]
 const LIST_OPTION = `${ROW_OPTION} split:rounded-[0.875rem] split:border-0 split:bg-transparent split:p-3 split:font-normal split:whitespace-normal split:hover:bg-verdete-soft split:aria-selected:bg-verdete-soft`;
 
 /** A combobox that matches names in both languages, accents and nicknames. */
-export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props) {
+export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }: Props) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const inRow = under !== undefined;
@@ -36,6 +41,8 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [resting, setResting] = useState(false);
+  const restTimer = useRef<number>(undefined);
   const suggestions = search.suggest(text, locale);
   const open = !done && !error && suggestions.length > 0 && text.trim().length > 0;
 
@@ -52,6 +59,9 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
     if (!message) {
       setText("");
       setActive(-1);
+      setResting(true);
+      window.clearTimeout(restTimer.current);
+      restTimer.current = window.setTimeout(() => setResting(false), REST_MS);
     }
   }
 
@@ -149,10 +159,10 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
       </div>
       <p
         id={`${id}-error`}
-        className={`mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold ${done ? "text-verdete" : "text-error"}`}
+        className={`mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold ${done ? "text-verdete" : error ? "text-error" : "truncate"}`}
         role="alert"
       >
-        {done ? done.status : error}
+        {done ? done.status : (error ?? (phone?.note && <span className="split:hidden">{phone.note}</span>))}
       </p>
       {inRow ? (
         <div className="mt-1 min-h-12">
@@ -160,7 +170,14 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, done }: Props
           {!open && under}
         </div>
       ) : (
-        list
+        <>
+          {list}
+          {!open && phone && (
+            <div className="mt-1 mb-3 min-h-12 split:hidden" inert={pending || resting}>
+              {phone.actions}
+            </div>
+          )}
+        </>
       )}
     </form>
   );
