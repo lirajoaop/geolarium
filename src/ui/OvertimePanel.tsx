@@ -1,4 +1,3 @@
-import type { MouseEvent } from "react";
 import { regionName, type Content } from "@/content";
 import { canTakeHint, hintsTaken, type Hint } from "@/engine/overtime";
 import type { HintFact, Round } from "@/engine/round";
@@ -61,23 +60,21 @@ const hintsShown = ({ round, target, facts, locale, t }: Shown) =>
     value: target ? hintValue(hint, target, locale) : factValue(facts?.[i], locale),
   }));
 
-const PHONE_ACTION = `${BUTTON_QUIET} flex-1 px-3! whitespace-nowrap`;
-/** A tap leaves the focus in the field, and the phone keyboard up. */
-const keepFocus = (e: MouseEvent) => e.preventDefault();
+const PHONE_ACTION = `${BUTTON_QUIET} flex-1 px-3! whitespace-nowrap aria-disabled:cursor-default aria-disabled:opacity-50`;
 
 /** On a phone, the next hint and giving up sit right under the field, above the keyboard, with the latest hints. */
 export function overtimeOnPhone({ onHint, onGiveUp, ...shown }: Shown & Pick<Props, "limit" | "onHint" | "onGiveUp">) {
   const { round, limit, t } = shown;
+  const more = canTakeHint(round, limit);
   return {
     note: hintsShown(shown).reverse().map(({ label, value }) => `${label}: ${value}`).join(" · ") || null,
     actions: (
       <div className="flex gap-2">
-        {canTakeHint(round, limit) && (
-          <button type="button" className={PHONE_ACTION} onMouseDown={keepFocus} onClick={onHint}>
-            {t.hintShort(HINT_COST)}
-          </button>
-        )}
-        <button type="button" className={PHONE_ACTION} onMouseDown={keepFocus} onClick={onGiveUp}>
+        {/* It stays after the last hint: giving up would move under the finger. */}
+        <button type="button" className={PHONE_ACTION} aria-disabled={!more || undefined} onClick={more ? onHint : undefined}>
+          {t.hintShort(HINT_COST)}
+        </button>
+        <button type="button" className={PHONE_ACTION} onClick={onGiveUp}>
           {t.giveUpShort}
         </button>
       </div>

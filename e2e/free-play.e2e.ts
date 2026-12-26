@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
 import { FREE_MODES } from "@/engine/free-play";
 import { GUESS_LIMIT } from "@/engine/overtime";
@@ -74,6 +74,9 @@ test("the unlock notice stays once seen, and does not come back on another page"
   await expect(notice).toBeHidden();
 });
 
+/** Longer than the overtime actions ignore taps after a move, in ms. */
+const REST = 700;
+
 /** Phones as Android's keyboard leaves them: the page much shorter than the screen. */
 const TYPING = [
   { width: 360, height: 380, screen: 780 },
@@ -100,8 +103,8 @@ for (const mode of FREE_MODES) {
       await expect(giveUp).toBeInViewport({ ratio: 1 });
 
       // The hint shows by the field, which keeps the keyboard, and the page stays still.
-      const note = page.getByRole("alert").filter({ hasText: `${t.overtime.hints.region}: ` });
-      await expect(page.locator("main form [inert]")).toHaveCount(0);
+      const note = page.getByRole("status").filter({ hasText: `${t.overtime.hints.region}: ` });
+      await page.waitForTimeout(REST);
       await touch(hint);
       await expect(note).toBeInViewport({ ratio: 1 });
       await expect(field).toBeFocused();
@@ -114,6 +117,7 @@ for (const mode of FREE_MODES) {
       await expect(giveUp).toBeHidden();
       await field.fill("");
 
+      await page.waitForTimeout(REST);
       await touch(giveUp);
       await expect(page.getByRole("heading", { name: t.result.lost })).toBeVisible();
       await expect(page.getByRole("button", { name: t.free.next })).toBeFocused();
@@ -124,21 +128,45 @@ for (const mode of FREE_MODES) {
   }
 }
 
-test("a second tap on a suggestion does not reach the overtime actions", async ({ browser }) => {
+test("a double tap in overtime costs one move at most, and never the round", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 380 }, screen: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   await page.goto(ROUTES.pt.free);
-  await expect(page.locator("main canvas")).toBeVisible();
-  const target = await page.evaluate(() => JSON.parse(sessionStorage.getItem("geolarium:free")!).round.target as string);
-  const wrong = misses(target, GUESS_LIMIT.hotcold);
-  await page.getByRole("combobox", { name: t.guess.label }).tap();
+  await page.getByRole("button", { name: t.modes.flag.name, exact: true }).tap();
+  await expect(page.locator("main figure")).toBeVisible();
+  const round = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("geolarium:free")!).round as { target: string; hints: number; status: string });
+  const wrong = misses((await round()).target, GUESS_LIMIT.flag);
+  const field = page.getByRole("combobox", { name: t.guess.label });
+  const giveUp = page.getByRole("button", { name: t.overtime.giveUpShort, exact: true });
+  const hint = page.getByRole("button", { name: t.overtime.hintShort(HINT_COST) });
+  await field.tap();
   for (const id of wrong.slice(0, -1)) await send(page, id);
-  await page.keyboard.type(nameOf(wrong.at(-1)!));
-  const box = (await page.getByRole("option").first().boundingBox())!;
-  await page.touchscreen.tap(box.x + 40, box.y + box.height / 2);
-  await expect(page.getByRole("button", { name: t.overtime.giveUpShort, exact: true })).toBeVisible();
-  await page.touchscreen.tap(box.x + 40, box.y + box.height / 2);
-  const hints = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("geolarium:free")!).round.hints as number);
-  expect(await hints()).toBe(0);
+
+  /** Two touches in a row on the same spot, where the first one finds `target`. */
+  async function touchTwice(target: Locator, along = 0.5) {
+    const { x, y, width, height } = (await target.boundingBox())!;
+    for (let i = 0; i < 2; i++) await page.touchscreen.tap(x + width * along, y + height / 2);
+  }
+
+  // A suggestion taken, then the same country again, which is refused.
+  for (const again of [false, true]) {
+    await page.keyboard.type(nameOf(wrong.at(-1)!));
+    await expect(page.getByRole("option")).toHaveCount(1);
+    await expect.poll(() => stageTop(page)).toBeCloseTo(8, -1);
+    await touchTwice(page.getByRole("option"));
+    await expect(giveUp).toBeVisible();
+    if (again) await expect(page.getByRole("alert").filter({ hasText: t.guess.repeated })).toBeVisible();
+    await page.waitForTimeout(REST);
+    expect(await round()).toMatchObject({ hints: 0, status: "playing" });
+    await expect(field).toBeFocused();
+  }
+
+  // One hint at a time, down to the last one, whose button stays in its place.
+  for (let taken = 1; taken <= 5; taken++) {
+    await touchTwice(hint, 0.9);
+    await page.waitForTimeout(REST);
+    expect(await round()).toMatchObject({ hints: Math.min(taken, 4), status: "playing" });
+    await expect(page.getByRole("status").filter({ hasText: `${t.overtime.hints.region}: ` })).toBeVisible();
+  }
   await context.close();
 });

@@ -95,7 +95,7 @@ export function useKeyboardAlign(stage: RefObject<HTMLElement | null>, keyboardU
 }
 
 /** Where the stage and the panel sit side by side (the `split` breakpoint), the page does not need to move. */
-const SIDE_BY_SIDE = "(min-width: 56rem)";
+export const SIDE_BY_SIDE = "(min-width: 56rem)";
 
 /** On a phone, brings `stage` back to the top at each new `moment` of the game; 0 is the arrival, left alone. */
 export function useMomentAlign(stage: RefObject<HTMLElement | null>, moment: number) {

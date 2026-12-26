@@ -86,7 +86,13 @@ export default function HotCold({ locale }: { locale: Locale }) {
 /** One Hot/Cold round: the globe of guesses coloured by distance, the input and the ranked list. */
 export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, notice, result, introInTip }: BoardProps) {
   const t = CONTENT[locale];
-  const [moveMessage, run] = useMoveMessage(t.guess);
+  const [moveMessage, runMove] = useMoveMessage(t.guess);
+  /** Whether the player has made a move since the page opened. */
+  const [played, setPlayed] = useState(false);
+  const run = (move: BoardProps["onHint"]) => {
+    setPlayed(true);
+    return runMove(move);
+  };
   const overtime = inOvertime(round, limit);
   const used = round.guesses.length;
   const finished = round.status !== "playing";
@@ -167,9 +173,8 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
   const keyboardUp = keyboard !== null;
   // Glide to the globe once, as the keyboard comes up; the globe shrinks in CSS meanwhile.
   useKeyboardAlign(stageRef, keyboardUp);
-  // The end of the round shows from the top of the stage; a round already over on arrival leaves the page alone.
-  const [arrivedOver] = useState(finished);
-  useMomentAlign(stageRef, finished && !arrivedOver ? 1 : 0);
+  // The end of the round shows from the top of the stage; one that ended before, or on another device, leaves the page alone.
+  useMomentAlign(stageRef, finished && played ? 1 : 0);
 
   return (
     <div
@@ -238,24 +243,30 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
               <GuessInput
                 locale={locale}
                 t={t.guess}
-                onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
+                onGuess={async (country) => {
+                  setPlayed(true);
+                  return guessMessage(await onGuess(country.id), t.guess);
+                }}
                 phone={
                   overtime
-                    ? overtimeOnPhone({
-                        round,
-                        limit,
-                        target,
-                        facts: round.hintFacts,
-                        locale,
-                        t: t.overtime,
-                        onHint: () => run(onHint),
-                        onGiveUp: () => run(onGiveUp),
-                      })
+                    ? {
+                        error: moveMessage,
+                        ...overtimeOnPhone({
+                          round,
+                          limit,
+                          target,
+                          facts: round.hintFacts,
+                          locale,
+                          t: t.overtime,
+                          onHint: () => run(onHint),
+                          onGiveUp: () => run(onGiveUp),
+                        }),
+                      }
                     : null
                 }
               />
               {moveMessage && (
-                <p className="mt-1 text-[0.9375rem] font-semibold text-error" role="alert">
+                <p className={`mt-1 text-[0.9375rem] font-semibold text-error ${overtime ? "max-split:hidden" : ""}`} role="alert">
                   {moveMessage}
                 </p>
               )}

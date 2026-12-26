@@ -133,7 +133,13 @@ export function FlagBoard({
   introInTip,
 }: BoardProps & { tileSeed: number | string; flagUrl?: string }) {
   const t = CONTENT[locale];
-  const [moveMessage, run] = useMoveMessage(t.guess);
+  const [moveMessage, runMove] = useMoveMessage(t.guess);
+  /** Whether the player has made a move since the page opened. */
+  const [played, setPlayed] = useState(false);
+  const run = (move: BoardProps["onHint"]) => {
+    setPlayed(true);
+    return runMove(move);
+  };
   const overtime = inOvertime(round, limit);
   const finished = round.status !== "playing";
   // The answer, once the round has ended: until then the daily server keeps it and serves the picture.
@@ -152,9 +158,8 @@ export function FlagBoard({
   const stageRef = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboardRoom(boardRef);
   useKeyboardAlign(stageRef, keyboard !== null);
-  // The end of the round shows from the top of the stage; a round already over on arrival leaves the page alone.
-  const [arrivedOver] = useState(finished);
-  useMomentAlign(stageRef, finished && !arrivedOver ? 1 : 0);
+  // The end of the round shows from the top of the stage; one that ended before, or on another device, leaves the page alone.
+  useMomentAlign(stageRef, finished && played ? 1 : 0);
 
   return (
     <div
@@ -203,6 +208,12 @@ export function FlagBoard({
         {!finished && !overtime && (
           <p className="mt-3 text-center text-[1.125rem] font-semibold">{t.flag.left(limit - round.guesses.length)}</p>
         )}
+        {/* On a phone overtime takes the line of the chances left, so the field stays where it was. */}
+        {!finished && overtime && (
+          <p className="mt-3 text-center text-[1.125rem] font-semibold split:hidden" aria-hidden="true">
+            ⏱️ {t.overtime.title}
+          </p>
+        )}
       </div>
 
       <div className="grid min-w-0 grid-cols-1 gap-4">
@@ -223,24 +234,30 @@ export function FlagBoard({
               <GuessInput
                 locale={locale}
                 t={t.guess}
-                onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
+                onGuess={async (country) => {
+                  setPlayed(true);
+                  return guessMessage(await onGuess(country.id), t.guess);
+                }}
                 phone={
                   overtime
-                    ? overtimeOnPhone({
-                        round,
-                        limit,
-                        target,
-                        facts: round.hintFacts,
-                        locale,
-                        t: t.overtime,
-                        onHint: () => run(onHint),
-                        onGiveUp: () => run(onGiveUp),
-                      })
+                    ? {
+                        error: moveMessage,
+                        ...overtimeOnPhone({
+                          round,
+                          limit,
+                          target,
+                          facts: round.hintFacts,
+                          locale,
+                          t: t.overtime,
+                          onHint: () => run(onHint),
+                          onGiveUp: () => run(onGiveUp),
+                        }),
+                      }
                     : null
                 }
               />
               {moveMessage && (
-                <p className="mt-1 text-[0.9375rem] font-semibold text-error" role="alert">
+                <p className={`mt-1 text-[0.9375rem] font-semibold text-error ${overtime ? "max-split:hidden" : ""}`} role="alert">
                   {moveMessage}
                 </p>
               )}
