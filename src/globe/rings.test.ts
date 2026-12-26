@@ -1,4 +1,4 @@
-import { geoOrthographic, geoPath } from "d3-geo";
+import { geoArea, geoOrthographic, geoPath } from "d3-geo";
 import type { Feature, Geometry, Position } from "geojson";
 import { describe, expect, it } from "vitest";
 import { keepShapes, withoutFlatRings } from "./rings";
@@ -26,14 +26,16 @@ describe("withoutFlatRings", () => {
 });
 
 describe("keepShapes", () => {
-  it("takes the detailed shape only where the coarse one is empty", () => {
+  it("takes the detailed shape only where the coarse one is gone, or nearly", () => {
     const country = (coordinates: Position[][]): Feature<Geometry> => ({
       type: "Feature",
       properties: {},
       geometry: { type: "Polygon", coordinates },
     });
-    const [small, large, detailed] = [country([]), country([triangle]), country([triangle, triangle])];
-    expect(keepShapes([small, large], [detailed, detailed])).toEqual([detailed, large]);
+    const islet: Position[] = [[0, 0], [0, 1], [1, 0], [0, 0]];
+    const half: Position[] = [[0, 0], [0, 5], [10, 0], [0, 0]];
+    const [gone, crumb, large, detailed] = [country([]), country([islet]), country([half]), country([triangle])];
+    expect(keepShapes([gone, crumb, large], [detailed, detailed, detailed])).toEqual([detailed, detailed, large]);
   });
 });
 
@@ -51,6 +53,9 @@ describe("the map", () => {
     [36.59, 31.34, 0.77],
     [-28.79, 11.18, 9.97],
     [160.18, 31.27, -13.99],
+    // These two flooded the detailed map.
+    [-170.21, -41.09, -16.89],
+    [93.46, -4.1, 16.35],
   ];
 
   it.each(maps)("never fills the whole globe with one country (%s)", (_, countries) => {
@@ -62,9 +67,8 @@ describe("the map", () => {
     }
   });
 
-  it("draws while it moves every country it draws at rest", () => {
-    const drawn = (countries: Feature<Geometry>[]) =>
-      countries.filter((f) => "coordinates" in f.geometry && f.geometry.coordinates.length > 0).map((f) => f.id);
-    expect(drawn(world.coarse.countries)).toEqual(drawn(world.countries));
+  it("keeps while it moves a good part of every country it draws at rest", () => {
+    const lost = world.countries.filter((f, i) => geoArea(world.coarse.countries[i]) < geoArea(f) / 4);
+    expect(lost.map((f) => f.id)).toEqual([]);
   });
 });

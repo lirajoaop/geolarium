@@ -1,3 +1,4 @@
+import { geoArea } from "d3-geo";
 import type { Feature, Geometry, Position } from "geojson";
 
 /** Whether a ring has the three different points it takes to enclose an area. */
@@ -22,9 +23,10 @@ export function withoutFlatRings(geometry: Geometry): Geometry {
   }
 }
 
-const isEmpty = (geometry: Geometry) => "coordinates" in geometry && geometry.coordinates.length === 0;
+/** A coarse country with less than this share of its area has lost its shape. */
+const KEPT_SHARE = 0.25;
 
-/** The coarse countries, each one that simplifying left without a shape in its detailed one. */
+/** The coarse countries, with the detailed shape of each one that simplifying left with little or nothing. */
 export function keepShapes(coarse: Feature<Geometry>[], detailed: Feature<Geometry>[]): Feature<Geometry>[] {
-  return coarse.map((country, i) => (isEmpty(country.geometry) ? detailed[i] : country));
+  return coarse.map((country, i) => (geoArea(country) < KEPT_SHARE * geoArea(detailed[i]) ? detailed[i] : country));
 }
