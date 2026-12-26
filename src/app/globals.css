@@ -35,6 +35,7 @@
   --tile-mark: #b4d6d6;
   --focus: #062f38;
   --error: #870a30;
+  --danger: #a81440;
   /* Atlas: yellow for what is being learned, then green deepening with each Leitner box. */
   --atlas-learning: #ffd257;
   --atlas-1: #a9e8bd;
@@ -220,6 +221,8 @@
   --color-on-act: var(--on-act);
   --color-fill: var(--fill);
   --color-error: var(--error);
+  --color-danger: var(--danger);
+  --color-on-danger: #ffffff;
   --color-stamp-paper: var(--stamp-paper);
   --shadow-glass: 0 18px 44px -18px var(--glass-shade), inset 0 1px 0 var(--glass-edge);
   --shadow-lip: 0 4px 0 var(--act-lip);

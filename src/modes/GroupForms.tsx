@@ -6,7 +6,7 @@ import { useAccount } from "@/lib/account";
 import type { ApiFailure } from "@/lib/daily-api";
 import { codeIn, failureOf, GROUP_NAME_MAX, GROUP_NAME_MIN, groupsApi, type Group } from "@/lib/groups-api";
 import { useProfile } from "@/lib/profile";
-import { BUTTON_PRIMARY, BUTTON_QUIET, FIELD, TEXT_LINK } from "@/ui/styles";
+import { BUTTON_DANGER, BUTTON_DANGER_QUIET, BUTTON_PRIMARY, BUTTON_QUIET, FIELD } from "@/ui/styles";
 import { NicknameForm } from "./Nickname";
 
 export const failureText = (t: Content, failure: ApiFailure) => t.groups.failures[failure] ?? t.groups.failures.internal!;
@@ -200,7 +200,7 @@ export function Confirm<T>({
 
   if (!asking) {
     return (
-      <button ref={opener} type="button" onClick={() => setAsking(true)} className={`${TEXT_LINK} min-h-11 max-w-full cursor-pointer text-left break-words`}>
+      <button ref={opener} type="button" onClick={() => setAsking(true)} className={`${BUTTON_DANGER_QUIET} max-w-full py-2 text-left break-words`}>
         {label}
       </button>
     );
@@ -218,7 +218,7 @@ export function Confirm<T>({
               onDone(answer);
             })
           }
-          className={`${BUTTON_PRIMARY} whitespace-nowrap disabled:opacity-60`}
+          className={`${BUTTON_DANGER} whitespace-nowrap disabled:opacity-60`}
         >
           {busy ? t.groups.working : confirm}
         </button>
