@@ -75,7 +75,8 @@ function glideToTop(element: HTMLElement) {
   glide();
   // The browser scrolls the focused field into view on its own as the keyboard opens, and can do it
   // after the glide above, cancelling it while the stage is still big; once the stage has shrunk the
-  // page is left scrolled past it. Check again once all that has settled.
+  // page is left scrolled past it. Check again once all that has settled, and each time the stage
+  // changes size after that: the browser scrolls too if the player types meanwhile.
   const settle = (e: TransitionEvent) => {
     if (e.propertyName === "width") glide();
   };
@@ -83,7 +84,7 @@ function glideToTop(element: HTMLElement) {
   // A slow phone can still be scrolling by then, and stop short as the stage shrinks under it:
   // from there on, check each time the page stops, until it is right or the player scrolls it.
   const land = () => {
-    if (glide()) over.abort();
+    if (glide()) window.removeEventListener("scrollend", land);
   };
   const late = window.setTimeout(() => {
     if (over.signal.aborted) return;
