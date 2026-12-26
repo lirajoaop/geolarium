@@ -1,8 +1,9 @@
 "use client";
 
+import { useId, useState } from "react";
 import { CONTENT, type Content } from "@/content";
 import type { Gender } from "@/engine/profile";
-import { nearestTitles, type TitleState } from "@/engine/titles";
+import { latestTitles, nearestTitles, type TitleState } from "@/engine/titles";
 import type { Locale } from "@/engine/types";
 import { updateProfile } from "@/lib/profile";
 import { titleGoal, titleName } from "@/lib/standing";
@@ -12,38 +13,56 @@ import { GLASS } from "@/ui/styles";
 
 /** How many stamps still to earn are drawn; the others wait in a list. */
 const NEXT = 4;
-const GRID = "grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-x-3 gap-y-5 md:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]";
+/** Earned stamps a phone shows before the button that opens the rest (`nth-child` in the list below). */
+const PHONE_EARNED = 6;
+const GRID = "grid gap-x-3 gap-y-5 max-md:grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] md:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]";
+/** Those still to earn go in rows on a phone, with the drawing beside the goal. */
+const NEXT_LIST = "grid gap-x-3 gap-y-3 md:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] md:gap-y-5";
 const GROUP_TITLE = "mt-6 mb-3 font-semibold";
 
 type Item = { state: TitleState; gender: Gender; t: Content };
 
-function StampItem({ state, gender, t, shown = false }: Item & { shown?: boolean }) {
-  const { title, earned, have, need } = state;
+/** A stamp still to earn, and what it takes. */
+function NextStamp({ state, gender, t }: Item) {
+  const { title, have, need } = state;
+  const name = titleName(t, title, gender);
+  const progress = t.profile.progress(have, need);
+  return (
+    <li className="flex items-center gap-3.5 md:flex-col md:gap-0 md:text-center">
+      <Stamp lines={stampLines(name)} look={stampLook(title)} pending note={progress} className="w-18 flex-none md:w-full md:max-w-36" />
+      <div className="min-w-0 md:mt-1.5">
+        <p className="font-semibold md:sr-only">
+          {name} <span className="font-normal text-muted tabular-nums">· {progress}</span>
+        </p>
+        <p className="text-[0.875rem] leading-snug text-muted">{titleGoal(t, title)}</p>
+      </div>
+    </li>
+  );
+}
+
+function EarnedStamp({ state, gender, t, shown }: Item & { shown: boolean }) {
+  const { title } = state;
   const name = titleName(t, title, gender);
   return (
     <li className="flex flex-col items-center text-center">
       <p className="sr-only">
-        {name}: {earned ? t.profile.earned : t.profile.progress(have, need)}
+        {name}: {t.profile.earned}
       </p>
       <Stamp
         lines={stampLines(name)}
         look={stampLook(title)}
-        pending={!earned}
-        note={earned ? undefined : t.profile.progress(have, need)}
-        className={`w-full max-w-36 ${earned ? "animate-stamp motion-reduce:animate-none" : ""}`}
+        className="w-full max-w-36 animate-stamp motion-reduce:animate-none"
       />
-      <p className="mt-1.5 text-[0.875rem] leading-snug text-muted">{titleGoal(t, title)}</p>
-      {earned && (
-        <button
-          type="button"
-          aria-pressed={shown}
-          aria-label={`${shown ? t.profile.shown : t.profile.show}: ${name}`}
-          onClick={() => updateProfile((p) => ({ ...p, title: shown ? null : title.id }))}
-          className="mt-auto min-h-11 cursor-pointer rounded-full px-3 text-[0.9375rem] font-semibold text-ink underline underline-offset-4 hover:bg-ink/10 aria-pressed:bg-act aria-pressed:text-on-act aria-pressed:no-underline"
-        >
-          {shown ? t.profile.shown : t.profile.show}
-        </button>
-      )}
+      <p className="mt-1.5 text-[0.8125rem] leading-snug text-muted md:text-[0.875rem]">{titleGoal(t, title)}</p>
+      <button
+        type="button"
+        aria-pressed={shown}
+        aria-label={`${shown ? t.profile.shown : t.profile.show}: ${name}`}
+        onClick={() => updateProfile((p) => ({ ...p, title: shown ? null : title.id }))}
+        className="mt-auto min-h-11 cursor-pointer rounded-full px-1.5 text-[0.875rem] font-semibold text-ink underline underline-offset-4 hover:bg-ink/10 aria-pressed:bg-act aria-pressed:text-on-act aria-pressed:no-underline md:px-3 md:text-[0.9375rem]"
+      >
+        {shown ? t.profile.shown : t.profile.show}
+      </button>
     </li>
   );
 }
@@ -64,7 +83,11 @@ function PendingRow({ state, gender, t }: Item) {
 /** Every title as a passport stamp: the earned ones, the closest to come, and the rest in a list. */
 export default function Stamps({ locale, titles, gender, inUse }: { locale: Locale; titles: TitleState[]; gender: Gender; inUse: string | null }) {
   const t = CONTENT[locale];
-  const earned = titles.filter((s) => s.earned);
+  // Latest first, so the phone folds the old ones.
+  const earned = latestTitles(titles, titles.length).reverse();
+  const folds = earned.length > PHONE_EARNED;
+  const listId = useId();
+  const [open, setOpen] = useState(false);
   const next = nearestTitles(titles, NEXT);
   const rest = titles.filter((s) => !s.earned && !next.includes(s));
   return (
@@ -76,18 +99,29 @@ export default function Stamps({ locale, titles, gender, inUse }: { locale: Loca
         <p className="text-[0.9375rem] text-muted tabular-nums">{t.profile.stampsCount(earned.length, titles.length)}</p>
       </div>
       {earned.length > 0 && (
-        <ul className={`mt-4 ${GRID}`}>
+        <ul id={listId} className={`mt-4 ${GRID} ${folds && !open ? "max-md:[&>li:nth-child(n+7)]:hidden" : ""}`}>
           {earned.map((s) => (
-            <StampItem key={s.title.id} state={s} gender={gender} shown={inUse === s.title.id} t={t} />
+            <EarnedStamp key={s.title.id} state={s} gender={gender} shown={inUse === s.title.id} t={t} />
           ))}
         </ul>
+      )}
+      {folds && (
+        <button
+          type="button"
+          className="mt-2 min-h-11 cursor-pointer font-semibold underline underline-offset-4 md:hidden"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? t.profile.fewerEarned : t.profile.allEarned(earned.length)}
+        </button>
       )}
       {next.length > 0 && (
         <>
           <h3 className={GROUP_TITLE}>{earned.length ? t.profile.nextStamps : t.profile.firstStamps}</h3>
-          <ul className={GRID}>
+          <ul className={NEXT_LIST}>
             {next.map((s) => (
-              <StampItem key={s.title.id} state={s} gender={gender} t={t} />
+              <NextStamp key={s.title.id} state={s} gender={gender} t={t} />
             ))}
           </ul>
         </>

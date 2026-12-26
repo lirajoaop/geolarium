@@ -15,6 +15,25 @@ async function openLobby(page: Page, path: string, guesses: number) {
   await page.reload();
 }
 
+test("the first challenge can be started from the first screen of a phone", async ({ browser }) => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 360, height: 660 }, { width: 390, height: 664 }]) {
+    const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    for (const locale of ["pt", "en"] as const) {
+      const { play, resume } = CONTENT[locale].card;
+      for (const [guesses, label] of [[0, play], [12, resume(12)]] as const) {
+        await openLobby(page, ROUTES[locale].lobby, guesses);
+        const button = page.getByRole("main").getByText(label, { exact: true }).first();
+        await expect(button).toBeVisible();
+        const { y, height } = (await button.boundingBox())!;
+        const menu = (await page.locator("nav").last().boundingBox())!;
+        expect(y + height, `${label} at ${viewport.width} px`).toBeLessThan(menu.y);
+      }
+    }
+    await context.close();
+  }
+});
+
 test("the cards of the modes keep their shape, with the button on one line", async ({ page }) => {
   for (const width of [320, 375, 412, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });

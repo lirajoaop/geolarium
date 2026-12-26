@@ -97,8 +97,8 @@ export default function Profile({ locale }: { locale: Locale }) {
   return (
     <div className="grid gap-4 md:gap-5">
       <section className="grid items-center gap-x-10 md:min-h-96 md:grid-cols-[1fr_minmax(0,25rem)]">
-        <PlayerOrb className="mx-auto mt-2 w-[min(72vw,19rem)] md:order-last md:w-full" />
-        <div className="relative mt-5 min-w-0">
+        <PlayerOrb className="mx-auto mt-2 w-[min(46vw,12rem)] md:order-last md:w-full" />
+        <div className="relative mt-4 min-w-0">
           {empty && (
             <>
               <h2 className={`${HEADLINE} text-[2.25rem] leading-[1.04] md:text-[3.5rem]`}>{t.profile.emptyTitle}</h2>

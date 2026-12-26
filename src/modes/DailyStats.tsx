@@ -5,6 +5,7 @@ import { dailyStats, type DailyStats as Stats } from "@/engine/stats";
 import type { Locale } from "@/engine/types";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
+import { PhoneFold } from "@/ui/PhoneFold";
 import { GLASS } from "@/ui/styles";
 
 const MODES: PlayableMode[] = ["hotcold", "flag"];
@@ -49,8 +50,8 @@ function ModeStats({ mode, stats, t }: { mode: PlayableMode; stats: Stats; t: Co
       {stats.played === 0 ? (
         <p className="mt-3 text-[0.875rem] text-muted">{s.empty}</p>
       ) : (
-        <>
-          <p className="mt-4 mb-1.5 text-[0.875rem] font-semibold">{s.distribution}</p>
+        <PhoneFold more={s.showDistribution} less={s.hideDistribution} about={name}>
+          <p className="mt-1 mb-1.5 text-[0.875rem] font-semibold md:mt-4">{s.distribution}</p>
           <ol className="grid grid-cols-[max-content_1fr] gap-x-2 gap-y-1" aria-label={s.distributionLabel(name)}>
             {stats.distribution.map((count, i) => (
               <Row key={i} label={String(i + 1)} count={count} max={max} fill="bg-fill" name={s.guessBar(i + 1, count)} />
@@ -59,7 +60,7 @@ function ModeStats({ mode, stats, t }: { mode: PlayableMode; stats: Stats; t: Co
             <Row label={s.gaveUp} count={stats.gaveUp} max={max} fill="bg-line-strong" name={`${s.gaveUp}: ${stats.gaveUp}`} />
           </ol>
           <p className="mt-2 text-[0.8125rem] text-muted">{s.average(stats.averageGuesses)}</p>
-        </>
+        </PhoneFold>
       )}
     </section>
   );

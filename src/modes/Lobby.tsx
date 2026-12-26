@@ -5,12 +5,14 @@ import type { Locale } from "@/engine/types";
 import { GROUPS_ENABLED } from "@/lib/groups-api";
 import { HEAT_GRADIENT } from "@/globe/palette";
 import { Balloon } from "@/ui/Balloon";
+import { UnlockNotice } from "@/ui/UnlockNotice";
 import { CARD, CARD_BLURB, CARD_CTA, CARD_TEXT, CARD_TITLE, HEADLINE } from "@/ui/styles";
 import { GroupsCard } from "./GroupsCard";
 import { ModeStatus, PersonalStatus, ProfileStatus, StreakBox, TodayLine } from "./LobbyStatus";
 import { PlayerOrb } from "./PlayerOrb";
 
 const MODES: PlayableMode[] = ["hotcold", "flag"];
+const TODAY = "mt-1 min-h-[1.6em] text-muted first-letter:uppercase";
 const PERSONAL = ["atlas", "practice", "profile"] as const;
 /** On the right of the card; on a wide screen, beside the button too. */
 const MODE_ART = "col-start-2 row-start-1 w-16 self-start min-[24rem]:w-20 xl:row-end-3";
@@ -79,29 +81,35 @@ export function Lobby({ locale }: { locale: Locale }) {
   const t = CONTENT[locale];
   return (
     <div>
-      <section className="grid items-center gap-x-8 pt-2 pb-6 md:grid-cols-2 md:py-8">
-        <div className="relative mx-auto w-[min(68vw,18rem)] md:order-last md:w-[min(100%,26rem)]">
+      <section className="grid grid-cols-[1fr_auto] items-center gap-x-4 pb-4 md:grid-cols-2 md:gap-x-8 md:py-8">
+        {/* On a phone the globe stands beside the title, so the first challenge is on the first screen. */}
+        <div className="relative order-last mr-3 w-[min(32vw,11rem)] md:mx-auto md:w-[min(100%,26rem)]">
           <PlayerOrb className="w-full" />
           <Balloon className="absolute top-[4%] -right-[12%] w-[27%] md:max-xl:right-0" />
         </div>
-        <div className="mt-7 md:mt-0">
-          <h1 className={`${HEADLINE} max-w-[12ch] text-[length:clamp(2.5rem,11vw,5rem)] leading-[0.98]`}>{t.hero}</h1>
-          <p className="mt-3 max-w-[26rem] text-[1.125rem]">{t.tagline}</p>
-          <p className="mt-1 min-h-[1.6em] text-muted first-letter:uppercase">
+        <div>
+          <h1 className={`${HEADLINE} max-w-[12ch] text-[length:clamp(1.875rem,9vw,2.5rem)] leading-[0.98] md:text-[length:clamp(2.5rem,11vw,5rem)]`}>{t.hero}</h1>
+          <p className="mt-2 max-w-[26rem] max-[22rem]:sr-only md:mt-3 md:text-[1.125rem]">{t.tagline}</p>
+          <p className={`${TODAY} max-md:hidden`}>
             <Suspense fallback={<span>&nbsp;</span>}>
               <TodayLine locale={locale} />
             </Suspense>
           </p>
         </div>
+        <p className={`${TODAY} order-last col-span-full text-[0.9375rem] md:hidden`}>
+          <Suspense fallback={<span>&nbsp;</span>}>
+            <TodayLine locale={locale} />
+          </Suspense>
+        </p>
       </section>
 
       <ul className="grid gap-3 md:grid-cols-[1.35fr_1fr] md:gap-4">
         {MODES.map((mode) => (
           <li key={mode}>
-            <Link href={ROUTES[locale][mode]} className={`${CARD} grid grid-cols-[1fr_auto] grid-rows-[1fr_auto] gap-x-3 p-5 pb-6 md:p-7`}>
+            <Link href={ROUTES[locale][mode]} className={`${CARD} grid grid-cols-[1fr_auto] grid-rows-[1fr_auto] gap-x-3 p-4 pb-5 md:p-7`}>
               <span className={CARD_TEXT}>
                 <span className="font-display text-[1.75rem] leading-[1.05] font-semibold tracking-[-0.03em] md:text-[2.25rem]">{t.modes[mode].name}</span>
-                <span className={CARD_BLURB}>{t.modes[mode].blurb}</span>
+                <span className={`${CARD_BLURB} max-sm:text-[0.9375rem] max-sm:leading-snug`}>{t.modes[mode].blurb}</span>
               </span>
               {/* The button takes a row of its own while the card is narrow, so its label fits on one line. */}
               <span className="col-start-1 -col-end-1 row-start-2 flex flex-col xl:col-end-2">
@@ -115,14 +123,17 @@ export function Lobby({ locale }: { locale: Locale }) {
         ))}
       </ul>
 
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2 md:mt-4 md:grid-cols-[1fr_1fr_1.3fr] md:gap-4">
+      <UnlockNotice locale={locale} className="mt-3 max-w-[26rem] md:mt-4" />
+
+      <ul className="mt-3 grid grid-cols-2 gap-3 md:mt-4 md:grid-cols-[1fr_1fr_1.3fr] md:gap-4">
         {PERSONAL.map((page) => (
-          <li key={page} className={`min-w-0 ${page === "profile" ? "sm:col-span-2 md:col-span-1" : ""}`}>
-            <Link href={ROUTES[locale][page]} className={`${CARD} flex gap-3.5 p-5`}>
+          <li key={page} className={`min-w-0 ${page === "profile" ? "col-span-2 md:col-span-1" : ""}`}>
+            <Link href={ROUTES[locale][page]} className={`${CARD} flex gap-x-3.5 gap-y-2 p-4 sm:p-5 ${page === "profile" ? "" : "max-sm:flex-col"}`}>
               <PersonalArt page={page} />
               <span className={CARD_TEXT}>
                 <span className={CARD_TITLE}>{t[page].name}</span>
-                <span className={CARD_BLURB}>{t[page].blurb}</span>
+                {/* The line of progress below says enough on a phone. */}
+                <span className={`${CARD_BLURB} max-sm:sr-only`}>{t[page].blurb}</span>
                 <Suspense fallback={null}>
                   {page === "profile" ? <ProfileStatus locale={locale} /> : <PersonalStatus locale={locale} page={page} />}
                 </Suspense>

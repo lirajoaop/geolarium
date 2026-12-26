@@ -17,6 +17,7 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   internet. A local Supabase started before its captcha was turned on needs a restart.
 - `profile.e2e.ts` reaches the profile from the header and the lobby and chooses a nickname.
 - `lobby.e2e.ts` checks the cards of the modes from phones to desktops: the button on one line, the drawing in its place.
+  On a phone the first challenge starts from the first screen.
 - `groups.e2e.ts` creates a group, follows its invite as another player and compares the ranking on both
   sides, before and after each one finishes the challenge. It also checks the page from phones to desktops,
   a server out of reach, an account changed in another tab, what the daily says about the ranking before the
