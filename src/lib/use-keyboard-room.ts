@@ -56,10 +56,33 @@ export function useKeyboardRoom(root: RefObject<HTMLElement | null>): KeyboardRo
   return room;
 }
 
-/** Gap kept above the stage when it is scrolled to the top for the keyboard, in CSS pixels. */
+/** Gap kept above the stage when it is scrolled to the top, in CSS pixels. */
 const KEYBOARD_MARGIN = 8;
 /** After the keyboard opens, when the browser's own scrolling and the stage's shrink are over, in ms. */
 const SETTLE_MS = 600;
+
+/** Glides the page so `element` sits at the top of the screen, and checks again once things settle. Returns the cleanup. */
+function glideToTop(element: HTMLElement) {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const align = (behavior: ScrollBehavior) => {
+    const offset = element.getBoundingClientRect().top - KEYBOARD_MARGIN;
+    if (Math.abs(offset) > 2) window.scrollTo({ top: window.scrollY + offset, behavior });
+  };
+  const glide = () => align(still ? "instant" : "smooth");
+  glide();
+  // The browser scrolls the focused field into view on its own as the keyboard opens, and can do it
+  // after the glide above, cancelling it while the stage is still big; once the stage has shrunk the
+  // page is left scrolled past it. Check again once all that has settled.
+  const settle = (e: TransitionEvent) => {
+    if (e.propertyName === "width") glide();
+  };
+  element.addEventListener("transitionend", settle);
+  const late = window.setTimeout(glide, SETTLE_MS);
+  return () => {
+    element.removeEventListener("transitionend", settle);
+    window.clearTimeout(late);
+  };
+}
 
 /**
  * Glides the page once so `stage` sits at the top of the screen while the keyboard is up.
@@ -67,25 +90,16 @@ const SETTLE_MS = 600;
  */
 export function useKeyboardAlign(stage: RefObject<HTMLElement | null>, keyboardUp: boolean) {
   useEffect(() => {
-    const element = stage.current;
-    if (!keyboardUp || !element) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const align = (behavior: ScrollBehavior) => {
-      const offset = element.getBoundingClientRect().top - KEYBOARD_MARGIN;
-      if (Math.abs(offset) > 2) window.scrollTo({ top: window.scrollY + offset, behavior });
-    };
-    align(still ? "instant" : "smooth");
-    // The browser scrolls the focused field into view on its own as the keyboard opens, and can do it
-    // after the glide above, cancelling it while the stage is still big; once the stage has shrunk the
-    // page is left scrolled past it. Check again once all that has settled.
-    const settle = (e: TransitionEvent) => {
-      if (e.propertyName === "width") align("smooth");
-    };
-    element.addEventListener("transitionend", settle);
-    const late = window.setTimeout(() => align("smooth"), SETTLE_MS);
-    return () => {
-      element.removeEventListener("transitionend", settle);
-      window.clearTimeout(late);
-    };
+    if (keyboardUp && stage.current) return glideToTop(stage.current);
   }, [stage, keyboardUp]);
+}
+
+/** Where the stage and the panel sit side by side (the `split` breakpoint), the page does not need to move. */
+const SIDE_BY_SIDE = "(min-width: 56rem)";
+
+/** On a phone, brings `stage` back to the top at each new `moment` of the game; 0 is the arrival, left alone. */
+export function useMomentAlign(stage: RefObject<HTMLElement | null>, moment: number) {
+  useEffect(() => {
+    if (moment > 0 && stage.current && !window.matchMedia(SIDE_BY_SIDE).matches) return glideToTop(stage.current);
+  }, [stage, moment]);
 }
