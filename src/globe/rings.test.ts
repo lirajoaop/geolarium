@@ -1,7 +1,7 @@
-import { geoArea, geoOrthographic, geoPath } from "d3-geo";
+import { geoOrthographic, geoPath } from "d3-geo";
 import type { Feature, Geometry, Position } from "geojson";
 import { describe, expect, it } from "vitest";
-import { keepShapes, withoutFlatRings } from "./rings";
+import { lostShape, withoutFlatRings } from "./rings";
 import type { Rotation } from "./versor";
 import { loadWorld } from "./world";
 
@@ -25,8 +25,8 @@ describe("withoutFlatRings", () => {
   });
 });
 
-describe("keepShapes", () => {
-  it("takes the detailed shape only where the coarse one is gone, or nearly", () => {
+describe("lostShape", () => {
+  it("tells a country that is gone, or nearly, from one that only got smaller", () => {
     const country = (coordinates: Position[][]): Feature<Geometry> => ({
       type: "Feature",
       properties: {},
@@ -35,7 +35,7 @@ describe("keepShapes", () => {
     const islet: Position[] = [[0, 0], [0, 1], [1, 0], [0, 0]];
     const half: Position[] = [[0, 0], [0, 5], [10, 0], [0, 0]];
     const [gone, crumb, large, detailed] = [country([]), country([islet]), country([half]), country([triangle])];
-    expect(keepShapes([gone, crumb, large], [detailed, detailed, detailed])).toEqual([detailed, detailed, large]);
+    expect([gone, crumb, large].map((coarse) => lostShape(coarse, detailed))).toEqual([true, true, false]);
   });
 });
 
@@ -68,7 +68,7 @@ describe("the map", () => {
   });
 
   it("keeps while it moves a good part of every country it draws at rest", () => {
-    const lost = world.countries.filter((f, i) => geoArea(world.coarse.countries[i]) < geoArea(f) / 4);
+    const lost = world.countries.filter((f, i) => lostShape(world.coarse.countries[i], f));
     expect(lost.map((f) => f.id)).toEqual([]);
   });
 });
