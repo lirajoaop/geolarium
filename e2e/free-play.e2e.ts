@@ -128,6 +128,36 @@ for (const mode of FREE_MODES) {
   }
 }
 
+test("a long list of guesses folds on a phone once the round is over, and only there", async ({ browser }) => {
+  for (const width of [360, 1200]) {
+    const context = await browser.newContext({ viewport: { width, height: 660 } });
+    const page = await context.newPage();
+    await page.goto(ROUTES.pt.free);
+    const field = page.getByRole("combobox", { name: t.guess.label });
+    await expect(field).toBeVisible();
+    const target = await page.evaluate(() => JSON.parse(sessionStorage.getItem("geolarium:free")!).round.target as string);
+    const rows = page.getByRole("main").getByRole("listitem").filter({ hasText: /km|✓|fronteira/ });
+    const wrong = misses(target, 5);
+    for (const [i, id] of wrong.entries()) {
+      await send(page, id);
+      await expect(rows).toHaveCount(i + 1);
+    }
+    await send(page, target);
+    await expect(page.getByRole("heading", { name: t.result.won })).toBeVisible();
+
+    const all = page.getByRole("button", { name: t.result.allGuesses(6) });
+    if (width < 896) {
+      await expect(rows).toHaveCount(3);
+      await all.click();
+      await expect(page.getByRole("button", { name: t.result.fewerGuesses, expanded: true })).toBeVisible();
+    } else {
+      await expect(all).toBeHidden();
+    }
+    await expect(rows).toHaveCount(6);
+    await context.close();
+  }
+});
+
 test("a double tap in overtime costs one move at most, and never the round", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 380 }, screen: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();

@@ -18,6 +18,7 @@ import { clueFor, headingFor, roundKm } from "@/lib/clues";
 import { countryByNumeric, getCountry, lngLat, zoomToFit } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
+import { GuessList } from "@/ui/GuessList";
 import { GuessRow } from "@/ui/GuessRow";
 import { HeadingArrow } from "@/ui/HeadingArrow";
 import { OvertimePanel, overtimeOnPhone } from "@/ui/OvertimePanel";
@@ -294,7 +295,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
                 {t.hotcold.closest} ·{" "}
                 {used <= limit ? t.overtime.used(used, limit) : `${t.overtime.used(limit, limit)} +${used - limit}`}
               </h2>
-              <ol className="grid gap-1.5">
+              <GuessList over={finished} t={t.result}>
                 {ranked.map((g) => {
                   const isTarget = g.id === round.target;
                   const way = isTarget ? null : headingFor(round, g.id);
@@ -311,7 +312,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
                     />
                   );
                 })}
-              </ol>
+              </GuessList>
             </section>
           )}
 

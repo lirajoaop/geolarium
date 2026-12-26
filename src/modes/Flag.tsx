@@ -10,7 +10,7 @@ import { isHidden } from "@/engine/server-round";
 import { inOvertime } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
-import type { GlobeDot } from "@/globe/Globe";
+import type { GlobeDot, GlobePin } from "@/globe/Globe";
 import { heatColor } from "@/globe/palette";
 import { GLOBE_LOADING } from "@/globe/styles";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
@@ -19,6 +19,7 @@ import { countryByNumeric, flagSrc, getCountry, km, lngLat, needsDot, zoomToFit 
 import { useKeyboardAlign, useKeyboardRoom, useMomentAlign } from "@/lib/use-keyboard-room";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
+import { GuessList } from "@/ui/GuessList";
 import { GuessRow } from "@/ui/GuessRow";
 import { OvertimePanel, overtimeOnPhone } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
@@ -82,7 +83,7 @@ export default function Flag({ locale }: { locale: Locale }) {
 function WhereItIs({ round, locale }: { round: BoardProps["round"]; locale: Locale }) {
   const t = CONTENT[locale];
   const target = getCountry(round.target);
-  const { fills, dots, focus } = useMemo(() => {
+  const { fills, dots, pins, focus } = useMemo(() => {
     const fills = new Map<string, string>();
     const dots: GlobeDot[] = [];
     for (const id of round.guesses) {
@@ -94,8 +95,9 @@ function WhereItIs({ round, locale }: { round: BoardProps["round"]; locale: Loca
       if (needsDot(country)) dots.push({ lnglat: lngLat(country), color, numeric: country.numeric });
     }
     fills.set(target.numeric, TARGET_COLOR);
-    if (needsDot(target)) dots.push({ lnglat: lngLat(target), color: TARGET_COLOR, numeric: target.numeric });
-    return { fills, dots, focus: { lnglat: lngLat(target), zoom: zoomToFit(target, MAX_REVEAL_ZOOM) } };
+    // A pin, as in Hot/Cold: colour alone does not show an archipelago.
+    const pins: GlobePin[] = [{ lnglat: lngLat(target), color: TARGET_COLOR, numeric: target.numeric }];
+    return { fills, dots, pins, focus: { lnglat: lngLat(target), zoom: zoomToFit(target, MAX_REVEAL_ZOOM) } };
   }, [round.guesses, round.target, target]);
 
   return (
@@ -103,10 +105,11 @@ function WhereItIs({ round, locale }: { round: BoardProps["round"]; locale: Loca
       <h2 id="where-title" className={`${GROUP_TITLE} mb-2`}>
         {t.flag.whereTitle}
       </h2>
-      <div className="mx-auto max-w-[26rem]">
+      <div className="mx-auto max-w-[26rem] max-split:max-w-[34dvh]">
         <Globe
           fills={fills}
           dots={dots}
+          pins={pins}
           focus={focus}
           label={t.flag.globeLabel(target.name[locale])}
           nameOf={(numeric) => countryByNumeric.get(numeric)?.name[locale] ?? null}
@@ -280,7 +283,7 @@ export function FlagBoard({
           {round.guesses.length === 0 ? (
             <p className="mt-2 text-muted">{t.flag.empty}</p>
           ) : (
-            <ol className="grid gap-1.5">
+            <GuessList over={finished} t={t.result}>
               {round.guesses.map((id) => {
                 const country = getCountry(id);
                 if (id === round.target) {
@@ -308,7 +311,7 @@ export function FlagBoard({
                   />
                 );
               })}
-            </ol>
+            </GuessList>
           )}
         </div>
       </div>
