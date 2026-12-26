@@ -11,7 +11,7 @@ import { GROUPS_ENABLED } from "@/lib/groups-api";
 import { CHALLENGE_ENABLED, prepareChallenge, solveChallenge } from "@/lib/turnstile";
 import { Balloon } from "@/ui/Balloon";
 import { Stamp } from "@/ui/Stamp";
-import { BUTTON_PRIMARY, FIELD, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
+import { BUTTON_PRIMARY, BUTTON_QUIET, FIELD, GLASS, HEADLINE } from "@/ui/styles";
 
 const CODE_LENGTH = 6;
 const LABEL = "mb-1.5 block font-semibold";
@@ -217,7 +217,7 @@ export default function SignIn({ locale }: { locale: Locale }) {
           <button type="submit" disabled={busy !== null} className={`${SUBMIT} mt-4`}>
             {busy ? t.account[busy] : t.account.verify}
           </button>
-          <button type="button" disabled={busy !== null} onClick={startOver} className={`${TEXT_LINK} mx-auto mt-2 block min-h-11 cursor-pointer disabled:opacity-60`}>
+          <button type="button" disabled={busy !== null} onClick={startOver} className={`${BUTTON_QUIET} mt-2 w-full disabled:opacity-60`}>
             {t.account.otherEmail}
           </button>
         </form>
