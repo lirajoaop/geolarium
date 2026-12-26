@@ -170,7 +170,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
   return (
     <div
       ref={boardRef}
-      className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start max-split:data-keyboard:pb-(--keyboard-covered)"
+      className="grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start"
       data-keyboard={keyboard ? "" : undefined}
       style={
         keyboard
@@ -210,7 +210,11 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
             <BalloonLabel round={round} id={lastId} won={won} locale={locale} />
           </p>
         )}
-        <div className="mt-2 flex items-center gap-2 text-[0.8125rem] text-muted" aria-hidden="true">
+        {/* The last guess already names its temperature: with the keyboard up, the globe gets this room. */}
+        <div
+          className={`mt-2 flex items-center gap-2 text-[0.8125rem] text-muted ${lastId ? "max-split:in-data-keyboard:hidden" : ""}`}
+          aria-hidden="true"
+        >
           <span>{t.hotcold.legendCold}</span>
           <span className="h-2.5 flex-1 rounded-full" style={{ background: HEAT_GRADIENT }} />
           <span>{t.hotcold.legendHot}</span>
@@ -293,8 +297,12 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
   );
 }
 
-/** Height from the globe to the bottom of the field: the legend, the panel's edge and some air, plus the last guess once there is one. */
-const BELOW_GLOBE = { empty: "8.5rem", guessed: "11.5rem" };
+/**
+ * What the globe leaves for the rest above the keyboard: the legend, or the last guess once there is one,
+ * the panel's edge, the field, and the error line and the suggestions under it. With less room than that
+ * under the field, Chrome scrolls the page as the player types.
+ */
+const BELOW_GLOBE = { empty: "12.75rem", guessed: "14.25rem" };
 
 /** Under the balloon: how warm the guess was, the country, how far and which way to the answer; or the landing. */
 function BalloonLabel({ round, id, won, locale }: { round: BoardProps["round"]; id: string; won: boolean; locale: Locale }) {

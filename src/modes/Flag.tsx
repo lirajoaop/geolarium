@@ -144,7 +144,8 @@ export function FlagBoard({
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
 
   // On a phone the keyboard covers half the screen: shrink the flag so it still shows above the field,
-  // and glide to it once. 8.5rem is the count of chances, the gap, the panel's edge and the field below the flag, plus air.
+  // and glide to it once. 13.5rem is the count of chances, the gap, the panel's edge, the field, and the error line
+  // and the suggestions under it: with less room than that, Chrome scrolls the page as the player types.
   const boardRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboardRoom(boardRef);
@@ -153,7 +154,7 @@ export function FlagBoard({
   return (
     <div
       ref={boardRef}
-      className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start max-split:data-keyboard:pb-(--keyboard-covered)"
+      className="grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start"
       data-keyboard={keyboard ? "" : undefined}
       style={
         keyboard
@@ -162,7 +163,7 @@ export function FlagBoard({
       }
     >
       <div ref={stageRef} className="split:sticky split:top-4">
-        <figure className="relative mx-auto aspect-[4/3] w-full max-w-[30rem] overflow-hidden rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(9rem,calc((var(--keyboard-visible)-8.5rem)*4/3)))]">
+        <figure className="relative mx-auto aspect-[4/3] w-full max-w-[30rem] overflow-hidden rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(7rem,calc((var(--keyboard-visible)-13.5rem)*4/3)))]">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
           <img
             key={attempt}
