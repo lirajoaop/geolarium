@@ -7,7 +7,7 @@ import type { Locale } from "@/engine/types";
 import { ACCOUNTS_ENABLED, deleteAccount, signOut, useAccount, type Account, type Erasure } from "@/lib/account";
 import { useProgress } from "@/lib/store";
 import { Balloon } from "@/ui/Balloon";
-import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
+import { BUTTON_DANGER, BUTTON_DANGER_QUIET, BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE } from "@/ui/styles";
 
 /** How the atlas is doing on its way to the cloud. */
 type Trip = "local" | "ended" | "waiting" | "syncing" | "synced" | "offline" | "refused";
@@ -94,7 +94,7 @@ function DeleteAccount({ t }: { t: Content }) {
 
   if (!asking) {
     return (
-      <button type="button" onClick={() => setAsking(true)} className={`${TEXT_LINK} min-h-11 cursor-pointer`}>
+      <button type="button" onClick={() => setAsking(true)} className={BUTTON_DANGER_QUIET}>
         {t.account.delete}
       </button>
     );
@@ -104,7 +104,7 @@ function DeleteAccount({ t }: { t: Content }) {
     <div role="group" aria-label={t.account.delete} className="w-full border-t-[1.5px] border-line-strong pt-3">
       <p className="text-[0.9375rem]">{t.account.deleteWarning}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => void confirm()} disabled={busy} className={`${BUTTON_PRIMARY} disabled:opacity-60`}>
+        <button type="button" onClick={() => void confirm()} disabled={busy} className={`${BUTTON_DANGER} disabled:opacity-60`}>
           {busy ? t.account.deleting : t.account.deleteConfirm}
         </button>
         <button type="button" onClick={() => setAsking(false)} disabled={busy} className={BUTTON_QUIET}>
@@ -161,7 +161,7 @@ export default function AccountPanel({ locale }: { locale: Locale }) {
                     : t.account.waiting}
             </p>
             <p className="mt-1 text-[0.9375rem] break-words text-muted">{t.account.signedInAs(account.email)}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => void signOut()} className={BUTTON_QUIET}>
                 {t.account.signOut}
               </button>

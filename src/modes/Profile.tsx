@@ -111,7 +111,7 @@ export default function Profile({ locale }: { locale: Locale }) {
           <Nickname t={t} />
           {!empty && (
             <>
-              <p className={`mb-4 text-[1.0625rem] font-semibold ${inUse ? "text-verdete" : "text-muted"}`}>
+              <p className={`mt-2 mb-4 text-[1.0625rem] font-semibold ${inUse ? "text-verdete" : "text-muted"}`}>
                 {inUse ? titleName(t, inUse.title, gender) : t.profile.noTitle}
               </p>
               <LevelLine level={standing.level} t={t} />

@@ -108,7 +108,7 @@ function Manage({ group, rows, t, onChange, onLeave }: { group: Group; rows: Boa
   return (
     <details className="border-t border-line px-4 py-1 md:px-6">
       <summary className="flex min-h-11 w-fit cursor-pointer items-center font-semibold underline underline-offset-4">{g.manage}</summary>
-      <ul className="pb-3">
+      <ul className="grid justify-items-start gap-2 pt-1 pb-3">
         {group.owner && (
           <>
             <li>
