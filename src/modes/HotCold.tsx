@@ -44,10 +44,6 @@ const MAX_REVEAL_ZOOM = 5;
 /** Where the balloon hangs over the answer it did not find. */
 const REVEAL_ALTITUDE = 0.35;
 const NO_DOTS: never[] = [];
-/** Below the split breakpoint the intro folds away when the phone keyboard comes up. */
-const INTRO =
-  "mb-3 text-muted max-split:max-h-24 max-split:overflow-hidden max-split:[transition:max-height_320ms_cubic-bezier(0.2,0,0,1),opacity_200ms_ease,margin_320ms_cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:mb-0 max-split:in-data-keyboard:max-h-0 max-split:in-data-keyboard:opacity-0";
-
 /** Today's Hot/Cold challenge. */
 export default function HotCold({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
@@ -62,7 +58,6 @@ export default function HotCold({ locale }: { locale: Locale }) {
       onHint={hint}
       onGiveUp={surrender}
       notice={<RankedNotice locale={locale} mode="hotcold" round={round} serverChecked={serverChecked} />}
-      introInTip
       result={
         <ResultPanel
           locale={locale}
@@ -85,7 +80,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
 }
 
 /** One Hot/Cold round: the globe of guesses coloured by distance, the input and the ranked list. */
-export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, notice, result, introInTip }: BoardProps) {
+export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, notice, result }: BoardProps) {
   const t = CONTENT[locale];
   const [moveMessage, runMove] = useMoveMessage(t.guess);
   /** Whether the player has made a move since the page opened. */
@@ -238,8 +233,8 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
         <div className={`${GLASS} p-4 md:p-5`}>
           {!finished && (
             <>
-              {/* On a phone the page has the intro in a tip above the globe, to keep the globe and the field in view. */}
-              <p className={`${INTRO} ${introInTip ? "max-split:hidden" : ""}`}>{t.hotcold.intro}</p>
+              {/* On a phone the intro is in a tip above the globe, to keep the globe and the field in view. */}
+              <p className="mb-3 text-muted max-split:hidden">{t.hotcold.intro}</p>
               {notice}
               <GuessInput
                 locale={locale}

@@ -147,6 +147,8 @@ test("a long list of guesses folds on a phone once the round is over, and only t
     for (const [i, id] of wrong.entries()) {
       await send(page, id);
       await expect(rows).toHaveCount(i + 1);
+      // Both modes tell the way to go in words, beside an arrow drawn to the bearing.
+      await expect(rows.filter({ hasText: nameOf(id) })).toHaveText(new RegExp(`${t.hotcold.head} (${Object.values(t.compass).join("|")})$`));
     }
     await send(page, target);
     await expect(page.getByRole("heading", { name: t.result.won })).toBeVisible();
