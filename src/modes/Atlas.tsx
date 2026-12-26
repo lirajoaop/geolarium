@@ -230,20 +230,26 @@ export default function Atlas({ locale }: { locale: Locale }) {
     return last ? { lnglat: lngLat(getCountry(last)) } : null;
   }, [shown.unveil]);
 
-  // A new question comes into view, with the globe last: to find a country, it matters most.
-  useEffect(() => {
-    if (!opened) return;
-    const panel = panelRef.current;
-    panel?.focus({ preventScroll: true });
-    const inView = [panel, opened.kind === "find" ? globeRef.current : null];
-    for (const target of inView) target?.scrollIntoView({ block: "nearest" });
-  }, [opened]);
-
-  // The answer makes the panel taller: what to do next comes into view, with as much of the globe as fits.
   const answered = Boolean(play?.answer);
+  /** The last step brought into view: Next.js runs effects again when it shows a page it kept. */
+  const shownStep = useRef("");
   useEffect(() => {
-    if (answered) panelRef.current?.scrollIntoView({ block: "nearest" });
-  }, [answered]);
+    const panel = panelRef.current;
+    const step = opened ? `${opened.n}:${answered}` : "";
+    if (!opened || !panel || step === shownStep.current) return;
+    shownStep.current = step;
+    const view = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" });
+    // The last one matters most when they do not all fit: the globe to find a country, the way on after an answer.
+    view(panel);
+    if (answered) {
+      const next = panel.querySelector<HTMLButtonElement>("[data-next]");
+      next?.focus({ preventScroll: true });
+      view(next);
+    } else {
+      panel.focus({ preventScroll: true });
+      if (opened.kind === "find") view(globeRef.current);
+    }
+  }, [opened, answered]);
 
   function open(next: AtlasPlay) {
     setPlay(next);

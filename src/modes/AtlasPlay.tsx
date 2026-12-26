@@ -37,9 +37,6 @@ function stake(card: Card | undefined, today: number, t: Content): string {
   return t.atlasPlay.stakeDue(card.box);
 }
 
-/** Focus for the button that follows an answer: the atlas scrolls the whole panel into view itself. */
-const focusInPlace = (button: HTMLButtonElement | null) => button?.focus({ preventScroll: true });
-
 const PANEL = `${GLASS} p-4 md:p-5`;
 const CLOSE =
   "inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[1.5rem] leading-none text-muted hover:bg-paper-deep hover:text-ink";
@@ -168,7 +165,7 @@ export function FlagPanel({
             {play.answer.correct ? t.atlasPlay.right : t.atlasPlay.wrongFlag}
           </h3>
           <Outcome progress={progress} countryId={country.id} facet="flag" answer={play.answer} today={today} t={t} />
-          <button type="button" className={`${BUTTON_PRIMARY} mt-3`} ref={focusInPlace} onClick={onClose}>
+          <button type="button" className={`${BUTTON_PRIMARY} mt-3`} data-next="" onClick={onClose}>
             {t.atlasPlay.close}
           </button>
         </div>
@@ -209,7 +206,7 @@ export function FindPanel({
       <PanelHead title={missed ?? t.atlasPlay.findAsk(country.name[locale])} onClose={onClose} t={t} />
       {play.answer ? (
         <div aria-live="polite">
-          {/* Still announced when the title already shows it. */}
+          {/* For screen readers when the title already shows it. */}
           <h3 className={missed ? "sr-only" : "mt-2 font-display text-[1.375rem] font-semibold"}>{missed ?? t.atlasPlay.right}</h3>
           {!play.answer.correct && play.picked && (
             <p className="mt-1 text-muted">
@@ -218,7 +215,7 @@ export function FindPanel({
           )}
           <Outcome progress={progress} countryId={country.id} facet="location" answer={play.answer} today={today} t={t} />
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={BUTTON_PRIMARY} ref={focusInPlace} onClick={onNext}>
+            <button type="button" className={BUTTON_PRIMARY} data-next="" onClick={onNext}>
               {t.atlasPlay.nextFind}
             </button>
             <button type="button" className={BUTTON_QUIET} onClick={onClose}>

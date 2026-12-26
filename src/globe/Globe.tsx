@@ -956,6 +956,10 @@ export default function Globe({
       drag = null;
       if (pointers.size === 1) startDrag([...pointers.values()][0]);
     };
+    // The globe has handled the touch: the click that follows would land on whatever the answer put under the finger.
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       s.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, s.zoom * Math.exp(-e.deltaY * 0.002)));
@@ -967,12 +971,14 @@ export default function Globe({
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("pointercancel", onUp);
+    canvas.addEventListener("touchend", onTouchEnd, { passive: false });
     canvas.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onUp);
+      canvas.removeEventListener("touchend", onTouchEnd);
       canvas.removeEventListener("wheel", onWheel);
     };
   }, []);
