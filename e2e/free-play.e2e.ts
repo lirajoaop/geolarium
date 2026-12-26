@@ -74,8 +74,14 @@ test("the unlock notice stays once seen, and does not come back on another page"
   await expect(notice).toBeHidden();
 });
 
-/** Longer than the overtime actions ignore taps after a move, in ms. */
-const REST = 700;
+/**
+ * Waits until the overtime actions take taps again after a move: they ignore them
+ * for 600 ms, counted from when the phone has drawn it.
+ */
+const rested = (page: Page) =>
+  page.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 700)))),
+  );
 
 /** Phones as Android's keyboard leaves them: the page much shorter than the screen. */
 const TYPING = [
@@ -104,7 +110,7 @@ for (const mode of FREE_MODES) {
 
       // The hint shows by the field, which keeps the keyboard, and the page stays still.
       const note = page.getByRole("status").filter({ hasText: `${t.overtime.hints.region}: ` });
-      await page.waitForTimeout(REST);
+      await rested(page);
       await touch(hint);
       await expect(note).toBeInViewport({ ratio: 1 });
       await expect(field).toBeFocused();
@@ -117,7 +123,7 @@ for (const mode of FREE_MODES) {
       await expect(giveUp).toBeHidden();
       await field.fill("");
 
-      await page.waitForTimeout(REST);
+      await rested(page);
       await touch(giveUp);
       await expect(page.getByRole("heading", { name: t.result.lost })).toBeVisible();
       await expect(page.getByRole("button", { name: t.free.next })).toBeFocused();
@@ -188,7 +194,7 @@ test("a double tap in overtime costs one move at most, and never the round", asy
     await touchTwice(page.getByRole("option"));
     await expect(giveUp).toBeVisible();
     if (again) await expect(page.getByRole("alert").filter({ hasText: t.guess.repeated })).toBeVisible();
-    await page.waitForTimeout(REST);
+    await rested(page);
     expect(await round()).toMatchObject({ hints: 0, status: "playing" });
     await expect(field).toBeFocused();
   }
@@ -196,8 +202,10 @@ test("a double tap in overtime costs one move at most, and never the round", asy
   // One hint at a time, down to the last one, whose button stays in its place.
   for (let taken = 1; taken <= 5; taken++) {
     await touchTwice(hint, 0.9);
-    await page.waitForTimeout(REST);
-    expect(await round()).toMatchObject({ hints: Math.min(taken, 4), status: "playing" });
+    const once = { hints: Math.min(taken, 4), status: "playing" };
+    await expect.poll(round).toMatchObject(once);
+    await rested(page);
+    expect(await round()).toMatchObject(once);
     await expect(page.getByRole("status").filter({ hasText: `${t.overtime.hints.region}: ` })).toBeVisible();
   }
   await context.close();
