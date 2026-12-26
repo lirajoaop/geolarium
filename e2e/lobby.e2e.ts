@@ -24,10 +24,12 @@ test("the first challenge can be started from the first screen of a phone", asyn
       for (const [guesses, label] of [[0, play], [12, resume(12)]] as const) {
         await openLobby(page, ROUTES[locale].lobby, guesses);
         const button = page.getByRole("main").getByText(label, { exact: true }).first();
-        await expect(button).toBeVisible();
-        const { y, height } = (await button.boundingBox())!;
-        const menu = (await page.locator("nav").last().boundingBox())!;
-        expect(y + height, `${label} at ${viewport.width} px`).toBeLessThan(menu.y);
+        const menu = page.locator("nav").last();
+        // The button is drawn again once the browser reads the progress, so it may be gone while measured.
+        await expect(async () => {
+          const [box, menuBox] = [await button.boundingBox(), await menu.boundingBox()];
+          expect(box!.y + box!.height, `${label} at ${viewport.width} px`).toBeLessThan(menuBox!.y);
+        }).toPass();
       }
     }
     await context.close();
