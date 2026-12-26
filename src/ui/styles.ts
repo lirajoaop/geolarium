@@ -10,7 +10,9 @@ export const BUTTON_DANGER = `${BUTTON} mb-1 border-0 bg-danger text-on-danger s
 /** A text input beside its button. */
 export const FIELD =
   "min-h-12 min-w-0 flex-1 appearance-none rounded-full border-[1.5px] border-line-strong bg-panel px-4 text-[1.0625rem] text-ink focus:border-ink min-[22rem]:px-5";
-export const TEXT_LINK = "font-semibold text-verdete underline-offset-3";
+/** A link in the text; the ::after makes it as tall as a finger needs without moving the lines around it. */
+export const TEXT_LINK =
+  "relative font-semibold text-verdete underline-offset-3 after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']";
 
 /** Call to action of a lobby card, which is a link itself. */
 export const CARD_CTA =

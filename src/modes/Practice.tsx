@@ -247,7 +247,7 @@ export default function Practice({ locale }: { locale: Locale }) {
 
         <p className="px-1 text-[0.9375rem] text-muted">
           {t.practice.freeNote}{" "}
-          <Link href={ROUTES[locale].free} className={TEXT_LINK}>
+          <Link href={ROUTES[locale].free} className={`${TEXT_LINK} inline-block`}>
             {t.practice.free}
           </Link>
         </p>
