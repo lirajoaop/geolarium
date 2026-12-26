@@ -203,18 +203,19 @@ export function Confirm<T>({
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={busy}
+          // Not `disabled`, which would drop the focus and leave the keyboard nowhere if the request fails.
+          aria-disabled={busy || undefined}
           onClick={() =>
             void run(action, (answer) => {
               setAsking(false);
               onDone(answer);
             })
           }
-          className={`${BUTTON_DANGER} whitespace-nowrap disabled:opacity-60`}
+          className={`${BUTTON_DANGER} whitespace-nowrap aria-disabled:opacity-60`}
         >
           {busy ? t.groups.working : confirm}
         </button>
-        <button type="button" disabled={busy} onClick={() => setAsking(false)} className={BUTTON_QUIET}>
+        <button type="button" aria-disabled={busy || undefined} onClick={() => !busy && setAsking(false)} className={BUTTON_QUIET}>
           {t.groups.cancel}
         </button>
       </div>

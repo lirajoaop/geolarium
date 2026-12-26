@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { use, useRef } from "react";
+import { use, useEffect, useEffectEvent, useRef } from "react";
 import { browser } from "react-dom";
 import { CONTENT, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
@@ -28,10 +28,19 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
   const outdated = data && chosen !== data.chosenBefore && !data.groups.some(({ id }) => id === chosen);
 
   const emptyHeading = useRef<HTMLHeadingElement>(null);
-  const retryFocus = useFocusAfter(Boolean(data && !outdated && !failure), () => {
+  function land() {
     if (board.current) board.current.focus();
     else emptyHeading.current?.focus({ preventScroll: true });
-  });
+  }
+  const retryFocus = useFocusAfter(Boolean(data && !outdated && !failure), land);
+  /** The player has just left a group, and the button they pressed went with it. */
+  const left = useRef(false);
+  const landAfterLeaving = useEffectEvent(land);
+  useEffect(() => {
+    if (!left.current) return;
+    left.current = false;
+    landAfterLeaving();
+  }, [data]);
 
   const show = (groups: Group[]) => replace({ groups, chosenBefore: chosenGroup() });
   function entered(group: Group) {
@@ -102,7 +111,10 @@ function MyGroups({ locale, t }: { locale: Locale; t: Content }) {
         group={shown}
         listFailure={failure}
         onChange={(group) => show(groups.map((one) => (one.id === group.id ? group : one)))}
-        onLeave={() => show(groups.filter((one) => one !== shown))}
+        onLeave={() => {
+          left.current = true;
+          show(groups.filter((one) => one !== shown));
+        }}
         onGone={reload}
       />
       <details className={`${GLASS} px-4 py-1 md:px-6`}>

@@ -131,6 +131,7 @@ test("whoever runs the group removes a member, and the old invite stops working"
   await expect(ana.getByText(g.removeWarning("Bia Souza"))).toBeVisible();
   await ana.getByRole("button", { name: g.removeConfirm, exact: true }).click();
   await expect(row(ana, "Vizinhos", "Bia Souza")).toHaveCount(0);
+  await expect(ana.getByRole("heading", { name: "Vizinhos", exact: true })).toBeFocused();
   await expect(ana.getByText(code)).toHaveCount(0);
 
   // The invite was open when its code was replaced: coming back to it says so.
@@ -152,7 +153,7 @@ test("whoever runs the group removes a member, and the old invite stops working"
   await ana.getByRole("button", { name: g.leave }).click();
   await expect(ana.getByText(g.leaveLast)).toBeVisible();
   await ana.getByRole("button", { name: g.leaveConfirm, exact: true }).click();
-  await expect(ana.getByRole("heading", { name: g.emptyTitle })).toBeVisible();
+  await expect(ana.getByRole("heading", { name: g.emptyTitle })).toBeFocused();
 });
 
 test("an invite opened signed out is waiting after the sign-in", async ({ page, browser, player, friend }) => {
