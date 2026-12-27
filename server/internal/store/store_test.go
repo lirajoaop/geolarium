@@ -112,7 +112,7 @@ func (c *trips) Read(b []byte) (int, error) {
 }
 
 // The service and the database are far apart, so each round trip of a guess is time the player waits.
-func TestAGuessTakesTwoRoundTrips(t *testing.T) {
+func TestAGuessTakesOneRoundTrip(t *testing.T) {
 	var count atomic.Int32
 	s, _, user := openVia(t, func(ctx context.Context, network, addr string) (net.Conn, error) {
 		conn, err := (&net.Dialer{}).DialContext(ctx, network, addr)
@@ -142,16 +142,31 @@ func TestAGuessTakesTwoRoundTrips(t *testing.T) {
 
 	// Players pause between guesses for longer than the pool trusts an idle connection.
 	time.Sleep(1100 * time.Millisecond)
-	count.Store(0)
-	guess(90011, "CHL", daily.Playing)
-	if n := count.Load(); n != 2 {
-		t.Errorf("a guess took %d round trips, want 2", n)
+	tripsOf := func(what string, want int32, move func()) {
+		t.Helper()
+		count.Store(0)
+		move()
+		if n := count.Load(); n != want {
+			t.Errorf("%s took %d round trips, want %d", what, n, want)
+		}
 	}
-	count.Store(0)
-	guess(90011, "BRA", daily.Won)
-	if n := count.Load(); n != 2 {
-		t.Errorf("the guess that ends the round took %d round trips, want 2", n)
+	tripsOf("a guess", 1, func() { guess(90011, "CHL", daily.Playing) })
+	tripsOf("the guess that ends the round", 1, func() { guess(90011, "BRA", daily.Won) })
+
+	if _, _, err := s.Play(ctx, user, daily.HotCold, 90011); err != nil {
+		t.Fatal(err)
 	}
+	tripsOf("the first guess of a round looked at before", 1, func() {
+		if _, err := s.Update(ctx, user, daily.HotCold, 90011, "BRA", guessing("ARG")); err != nil {
+			t.Fatal(err)
+		}
+	})
+	s.plays.forget(playKey{user, daily.HotCold, 90011})
+	tripsOf("a guess on a round not remembered", 2, func() {
+		if _, err := s.Update(ctx, user, daily.HotCold, 90011, "BRA", guessing("CHL")); err != nil {
+			t.Fatal(err)
+		}
+	})
 }
 
 func TestAGuessSurvivesALostConnection(t *testing.T) {
