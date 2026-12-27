@@ -39,14 +39,18 @@ const pt = {
     hotcold: {
       name: "Quente ou frio",
       blurb: "Chute países e o globo diz se você está esquentando. Doze palpites, depois prorrogação.",
+      /** On phones, where space is short. */
+      blurbShort: "Quanto mais perto o palpite, mais quente.",
     },
     flag: {
       name: "Bandeira",
       blurb: "A bandeira aparece aos poucos: um pedaço a cada erro, seis chances antes da prorrogação.",
+      blurbShort: "Cada erro revela mais um pedaço.",
     },
   },
   card: {
     play: "Jogar o desafio de hoje",
+    playShort: "Jogar",
     resume: (n: number) => `Continuar · ${n} ${n === 1 ? "palpite" : "palpites"}`,
     won: (n: number) => `Resolvido em ${n} ${n === 1 ? "palpite" : "palpites"}`,
     lost: "Não foi hoje. Veja a ficha do país",
@@ -541,14 +545,17 @@ const en: Content = {
     hotcold: {
       name: "Hot or cold",
       blurb: "Guess countries and the globe tells you when you're getting warmer. Twelve guesses, then overtime.",
+      blurbShort: "The closer the guess, the hotter it gets.",
     },
     flag: {
       name: "Flag",
       blurb: "The flag shows up bit by bit: one more piece per miss, six chances before overtime.",
+      blurbShort: "Each miss reveals another piece.",
     },
   },
   card: {
     play: "Play today's challenge",
+    playShort: "Play",
     resume: (n) => `Continue · ${n} ${n === 1 ? "guess" : "guesses"}`,
     won: (n) => `Solved in ${n} ${n === 1 ? "guess" : "guesses"}`,
     lost: "Not today. See the country sheet",

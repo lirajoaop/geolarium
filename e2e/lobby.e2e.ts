@@ -20,8 +20,8 @@ test("the first challenge can be started from the first screen of a phone", asyn
     const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     for (const locale of ["pt", "en"] as const) {
-      const { play, resume } = CONTENT[locale].card;
-      for (const [guesses, label] of [[0, play], [12, resume(12)]] as const) {
+      const { playShort, resume } = CONTENT[locale].card;
+      for (const [guesses, label] of [[0, playShort], [12, resume(12)]] as const) {
         await openLobby(page, ROUTES[locale].lobby, guesses);
         const button = page.getByRole("main").getByText(label, { exact: true }).first();
         const menu = page.locator("nav").last();
@@ -40,8 +40,8 @@ test("the cards of the modes keep their shape, with the button on one line", asy
   for (const width of [320, 375, 412, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     for (const locale of ["pt", "en"] as const) {
-      const { play, resume } = CONTENT[locale].card;
-      for (const [guesses, label] of [[0, play], [12, resume(12)]] as const) {
+      const { play, playShort, resume } = CONTENT[locale].card;
+      for (const [guesses, label] of [[0, width < 768 ? playShort : play], [12, resume(12)]] as const) {
         await openLobby(page, ROUTES[locale].lobby, guesses);
         const buttons = page.getByRole("main").getByText(label, { exact: true });
         await expect(buttons).toHaveCount(2);

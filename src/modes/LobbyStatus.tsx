@@ -34,17 +34,28 @@ export function TodayLine({ locale }: { locale: Locale }) {
   return <>{CONTENT[locale].today(challengeNumber(day), date)}</>;
 }
 
+/** Starts today's round of a mode; a shorter label on phones. */
+export function PlayButton({ locale }: { locale: Locale }) {
+  const t = CONTENT[locale].card;
+  return (
+    <span className={CARD_CTA}>
+      <span className="md:hidden">{t.playShort}</span>
+      <span className="max-md:hidden">{t.play}</span>
+    </span>
+  );
+}
+
 /** The call to action of a mode card, which reflects today's round. */
 export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMode }) {
   use(browser(BROWSER_ONLY));
   const t = CONTENT[locale].card;
   const day = useToday();
   const progress = useProgress();
-  if (!progress) return <span className={CARD_CTA}>{t.play}</span>;
+  if (!progress) return <PlayButton locale={locale} />;
   const round = progress.daily[mode][day];
   const stats = modeStats(progress, mode);
   const cta = !round || round.guesses.length === 0
-    ? t.play
+    ? null
     : round.status === "won"
       ? t.won(round.guesses.length)
       : round.status === "lost"
@@ -53,12 +64,17 @@ export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMod
   const over = round && round.status !== "playing";
   return (
     <>
-      <span className={`${over ? `${CARD_FACT} text-[1.125rem]` : CARD_CTA} ${round?.status === "won" ? "before:content-['✓_']" : ""}`}>{cta}</span>
-      <span className="text-[0.875rem] text-muted">{t.stats(stats.won, stats.played)}</span>
+      {cta === null ? (
+        <PlayButton locale={locale} />
+      ) : (
+        <span className={`${over ? `${CARD_FACT} text-[1.125rem]` : CARD_CTA} ${round?.status === "won" ? "before:content-['✓_']" : ""}`}>{cta}</span>
+      )}
+      <span className={`text-[0.875rem] text-muted ${stats.played ? "" : "max-md:hidden"}`}>{t.stats(stats.won, stats.played)}</span>
     </>
   );
 }
 
+/** The streak. Before the first win, phones leave it out. */
 export function StreakBox({ locale }: { locale: Locale }) {
   use(browser(BROWSER_ONLY));
   const t = CONTENT[locale].streak;
@@ -70,7 +86,7 @@ export function StreakBox({ locale }: { locale: Locale }) {
   const perfect = currentStreak(progress, PLAYABLE, day, "perfect");
   return (
     <section
-      className={`${GLASS} grid grid-cols-[1fr_auto] items-center gap-x-4 p-5`}
+      className={`${GLASS} grid grid-cols-[1fr_auto] items-center gap-x-4 p-5 ${best === 0 ? "max-md:hidden" : ""}`}
       aria-labelledby="streak-title"
     >
       <h2 id="streak-title" className="text-[1.25rem] font-semibold">{t.title}</h2>
