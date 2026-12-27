@@ -13,6 +13,7 @@ import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
+import { useHeight } from "@/lib/use-height";
 import { useKeyboardAlign, useKeyboardRoom, useMomentAlign } from "@/lib/use-keyboard-room";
 import { clueFor, headingFor, roundKm } from "@/lib/clues";
 import { countryByNumeric, getCountry, lngLat, zoomToFit } from "@/lib/game-data";
@@ -21,7 +22,7 @@ import { GuessInput } from "@/ui/GuessInput";
 import { GuessList } from "@/ui/GuessList";
 import { GuessRow } from "@/ui/GuessRow";
 import { HeadingArrow } from "@/ui/HeadingArrow";
-import { OvertimePanel, overtimeOnPhone } from "@/ui/OvertimePanel";
+import { OvertimeHints, OvertimePanel, overtimeOnPhone } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
 import type { GlobeArrow, GlobeBalloon, GlobePin } from "@/globe/Globe";
 import { BUTTON_QUIET, GLASS, GROUP_TITLE } from "@/ui/styles";
@@ -167,6 +168,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
   const stageRef = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboardRoom(boardRef);
   const keyboardUp = keyboard !== null;
+  const [hintsRef, hintsHeight] = useHeight();
   // Glide to the globe once, as the keyboard comes up; the globe shrinks in CSS meanwhile.
   useKeyboardAlign(stageRef, keyboardUp);
   // The end of the round shows from the top of the stage; one that ended before, or on another device, leaves the page alone.
@@ -178,13 +180,14 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
       className="grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start"
       data-keyboard={keyboard ? "" : undefined}
       style={
-        keyboard
-          ? ({
-              "--keyboard-visible": `${keyboard.visible}px`,
-              "--keyboard-covered": `${keyboard.covered}px`,
-              "--below-globe": lastId ? BELOW_GLOBE.guessed : BELOW_GLOBE.empty,
-            } as React.CSSProperties)
-          : undefined
+        {
+          "--hints": `${hintsHeight}px`,
+          ...(keyboard && {
+            "--keyboard-visible": `${keyboard.visible}px`,
+            "--keyboard-covered": `${keyboard.covered}px`,
+            "--below-globe": lastId ? BELOW_GLOBE.guessed : BELOW_GLOBE.empty,
+          }),
+        } as React.CSSProperties
       }
     >
       <div ref={stageRef} className="split:sticky split:top-4">
@@ -236,6 +239,9 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
               {/* On a phone the intro is in a tip above the globe, to keep the globe and the field in view. */}
               <p className="mb-3 text-muted max-split:hidden">{t.hotcold.intro}</p>
               {notice}
+              {overtime && (
+                <OvertimeHints ref={hintsRef} round={round} target={target} facts={round.hintFacts} locale={locale} t={t.overtime} />
+              )}
               <GuessInput
                 locale={locale}
                 t={t.guess}
@@ -250,9 +256,6 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
                         ...overtimeOnPhone({
                           round,
                           limit,
-                          target,
-                          facts: round.hintFacts,
-                          locale,
                           t: t.overtime,
                           onHint: () => run(onHint),
                           onGiveUp: () => run(onGiveUp),

@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { regionName, type Content } from "@/content";
 import { canTakeHint, hintsTaken, type Hint } from "@/engine/overtime";
 import type { HintFact, Round } from "@/engine/round";
@@ -62,12 +63,33 @@ const hintsShown = ({ round, target, facts, locale, t }: Shown) =>
 
 const PHONE_ACTION = `${BUTTON_QUIET} flex-1 px-3! whitespace-nowrap aria-disabled:cursor-default aria-disabled:opacity-50`;
 
-/** On a phone, the next hint and giving up sit right under the field, above the keyboard, with the latest hints. */
-export function overtimeOnPhone({ onHint, onGiveUp, ...shown }: Shown & Pick<Props, "limit" | "onHint" | "onGiveUp">) {
-  const { round, limit, t } = shown;
+/**
+ * On a phone, the hints taken, in full, above the field. With the keyboard up only the latest one shows.
+ * The board gives this height (`ref`) up from the picture, as --hints, so the field stays where it is.
+ */
+export function OvertimeHints({ ref, ...shown }: Shown & { ref: Ref<HTMLDivElement> }) {
+  const hints = hintsShown(shown);
+  return (
+    // Always there and read one addition at a time: a screen reader says only the new hint.
+    <div ref={ref} role="status" aria-atomic="false" className="split:hidden">
+      {hints.length > 0 && (
+        <dl className="flex flex-wrap gap-x-5 gap-y-1 pb-4 in-data-keyboard:pb-2 text-[0.9375rem] leading-snug">
+          {hints.map(({ hint, label, value }) => (
+            <div key={hint} className="in-data-keyboard:not-last:sr-only">
+              <dt className="inline text-muted">{label}: </dt>
+              <dd className="inline font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+/** On a phone, the next hint and giving up sit right under the field, above the keyboard. */
+export function overtimeOnPhone({ round, limit, t, onHint, onGiveUp }: Pick<Props, "round" | "limit" | "t" | "onHint" | "onGiveUp">) {
   const more = canTakeHint(round, limit);
   return {
-    notes: hintsShown(shown).reverse().map(({ label, value }) => `${label}: ${value}`),
     actions: (
       <div className="flex gap-2">
         {/* It stays after the last hint: giving up would move under the finger. */}
@@ -82,7 +104,7 @@ export function overtimeOnPhone({ onHint, onGiveUp, ...shown }: Shown & Pick<Pro
   };
 }
 
-/** Past the guess limit: the hints taken so far and, beside the stage, the next hint and giving up. */
+/** Past the guess limit: what that means and, beside the stage, the hints taken so far, the next one and giving up. */
 export function OvertimePanel({ round, limit, target, facts, locale, t, giveUpLabel, onHint, onGiveUp }: Props) {
   const hints = hintsShown({ round, target, facts, locale, t });
   return (
@@ -95,7 +117,7 @@ export function OvertimePanel({ round, limit, target, facts, locale, t, giveUpLa
       </h2>
       <p className="mt-1 text-[0.9375rem] text-muted">{t.body(limit)}</p>
       {hints.length > 0 && (
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.9375rem]">
+        <dl className="mt-3 grid max-split:hidden grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.9375rem]">
           {hints.map(({ hint, label, value }) => (
             <div key={hint} className="contents">
               <dt className="font-bold">{label}</dt>

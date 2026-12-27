@@ -15,8 +15,8 @@ type Props = {
   autoFocus?: boolean;
   /** What sits under the field; the suggestions take its place, in one row, on wide screens too. */
   under?: ReactNode;
-  /** Below the split breakpoint: actions that take turns with the suggestions under the field, why the last one failed, and what to read in that line when nothing did, the latest first. */
-  phone?: { actions: ReactNode; error: string | null; notes: string[] } | null;
+  /** Below the split breakpoint: actions that take turns with the suggestions under the field, and why the last one failed. */
+  phone?: { actions: ReactNode; error: string | null } | null;
   /** The answer was right: the field keeps the focus, so the phone keyboard stays up, and submitting moves on. */
   done?: { answer: string; status: ReactNode; next: string; onNext: () => void } | null;
 };
@@ -46,8 +46,11 @@ const ROW = "flex gap-2 overflow-x-auto [scrollbar-width:none]";
 const ROW_OPTION =
   "flex min-h-12 flex-none cursor-pointer items-center rounded-full border-[1.5px] border-line-strong bg-panel px-4 font-semibold whitespace-nowrap hover:bg-verdete-soft aria-selected:border-ink aria-selected:bg-verdete-soft";
 /** The same row on a phone; beside the stage, a list that opens over the page. */
-const LIST = `${ROW} mt-1 mb-3 split:absolute split:inset-x-0 split:top-[3.5rem] split:z-10 split:my-0 split:flex-col split:gap-0 split:rounded-[1.25rem] split:border split:border-line-strong split:bg-panel split:p-1.5 split:shadow-[0_10px_30px_rgb(14_26_25/0.18)]`;
+const LIST = `${ROW} mb-3 split:absolute split:inset-x-0 split:top-[3.5rem] split:z-10 split:my-0 split:flex-col split:gap-0 split:rounded-[1.25rem] split:border split:border-line-strong split:bg-panel split:p-1.5 split:shadow-[0_10px_30px_rgb(14_26_25/0.18)]`;
 const LIST_OPTION = `${ROW_OPTION} split:rounded-[0.875rem] split:border-0 split:bg-transparent split:p-3 split:font-normal split:whitespace-normal split:hover:bg-verdete-soft split:aria-selected:bg-verdete-soft`;
+
+/** With actions under the field, the line for errors takes no room while it is empty; this is the gap left, tighter above the keyboard of a small phone. */
+const PHONE_GAP = "mt-3 max-split:[@media(max-height:22rem)]:mt-1";
 
 /** A combobox that matches names in both languages, accents and nicknames. */
 export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }: Props) {
@@ -118,11 +121,8 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }
     setError(null);
   }
 
-  const problem = error ?? phone?.error ?? null;
-  const noted = !done && !problem && Boolean(phone?.notes.length);
-
   const list = (
-    <ul id={`${id}-list`} role="listbox" aria-label={t.suggestions} hidden={!open} className={inRow ? ROW : LIST}>
+    <ul id={`${id}-list`} role="listbox" aria-label={t.suggestions} hidden={!open} className={inRow ? ROW : `${LIST} ${phone ? PHONE_GAP : "mt-1"}`}>
       {suggestions.map((country, i) => (
         <li
           key={country.id}
@@ -187,26 +187,11 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }
       </div>
       <p
         id={`${id}-error`}
-        className={`mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold ${done ? "text-verdete" : "text-error"} ${noted ? "max-split:hidden" : ""}`}
+        className={`mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold ${done ? "text-verdete" : "text-error"} ${phone ? "max-split:empty:hidden" : ""}`}
         role="alert"
       >
         {done ? done.status : (error ?? (phone?.error && <span className="split:hidden">{phone.error}</span>))}
       </p>
-      {phone && (
-        // Always there and read one addition at a time: a screen reader says only the new note.
-        <p
-          className={noted ? "mt-1 min-h-[1.5em] truncate text-[0.9375rem] font-semibold split:hidden" : "sr-only split:hidden"}
-          role="status"
-          aria-atomic="false"
-        >
-          {phone.notes.map((note, i) => (
-            <span key={note}>
-              {i > 0 && <span aria-hidden="true"> · </span>}
-              {note}
-            </span>
-          ))}
-        </p>
-      )}
       {inRow ? (
         <div className="mt-1 min-h-12">
           {list}
@@ -216,7 +201,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }
         <>
           {list}
           {!open && phone && (
-            <div className="mt-1 mb-3 min-h-12 split:hidden" onMouseDown={(e) => e.preventDefault()} onClickCapture={onAction}>
+            <div className={`${PHONE_GAP} mb-3 min-h-12 split:hidden`} onMouseDown={(e) => e.preventDefault()} onClickCapture={onAction}>
               {phone.actions}
             </div>
           )}
