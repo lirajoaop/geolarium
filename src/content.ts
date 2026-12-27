@@ -34,29 +34,27 @@ const pt = {
   menu: { label: "Menu principal", lobby: "Início", atlas: "Atlas", practice: "Treino", profile: "Perfil" },
   hero: "Ache o país escondido",
   today: (n: number, date: string) => `Desafio nº ${n} · ${date}`,
-  dayTurns: "O desafio muda à meia-noite de Brasília.",
   modes: {
     hotcold: {
       name: "Quente ou frio",
-      blurb: "Chute países e o globo diz se você está esquentando. Doze palpites, depois prorrogação.",
+      blurb: "Quanto mais perto o palpite, mais quente.",
     },
     flag: {
       name: "Bandeira",
-      blurb: "A bandeira aparece aos poucos: um pedaço a cada erro, seis chances antes da prorrogação.",
+      blurb: "Cada erro revela mais um pedaço.",
     },
   },
   card: {
-    play: "Jogar o desafio de hoje",
+    play: "Jogar",
     resume: (n: number) => `Continuar · ${n} ${n === 1 ? "palpite" : "palpites"}`,
     won: (n: number) => `Resolvido em ${n} ${n === 1 ? "palpite" : "palpites"}`,
     lost: "Não foi hoje. Veja a ficha do país",
-    stats: (won: number, played: number) => (played ? `${won} de ${played} vencidos` : "Nenhum jogado ainda"),
+    stats: (won: number, played: number) => `${won} de ${played} vencidos`,
   },
   streak: {
     title: "Sequência",
     days: (n: number) => (n === 1 ? "1 dia" : `${n} dias`),
     best: (n: number) => `Recorde: ${n === 1 ? "1 dia" : `${n} dias`}`,
-    empty: "Vença um desafio para começar sua sequência.",
     perfect: (n: number) => `Perfeita: ${n === 1 ? "1 dia" : `${n} dias`} dentro do limite`,
   },
   stats: {
@@ -191,7 +189,6 @@ const pt = {
   facets: { flag: "Bandeira", location: "Localização" } as Record<Facet, string>,
   atlas: {
     name: "Seu atlas",
-    blurb: "O globo do que você já domina, categoria por categoria.",
     intro:
       "Cada país tem duas categorias: bandeira e localização. A cor acompanha a caixa de cada uma no treino e ganha força a cada acerto; na caixa 4, a categoria está dominada.",
     all: "Tudo",
@@ -252,7 +249,6 @@ const pt = {
   },
   practice: {
     name: "Treino",
-    blurb: "O que você errou volta no dia certo, até ficar na memória.",
     intro: "Revisões do dia, das caixas mais baixas para as mais altas. Acertar sobe a caixa; errar volta para a caixa 1.",
     progress: (done: number, total: number) => `${done} de ${total}`,
     ask: { flag: "Que país tem esta bandeira?", location: "Que país está marcado no globo?" } as Record<Facet, string>,
@@ -293,7 +289,6 @@ const pt = {
   },
   profile: {
     name: "Perfil",
-    blurb: "Seu apelido, nível, títulos e estatísticas.",
     nickname: "Apelido",
     chooseNickname: "Escolher apelido",
     editNickname: "Editar apelido",
@@ -536,29 +531,27 @@ const en: Content = {
   menu: { label: "Main menu", lobby: "Home", atlas: "Atlas", practice: "Practice", profile: "Profile" },
   hero: "Find the hidden country",
   today: (n, date) => `Challenge #${n} · ${date}`,
-  dayTurns: "The challenge changes at midnight, Brasília time.",
   modes: {
     hotcold: {
       name: "Hot or cold",
-      blurb: "Guess countries and the globe tells you when you're getting warmer. Twelve guesses, then overtime.",
+      blurb: "The closer the guess, the hotter it gets.",
     },
     flag: {
       name: "Flag",
-      blurb: "The flag shows up bit by bit: one more piece per miss, six chances before overtime.",
+      blurb: "Each miss reveals another piece.",
     },
   },
   card: {
-    play: "Play today's challenge",
+    play: "Play",
     resume: (n) => `Continue · ${n} ${n === 1 ? "guess" : "guesses"}`,
     won: (n) => `Solved in ${n} ${n === 1 ? "guess" : "guesses"}`,
     lost: "Not today. See the country sheet",
-    stats: (won, played) => (played ? `${won} of ${played} won` : "None played yet"),
+    stats: (won, played) => `${won} of ${played} won`,
   },
   streak: {
     title: "Streak",
     days: (n) => (n === 1 ? "1 day" : `${n} days`),
     best: (n) => `Best: ${n === 1 ? "1 day" : `${n} days`}`,
-    empty: "Win a challenge to start your streak.",
     perfect: (n) => `Perfect: ${n === 1 ? "1 day" : `${n} days`} within the limit`,
   },
   stats: {
@@ -692,7 +685,6 @@ const en: Content = {
   facets: { flag: "Flag", location: "Location" },
   atlas: {
     name: "Your atlas",
-    blurb: "The globe of what you've mastered, one category at a time.",
     intro:
       "Each country has two categories: flag and location. The colour follows each one's practice box and grows stronger with every right answer; at box 4, the category is mastered.",
     all: "All",
@@ -753,7 +745,6 @@ const en: Content = {
   },
   practice: {
     name: "Practice",
-    blurb: "What you miss comes back on the right day, until it sticks.",
     intro: "Today's reviews, lowest box first. A right answer moves the card up a box; a miss sends it back to box 1.",
     progress: (done, total) => `${done} of ${total}`,
     ask: { flag: "Which country flies this flag?", location: "Which country is marked on the globe?" } as Record<Facet, string>,
@@ -794,7 +785,6 @@ const en: Content = {
   },
   profile: {
     name: "Profile",
-    blurb: "Your nickname, level, titles and stats.",
     nickname: "Nickname",
     chooseNickname: "Choose a nickname",
     editNickname: "Edit nickname",

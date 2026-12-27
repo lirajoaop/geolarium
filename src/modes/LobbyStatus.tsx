@@ -54,19 +54,21 @@ export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMod
   return (
     <>
       <span className={`${over ? `${CARD_FACT} text-[1.125rem]` : CARD_CTA} ${round?.status === "won" ? "before:content-['✓_']" : ""}`}>{cta}</span>
-      <span className="text-[0.875rem] text-muted">{t.stats(stats.won, stats.played)}</span>
+      {stats.played > 0 && <span className="text-[0.875rem] text-muted">{t.stats(stats.won, stats.played)}</span>}
     </>
   );
 }
 
+/** The streak, once there is a win to count. */
 export function StreakBox({ locale }: { locale: Locale }) {
   use(browser(BROWSER_ONLY));
   const t = CONTENT[locale].streak;
   const day = useToday();
   const progress = useProgress();
   if (!progress) return null;
-  const current = currentStreak(progress, PLAYABLE, day);
   const best = bestStreak(progress, PLAYABLE);
+  if (best === 0) return null;
+  const current = currentStreak(progress, PLAYABLE, day);
   const perfect = currentStreak(progress, PLAYABLE, day, "perfect");
   return (
     <section
@@ -74,15 +76,9 @@ export function StreakBox({ locale }: { locale: Locale }) {
       aria-labelledby="streak-title"
     >
       <h2 id="streak-title" className="text-[1.25rem] font-semibold">{t.title}</h2>
-      {best === 0 ? (
-        <p className="col-span-full text-[0.9375rem] text-muted">{t.empty}</p>
-      ) : (
-        <>
-          <p className="col-start-2 row-span-2 row-start-1 text-right font-display text-[2.5rem] leading-none font-semibold tracking-[-0.035em]">{t.days(current)}</p>
-          <p className="text-[0.9375rem] text-muted">{t.best(best)}</p>
-          <p className="text-[0.9375rem] text-muted">{t.perfect(perfect)}</p>
-        </>
-      )}
+      <p className="col-start-2 row-span-2 row-start-1 text-right font-display text-[2.5rem] leading-none font-semibold tracking-[-0.035em]">{t.days(current)}</p>
+      <p className="text-[0.9375rem] text-muted">{t.best(best)}</p>
+      <p className="text-[0.9375rem] text-muted">{t.perfect(perfect)}</p>
     </section>
   );
 }

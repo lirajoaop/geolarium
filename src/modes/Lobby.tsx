@@ -89,8 +89,7 @@ export function Lobby({ locale }: { locale: Locale }) {
         </div>
         <div>
           <h1 className={`${HEADLINE} max-w-[12ch] text-[length:clamp(1.875rem,9vw,2.5rem)] leading-[0.98] md:text-[length:clamp(2.5rem,11vw,5rem)]`}>{t.hero}</h1>
-          <p className="mt-2 max-w-[26rem] max-[22rem]:sr-only md:mt-3 md:text-[1.125rem]">{t.tagline}</p>
-          <p className={`${TODAY} max-md:hidden`}>
+          <p className={`${TODAY} md:mt-3 max-md:hidden`}>
             <Suspense fallback={<span>&nbsp;</span>}>
               <TodayLine locale={locale} />
             </Suspense>
@@ -132,8 +131,6 @@ export function Lobby({ locale }: { locale: Locale }) {
               <PersonalArt page={page} />
               <span className={CARD_TEXT}>
                 <span className={CARD_TITLE}>{t[page].name}</span>
-                {/* The line of progress below says enough on a phone. */}
-                <span className={`${CARD_BLURB} max-sm:sr-only`}>{t[page].blurb}</span>
                 <Suspense fallback={null}>
                   {page === "profile" ? <ProfileStatus locale={locale} /> : <PersonalStatus locale={locale} page={page} />}
                 </Suspense>
@@ -154,7 +151,6 @@ export function Lobby({ locale }: { locale: Locale }) {
           <StreakBox locale={locale} />
         </Suspense>
       </div>
-      <p className="mt-4 text-[0.875rem] text-muted">{t.dayTurns}</p>
     </div>
   );
 }
