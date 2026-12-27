@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
 import type { DailyMode } from "@/engine/types";
-import { answerOf, misses, nameOf, today, touch } from "./challenge";
+import { answerOf, misses, nameOf, send, today, touch } from "./challenge";
 
 const t = CONTENT.pt;
 
@@ -51,6 +51,9 @@ for (const mode of ["hotcold", "flag"] satisfies DailyMode[]) {
       await expect(page.locator("main figure, main canvas").first()).toBeVisible();
       await field.tap();
       await expectFits(page, "keyboard up");
+      // It all fits before the page stops gliding to the picture, 8 px from the top.
+      const picture = page.locator("main figure, main canvas").first();
+      await expect.poll(async () => Math.abs((await picture.boundingBox())!.y - 8)).toBeLessThanOrEqual(2);
       const top = await scrolled();
 
       // Typed key by key: Chrome only scrolls to the field for real typing.
@@ -75,3 +78,24 @@ for (const mode of ["hotcold", "flag"] satisfies DailyMode[]) {
     });
   }
 }
+
+test("on a wide touch screen the page does not move by itself with the keyboard up", async ({ browser }) => {
+  const [first, second, third] = misses(await answerOf("hotcold", today()), 3);
+  const context = await browser.newContext({ viewport: { width: 1024, height: 380 }, screen: { width: 1024, height: 768 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto(ROUTES.pt.hotcold);
+  const field = page.getByRole("combobox", { name: t.guess.label });
+  await field.tap();
+  for (const id of [first, second, third]) {
+    await send(page, id);
+    await expect(page.getByRole("listitem").filter({ hasText: nameOf(id) })).toBeVisible();
+  }
+  const scrolled = () => page.evaluate(() => window.scrollY);
+  // Longer than the page takes to check its place again.
+  await page.waitForTimeout(1000);
+  const before = await scrolled();
+  await page.waitForTimeout(1000);
+  expect(await scrolled()).toBe(before);
+  await expect(field).toBeInViewport({ ratio: 1 });
+  await context.close();
+});

@@ -56,6 +56,9 @@ export function useKeyboardRoom(root: RefObject<HTMLElement | null>): KeyboardRo
   return room;
 }
 
+/** Where the stage and the panel sit side by side (the `split` breakpoint), the page does not need to move. */
+export const SIDE_BY_SIDE = "(min-width: 56rem)";
+
 /** Gap kept above the stage when it is scrolled to the top, in CSS pixels. */
 const KEYBOARD_MARGIN = 8;
 /** After the keyboard opens, when the browser's own scrolling and the stage's shrink are over, in ms. */
@@ -64,38 +67,53 @@ const SETTLE_MS = 600;
 /** Glides the page so `element` sits at the top of the screen, and checks again once things settle. Returns the cleanup. */
 function glideToTop(element: HTMLElement) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const align = (behavior: ScrollBehavior) => {
-    const offset = element.getBoundingClientRect().top - KEYBOARD_MARGIN;
-    if (Math.abs(offset) > 2) window.scrollTo({ top: window.scrollY + offset, behavior });
+  const over = new AbortController();
+  /** Whether the element was already in its place, or as near as the page can scroll. */
+  const glide = () => {
+    const end = document.documentElement.scrollHeight - window.innerHeight;
+    const place = window.scrollY + element.getBoundingClientRect().top - KEYBOARD_MARGIN;
+    const top = Math.max(0, Math.min(place, end));
+    if (Math.abs(top - window.scrollY) <= 2) return true;
+    window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
+    return false;
   };
-  const glide = () => align(still ? "instant" : "smooth");
   glide();
   // The browser scrolls the focused field into view on its own as the keyboard opens, and can do it
   // after the glide above, cancelling it while the stage is still big; once the stage has shrunk the
-  // page is left scrolled past it. Check again once all that has settled.
+  // page is left scrolled past it. Check again once all that has settled, and each time the stage
+  // changes size after that: the browser scrolls too if the player types meanwhile.
   const settle = (e: TransitionEvent) => {
     if (e.propertyName === "width") glide();
   };
-  element.addEventListener("transitionend", settle);
-  const late = window.setTimeout(glide, SETTLE_MS);
+  element.addEventListener("transitionend", settle, { signal: over.signal });
+  // A slow phone can still be scrolling by then, and stop short as the stage shrinks under it:
+  // from there on, check each time the page stops, until it is right or the player scrolls it.
+  const land = () => {
+    if (glide()) window.removeEventListener("scrollend", land);
+  };
+  const late = window.setTimeout(() => {
+    if (over.signal.aborted) return;
+    window.addEventListener("scrollend", land, { signal: over.signal });
+    land();
+  }, SETTLE_MS);
+  for (const gesture of ["touchmove", "wheel"]) {
+    window.addEventListener(gesture, () => over.abort(), { signal: over.signal, passive: true });
+  }
   return () => {
-    element.removeEventListener("transitionend", settle);
     window.clearTimeout(late);
+    over.abort();
   };
 }
 
 /**
- * Glides the page once so `stage` sits at the top of the screen while the keyboard is up.
+ * On a phone, glides the page so `stage` sits at the top of the screen while the keyboard is up.
  * The stage is expected to shrink in CSS meanwhile (a width transition).
  */
 export function useKeyboardAlign(stage: RefObject<HTMLElement | null>, keyboardUp: boolean) {
   useEffect(() => {
-    if (keyboardUp && stage.current) return glideToTop(stage.current);
+    if (keyboardUp && stage.current && !window.matchMedia(SIDE_BY_SIDE).matches) return glideToTop(stage.current);
   }, [stage, keyboardUp]);
 }
-
-/** Where the stage and the panel sit side by side (the `split` breakpoint), the page does not need to move. */
-export const SIDE_BY_SIDE = "(min-width: 56rem)";
 
 /** On a phone, brings `stage` back to the top at each new `moment` of the game; 0 is the arrival, left alone. */
 export function useMomentAlign(stage: RefObject<HTMLElement | null>, moment: number) {

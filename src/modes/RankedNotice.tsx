@@ -21,7 +21,7 @@ export function RankedNotice({ locale, mode, round, serverChecked }: Props) {
   const t = CONTENT[locale].groups;
   const signedIn = account.status === "loading" ? isSignedIn() : account.status === "signed-in";
   return (
-    // Folds away with the intro when the phone keyboard comes up.
+    // Folds away when the phone keyboard comes up.
     <p className="mb-2 text-[0.9375rem] whitespace-nowrap max-split:in-data-keyboard:hidden">
       {signedIn ? (
         <span className={serverChecked ? "text-muted" : "invisible"}>{t.counts}</span>

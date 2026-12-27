@@ -51,6 +51,4 @@ export type BoardProps = {
   notice?: ReactNode;
   /** Shown once the round has ended, above the country sheet. */
   result: ReactNode;
-  /** The page carries the intro in a tip on phones, so the board leaves it out there. */
-  introInTip?: boolean;
 };

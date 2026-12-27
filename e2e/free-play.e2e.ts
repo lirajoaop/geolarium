@@ -147,6 +147,10 @@ test("a long list of guesses folds on a phone once the round is over, and only t
     for (const [i, id] of wrong.entries()) {
       await send(page, id);
       await expect(rows).toHaveCount(i + 1);
+      // Both modes tell the way to go in words; Flag only to screen readers, so its rows keep to one line.
+      const row = rows.filter({ hasText: nameOf(id) });
+      await expect(row).toHaveText(new RegExp(`${t.hotcold.head} (${Object.values(t.compass).join("|")})$`));
+      if (mode === "flag") expect((await row.boundingBox())!.height).toBeLessThan(50);
     }
     await send(page, target);
     await expect(page.getByRole("heading", { name: t.result.won })).toBeVisible();
