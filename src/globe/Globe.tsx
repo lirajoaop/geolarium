@@ -6,15 +6,13 @@ import {
   geoGraticule10,
   geoInterpolate,
   geoOrthographic,
-  geoPath,
-  type GeoContext,
-  type GeoPermissibleObjects,
   type GeoProjection,
 } from "d3-geo";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { Feature, Geometry } from "geojson";
+import { cameraFor, drawLines } from "./camera";
 import { linesIn, meets, visibleCap } from "./cull";
 import { frame, lean, unlean } from "./horizon";
+import { toLine } from "./spin";
 import {
   BALLOON,
   BALLOON_BOB,
@@ -41,7 +39,7 @@ import {
   type Rotation,
   type Vec3,
 } from "./versor";
-import { loadWorld, type World } from "./world";
+import { fetchDetailed, loadCoarse, loadDetailed, type Shapes } from "./world";
 
 export type GlobeDot = {
   lnglat: [number, number];
@@ -151,6 +149,7 @@ const UNVEIL_MS = 1400;
 const BLANK_DASH = [3, 2.5];
 /** Small countries are circled by a ring this wide, a pip marking the spot. */
 const RING_RADIUS = 8;
+const GRATICULE = geoGraticule10().coordinates.map(toLine);
 const SHADOW = "#0e1a19";
 const ENVELOPE = "M50 4C82 4 96 28 94 52C92 74 72 90 60 100H40C28 90 8 74 6 52C4 28 18 4 50 4Z";
 const LEAF_COLORS = ["#10c57b", "#7ff0c1", "#ffd046", "#ff7a3d", "#fffaf0"];
@@ -161,9 +160,9 @@ function cssVar(name: string): string {
 }
 
 /** Canvas can't read CSS variables, so "var(--x)" colours are resolved here. */
-function resolveColor(color: string): string {
+function resolveColor(color: string, read = cssVar): string {
   const match = /^var\((--[\w-]+)\)$/.exec(color);
-  return match ? cssVar(match[1]) : color;
+  return match ? read(match[1]) : color;
 }
 
 /** Cosine of the angle between a point and the centre of the view: 1 facing the viewer, below 0 behind the globe. */
@@ -176,17 +175,6 @@ function facing(lnglat: [number, number], [l, p]: Rotation): number {
 /** Whether a point is on the hemisphere facing the viewer. */
 function isVisible(lnglat: [number, number], rotation: Rotation): boolean {
   return facing(lnglat, rotation) > 0;
-}
-
-/** Lets d3 draw into a Path2D, a shape that can be filled again, elsewhere, without projecting it twice. */
-function pathContext(shape: Path2D): GeoContext {
-  return {
-    moveTo: (x, y) => shape.moveTo(x, y),
-    lineTo: (x, y) => shape.lineTo(x, y),
-    closePath: () => shape.closePath(),
-    arc: (x, y, r, start, end, ccw) => shape.arc(x, y, r, start, end, ccw),
-    beginPath: () => {},
-  };
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -346,6 +334,11 @@ function celebrate(el: HTMLElement, layer: HTMLElement, [x, y]: [number, number]
   else burst(layer, x, y, 8, FROST_COLORS, size * 0.5, false);
 }
 
+/** The outline around blank countries, on one of the maps. */
+function useOutline(map: Shapes | null, discovered: ReadonlySet<string> | undefined) {
+  return useMemo(() => (map && discovered ? map.outline((numeric) => !discovered.has(numeric)) : null), [map, discovered]);
+}
+
 /**
  * An orthographic globe on a canvas. Drag rotates it with quaternions,
  * wheel or pinch zooms, and the arrow and +/- keys do both from a keyboard.
@@ -371,17 +364,17 @@ export default function Globe({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const balloonRef = useRef<HTMLDivElement>(null);
   const fxRef = useRef<HTMLDivElement>(null);
-  const [world, setWorld] = useState<World | null>(null);
-  const outline = useMemo(() => {
-    if (!world || !discovered) return null;
-    const blank = (numeric: string) => !discovered.has(numeric);
-    return { full: world.outline(blank), coarse: world.coarse.outline(blank) };
-  }, [world, discovered]);
+  /** The map drawn while the globe moves, and at rest until the detailed one is there. */
+  const [coarse, setCoarse] = useState<Shapes | null>(null);
+  const [detailed, setDetailed] = useState<Shapes | null>(null);
+  const [coarseOutline, detailedOutline] = [useOutline(coarse, discovered), useOutline(detailed, discovered)];
   const state = useRef({
     rotation: [20, -15, 0] as Rotation,
     zoom: 1,
     /** 0 the full globe, 1 the horizon. */
     tilt: horizon ? 1 : 0,
+    /** The canvas in CSS pixels, kept by an observer: measuring in every frame makes the browser lay the page out again. */
+    size: null as { width: number; height: number } | null,
     frame: 0,
     animation: 0,
     tiltAnimation: 0,
@@ -403,9 +396,9 @@ export default function Globe({
   const drawRef = useRef<() => void>(() => {});
   const [picked, setPicked] = useState<{ name: string; x: number; y: number } | null>(null);
   // Read by the pointer handlers and animations, which are attached once.
-  const latest = useRef({ world, dots, pins, nameOf, onPick, balloon, horizon });
+  const latest = useRef({ map: detailed ?? coarse, dots, pins, nameOf, onPick, balloon, horizon });
   useEffect(() => {
-    latest.current = { world, dots, pins, nameOf, onPick, balloon, horizon };
+    latest.current = { map: detailed ?? coarse, dots, pins, nameOf, onPick, balloon, horizon };
   });
   // The focus the globe mounted with: arriving there is a restore, not a new guess, so it plays no effect.
   const [mountFocus] = useState(focus);
@@ -420,20 +413,40 @@ export default function Globe({
 
   useEffect(() => {
     let alive = true;
-    loadWorld().then((w) => alive && setWorld(w));
+    let wait = 0;
+    // The detailed map is prepared after the first drawing, and never while the globe moves.
+    const prepare = () => {
+      if (state.current.moving) wait = window.setTimeout(prepare, SETTLE_MS);
+      else loadDetailed().then((map) => alive && setDetailed(map));
+    };
+    fetchDetailed();
+    loadCoarse().then((map) => {
+      if (!alive) return;
+      setCoarse(map);
+      wait = window.setTimeout(prepare, SETTLE_MS);
+    });
     return () => {
       alive = false;
+      clearTimeout(wait);
     };
   }, []);
 
   // Drawing: re-created when the data changes, scheduled once per frame.
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !world) return;
+    if (!canvas || !coarse) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const s = state.current;
-    const graticule = geoGraticule10();
+    /** Theme colours, read once: asking for a style in every frame makes the browser work it out again. */
+    const colours = new Map<string, string>();
+    const themed = (name: string): string => {
+      const known = colours.get(name);
+      if (known !== undefined) return known;
+      const value = cssVar(name);
+      colours.set(name, value);
+      return value;
+    };
 
     /** Places the balloon over its point. */
     const placeBalloon = (
@@ -459,8 +472,10 @@ export default function Globe({
       const lift = Math.min(Math.max(0, s.altitude) * reach, Math.max(ceiling * 1.3, y - h));
       // Fade out as the point turns away towards the rim, gone once it is behind.
       const opacity = Math.min(1, Math.max(0, (facing(point, view) - 0.05) / 0.25));
-      el.style.width = `${w}px`;
-      el.style.height = `${h}px`;
+      if (el.style.width !== `${w}px`) {
+        el.style.width = `${w}px`;
+        el.style.height = `${h}px`;
+      }
       el.style.transform = `translate(${x - w / 2}px, ${y - h - lift + 2}px)`;
       el.style.opacity = String(opacity);
       s.basket = [x, y - lift - w * 0.15];
@@ -476,7 +491,7 @@ export default function Globe({
     };
 
     const draw = () => {
-      const { width, height } = canvas.getBoundingClientRect();
+      const { width, height } = (s.size ??= canvas.getBoundingClientRect());
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (canvas.width !== Math.round(width * dpr)) canvas.width = Math.round(width * dpr);
       if (canvas.height !== Math.round(height * dpr)) canvas.height = Math.round(height * dpr);
@@ -484,22 +499,19 @@ export default function Globe({
       ctx.clearRect(0, 0, width, height);
 
       const { projection, view } = projectionFor(width, height, s);
-      projection.precision(0.4);
-      const coarse = s.moving && s.zoom < COARSE_MAX_ZOOM;
-      const map = coarse ? world.coarse : world;
-      const edges = coarse ? outline?.coarse : outline?.full;
+      const still = !s.moving || s.zoom >= COARSE_MAX_ZOOM;
+      const map = (still && detailed) || coarse;
+      const edges = map === detailed ? detailedOutline : coarseOutline;
+      const camera = cameraFor(view, projection.scale(), projection.translate());
       // Projecting is most of the work of a frame, so what the view leaves out is skipped.
       const inView = visibleCap(view, projection.scale(), projection.translate(), width, height);
-      const countries = map.countries.filter((_, i) => meets(map.caps[i], inView));
-      const path = geoPath(projection, ctx);
-      const sphere = { type: "Sphere" } as GeoPermissibleObjects;
 
       if (horizon) {
         // A thin glow of atmosphere around the rim, against the sky.
         const [cx, cy] = projection.translate();
         const r = projection.scale();
         // The canvas hands an opaque colour back as #rrggbb, to which a zero alpha can be added.
-        ctx.fillStyle = cssVar("--atmosphere");
+        ctx.fillStyle = themed("--atmosphere");
         const air = String(ctx.fillStyle);
         const glow = ctx.createRadialGradient(cx, cy, r * 0.96, cx, cy, r * 1.08);
         glow.addColorStop(0, air);
@@ -517,16 +529,16 @@ export default function Globe({
       const [seaX, seaY] = projection.translate();
       const seaR = projection.scale();
       const sea = ctx.createRadialGradient(seaX - seaR * 0.35, seaY - seaR * 0.4, seaR * 0.1, seaX, seaY, seaR);
-      sea.addColorStop(0, cssVar("--ocean"));
-      sea.addColorStop(1, cssVar("--ocean-deep"));
+      sea.addColorStop(0, themed("--ocean"));
+      sea.addColorStop(1, themed("--ocean-deep"));
       ctx.beginPath();
-      path(sphere);
+      ctx.arc(seaX, seaY, seaR, 0, Math.PI * 2);
       ctx.fillStyle = sea;
       ctx.fill();
 
       ctx.beginPath();
-      path(graticule);
-      ctx.strokeStyle = cssVar("--graticule");
+      drawLines(ctx, GRATICULE, camera, false);
+      ctx.strokeStyle = themed("--graticule");
       ctx.lineWidth = 0.6;
       ctx.stroke();
 
@@ -540,32 +552,27 @@ export default function Globe({
         return 1 - easeOut(Math.min(1, Math.max(0, (now - begin) / UNVEIL_MS)));
       };
       const charted = discovered !== undefined || s.lifting.size > 0;
-      const land = cssVar("--land");
+      const land = themed("--land");
 
       const paper = new Path2D();
-      const paperPath = geoPath(projection, pathContext(paper));
-      const shapeOf = (f: Feature<Geometry>) => {
-        const shape = new Path2D();
-        geoPath(projection, pathContext(shape))(f);
-        return shape;
-      };
       const colouring: { shape: Path2D; blank: number }[] = [];
       const tinted: { shape: Path2D; color: string }[] = [];
       const ground = new Path2D();
-      const groundPath = geoPath(projection, pathContext(ground));
-      for (const f of countries) {
+      for (const [i, f] of map.countries.entries()) {
+        if (!meets(map.caps[i], inView)) continue;
         const numeric = String(f.id);
         if (blank(numeric)) {
-          paperPath(f);
+          drawLines(paper, map.rings[i], camera, true);
           continue;
         }
         const color = fills.get(numeric);
         const amount = blankness(numeric);
         if (!color && !amount) {
-          groundPath(f);
+          drawLines(ground, map.rings[i], camera, true);
           continue;
         }
-        const shape = shapeOf(f);
+        const shape = new Path2D();
+        drawLines(shape, map.rings[i], camera, true);
         ground.addPath(shape);
         if (color) tinted.push({ shape, color });
         if (amount > 0) colouring.push({ shape, blank: amount });
@@ -575,40 +582,40 @@ export default function Globe({
 
       const guessed = new Path2D();
       for (const { shape, color } of tinted) {
-        ctx.fillStyle = resolveColor(color);
+        ctx.fillStyle = resolveColor(color, themed);
         ctx.fill(shape);
         guessed.addPath(shape);
       }
 
-      const borders = new Path2D();
-      geoPath(projection, pathContext(borders))(linesIn(map.borders, inView));
-      ctx.strokeStyle = cssVar("--border-country");
+      ctx.beginPath();
+      drawLines(ctx, linesIn(map.borders, inView), camera, false);
+      ctx.strokeStyle = themed("--border-country");
       ctx.lineWidth = 0.5;
-      ctx.stroke(borders);
+      ctx.stroke();
 
       // Outline what has been guessed, so a heat colour never melts into the land.
-      ctx.strokeStyle = cssVar("--guess-edge");
+      ctx.strokeStyle = themed("--guess-edge");
       ctx.lineWidth = 1;
       ctx.stroke(guessed);
 
       if (charted) {
         // Blank paper over undiscovered countries, covering their solid borders, then a dashed outline.
         ctx.save();
-        ctx.fillStyle = cssVar("--blank");
+        ctx.fillStyle = themed("--blank");
         ctx.fill(paper);
         for (const { shape, blank: amount } of colouring) {
           ctx.globalAlpha = amount;
           ctx.fill(shape);
         }
-        ctx.strokeStyle = cssVar("--blank-edge");
-        ctx.lineWidth = Number.parseFloat(cssVar("--blank-edge-width")) || 1;
+        ctx.strokeStyle = themed("--blank-edge");
+        ctx.lineWidth = Number.parseFloat(themed("--blank-edge-width")) || 1;
         ctx.lineJoin = "round";
         ctx.setLineDash(BLANK_DASH);
         if (edges) {
           ctx.globalAlpha = 1;
-          const dashed = new Path2D();
-          geoPath(projection, pathContext(dashed))(linesIn(edges, inView));
-          ctx.stroke(dashed);
+          ctx.beginPath();
+          drawLines(ctx, linesIn(edges, inView), camera, false);
+          ctx.stroke();
         }
         for (const { shape, blank: amount } of colouring) {
           ctx.globalAlpha = amount;
@@ -620,7 +627,7 @@ export default function Globe({
       if (colouring.length) {
         // A glow along the border of a country colouring in, brightest halfway.
         ctx.save();
-        ctx.strokeStyle = cssVar("--verdete");
+        ctx.strokeStyle = themed("--verdete");
         ctx.lineWidth = 2.5;
         for (const { shape, blank: amount } of colouring) {
           ctx.globalAlpha = Math.sin(Math.PI * amount);
@@ -630,8 +637,8 @@ export default function Globe({
       }
 
       // Tiny countries on the visible hemisphere: a filled dot, or a ring around the spot.
-      const ringEdge = cssVar("--line-strong");
-      const ringBack = cssVar("--blank");
+      const ringEdge = themed("--line-strong");
+      const ringBack = themed("--blank");
       /** The current ring in the colour of blank paper, so the thin line drawn over it shows on the sea and on land. */
       const backRing = () => {
         ctx.lineWidth = 3.25;
@@ -646,15 +653,15 @@ export default function Globe({
         if (!ring) {
           ctx.beginPath();
           ctx.arc(p[0], p[1], DOT_RADIUS, 0, Math.PI * 2);
-          ctx.fillStyle = resolveColor(color);
+          ctx.fillStyle = resolveColor(color, themed);
           ctx.fill();
           ctx.lineWidth = 1.5;
-          ctx.strokeStyle = cssVar("--ink");
+          ctx.strokeStyle = themed("--ink");
           ctx.stroke();
           return;
         }
         // Undiscovered, it is an empty dashed ring; discovered, a tinted solid one, crossfading as it colours in.
-        const fill = resolveColor(color);
+        const fill = resolveColor(color, themed);
         const veil = charted ? blankness(numeric) : 0;
         ctx.save();
         ctx.beginPath();
@@ -684,36 +691,36 @@ export default function Globe({
         ctx.restore();
         ctx.beginPath();
         ctx.arc(p[0], p[1], 1.5, 0, Math.PI * 2);
-        ctx.fillStyle = cssVar("--ink");
+        ctx.fillStyle = themed("--ink");
         ctx.fill();
       });
 
       ctx.beginPath();
-      path(sphere);
-      ctx.strokeStyle = cssVar("--globe-rim");
+      ctx.arc(seaX, seaY, seaR, 0, Math.PI * 2);
+      ctx.strokeStyle = themed("--globe-rim");
       ctx.lineWidth = 1.25;
       ctx.stroke();
 
-      const ink = cssVar("--ink");
+      const ink = themed("--ink");
       if (arrow && !s.flight && isVisible(arrow.from, view)) {
         // On a phone-sized globe a full arrow crowds the pins: draw it shorter and thinner.
         const small = Math.min(width, height) < SMALL_GLOBE;
         const length = small ? 24 : Math.min(46, Math.min(width, height) * 0.13);
         const stroke = small ? 0.7 : 1;
-        drawArrow(ctx, projection, { ...arrow, color: resolveColor(arrow.color) }, ink, length, stroke);
+        drawArrow(ctx, projection, { ...arrow, color: resolveColor(arrow.color, themed) }, ink, length, stroke);
       }
 
       placeBalloon(projection, view, width, height);
 
       if (pins?.length) {
-        const colors = { ink, paper: cssVar("--panel") };
+        const colors = { ink, paper: themed("--panel") };
         pins.forEach((pin) => {
           // A pin appears when the balloon gets there.
           if (s.flight && samePoint(pin.lnglat, s.flight.to)) return;
           if (facing(pin.lnglat, view) < 0.02) return;
           const p = projection(pin.lnglat);
           if (!p) return;
-          drawPin(ctx, p[0], p[1], { ...colors, fill: resolveColor(pin.color) });
+          drawPin(ctx, p[0], p[1], { ...colors, fill: resolveColor(pin.color, themed) });
         });
       }
     };
@@ -724,24 +731,31 @@ export default function Globe({
     };
     drawRef.current();
 
-    const resize = new ResizeObserver(() => drawRef.current());
+    const resize = new ResizeObserver(([{ contentRect }]) => {
+      if (s.size?.width === contentRect.width && s.size.height === contentRect.height) return;
+      s.size = contentRect;
+      drawRef.current();
+    });
     resize.observe(canvas);
-    const theme = new MutationObserver(() => drawRef.current());
+    const repaint = () => {
+      colours.clear();
+      drawRef.current();
+    };
+    const theme = new MutationObserver(repaint);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const scheme = window.matchMedia("(prefers-color-scheme: dark)");
-    const onScheme = () => drawRef.current();
-    scheme.addEventListener("change", onScheme);
+    scheme.addEventListener("change", repaint);
     return () => {
       resize.disconnect();
       theme.disconnect();
-      scheme.removeEventListener("change", onScheme);
+      scheme.removeEventListener("change", repaint);
       cancelAnimationFrame(s.frame);
     };
-  }, [world, outline, fills, dots, discovered, pins, arrow, hasBalloon, horizon]);
+  }, [coarse, detailed, coarseOutline, detailedOutline, fills, dots, discovered, pins, arrow, hasBalloon, horizon]);
 
   // Colour in newly discovered countries, frame by frame until they are done, once the map is there.
   useEffect(() => {
-    if (!world || !unveil?.length || reducedMotion()) return;
+    if (!coarse || !unveil?.length || reducedMotion()) return;
     const s = state.current;
     const begin = performance.now() + UNVEIL_DELAY;
     for (const numeric of unveil) s.lifting.set(numeric, begin);
@@ -752,7 +766,7 @@ export default function Globe({
     };
     cancelAnimationFrame(s.unveilFrame);
     s.unveilFrame = requestAnimationFrame(step);
-  }, [unveil, world]);
+  }, [unveil, coarse]);
   // A country still colouring in keeps going through prop changes, and stops only when the globe goes;
   // so does the detailed redraw after a move.
   useEffect(() => {
@@ -892,7 +906,7 @@ export default function Globe({
     };
     /** The country under a point: pins and tiny-country dots first, then shapes. */
     const countryAt = (point: [number, number]): string | null => {
-      const { world, dots, pins } = latest.current;
+      const { map, dots, pins } = latest.current;
       const { projection, view } = projectionNow();
       for (const pin of pins ?? []) {
         const p = projection(pin.lnglat);
@@ -909,8 +923,8 @@ export default function Globe({
         }
       }
       const lnglat = projection.invert?.(point);
-      if (!lnglat || !world) return null;
-      const hit = world.countries.find((f) => geoContains(f, lnglat));
+      if (!lnglat || !map) return null;
+      const hit = map.countries.find((f) => geoContains(f, lnglat));
       return hit?.id === undefined ? null : String(hit.id);
     };
     const startDrag = (point: [number, number]) => {
