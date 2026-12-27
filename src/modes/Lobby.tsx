@@ -6,9 +6,9 @@ import { GROUPS_ENABLED } from "@/lib/groups-api";
 import { HEAT_GRADIENT } from "@/globe/palette";
 import { Balloon } from "@/ui/Balloon";
 import { UnlockNotice } from "@/ui/UnlockNotice";
-import { CARD, CARD_BLURB, CARD_CTA, CARD_TEXT, CARD_TITLE, HEADLINE } from "@/ui/styles";
+import { CARD, CARD_BLURB, CARD_TEXT, CARD_TITLE, HEADLINE } from "@/ui/styles";
 import { GroupsCard } from "./GroupsCard";
-import { ModeStatus, PersonalStatus, ProfileStatus, StreakBox, TodayLine } from "./LobbyStatus";
+import { ModeStatus, PersonalStatus, PlayButton, ProfileStatus, StreakBox, TodayLine } from "./LobbyStatus";
 import { PlayerOrb } from "./PlayerOrb";
 
 const MODES: PlayableMode[] = ["hotcold", "flag"];
@@ -89,7 +89,8 @@ export function Lobby({ locale }: { locale: Locale }) {
         </div>
         <div>
           <h1 className={`${HEADLINE} max-w-[12ch] text-[length:clamp(1.875rem,9vw,2.5rem)] leading-[0.98] md:text-[length:clamp(2.5rem,11vw,5rem)]`}>{t.hero}</h1>
-          <p className={`${TODAY} md:mt-3 max-md:hidden`}>
+          <p className="mt-3 max-w-[26rem] text-[1.125rem] max-md:sr-only">{t.tagline}</p>
+          <p className={`${TODAY} max-md:hidden`}>
             <Suspense fallback={<span>&nbsp;</span>}>
               <TodayLine locale={locale} />
             </Suspense>
@@ -108,11 +109,12 @@ export function Lobby({ locale }: { locale: Locale }) {
             <Link href={ROUTES[locale][mode]} className={`${CARD} grid grid-cols-[1fr_auto] grid-rows-[1fr_auto] gap-x-3 p-4 pb-5 md:p-7`}>
               <span className={CARD_TEXT}>
                 <span className="font-display text-[1.75rem] leading-[1.05] font-semibold tracking-[-0.03em] md:text-[2.25rem]">{t.modes[mode].name}</span>
-                <span className={`${CARD_BLURB} max-sm:text-[0.9375rem] max-sm:leading-snug`}>{t.modes[mode].blurb}</span>
+                <span className={`${CARD_BLURB} text-[0.9375rem] leading-snug md:hidden`}>{t.modes[mode].blurbShort}</span>
+                <span className={`${CARD_BLURB} max-md:hidden`}>{t.modes[mode].blurb}</span>
               </span>
               {/* The button takes a row of its own while the card is narrow, so its label fits on one line. */}
               <span className="col-start-1 -col-end-1 row-start-2 flex flex-col xl:col-end-2">
-                <Suspense fallback={<span className={CARD_CTA}>{t.card.play}</span>}>
+                <Suspense fallback={<PlayButton locale={locale} />}>
                   <ModeStatus locale={locale} mode={mode} />
                 </Suspense>
               </span>
@@ -131,6 +133,8 @@ export function Lobby({ locale }: { locale: Locale }) {
               <PersonalArt page={page} />
               <span className={CARD_TEXT}>
                 <span className={CARD_TITLE}>{t[page].name}</span>
+                {/* The line of progress below says enough on a phone. */}
+                <span className={`${CARD_BLURB} max-sm:sr-only`}>{t[page].blurb}</span>
                 <Suspense fallback={null}>
                   {page === "profile" ? <ProfileStatus locale={locale} /> : <PersonalStatus locale={locale} page={page} />}
                 </Suspense>
@@ -151,6 +155,7 @@ export function Lobby({ locale }: { locale: Locale }) {
           <StreakBox locale={locale} />
         </Suspense>
       </div>
+      <p className="mt-4 text-[0.875rem] text-muted max-md:hidden">{t.dayTurns}</p>
     </div>
   );
 }
