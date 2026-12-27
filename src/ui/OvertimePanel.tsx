@@ -47,6 +47,8 @@ type Props = {
   locale: Locale;
   t: Content["overtime"];
   giveUpLabel: string;
+  /** A hint or giving up waits for its answer. */
+  waiting: boolean;
   onHint: () => void | Promise<unknown>;
   onGiveUp: () => void | Promise<unknown>;
 };
@@ -87,16 +89,16 @@ export function OvertimeHints({ ref, ...shown }: Shown & { ref: Ref<HTMLDivEleme
 }
 
 /** On a phone, the next hint and giving up sit right under the field, above the keyboard. */
-export function overtimeOnPhone({ round, limit, t, onHint, onGiveUp }: Pick<Props, "round" | "limit" | "t" | "onHint" | "onGiveUp">) {
+export function overtimeOnPhone({ round, limit, t, waiting, onHint, onGiveUp }: Pick<Props, "round" | "limit" | "t" | "waiting" | "onHint" | "onGiveUp">) {
   const more = canTakeHint(round, limit);
   return {
     actions: (
       <div className="flex gap-2">
         {/* It stays after the last hint: giving up would move under the finger. */}
-        <button type="button" className={PHONE_ACTION} aria-disabled={!more || undefined} onClick={more ? onHint : undefined}>
+        <button type="button" className={PHONE_ACTION} aria-busy={waiting || undefined} aria-disabled={!more || undefined} onClick={more ? onHint : undefined}>
           {t.hintShort(HINT_COST)}
         </button>
-        <button type="button" className={PHONE_ACTION} onClick={onGiveUp}>
+        <button type="button" className={PHONE_ACTION} aria-busy={waiting || undefined} onClick={onGiveUp}>
           {t.giveUpShort}
         </button>
       </div>
@@ -105,7 +107,7 @@ export function overtimeOnPhone({ round, limit, t, onHint, onGiveUp }: Pick<Prop
 }
 
 /** Past the guess limit: what that means and, beside the stage, the hints taken so far, the next one and giving up. */
-export function OvertimePanel({ round, limit, target, facts, locale, t, giveUpLabel, onHint, onGiveUp }: Props) {
+export function OvertimePanel({ round, limit, target, facts, locale, t, giveUpLabel, waiting, onHint, onGiveUp }: Props) {
   const hints = hintsShown({ round, target, facts, locale, t });
   return (
     <section
@@ -129,11 +131,11 @@ export function OvertimePanel({ round, limit, target, facts, locale, t, giveUpLa
       {!canTakeHint(round, limit) && <p className="mt-3 text-[0.9375rem] text-muted">{t.noHints}</p>}
       <div className="mt-3 flex flex-col gap-2 max-split:hidden">
         {canTakeHint(round, limit) && (
-          <button type="button" className={`${BUTTON_QUIET} w-full`} onClick={onHint}>
+          <button type="button" className={`${BUTTON_QUIET} w-full`} aria-busy={waiting || undefined} onClick={onHint}>
             {t.hint(HINT_COST)}
           </button>
         )}
-        <button type="button" className={`${BUTTON_QUIET} w-full`} onClick={onGiveUp}>
+        <button type="button" className={`${BUTTON_QUIET} w-full`} aria-busy={waiting || undefined} onClick={onGiveUp}>
           {giveUpLabel}
         </button>
       </div>

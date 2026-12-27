@@ -134,6 +134,10 @@ const BALLOON_CEILING = 0.28;
 /** Room kept above the balloon at its highest in the horizon view, in CSS pixels. */
 const SKY_MARGIN = 14;
 const TILT_MS = 380;
+/** How long the balloon takes to reach its height when the clue comes after it arrived. */
+const LIFT_MS = 450;
+/** How fast a balloon in flight takes to a height that changed: a time constant, in ms. */
+const AIM_MS = 120;
 /** Clouds in the horizon's sky: width, height from the top, seconds to cross, and where they rest without motion. */
 const CLOUDS = [
   { width: "22%", top: "16%", seconds: 46, delay: -12, rest: "62cqw" },
@@ -381,6 +385,7 @@ export default function Globe({
     frame: 0,
     animation: 0,
     tiltAnimation: 0,
+    liftAnimation: 0,
     /** Where the balloon floats once it has arrived; null until its first flight. */
     balloonAt: null as [number, number] | null,
     altitude: 1,
@@ -758,9 +763,28 @@ export default function Globe({
     };
   }, []);
 
-  // The balloon can change without a flight: redraw to place it.
+  // The balloon can change without a flight: redraw to place it. One that arrived before its clue goes on to its height.
   useEffect(() => {
     drawRef.current();
+    const s = state.current;
+    if (!balloon || s.flight || !s.balloonAt || Math.abs(s.altitude - balloon.altitude) < 0.001) return;
+    if (reducedMotion()) {
+      s.altitude = balloon.altitude;
+      return;
+    }
+    const from = s.altitude;
+    const begin = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - begin) / LIFT_MS));
+      s.altitude = from + (balloon.altitude - from) * easeInOut(t);
+      moving(s, () => drawRef.current());
+      drawRef.current();
+      if (t < 1) s.liftAnimation = requestAnimationFrame(step);
+      else if (balloonRef.current && fxRef.current) celebrate(balloonRef.current, fxRef.current, s.basket, balloon);
+    };
+    moving(s, () => drawRef.current());
+    s.liftAnimation = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(s.liftAnimation);
   }, [balloon]);
 
   // Turn towards the latest focus point, the balloon flying along.
@@ -774,7 +798,9 @@ export default function Globe({
     const zoomTo = focus.zoom === undefined ? s.zoom : Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, focus.zoom));
     const start = s.balloonAt ?? ([-s.rotation[0], -s.rotation[1]] as [number, number]);
     const altitudeFrom = s.altitude;
-    const altitudeTo = ride?.altitude ?? altitudeFrom;
+    /** The height at the end of the trip. It follows the balloon's: the clue may come after it sets off. */
+    let altitudeTo = ride?.altitude ?? altitudeFrom;
+    let last = performance.now();
     // Every new focus is seen from the horizon again, if the globe has one.
     const tiltFrom = s.tilt;
     const tiltTarget = latest.current.horizon ? 1 : tiltFrom;
@@ -782,16 +808,18 @@ export default function Globe({
     const isNew = focus !== mountFocus;
     cancelAnimationFrame(s.animation);
     cancelAnimationFrame(s.tiltAnimation);
+    cancelAnimationFrame(s.liftAnimation);
     balloonRef.current?.classList.remove("is-flying");
 
     const arrive = () => {
       s.flight = null;
       s.balloonAt = focus.lnglat;
-      s.altitude = altitudeTo;
+      const arrived = latest.current.balloon;
+      s.altitude = arrived?.altitude ?? altitudeTo;
       balloonRef.current?.classList.remove("is-flying");
       drawRef.current();
-      if (ride && isNew && !reducedMotion() && balloonRef.current && fxRef.current) {
-        celebrate(balloonRef.current, fxRef.current, s.basket, ride);
+      if (arrived && isNew && !reducedMotion() && balloonRef.current && fxRef.current) {
+        celebrate(balloonRef.current, fxRef.current, s.basket, arrived);
       }
     };
 
@@ -819,6 +847,9 @@ export default function Globe({
       s.tilt = tiltFrom + (tiltTarget - tiltFrom) * eased;
       if (s.flight) {
         s.flight.t = eased;
+        s.flight.altitude = latest.current.balloon?.altitude ?? altitudeTo;
+        altitudeTo += (s.flight.altitude - altitudeTo) * (1 - Math.exp(-(now - last) / AIM_MS));
+        last = now;
         s.altitude = altitudeFrom + (altitudeTo - altitudeFrom) * eased + Math.sin(Math.PI * t) * arc;
       }
       moving(s, () => drawRef.current());
@@ -826,6 +857,8 @@ export default function Globe({
       if (t < 1) s.animation = requestAnimationFrame(step);
       else if (ride) arrive();
     };
+    // From the first frame, which would otherwise draw the detailed map.
+    moving(s, () => drawRef.current());
     s.animation = requestAnimationFrame(step);
     return () => {
       cancelAnimationFrame(s.animation);
