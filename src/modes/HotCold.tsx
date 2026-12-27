@@ -25,7 +25,7 @@ import { HeadingArrow } from "@/ui/HeadingArrow";
 import { OvertimeHints, OvertimePanel, overtimeOnPhone } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
 import type { GlobeArrow, GlobeBalloon, GlobePin } from "@/globe/Globe";
-import { BUTTON_QUIET, GLASS, GROUP_TITLE, WAITING } from "@/ui/styles";
+import { BUTTON_QUIET, GLASS, GROUP_TITLE } from "@/ui/styles";
 import { GLOBE, HORIZON_GLOBE, SKY } from "@/globe/styles";
 import { guessMessage, useMoveMessage, type BoardProps } from "./board";
 import { RankedNotice } from "./RankedNotice";
@@ -230,7 +230,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, sending = NONE, on
             {waitingId ? (
               <>
                 <span className="-mr-1.5 truncate">{getCountry(waitingId).name[locale]}</span>
-                <span className={`flex-none font-normal text-muted ${WAITING}`}>· {t.guess.waiting}</span>
+                <span className="flex-none font-normal text-muted">· {t.guess.waiting}</span>
               </>
             ) : (
               <BalloonLabel round={round} id={lastId} won={won} locale={locale} />

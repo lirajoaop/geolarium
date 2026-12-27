@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { HeadingArrow } from "./HeadingArrow";
-import { WAITING } from "./styles";
 
 type Props = {
   /** Heat colour of the guess, or the target's green. */
@@ -25,7 +24,7 @@ export function GuessRow({ color, name, detail, isTarget, waiting, heading }: Pr
       />
       <span className="flex-1 font-semibold">{name}</span>
       <span className={`flex ${heading?.arrowOnly ? "items-center gap-1.5" : "flex-col items-end"} text-[0.9375rem] whitespace-nowrap text-muted tabular-nums`}>
-        <span className={waiting ? WAITING : undefined}>{detail}</span>
+        <span>{detail}</span>
         {heading && (
           <span className="flex items-center gap-1 text-[0.8125rem] leading-tight">
             <span className="sr-only">{heading.srPrefix} </span>
