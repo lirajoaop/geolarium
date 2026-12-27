@@ -157,6 +157,8 @@ const pt = {
     back: "Voltar ao início",
     practiceNote: (when: string) => `Este país volta no seu treino ${when}.`,
     practiceLink: "Ir para o treino",
+    allGuesses: (n: number) => `Ver os ${n} palpites`,
+    fewerGuesses: "Mostrar menos",
   },
   climb: {
     label: (from: number, to: number) =>
@@ -654,6 +656,8 @@ const en: Content = {
     back: "Back to home",
     practiceNote: (when) => `This country comes back in your practice ${when}.`,
     practiceLink: "Go to practice",
+    allGuesses: (n: number) => `See all ${n} guesses`,
+    fewerGuesses: "Show fewer",
   },
   climb: {
     label: (from, to) =>
