@@ -3,6 +3,7 @@
  *   - src/data/countries.json  playable countries with PT/EN names and hint facts
  *   - src/data/distances.json  border-to-border distance matrix in km
  *   - src/data/world.json      simplified map topology the globe draws
+ *   - src/data/world-coarse.json  coarser copy, drawn while the globe moves
  *   - server/internal/geo/geo.json  what the daily server needs: ids, positions, hint facts, distances
  *
  * Run with: npm run data
@@ -15,6 +16,7 @@ import { feature, neighbors, quantize } from "topojson-client";
 import { presimplify, quantile, simplify } from "topojson-simplify";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import type { Feature, Geometry } from "geojson";
+import { lostShape } from "../src/globe/rings.ts";
 import { CURRENCY_NAMES, LANGUAGE_NAMES } from "./fact-names.mts";
 import { PT_CAPITALS } from "./pt-capitals.mts";
 
@@ -94,6 +96,8 @@ const EARTH_RADIUS_KM = 6371;
 const SIMPLIFY_QUANTILE = 0.2;
 /** Fraction of map vertices kept for the drawn globe: detailed enough to zoom. */
 const DRAW_QUANTILE = 0.25;
+/** Share of the drawn map's inner vertices kept in the coarser copy (arc ends always stay). */
+const COARSE_SHARE = 0.1;
 
 const rawCountries: RawCountry[] = require("world-countries/dist/countries.json");
 const topology = require("world-atlas/countries-50m.json") as Topology<{
@@ -298,8 +302,28 @@ delete drawn.objects.land;
 drawn.arcs.forEach((arc) => arc.forEach((point) => (point.length = 2)));
 const world = quantize(drawn as never, 1e5);
 
+// --- Coarser copy, drawn while the globe moves. Simplifying keeps the arcs
+// shared, so neighbours still meet along the same line, and the countries too
+// small to survive it keep every point.
+type Weighted = { arcs: number[][][]; bbox?: number[]; objects: { countries: GeometryCollection } };
+const shapes = (map: unknown) =>
+  (feature(map as never, (map as Weighted).objects.countries as never) as unknown as { features: Feature<Geometry>[] }).features;
+const arcsOf = (geometry: unknown) => ((geometry as { arcs?: unknown[] }).arcs ?? []).flat(Infinity as 1) as unknown as number[];
+const weighted = presimplify(world as never) as unknown as Weighted;
+const minWeight = quantile(weighted as never, COARSE_SHARE);
+const detailedShapes = shapes(world);
+const lost = shapes(simplify(weighted as never, minWeight)).map((country, i) => lostShape(country, detailedShapes[i]));
+weighted.objects.countries.geometries.forEach((geometry, i) => {
+  if (!lost[i]) return;
+  for (const arc of arcsOf(geometry)) weighted.arcs[arc < 0 ? ~arc : arc].forEach((point) => (point[2] = Infinity));
+});
+const coarse = simplify(weighted as never, minWeight) as unknown as Weighted;
+coarse.arcs.forEach((arc) => arc.forEach((point) => (point.length = 2)));
+const worldCoarse = quantize(coarse as never, (world as unknown as { transform: never }).transform);
+
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, "world.json"), JSON.stringify(world) + "\n");
+writeFileSync(join(outDir, "world-coarse.json"), JSON.stringify(worldCoarse) + "\n");
 writeFileSync(join(outDir, "countries.json"), JSON.stringify(countries, null, 2) + "\n");
 writeFileSync(
   join(outDir, "distances.json"),

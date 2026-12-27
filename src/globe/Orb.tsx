@@ -3,7 +3,7 @@
 import { geoGraticule } from "d3-geo";
 import { useEffect, useRef } from "react";
 import { span, toLine, toRings, trace, type Line } from "./spin";
-import { loadWorld } from "./world";
+import { loadCoarse } from "./world";
 
 const NONE: ReadonlySet<string> = new Set();
 /** Degrees the globe turns per second, and the least time between two drawings, in ms: about 20 a second. */
@@ -133,8 +133,8 @@ export function Orb({
     dark.addEventListener("change", repaint);
     still.addEventListener("change", run);
     redraw.current = draw;
-    loadWorld().then((loaded) => {
-      countries = loaded.coarse.countries.map(({ id, geometry }) => ({ id: String(id), rings: toRings(geometry).filter((ring) => span(ring) > SPECK) }));
+    loadCoarse().then((map) => {
+      countries = map.countries.map(({ id, geometry }) => ({ id: String(id), rings: toRings(geometry).filter((ring) => span(ring) > SPECK) }));
       draw();
     });
     return () => {
