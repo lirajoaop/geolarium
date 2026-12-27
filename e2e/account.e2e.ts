@@ -277,6 +277,8 @@ for (const [when, notice] of [
     await expect(question).toBeFocused();
     await phone.getByRole("button", { name: t.deleteConfirm }).click();
     await expect(phone.getByText(t.pitch)).toBeVisible();
+    // The panel is still there, so the keyboard goes on from its title.
+    await expect(phone.getByRole("heading", { name: t.trips.local })).toBeFocused();
 
     await notice(laptop);
     await expect(laptop.getByText(t.ended)).toBeVisible();

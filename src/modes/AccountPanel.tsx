@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CONTENT, ROUTES, type Content } from "@/content";
 import type { Locale } from "@/engine/types";
 import { ACCOUNTS_ENABLED, deleteAccount, signOut, useAccount, type Account, type Erasure } from "@/lib/account";
@@ -77,13 +77,15 @@ function TripScene({ trip }: { trip: Trip }) {
 }
 
 /** Asks twice before erasing the account: the first button only reveals the warning. */
-function DeleteAccount({ t }: { t: Content }) {
+function DeleteAccount({ t, onLeaving }: { t: Content; onLeaving: (leaving: boolean) => void }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Erasure | null>(null);
   const { opener, question } = useQuestionFocus(asking);
 
   async function confirm() {
+    if (busy) return;
+    onLeaving(true);
     setBusy(true);
     setOutcome(null);
     const result = await deleteAccount();
@@ -91,6 +93,8 @@ function DeleteAccount({ t }: { t: Content }) {
     if (result !== "erased") {
       setBusy(false);
       setOutcome(result);
+      // An "unconfirmed" may still go through.
+      if (result === "failed") onLeaving(false);
     }
   }
 
@@ -106,10 +110,11 @@ function DeleteAccount({ t }: { t: Content }) {
     <div ref={question} tabIndex={-1} role="group" aria-label={t.account.delete} className="w-full border-t-[1.5px] border-line-strong pt-3">
       <p className="text-[0.9375rem]">{t.account.deleteWarning}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => void confirm()} disabled={busy} className={`${BUTTON_DANGER} disabled:opacity-60`}>
+        {/* Not `disabled`, which would drop the focus and leave the keyboard nowhere if the request fails. */}
+        <button type="button" onClick={() => void confirm()} aria-disabled={busy || undefined} className={`${BUTTON_DANGER} aria-disabled:opacity-60`}>
           {busy ? t.account.deleting : t.account.deleteConfirm}
         </button>
-        <button type="button" onClick={() => setAsking(false)} disabled={busy} className={BUTTON_QUIET}>
+        <button type="button" onClick={() => !busy && setAsking(false)} aria-disabled={busy || undefined} className={BUTTON_QUIET}>
           {t.account.deleteCancel}
         </button>
       </div>
@@ -128,6 +133,17 @@ export default function AccountPanel({ locale }: { locale: Locale }) {
   // The shell's SyncAgent resumes the account on every page, this one included.
   const account = useAccount();
   const copied = Boolean(useProgress()?.sync);
+  const title = useRef<HTMLHeadingElement>(null);
+  /** The player asked to sign out or erase the account: the buttons go, and the focus with them. */
+  const leaving = useRef(false);
+  useEffect(() => {
+    if (account.status !== "signed-out" || !leaving.current) return;
+    leaving.current = false;
+    if (document.activeElement === document.body) title.current?.focus({ preventScroll: true });
+  }, [account.status]);
+  const setLeaving = (now: boolean) => {
+    leaving.current = now;
+  };
 
   if (!ACCOUNTS_ENABLED || account.status === "off" || account.status === "loading") return null;
 
@@ -139,7 +155,7 @@ export default function AccountPanel({ locale }: { locale: Locale }) {
     <section aria-labelledby="account-title" className={`${GLASS} grid overflow-hidden md:grid-cols-[1.1fr_1fr]`}>
       <TripScene trip={trip} />
       <div className="p-5 md:self-center md:p-8">
-        <h2 id="account-title" className={`${HEADLINE} text-[1.625rem] leading-[1.08] md:text-[2.25rem]`}>
+        <h2 ref={title} tabIndex={-1} id="account-title" className={`${HEADLINE} text-[1.625rem] leading-[1.08] md:text-[2.25rem]`}>
           {t.account.trips[trip]}
         </h2>
         {account.status === "signed-out" ? (
@@ -164,11 +180,14 @@ export default function AccountPanel({ locale }: { locale: Locale }) {
             </p>
             <p className="mt-1 text-[0.9375rem] break-words text-muted">{t.account.signedInAs(account.email)}</p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => void signOut()} className={BUTTON_QUIET}>
+              <button type="button" onClick={() => {
+                  setLeaving(true);
+                  void signOut();
+                }} className={BUTTON_QUIET}>
                 {t.account.signOut}
               </button>
               {/* Next.js keeps this page while the player visits others: each sign-in starts over. */}
-              <DeleteAccount key={account.signIn} t={t} />
+              <DeleteAccount key={account.signIn} t={t} onLeaving={setLeaving} />
             </div>
             <p className="mt-2 text-[0.875rem] text-muted">{t.account.signOutHint}</p>
           </>

@@ -102,7 +102,7 @@ function ClosedModes({ board, locale, t }: { board: ReadBoard; locale: Locale; t
   );
 }
 
-function Manage({ group, rows, t, onChange, onLeave }: { group: Group; rows: BoardRow[]; t: Content; onChange: (group: Group) => void; onLeave: () => void }) {
+function Manage({ group, rows, t, onChange, onRemove, onLeave }: { group: Group; rows: BoardRow[]; t: Content; onChange: (group: Group) => void; onRemove: (group: Group, focused: boolean) => void; onLeave: () => void }) {
   const g = t.groups;
   const last = rows.length === 1;
   return (
@@ -123,7 +123,7 @@ function Manage({ group, rows, t, onChange, onLeave }: { group: Group; rows: Boa
                     warning={g.removeWarning(nameOf(row, t))}
                     confirm={g.removeConfirm}
                     action={() => groupsApi.remove(group.id, row.id)}
-                    onDone={onChange}
+                    onDone={onRemove}
                     t={t}
                   />
                 </li>
@@ -192,6 +192,11 @@ export default function GroupBoard({
     reload();
     onChange(group);
   };
+  /** The buttons of who left go with them. */
+  const removed = (group: Group, focused: boolean) => {
+    if (focused) focus();
+    changed(group);
+  };
 
   return (
     <section aria-labelledby="group-name" className={`${GLASS} overflow-hidden`}>
@@ -247,7 +252,7 @@ export default function GroupBoard({
           </p>
         </div>
       </div>
-      {rows && <Manage group={group} rows={rows} t={t} onChange={changed} onLeave={onLeave} />}
+      {rows && <Manage group={group} rows={rows} t={t} onChange={changed} onRemove={removed} onLeave={onLeave} />}
     </section>
   );
 }
