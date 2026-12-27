@@ -5,13 +5,15 @@ import type { Topology } from "topojson-specification";
 import { describe, expect, it } from "vitest";
 import data from "@/data/world.json";
 import { capOf, cappedLines, linesIn, meets, visibleCap } from "./cull";
+import { toLine, toRings } from "./spin";
 import type { Rotation } from "./versor";
 
 const topology = data as unknown as Topology;
 const object = topology.objects.countries;
 const countries = (feature(topology, object) as unknown as { features: Feature<Geometry>[] }).features;
-const caps = countries.map((f) => capOf(f.geometry));
+const caps = countries.map((f) => capOf(toRings(f.geometry)));
 const borders = mesh(topology, object as never, (a, b) => a !== b) as MultiLineString;
+const capped = cappedLines(borders);
 
 const [width, height] = [400, 300];
 const views: { rotation: Rotation; radius: number; centre: [number, number] }[] = [];
@@ -38,10 +40,10 @@ describe("what a view leaves out", () => {
       countries.forEach((f, i) => {
         if (!meets(caps[i], view)) expect(inFrame(path(f)), `${f.id} from ${rotation}`).toBe(false);
       });
-      const kept = new Set(linesIn(cappedLines(borders), view).coordinates);
-      for (const line of borders.coordinates) {
-        if (!kept.has(line)) expect(inFrame(path({ type: "LineString", coordinates: line }))).toBe(false);
-      }
+      const kept = new Set(linesIn(capped, view));
+      borders.coordinates.forEach((line, i) => {
+        if (!kept.has(capped.lines[i])) expect(inFrame(path({ type: "LineString", coordinates: line }))).toBe(false);
+      });
     }
   });
 
@@ -57,12 +59,12 @@ describe("what a view leaves out", () => {
 
 describe("capOf", () => {
   it("holds every point of the shape", () => {
-    const cap = capOf({ type: "LineString", coordinates: [[0, 0], [90, 0]] });
+    const cap = capOf([toLine([[0, 0], [90, 0]])]);
     expect(cap.radius).toBeCloseTo(Math.PI / 4);
   });
 
   it("takes the whole globe for a shape wider than half of it", () => {
-    const cap = capOf({ type: "LineString", coordinates: [[0, 0], [120, 0], [-120, 0]] });
+    const cap = capOf([toLine([[0, 0], [120, 0], [-120, 0]])]);
     expect(cap.radius).toBe(Math.PI);
   });
 });
