@@ -43,7 +43,7 @@ function TripScene({ trip }: { trip: Trip }) {
       viewBox="0 0 320 160"
       preserveAspectRatio="xMidYMax meet"
       aria-hidden="true"
-      className="block h-40 w-full bg-linear-to-b from-(--sky-top) to-(--sky-bottom) md:h-full md:min-h-64"
+      className="block h-28 w-full bg-linear-to-b from-(--sky-top) to-(--sky-bottom) sm:h-40 md:h-full md:min-h-64"
     >
       <circle cx="62" cy="262" r="146" fill="var(--orb-sea)" />
       <path
