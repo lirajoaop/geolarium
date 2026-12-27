@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { use, useEffect, useMemo, useRef, useState } from "react";
-import { browser } from "react-dom";
+import { browser, flushSync } from "react-dom";
 import { CONTENT, regionName, ROUTES, type Content } from "@/content";
 import {
   atlasScore,
@@ -42,6 +42,8 @@ const Globe = dynamic(() => import("@/globe/Globe"), {
 });
 
 const VIEWS: readonly AtlasView[] = ["all", ...FACETS];
+/** Two actions side by side, whose text may take two lines on a phone. */
+const ACTION = "mb-1 px-2! text-center leading-tight max-split:text-[0.9375rem]";
 const LEGEND_SWATCH = `${SWATCH} size-3.5`;
 /** Blank paper with a dashed edge, as the globe draws undiscovered countries. */
 const BLANK_SWATCH = "size-3.5 flex-none rounded-full border border-dashed border-(--blank-edge) bg-(--blank)";
@@ -196,8 +198,9 @@ export default function Atlas({ locale }: { locale: Locale }) {
   const [play, setPlay] = useState<AtlasPlay | null>(null);
   const [recentFinds, setRecentFinds] = useState<string[]>([]);
   const [expandedLists, setExpandedLists] = useState<ReadonlySet<string>>(new Set());
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const globeRef = useRef<HTMLDivElement>(null);
+  const findRef = useRef<HTMLButtonElement>(null);
   const cards = useMemo(() => progress?.cards ?? {}, [progress]);
   const finding = play?.kind === "find" ? play : null;
   /** Bumped each time a question opens, to bring it into view. */
@@ -227,21 +230,38 @@ export default function Atlas({ locale }: { locale: Locale }) {
     return last ? { lnglat: lngLat(getCountry(last)) } : null;
   }, [shown.unveil]);
 
-  // A new question comes into view: the panel for a tapped country, the globe for one to find.
+  const answered = Boolean(play?.answer);
+  /** The last step brought into view: Next.js runs effects again when it shows a page it kept. */
+  const shownStep = useRef("");
   useEffect(() => {
-    if (!opened) return;
-    const target = opened.kind === "find" ? globeRef.current : panelRef.current;
-    const rect = target?.getBoundingClientRect();
-    if (target && rect && (rect.top < 0 || rect.bottom > window.innerHeight)) {
-      target.scrollIntoView({ behavior: "smooth", block: opened.kind === "find" ? "start" : "nearest" });
+    const panel = panelRef.current;
+    const step = opened ? `${opened.n}:${answered}` : "";
+    if (!opened || !panel || step === shownStep.current) return;
+    shownStep.current = step;
+    const view = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" });
+    // The last one matters most when they do not all fit: the globe to find a country, the way on after an answer.
+    view(panel);
+    if (answered) {
+      const next = panel.querySelector<HTMLButtonElement>("[data-next]");
+      next?.focus({ preventScroll: true });
+      view(next);
+    } else {
+      panel.focus({ preventScroll: true });
+      if (opened.kind === "find") view(globeRef.current);
     }
-  }, [opened]);
+  }, [opened, answered]);
 
   function open(next: AtlasPlay) {
     setPlay(next);
     // A question takes the globe's focus: an unveiling already played never turns it back.
     setShown((s) => (s.unveil.length ? { ...s, unveil: [] } : s));
     setOpened((o) => ({ kind: next.kind, n: (o?.n ?? 0) + 1 }));
+  }
+
+  /** The actions come back in place of the question, and the focus with them. */
+  function close() {
+    flushSync(() => setPlay(null));
+    findRef.current?.focus({ preventScroll: true });
   }
 
   function openCountry(countryId: string) {
@@ -343,110 +363,124 @@ export default function Atlas({ locale }: { locale: Locale }) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start">
-      <div className="split:sticky split:top-4" ref={globeRef}>
-        <Globe
-          fills={findGlobe?.fills ?? fills}
-          dots={findGlobe?.dots ?? dots}
-          discovered={finding ? undefined : discoveredNumerics}
-          unveil={unveil}
-          focus={findGlobe ? findGlobe.focus : unveilFocus}
-          label={finding ? t.atlasPlay.globeFind : t.atlas.globeLabel(viewName, mastered.length)}
-          onPick={(numeric) => {
-            const country = countryByNumeric.get(numeric);
-            if (!country) return;
-            if (!finding) openCountry(country.id);
-            else if (!finding.answer) answerFind(country.id);
-          }}
-          nameOf={(numeric) => {
-            const country = countryByNumeric.get(numeric);
-            if (!country) return null;
-            // While finding, naming countries would give the answer away.
-            if (finding) return finding.answer ? country.name[locale] : null;
-            const tone = atlasTone(cards, country.id, view);
-            const name = country.name[locale];
-            if (tone !== null) return t.atlas.tapped(name, detail(country.id, tone));
-            return discovered.has(country.id) ? name : t.atlas.tapped(name, t.atlas.blank);
-          }}
-          zoomInLabel={t.globe.zoomIn}
-          zoomOutLabel={t.globe.zoomOut}
-        />
-        <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted *:inline-flex *:items-center *:gap-1.5" aria-label={viewName}>
-          <li>
-            <span className={BLANK_SWATCH} aria-hidden="true" />
-            {t.atlas.legendBlank}
-          </li>
-          <li>
-            <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true">
-              <circle cx="10" cy="10" r="7.5" fill="none" stroke="var(--line-strong)" strokeWidth="1.5" strokeDasharray="2.5 2.5" />
-              <circle cx="10" cy="10" r="1.75" fill="var(--ink)" />
-            </svg>
-            {t.atlas.legendSmall}
-          </li>
-          {/* Every discovered country has a colour in "all": bare land only shows in a single category. */}
-          {view !== "all" && (
+    <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:grid-rows-[auto_1fr] split:items-start">
+      {/* On a phone the globe, the actions or the question, and the legend follow each other: the wrapper gives way to the grid. */}
+      <div className="max-split:contents split:sticky split:top-4 split:row-span-2">
+        <div ref={globeRef} className="scroll-mt-2">
+          <Globe
+            fills={findGlobe?.fills ?? fills}
+            dots={findGlobe?.dots ?? dots}
+            discovered={finding ? undefined : discoveredNumerics}
+            unveil={unveil}
+            focus={findGlobe ? findGlobe.focus : unveilFocus}
+            label={finding ? t.atlasPlay.globeFind : t.atlas.globeLabel(viewName, mastered.length)}
+            onPick={(numeric) => {
+              const country = countryByNumeric.get(numeric);
+              if (!country) return;
+              if (!finding) openCountry(country.id);
+              else if (!finding.answer) answerFind(country.id);
+            }}
+            nameOf={(numeric) => {
+              const country = countryByNumeric.get(numeric);
+              if (!country) return null;
+              // While finding, naming countries would give the answer away.
+              if (finding) return finding.answer ? country.name[locale] : null;
+              const tone = atlasTone(cards, country.id, view);
+              const name = country.name[locale];
+              if (tone !== null) return t.atlas.tapped(name, detail(country.id, tone));
+              return discovered.has(country.id) ? name : t.atlas.tapped(name, t.atlas.blank);
+            }}
+            zoomInLabel={t.globe.zoomIn}
+            zoomOutLabel={t.globe.zoomOut}
+          />
+        </div>
+        {/* While finding, the globe is blank: there is nothing to explain. */}
+        {!finding && (
+          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted *:inline-flex *:items-center *:gap-1.5 max-split:order-2 split:mt-3" aria-label={viewName}>
             <li>
-              <span className={LEGEND_SWATCH} style={{ background: "var(--land)" }} aria-hidden="true" />
-              {t.atlas.legendUnseen}
+              <span className={BLANK_SWATCH} aria-hidden="true" />
+              {t.atlas.legendBlank}
             </li>
-          )}
-          {view === "all" ? (
             <li>
-              {t.atlas.legendStart}{" "}
-              <span className="inline-flex gap-0.5" aria-hidden="true">
-                {TONES.map((tone) => (
-                  <span key={tone} className={LEGEND_SWATCH} style={{ background: TONE_COLOR[tone] }} />
-                ))}
-              </span>{" "}
-              {t.atlas.legendAll}
+              <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true">
+                <circle cx="10" cy="10" r="7.5" fill="none" stroke="var(--line-strong)" strokeWidth="1.5" strokeDasharray="2.5 2.5" />
+                <circle cx="10" cy="10" r="1.75" fill="var(--ink)" />
+              </svg>
+              {t.atlas.legendSmall}
             </li>
-          ) : (
-            ([1, 2, 3, 4] as const).map((box) => (
-              <li key={box}>
-                <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[boxTone(box)] }} aria-hidden="true" />
-                {box === MASTERED_BOX ? t.atlas.legendMastered : t.atlas.box(box)}
+            {/* Every discovered country has a colour in "all": bare land only shows in a single category. */}
+            {view !== "all" && (
+              <li>
+                <span className={LEGEND_SWATCH} style={{ background: "var(--land)" }} aria-hidden="true" />
+                {t.atlas.legendUnseen}
               </li>
-            ))
-          )}
-        </ul>
-        <p className="mt-2 text-center text-[0.8125rem] text-muted pointer-coarse:hidden">{t.globe.hint}</p>
+            )}
+            {view === "all" ? (
+              <li>
+                {t.atlas.legendStart}{" "}
+                <span className="inline-flex gap-0.5" aria-hidden="true">
+                  {TONES.map((tone) => (
+                    <span key={tone} className={LEGEND_SWATCH} style={{ background: TONE_COLOR[tone] }} />
+                  ))}
+                </span>{" "}
+                {t.atlas.legendAll}
+              </li>
+            ) : (
+              ([1, 2, 3, 4] as const).map((box) => (
+                <li key={box}>
+                  <span className={LEGEND_SWATCH} style={{ background: TONE_COLOR[boxTone(box)] }} aria-hidden="true" />
+                  {box === MASTERED_BOX ? t.atlas.legendMastered : t.atlas.box(box)}
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+        <p className="mt-2 text-center text-[0.8125rem] text-muted max-split:order-2 pointer-coarse:hidden">{t.globe.hint}</p>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4">
-        {/* On a phone a question takes its place, right under the globe. */}
-        <div className={play ? "max-split:hidden" : undefined}>
-          <StandingSummary locale={locale} />
-        </div>
-        {play && progress && (
-          <div ref={panelRef} className="scroll-mt-4">
-            {play.kind === "flag" ? (
-              <FlagPanel
-                play={play}
-                progress={progress}
-                today={today}
-                locale={locale}
-                t={t}
-                onChange={setPlay}
-                onClose={() => setPlay(null)}
-              />
-            ) : (
-              <FindPanel
-                play={play}
-                progress={progress}
-                today={today}
-                locale={locale}
-                t={t}
-                onDontKnow={() => answerFind(null)}
-                onNext={startFind}
-                onClose={() => setPlay(null)}
-              />
-            )}
+      {/* Right under the globe on a phone: what to play, or the question in its place. */}
+      <div className="grid min-w-0 grid-cols-1 gap-4 max-split:order-1">
+        {play && progress ? (
+          play.kind === "flag" ? (
+            <FlagPanel
+              ref={panelRef}
+              play={play}
+              progress={progress}
+              today={today}
+              locale={locale}
+              t={t}
+              onChange={setPlay}
+              onClose={close}
+            />
+          ) : (
+            <FindPanel
+              ref={panelRef}
+              play={play}
+              progress={progress}
+              today={today}
+              locale={locale}
+              t={t}
+              onDontKnow={() => answerFind(null)}
+              onNext={startFind}
+              onClose={close}
+            />
+          )
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <Link href={ROUTES[locale].practice} className={`${due ? BUTTON_PRIMARY : BUTTON_QUIET} ${ACTION}`}>
+              {t.atlas.cta(due)}
+            </Link>
+            <button ref={findRef} type="button" className={`${BUTTON_QUIET} ${ACTION}`} onClick={startFind}>
+              {t.atlasPlay.find}
+            </button>
           </div>
         )}
         {(!play || play.answer) && <UnlockNotice locale={locale} />}
+      </div>
 
+      <div className="grid min-w-0 grid-cols-1 gap-4 max-split:order-3">
         <div className={`${GLASS} p-4 md:p-5`}>
-          <p className="mb-3 text-muted">
+          <p className="mb-3 text-muted max-split:hidden">
             {t.atlas.intro} {t.atlasPlay.tapHint}
           </p>
 
@@ -473,14 +507,9 @@ export default function Atlas({ locale }: { locale: Locale }) {
           ) : (
             <p className="mt-4 font-semibold">{t.atlas.totals(totals.facetsMastered, totals.played)}</p>
           )}
-
-          <Link href={ROUTES[locale].practice} className={`${due ? BUTTON_PRIMARY : BUTTON_QUIET} mt-4 mb-1 w-full`}>
-            {t.atlas.cta(due)}
-          </Link>
-          <button type="button" className={`${BUTTON_QUIET} mt-2 mb-1 w-full`} onClick={startFind}>
-            {t.atlasPlay.find}
-          </button>
         </div>
+
+        <StandingSummary locale={locale} />
 
         <Discovery discovered={discovered} locale={locale} t={t} />
 

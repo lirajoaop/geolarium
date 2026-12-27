@@ -12,6 +12,8 @@ import { TEXT_LINK } from "./styles";
 
 /** How long the notice stays on screen before it counts as seen, in ms. */
 const SEEN_MS = 3000;
+/** Room of the floating phone menu at the bottom of the screen, in px: a notice behind it is not seen. */
+const MENU_ROOM = 88;
 /** Titles named before the rest become a number. */
 const NAMED = 3;
 
@@ -62,7 +64,7 @@ export function UnlockNotice({ locale, className = "" }: { locale: Locale; class
         window.clearTimeout(timer);
         if (entries.at(-1)?.isIntersecting) timer = window.setTimeout(onSeen, SEEN_MS);
       },
-      { threshold: 0.6 },
+      { threshold: 0.6, rootMargin: `0px 0px -${MENU_ROOM}px` },
     );
     observer.observe(root.current);
     return () => {
