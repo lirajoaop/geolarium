@@ -124,7 +124,7 @@ export function ResultPanel({ locale, round, limit, score, play, practice, step 
           {practice.href && (
             <>
               {" "}
-              <Link href={practice.href} className={TEXT_LINK}>
+              <Link href={practice.href} className={`${TEXT_LINK} inline-block`}>
                 {t.practiceLink}
               </Link>
             </>

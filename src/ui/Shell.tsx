@@ -36,7 +36,7 @@ export function Shell({
     <>
       <Sky />
       <header className={`${COLUMN} flex items-center justify-between gap-2 py-3`}>
-        <Link href={ROUTES[locale].lobby} aria-label={`Geolarium, ${t.home}`}>
+        <Link href={ROUTES[locale].lobby} aria-label={`Geolarium, ${t.home}`} className="flex min-h-11 items-center">
           <Wordmark />
         </Link>
         <div className="flex items-center min-[24rem]:gap-1">
