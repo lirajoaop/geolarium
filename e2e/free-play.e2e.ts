@@ -134,6 +134,54 @@ for (const mode of FREE_MODES) {
   }
 }
 
+for (const mode of FREE_MODES) {
+  test(`${mode} hints read in full on a phone, with the field and the actions in view`, async ({ browser }) => {
+    // Nine languages and two currencies: only Zimbabwe and South Africa name more.
+    const target = "NAM";
+    const guesses = misses(target, GUESS_LIMIT[mode]);
+    /** A phone with this much of the page in view, that many hints into the round. */
+    async function open(height: number, hints: number) {
+      const context = await browser.newContext({ viewport: { width: 360, height }, screen: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      const session = { mode, round: { target, guesses, status: "playing", hints }, seed: 1, recent: [], played: 0, won: 0 };
+      await page.addInitScript((saved) => sessionStorage.setItem("geolarium:free", saved), JSON.stringify(session));
+      await page.goto(ROUTES.pt.free);
+      return parts(page);
+    }
+    const parts = (page: Page) => ({
+      page,
+      field: page.getByRole("combobox", { name: t.guess.label }),
+      hint: page.getByRole("button", { name: t.overtime.hintShort(HINT_COST) }),
+      giveUp: page.getByRole("button", { name: t.overtime.giveUpShort, exact: true }),
+      told: page.getByRole("status").locator("dl > div"),
+    });
+
+    const { page, hint, giveUp, told } = await open(660, 0);
+    for (let taken = 1; taken <= 4; taken++) {
+      await hint.tap();
+      await expect(told).toHaveCount(taken);
+      await rested(page);
+    }
+    for (const one of await told.all()) expect(await one.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(told.first()).toContainText(t.overtime.hints.region);
+    // From the picture down, it all fits one screen.
+    const top = (await page.locator("main figure, main canvas").first().boundingBox())!.y;
+    const end = (await giveUp.boundingBox())!;
+    expect(end.y + end.height - top).toBeLessThanOrEqual(660);
+    await page.context().close();
+
+    // Above the keyboard, only the latest, in full too.
+    for (const taken of [2, 4]) {
+      const typing = await open(380, taken);
+      await typing.field.tap();
+      await expect.poll(() => stageTop(typing.page)).toBeCloseTo(8, -1);
+      for (const seen of [typing.told.last(), typing.field, typing.hint, typing.giveUp]) await expect(seen).toBeInViewport({ ratio: 1 });
+      expect((await typing.told.first().boundingBox())!.width).toBeLessThanOrEqual(1);
+      await typing.page.context().close();
+    }
+  });
+}
+
 test("a long list of guesses folds on a phone once the round is over, and only there", async ({ browser }) => {
   for (const [mode, width] of [["hotcold", 360], ["flag", 360], ["hotcold", 1200]] as const) {
     const context = await browser.newContext({ viewport: { width, height: 660 } });

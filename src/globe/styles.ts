@@ -3,8 +3,8 @@
  * its placeholder without loading the globe itself.
  */
 
-/** On a touch screen, a page with more above the globe can lower its height with --globe-cap. */
-export const GLOBE = "relative mx-auto aspect-square max-h-[70dvh] w-full pointer-coarse:max-h-[var(--globe-cap,48dvh)]";
+/** On a touch screen, a page with more above the globe can lower its height with --globe-cap; the hints on a phone (--hints) take up to a third of it. */
+export const GLOBE = "relative mx-auto aspect-square max-h-[70dvh] w-full pointer-coarse:max-h-[max(var(--globe-cap,48dvh)*0.66,var(--globe-cap,48dvh)-var(--hints,0px))]";
 
 /** The plain globe while it loads: an ocean disc. */
 export const GLOBE_LOADING = `${GLOBE} max-w-[70dvh] rounded-full bg-[radial-gradient(circle_at_32%_30%,var(--ocean),var(--ocean-deep))]`;
@@ -12,11 +12,11 @@ export const GLOBE_LOADING = `${GLOBE} max-w-[70dvh] rounded-full bg-[radial-gra
 /**
  * Hot/Cold's horizon view. With the phone keyboard up (data-keyboard on the
  * board), the globe shrinks so the legend and the field fit in what is left of
- * the screen: --below-globe is the height of what comes between it and the keyboard.
+ * the screen: --below-globe is the height of what comes between it and the keyboard, besides the hints.
  * max-h-none needs "!" to beat the touch-screen cap, which comes later in the CSS.
  */
 export const HORIZON_GLOBE =
-  "isolate max-split:transition-[width] max-split:duration-320 max-split:ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:max-h-none! max-split:in-data-keyboard:w-[min(100%,max(4.75rem,calc(var(--keyboard-visible)-var(--below-globe))))]";
+  "isolate max-split:transition-[width] max-split:duration-320 max-split:ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:max-h-none! max-split:in-data-keyboard:w-[min(100%,max(4.75rem,calc(var(--keyboard-visible)-var(--below-globe)-var(--hints,0px))))]";
 
 /**
  * The sky behind the horizon view: stars in the ::before (seen only in the dark
