@@ -293,7 +293,7 @@ export function FlagBoard({
                     color={heatColor(d === 0 ? 1 : heat(d))}
                     name={country.name[locale]}
                     detail={d === 0 ? t.hotcold.atBorder : t.hotcold.km(nf.format(d))}
-                    heading={{ degrees: way.degrees, label: t.compass[way.point], srPrefix: t.hotcold.head }}
+                    heading={{ degrees: way.degrees, label: t.compass[way.point], srPrefix: t.hotcold.head, arrowOnly: true }}
                   />
                 );
               })}
