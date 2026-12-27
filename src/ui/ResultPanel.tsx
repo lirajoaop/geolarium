@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Content } from "@/content";
 import type { BoxStep } from "@/engine/events";
 import type { Locale } from "@/engine/types";
@@ -13,6 +13,7 @@ import { ShareButton } from "@/ui/ShareButton";
 import { Stamp } from "@/ui/Stamp";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 import { UnlockNotice } from "@/ui/UnlockNotice";
+import { SIDE_BY_SIDE } from "@/lib/use-keyboard-room";
 
 function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -60,6 +61,14 @@ function Countdown({ t }: { t: Content["result"] }) {
 export function ResultPanel({ locale, round, limit, score, play, practice, step = null, t, climb }: Props) {
   const outcome = roundOutcome(round, limit) ?? "gaveUp";
   const won = outcome !== "gaveUp";
+  // Once. On a phone it does not scroll: the stage stays in view above the result.
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const focused = useRef(false);
+  useEffect(() => {
+    if (focused.current) return;
+    focused.current = true;
+    nextRef.current?.focus({ preventScroll: !window.matchMedia(SIDE_BY_SIDE).matches });
+  }, []);
   const meta = [
     t.guesses(round.guesses.length),
     ...(outcome === "overtime" ? [t.extra(overtimeGuesses(round, limit))] : []),
@@ -99,7 +108,7 @@ export function ResultPanel({ locale, round, limit, score, play, practice, step 
         <>
           <div className="mt-3 flex flex-wrap gap-2">
             {/* Endless rounds: the next one is a keypress away. */}
-            <button type="button" className={BUTTON_PRIMARY} autoFocus onClick={play.onNext}>
+            <button type="button" className={BUTTON_PRIMARY} ref={nextRef} onClick={play.onNext}>
               {play.nextLabel}
             </button>
             <Link href={play.backHref} className={BUTTON_QUIET}>

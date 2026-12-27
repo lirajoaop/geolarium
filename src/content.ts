@@ -136,6 +136,9 @@ const pt = {
     title: "Prorrogação",
     body: (limit: number) => `Você passou das ${limit} tentativas. Siga chutando, peça uma dica ou desista.`,
     hint: (cost: number) => `Pedir dica (−${cost} pontos)`,
+    /** Side by side under the field on phones. */
+    hintShort: (cost: number) => `Dica (−${cost} pts)`,
+    giveUpShort: "Desistir",
     noHints: "Acabaram as dicas.",
     hints: { region: "Região", language: "Idioma", currency: "Moeda", initial: "Começa com" } as Record<Hint, string>,
   },
@@ -631,6 +634,8 @@ const en: Content = {
     title: "Overtime",
     body: (limit) => `You've used all ${limit} guesses. Keep guessing, take a hint or give up.`,
     hint: (cost) => `Take a hint (−${cost} points)`,
+    hintShort: (cost) => `Hint (−${cost} pts)`,
+    giveUpShort: "Give up",
     noHints: "No hints left.",
     hints: { region: "Region", language: "Language", currency: "Currency", initial: "Starts with" },
   },

@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
 import type { DailyMode } from "@/engine/types";
-import { answerOf, misses, nameOf, today } from "./challenge";
+import { answerOf, misses, nameOf, today, touch } from "./challenge";
 
 const t = CONTENT.pt;
 
@@ -31,12 +31,6 @@ async function expectFits(page: Page, step: string) {
       { message: step },
     )
     .toBe(true);
-}
-
-/** Touches where the element is, as a finger does: `tap()` may scroll the page before touching. */
-async function touch(target: Locator) {
-  const { x, y, width, height } = (await target.boundingBox())!;
-  await target.page().touchscreen.tap(x + width / 2, y + height / 2);
 }
 
 for (const mode of ["hotcold", "flag"] satisfies DailyMode[]) {

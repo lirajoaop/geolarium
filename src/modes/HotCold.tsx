@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { use, useMemo, useRef } from "react";
+import { use, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { balloonAltitude, latestTrend, rankGuesses, temperature } from "@/engine/hotcold";
@@ -13,14 +13,14 @@ import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
-import { useKeyboardAlign, useKeyboardRoom } from "@/lib/use-keyboard-room";
+import { useKeyboardAlign, useKeyboardRoom, useMomentAlign } from "@/lib/use-keyboard-room";
 import { clueFor, headingFor, roundKm } from "@/lib/clues";
 import { countryByNumeric, getCountry, lngLat, zoomToFit } from "@/lib/game-data";
 import { CountryCard } from "@/ui/CountryCard";
 import { GuessInput } from "@/ui/GuessInput";
 import { GuessRow } from "@/ui/GuessRow";
 import { HeadingArrow } from "@/ui/HeadingArrow";
-import { OvertimePanel } from "@/ui/OvertimePanel";
+import { OvertimePanel, overtimeOnPhone } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
 import type { GlobeArrow, GlobeBalloon, GlobePin } from "@/globe/Globe";
 import { BUTTON_QUIET, GLASS, GROUP_TITLE } from "@/ui/styles";
@@ -86,7 +86,13 @@ export default function HotCold({ locale }: { locale: Locale }) {
 /** One Hot/Cold round: the globe of guesses coloured by distance, the input and the ranked list. */
 export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, notice, result, introInTip }: BoardProps) {
   const t = CONTENT[locale];
-  const [moveMessage, run] = useMoveMessage(t.guess);
+  const [moveMessage, runMove] = useMoveMessage(t.guess);
+  /** Whether the player has made a move since the page opened. */
+  const [played, setPlayed] = useState(false);
+  const run = (move: BoardProps["onHint"]) => {
+    setPlayed(true);
+    return runMove(move);
+  };
   const overtime = inOvertime(round, limit);
   const used = round.guesses.length;
   const finished = round.status !== "playing";
@@ -167,6 +173,8 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
   const keyboardUp = keyboard !== null;
   // Glide to the globe once, as the keyboard comes up; the globe shrinks in CSS meanwhile.
   useKeyboardAlign(stageRef, keyboardUp);
+  // The end of the round shows from the top of the stage; one that ended before, or on another device, leaves the page alone.
+  useMomentAlign(stageRef, finished && played ? 1 : 0);
 
   return (
     <div
@@ -213,7 +221,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
         )}
         {/* The last guess already names its temperature: with the keyboard up, the globe gets this room. */}
         <div
-          className={`mt-2 flex items-center gap-2 text-[0.8125rem] text-muted ${lastId ? "max-split:in-data-keyboard:hidden" : ""}`}
+          className={`mt-2 flex items-center gap-2 text-[0.8125rem] text-muted ${finished ? "max-split:hidden" : lastId ? "max-split:in-data-keyboard:hidden" : ""}`}
           aria-hidden="true"
         >
           <span>{t.hotcold.legendCold}</span>
@@ -235,10 +243,30 @@ export function HotColdBoard({ locale, round, limit, onGuess, onHint, onGiveUp, 
               <GuessInput
                 locale={locale}
                 t={t.guess}
-                onGuess={async (country) => guessMessage(await onGuess(country.id), t.guess)}
+                onGuess={async (country) => {
+                  setPlayed(true);
+                  return guessMessage(await onGuess(country.id), t.guess);
+                }}
+                phone={
+                  overtime
+                    ? {
+                        error: moveMessage,
+                        ...overtimeOnPhone({
+                          round,
+                          limit,
+                          target,
+                          facts: round.hintFacts,
+                          locale,
+                          t: t.overtime,
+                          onHint: () => run(onHint),
+                          onGiveUp: () => run(onGiveUp),
+                        }),
+                      }
+                    : null
+                }
               />
               {moveMessage && (
-                <p className="mt-1 text-[0.9375rem] font-semibold text-error" role="alert">
+                <p className={`mt-1 text-[0.9375rem] font-semibold text-error ${overtime ? "max-split:hidden" : ""}`} role="alert">
                   {moveMessage}
                 </p>
               )}
