@@ -113,6 +113,9 @@ TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres go tes
    must get about 60 answers `401` and the rest `429`. More than that means the header can be forged or
    holds the address of a proxy. Without the header every caller shares one rate limit; the service logs
    a warning at start.
+   An IPv6 caller is counted by its /64, the block a home gets.
+   With the domain behind Cloudflare's proxy, Railway still puts the player's address in `X-Real-IP`. To check it,
+   use up the quota on the `up.railway.app` address and ask through the other, both over IPv4 (`curl -4`): it must answer `429`.
 4. **Health.** Point the health check at `/healthz`.
 5. **Site.** Set `NEXT_PUBLIC_DAILY_API_URL` to the service's URL on Vercel and redeploy. Until then the
    site derives the daily in the browser, as before.
