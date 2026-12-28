@@ -31,6 +31,16 @@ const pt = {
   otherLocaleLabel: "Read in English",
   theme: { toDark: "Usar tema escuro", toLight: "Usar tema claro" },
   home: "Início",
+  lost: {
+    title: "Este lugar não está no mapa",
+    text: "O endereço não existe ou mudou.",
+    home: "Ir para o início",
+  },
+  crash: {
+    title: "O jogo tropeçou",
+    text: "Algo deu errado ao abrir esta tela. Tente de novo ou volte ao início.",
+    retry: "Tentar de novo",
+  },
   menu: { label: "Menu principal", lobby: "Início", atlas: "Atlas", practice: "Treino", profile: "Perfil" },
   hero: "Ache o país escondido",
   today: (n: number, date: string) => `Desafio nº ${n} · ${date}`,
@@ -538,6 +548,16 @@ const en: Content = {
   otherLocaleLabel: "Ler em português",
   theme: { toDark: "Use dark theme", toLight: "Use light theme" },
   home: "Home",
+  lost: {
+    title: "This place is not on the map",
+    text: "The address does not exist or has changed.",
+    home: "Go to the home page",
+  },
+  crash: {
+    title: "The game stumbled",
+    text: "Something went wrong while opening this screen. Try again or go back to the home page.",
+    retry: "Try again",
+  },
   menu: { label: "Main menu", lobby: "Home", atlas: "Atlas", practice: "Practice", profile: "Profile" },
   hero: "Find the hidden country",
   today: (n, date) => `Challenge #${n} · ${date}`,
