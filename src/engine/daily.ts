@@ -8,14 +8,17 @@ export const DAILY_EPOCH = "2026-01-01";
 
 const MS_PER_DAY = 86_400_000;
 
+/** One formatter per time zone: making one costs a slow phone several milliseconds. */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
 /** Calendar date (YYYY-MM-DD) of an instant in the given time zone. */
 export function dateKey(date: Date, timeZone: string = DAILY_TIME_ZONE): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
+  let formatter = formatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+    formatters.set(timeZone, formatter);
+  }
+  return formatter.format(date);
 }
 
 function keyToUtc(key: string): number {

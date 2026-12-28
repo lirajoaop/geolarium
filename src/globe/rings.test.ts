@@ -3,16 +3,16 @@ import type { Feature, Geometry, Position } from "geojson";
 import { describe, expect, it } from "vitest";
 import { lostShape, withoutFlatRings } from "./rings";
 import type { Rotation } from "./versor";
-import { loadWorld } from "./world";
+import { loadCoarse, loadDetailed } from "./world";
 
 const triangle: Position[] = [[0, 0], [0, 10], [10, 0], [0, 0]];
 const line: Position[] = [[20, 0], [20, 1], [20, 0]];
 const point: Position[] = [[30, 0], [30, 0], [30, 0], [30, 0]];
 
-const world = await loadWorld();
+const [detailed, coarse] = await Promise.all([loadDetailed(), loadCoarse()]);
 const maps = [
-  ["detailed", world.countries],
-  ["coarse", world.coarse.countries],
+  ["detailed", detailed.countries],
+  ["coarse", coarse.countries],
 ] as const;
 
 describe("withoutFlatRings", () => {
@@ -68,7 +68,7 @@ describe("the map", () => {
   });
 
   it("keeps while it moves a good part of every country it draws at rest", () => {
-    const lost = world.countries.filter((f, i) => lostShape(world.coarse.countries[i], f));
+    const lost = detailed.countries.filter((f, i) => lostShape(coarse.countries[i], f));
     expect(lost.map((f) => f.id)).toEqual([]);
   });
 });

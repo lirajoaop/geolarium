@@ -12,7 +12,8 @@ import { DAILY_URL } from "./stack";
 
 const t = CONTENT.pt;
 
-const row = (page: Page, id: string) => page.getByRole("listitem").filter({ hasText: nameOf(id) });
+/** The row of a guess once its clue came: until then it only says so. */
+const row = (page: Page, id: string) => page.getByRole("listitem").filter({ hasText: nameOf(id), hasNotText: t.guess.waiting });
 
 async function guess(page: Page, id: string) {
   await send(page, id);
@@ -93,6 +94,53 @@ test.describe("signed out", () => {
     await page.getByRole("button", { name: t.hotcold.giveUp }).click();
     await expect(result(page, t.result.lost)).toBeVisible();
     await expect(page.getByRole("img", { name: t.flag.altFull(nameOf(answer)) })).toBeVisible();
+  });
+
+  test("the next guess does not wait for the answer to the last, and they count in order", async ({ page }) => {
+    const day = today();
+    const guesses = misses(await answerOf("hotcold", day), 4);
+    await page.goto(ROUTES.pt.hotcold);
+
+    const answers = Promise.withResolvers<void>();
+    const asked: string[] = [];
+    await page.route("**/v1/daily/guess", async (route) => {
+      asked.push(route.request().postDataJSON().guess);
+      await answers.promise;
+      await route.continue();
+    });
+    const field = page.getByRole("combobox", { name: t.guess.label });
+    for (const id of guesses) {
+      await send(page, id);
+      await expect(field).toHaveValue("");
+      await expect(page.getByRole("listitem").filter({ hasText: nameOf(id) })).toContainText(t.guess.waiting);
+    }
+    // The same country twice is one guess.
+    await send(page, guesses[0]);
+    await expect(page.getByRole("alert").filter({ hasText: t.guess.repeated })).toBeVisible();
+    expect(asked).toEqual([guesses[0]]);
+
+    answers.resolve();
+    for (const id of guesses) await expect(row(page, id)).toBeVisible();
+    expect(asked).toEqual(guesses);
+    expect(await savedRound(page, "hotcold", day)).toMatchObject({ guesses, status: "playing" });
+  });
+
+  test("a guess that fails takes the ones waiting behind it along", async ({ page }) => {
+    const day = today();
+    const [first, second] = misses(await answerOf("hotcold", day), 2);
+    await page.goto(ROUTES.pt.hotcold);
+    const fail = Promise.withResolvers<void>();
+    await page.route("**/v1/daily/guess", async (route) => {
+      await fail.promise;
+      await route.abort();
+    }, { times: 1 });
+    await send(page, first);
+    await send(page, second);
+    fail.resolve();
+    await expect(page.getByRole("alert").filter({ hasText: t.guess.offline })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: t.guess.label })).toHaveValue(nameOf(first));
+    await expect(page.getByRole("listitem").filter({ hasText: t.guess.waiting })).toHaveCount(0);
+    expect(await savedRound(page, "hotcold", day)).toBeNull();
   });
 
   test("a guess the server never got is not lost", async ({ page }) => {

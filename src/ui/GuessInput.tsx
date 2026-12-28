@@ -11,6 +11,8 @@ type Props = {
   t: Content["guess"];
   /** Returns an error message to show, or null when the guess was taken; it may wait for a server. */
   onGuess: (country: Country) => string | null | Promise<string | null>;
+  /** Called as the player types. */
+  onTyping?: () => void;
   /** Focus the field on mount, for screens where answering follows a button press. */
   autoFocus?: boolean;
   /** What sits under the field; the suggestions take its place, in one row, on wide screens too. */
@@ -22,7 +24,7 @@ type Props = {
 };
 
 /** Once the outcome of a guess or an action is on screen, how long the actions ignore taps: the second one of a double tap would land on them. */
-const REST_MS = 600;
+const REST_MS = 400;
 
 function useRest() {
   const since = useRef(-Infinity);
@@ -53,14 +55,13 @@ const LIST_OPTION = `${ROW_OPTION} split:rounded-[0.875rem] split:border-0 split
 const PHONE_GAP = "mt-3 max-split:[@media(max-height:22rem)]:mt-1";
 
 /** A combobox that matches names in both languages, accents and nicknames. */
-export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }: Props) {
+export function GuessInput({ locale, t, onGuess, onTyping, autoFocus, under, phone, done }: Props) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const inRow = under !== undefined;
   const [text, setText] = useState("");
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
   const rest = useRest();
   const suggestions = search.suggest(text, locale);
   const open = !done && !error && suggestions.length > 0 && text.trim().length > 0;
@@ -70,16 +71,17 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }
       setError(t.unknown);
       return;
     }
-    if (pending) return;
-    setPending(true);
-    const message = await onGuess(country);
-    setPending(false);
+    // The answer may take a trip to a server: the field is free for the next guess meanwhile.
+    setText("");
+    setActive(-1);
+    setError(null);
     rest.start();
+    const message = await onGuess(country);
+    rest.start();
+    if (!message) return;
     setError(message);
-    if (!message) {
-      setText("");
-      setActive(-1);
-    }
+    // Back in the field to be sent again, unless the player is already typing another.
+    setText((typed) => typed || country.name[locale]);
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -111,7 +113,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }
   }
 
   function onAction(e: React.MouseEvent) {
-    if (pending || rest.on(e.timeStamp)) {
+    if (rest.on(e.timeStamp)) {
       e.stopPropagation();
       return;
     }
@@ -169,6 +171,7 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }
           spellCheck={false}
           onChange={(e) => {
             if (done) return;
+            onTyping?.();
             setText(e.target.value);
             setActive(-1);
             setError(null);
@@ -178,7 +181,6 @@ export function GuessInput({ locale, t, onGuess, autoFocus, under, phone, done }
         <button
           type="submit"
           className={`${BUTTON_PRIMARY} max-[22rem]:px-4`}
-          aria-disabled={pending || undefined}
           // A tap here leaves the focus in the field, and the phone keyboard as it is.
           onMouseDown={(e) => e.preventDefault()}
         >

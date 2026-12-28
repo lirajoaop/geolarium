@@ -7,14 +7,16 @@ type Props = {
   name: string;
   detail: ReactNode;
   isTarget?: boolean;
+  /** Its clue has not come yet. */
+  waiting?: boolean;
   /** Which way the target lies from this guess: under the detail in words, or only an arrow beside it. */
   heading?: { degrees: number; label: string; srPrefix: string; arrowOnly?: boolean };
 };
 
 /** One guess in a result list: colour swatch, country, its distance and, when given, the way to go. */
-export function GuessRow({ color, name, detail, isTarget, heading }: Props) {
+export function GuessRow({ color, name, detail, isTarget, waiting, heading }: Props) {
   return (
-    <li className={`flex items-center gap-3 rounded-2xl bg-panel/70 px-3 py-2.5 ${isTarget ? "outline-2 outline-verdete" : ""}`}>
+    <li aria-busy={waiting || undefined} className={`flex items-center gap-3 rounded-2xl bg-panel/70 px-3 py-2.5 ${isTarget ? "outline-2 outline-verdete" : ""}`}>
       <span
         className="size-5 flex-none rounded-full shadow-[inset_0_0_0_1.5px_var(--guess-edge)]"
         style={{ background: color }}

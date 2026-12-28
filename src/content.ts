@@ -91,6 +91,7 @@ const pt = {
     closed: "Esse desafio já fechou. Volte amanhã para o próximo.",
     unauthorized: "Sua sessão expirou. Entre de novo na conta para continuar o desafio.",
     suggestions: "Sugestões",
+    waiting: "conferindo…",
   },
   hotcold: {
     intro: "Encontre o país secreto. Cada palpite ganha a cor da distância até ele.",
@@ -596,6 +597,7 @@ const en: Content = {
     closed: "This challenge is closed. Come back tomorrow for the next one.",
     unauthorized: "Your session expired. Sign in again to go on with the challenge.",
     suggestions: "Suggestions",
+    waiting: "checking…",
   },
   hotcold: {
     intro: "Find the secret country. Each guess takes the colour of its distance to it.",

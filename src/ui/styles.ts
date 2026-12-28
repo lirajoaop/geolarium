@@ -2,7 +2,7 @@
 
 const BUTTON = "inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full px-6 text-[1rem] font-bold";
 export const BUTTON_PRIMARY = `${BUTTON} mb-1 border-0 bg-act text-on-act shadow-lip hover:brightness-110 active:translate-y-[3px] active:shadow-lip-pressed`;
-export const BUTTON_QUIET = `${BUTTON} border-[1.5px] border-line-strong bg-transparent text-ink hover:border-ink`;
+export const BUTTON_QUIET = `${BUTTON} aria-busy:opacity-60 border-[1.5px] border-line-strong bg-transparent text-ink hover:border-ink`;
 /** Opens a destructive action: red on hover and while pressed. */
 export const BUTTON_DANGER_QUIET = `${BUTTON} border-[1.5px] border-line-strong bg-transparent text-ink hover:border-danger hover:bg-danger hover:text-on-danger active:border-danger active:bg-danger active:text-on-danger`;
 /** Confirms a destructive action. */

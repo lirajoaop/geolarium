@@ -209,3 +209,45 @@ describe("isOver", () => {
     expect(isOver(new DailyApiError(code), day, 151)).toBe(over);
   });
 });
+
+describe("trips to the server", () => {
+  /** What the browser is asked to send, by path. */
+  function record() {
+    const sent: { path: string; init: RequestInit }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      sent.push({ path: new URL(url).pathname, init });
+      return json(200, reply);
+    });
+    return sent;
+  }
+
+  it("needs no preflight signed out, nor a new one at every move signed in", async () => {
+    const sent = record();
+    const dailyApi = await api();
+    await dailyApi.guess("hotcold", 151, "ARG", 0);
+    session.signedIn = false;
+    await dailyApi.guess("hotcold", 151, "ARG", 0);
+    expect(sent.map(({ init }) => [init.cache, init.headers])).toEqual([
+      [undefined, { "Content-Type": "application/json", Authorization: "Bearer old" }],
+      [undefined, {}],
+    ]);
+  });
+
+  it("opens the connection only when it may have closed", async () => {
+    const sent = record();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(0);
+    const dailyApi = await api();
+    const { warmUp } = await import("./daily-api");
+    warmUp();
+    warmUp();
+    clock.mockReturnValue(40_000);
+    await dailyApi.guess("hotcold", 151, "ARG", 0);
+    clock.mockReturnValue(80_000);
+    warmUp();
+    expect(sent.map((s) => s.path)).toEqual(["/healthz", "/v1/daily/guess"]);
+    clock.mockReturnValue(90_000);
+    warmUp();
+    expect(sent.at(-1)?.path).toBe("/healthz");
+    clock.mockRestore();
+  });
+});

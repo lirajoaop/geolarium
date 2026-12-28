@@ -41,11 +41,13 @@ const TARGET_COLOR = "var(--orb-known)";
 /** Enough zoom to make a small country plain to see while keeping its neighbours in view. */
 const MAX_REVEAL_ZOOM = 3;
 
+const NONE: readonly string[] = [];
+
 /** Today's Flag challenge. */
 export default function Flag({ locale }: { locale: Locale }) {
   use(browser("The daily round lives in localStorage and depends on today's date."));
   const t = CONTENT[locale];
-  const { day, round, limit, card, step, flagUrl, serverChecked, guess, surrender, hint } = useDailyRound("flag");
+  const { day, round, limit, card, step, flagUrl, serverChecked, sending, onTyping, guess, surrender, hint } = useDailyRound("flag");
   return (
     <FlagBoard
       locale={locale}
@@ -54,6 +56,8 @@ export default function Flag({ locale }: { locale: Locale }) {
       tileSeed={day}
       flagUrl={flagUrl}
       onGuess={guess}
+      sending={sending}
+      onTyping={onTyping}
       onHint={hint}
       onGiveUp={surrender}
       notice={<RankedNotice locale={locale} mode="flag" round={round} serverChecked={serverChecked} />}
@@ -128,13 +132,15 @@ export function FlagBoard({
   tileSeed,
   flagUrl,
   onGuess,
+  sending = NONE,
+  onTyping,
   onHint,
   onGiveUp,
   notice,
   result,
 }: BoardProps & { tileSeed: number | string; flagUrl?: string }) {
   const t = CONTENT[locale];
-  const [moveMessage, runMove] = useMoveMessage(t.guess);
+  const [moveMessage, runMove, waiting] = useMoveMessage(t.guess);
   /** Whether the player has made a move since the page opened. */
   const [played, setPlayed] = useState(false);
   const run = (move: BoardProps["onHint"]) => {
@@ -239,6 +245,7 @@ export function FlagBoard({
               <GuessInput
                 locale={locale}
                 t={t.guess}
+                onTyping={onTyping}
                 onGuess={async (country) => {
                   setPlayed(true);
                   return guessMessage(await onGuess(country.id), t.guess);
@@ -251,6 +258,7 @@ export function FlagBoard({
                           round,
                           limit,
                           t: t.overtime,
+                          waiting,
                           onHint: () => run(onHint),
                           onGiveUp: () => run(onGiveUp),
                         }),
@@ -272,6 +280,7 @@ export function FlagBoard({
                   locale={locale}
                   t={t.overtime}
                   giveUpLabel={t.hotcold.giveUp}
+                  waiting={waiting}
                   onHint={() => run(onHint)}
                   onGiveUp={() => run(onGiveUp)}
                 />
@@ -279,7 +288,7 @@ export function FlagBoard({
             </>
           )}
 
-          {round.guesses.length === 0 ? (
+          {round.guesses.length + sending.length === 0 ? (
             <p className="mt-2 text-muted">{t.flag.empty}</p>
           ) : (
             <GuessList over={finished} keep="last" t={t.result}>
@@ -300,6 +309,9 @@ export function FlagBoard({
                   />
                 );
               })}
+              {(finished ? NONE : sending).map((id) => (
+                <GuessRow key={id} waiting color="var(--line-strong)" name={getCountry(id).name[locale]} detail={t.guess.waiting} />
+              ))}
             </GuessList>
           )}
         </div>

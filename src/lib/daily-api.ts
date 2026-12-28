@@ -47,14 +47,29 @@ const STATUS_CODES: Record<number, DailyFailure> = { 400: "bad_request", 401: "u
 /** How long a read goes without an answer before it counts as offline. A move has no limit: it may have been taken. */
 const READ_MS = 15_000;
 
+/** With no request for this long, the connection to the server may have closed. */
+const IDLE_MS = 45_000;
+let lastRequest = -Infinity;
+
+/** Opens the connection ahead of the player's move, so the move does not wait for it. */
+export function warmUp() {
+  if (!SERVER_DAILY || performance.now() - lastRequest < IDLE_MS) return;
+  lastRequest = performance.now();
+  fetch(`${DAILY_API_URL}/healthz`).catch(() => {});
+}
+
+/**
+ * A header or an option here may cost each request a second trip to the server, the CORS preflight:
+ * - signed out, the body goes as plain text, which needs none;
+ * - with "cache: no-store" Chrome repeats it every time. The server's answers already forbid caching.
+ */
 async function send(method: string, path: string, body: unknown, token: string | null): Promise<Response> {
+  lastRequest = performance.now();
   return fetch(`${DAILY_API_URL}${path}`, {
     method,
-    cache: "no-store",
-    headers: {
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    headers: token
+      ? { ...(body === undefined ? {} : { "Content-Type": "application/json" }), Authorization: `Bearer ${token}` }
+      : {},
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: method === "GET" ? AbortSignal.timeout(READ_MS) : undefined,
   });
