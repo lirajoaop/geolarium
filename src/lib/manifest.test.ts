@@ -3,9 +3,9 @@ import { ROUTES } from "@/content";
 import { appManifest } from "./manifest";
 
 describe("appManifest", () => {
-  it("installs one game, which opens in the language of the page", () => {
+  it("keeps an installed game in the language it was installed in", () => {
     const [pt, en] = [appManifest("pt"), appManifest("en")];
-    expect(pt.id).toBe(en.id);
+    expect(pt.id).not.toBe(en.id);
     expect([pt.start_url, en.start_url]).toEqual([ROUTES.pt.lobby, ROUTES.en.lobby]);
     expect(en.shortcuts!.map(({ url }) => url)).toEqual([ROUTES.en.hotcold, ROUTES.en.flag]);
   });

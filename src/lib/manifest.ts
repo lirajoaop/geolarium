@@ -9,11 +9,11 @@ export const APP_ICONS = [
   { file: "maskable.png", size: 512, share: 0.66, purpose: "maskable" },
 ] as const;
 
-/** What a phone needs to install the game. One `id` for both languages: it is the same game, opened in the language it was installed in. */
+/** What a phone needs to install the game. Each language has its own `id`, so a visit to a page in the other one never changes the app already installed. */
 export function appManifest(locale: Locale): MetadataRoute.Manifest {
   const t = CONTENT[locale];
   return {
-    id: "/",
+    id: ROUTES[locale].lobby,
     name: "Geolarium",
     short_name: "Geolarium",
     description: t.description,
