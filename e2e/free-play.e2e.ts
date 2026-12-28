@@ -60,6 +60,24 @@ for (const mode of FREE_MODES) {
   }
 }
 
+test("the stage and the whole field show on a phone on its side", async ({ browser }) => {
+  for (const [width, height] of [[640, 360], [740, 360], [844, 390]]) {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await page.goto(ROUTES.pt.free);
+    const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    for (const mode of FREE_MODES) {
+      const button = page.getByRole("button", { name: t.modes[mode].name, exact: true });
+      await button.tap();
+      await expect(page.locator("main canvas, main figure")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("combobox", { name: t.guess.label })).toBeInViewport({ ratio: 1 });
+      // The modes stand beside the title, not over it.
+      expect((await button.boundingBox())!.x).toBeGreaterThan(title.x + title.width);
+    }
+    await context.close();
+  }
+});
+
 test("the unlock notice stays once seen, and does not come back on another page", async ({ page }) => {
   await page.goto(ROUTES.pt.free);
   await expect(page.locator("main canvas")).toBeVisible();

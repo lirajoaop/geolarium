@@ -14,6 +14,10 @@ import { GLASS } from "@/ui/styles";
 import { FlagBoard } from "./Flag";
 import { HotColdBoard } from "./HotCold";
 
+/** On a phone on its side the modes go beside the page's title, and the globe is lower while there is a guess to make, so the field fits the screen. */
+const MODES_BESIDE = "max-split:landscape:-mt-14.5 max-split:landscape:mb-1 max-split:landscape:justify-end";
+const LOW_GLOBE = "max-split:landscape:[--globe-cap:32dvh]";
+
 /** Endless Hot/Cold or Flag rounds on random countries, off the streak and the ranking. */
 export default function FreePlay({ locale }: { locale: Locale }) {
   use(browser("Free play draws random countries and keeps its session in this browser."));
@@ -63,7 +67,7 @@ export default function FreePlay({ locale }: { locale: Locale }) {
     <>
       {/* On a phone the intro waits in a tip and the tally in the result, so the field fits the first screen. */}
       <p className="mb-4 max-w-[40rem] text-muted max-split:hidden">{t.free.intro}</p>
-      <div className="relative mb-3 flex items-center justify-between gap-2 split:mb-5 split:gap-4">
+      <div className={`relative mb-3 flex items-center justify-between gap-2 split:mb-5 split:gap-4 ${MODES_BESIDE}`}>
         <div role="group" aria-label={t.free.modesLabel} className={`${GLASS} flex rounded-full! p-1`}>
           {FREE_MODES.map((m) => (
             <button
@@ -83,7 +87,7 @@ export default function FreePlay({ locale }: { locale: Locale }) {
         </p>
       </div>
       {/* A new key per round resets the input, the globe and the flag veil. */}
-      <div ref={boardRef} className="max-split:[--globe-cap:44dvh]">
+      <div ref={boardRef} className={`max-split:[--globe-cap:44dvh] ${round.status === "playing" ? LOW_GLOBE : ""}`}>
         {mode === "hotcold" ? (
           <HotColdBoard key={session.seed} {...board} />
         ) : (
