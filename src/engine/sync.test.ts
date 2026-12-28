@@ -553,13 +553,29 @@ describe("startSync", () => {
     phone.play((p) => saveDailyRound(p, "flag", 1, won, 10));
     await phone.sync(fakeServer().remote);
     phone.play((p) => appendEvent(p, answer(2, true, "ARG")));
-    phone.play((p) => saveDailyRound(p, "flag", 2, { ...won, status: "playing" }, 10));
+    phone.play((p) => saveDailyRound(p, "flag", 2, { ...lost, target: "ARG" }, 10));
 
     const next = startSync(phone.progress, "u2");
     expect(next.sync).toMatchObject({ owner: "u2", cursor: null });
-    expect(next.events.map((e) => e.countryId)).toEqual(["ARG"]);
+    expect(next.events.map((e) => e.countryId)).toEqual(["ARG", "ARG"]);
     expect(Object.keys(next.cards)).toEqual([cardKey("ARG", "flag")]);
     expect(Object.keys(next.daily.flag)).toEqual(["2"]);
+  });
+
+  it("leaves a round in progress with the account that began it", () => {
+    const playing: Round = { target: "", guesses: ["ARG"], status: "playing", hints: 1 };
+    const phone = device("u1");
+    phone.play((p) => saveDailyRound(p, "flag", 2, playing, 10));
+    phone.play((p) => saveDailyRound(p, "hotcold", 2, playing, 10));
+
+    expect(startSync(phone.progress, "u1").daily.flag[2]).toEqual(playing);
+    expect(startSync(phone.progress, "u2").daily).toEqual({ hotcold: {}, flag: {} });
+  });
+
+  it("brings a round begun signed out into the first account", () => {
+    const playing: Round = { target: "", guesses: ["ARG"], status: "playing", hints: 0 };
+    const progress = saveDailyRound(emptyProgress(), "flag", 2, playing, 10);
+    expect(startSync(progress, "u1").daily.flag[2]).toEqual(playing);
   });
 
   it("keeps all of an erased account's progress for the next one", async () => {

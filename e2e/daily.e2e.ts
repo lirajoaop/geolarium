@@ -241,6 +241,25 @@ test.describe("signed in", () => {
     expect(round?.clues?.[second].km).toBe(km(second, answer));
   });
 
+  test("a round in progress stays with its account when another signs in", async ({ page, player, friend }) => {
+    const [first] = misses(await answerOf("flag", today()), 1);
+    const signInAs = async (who: typeof player) => {
+      const { session } = await who.signIn();
+      await store(page, signedIn(session));
+      await page.reload();
+    };
+    await page.goto(ROUTES.pt.flag);
+    await signInAs(player);
+    await guess(page, first);
+
+    await signInAs(friend);
+    await expect(page.getByRole("combobox")).toBeVisible();
+    await expect(row(page, first)).toHaveCount(0);
+
+    await signInAs(player);
+    await expect(row(page, first)).toBeVisible();
+  });
+
   // The server saw only the last guess: its short copy must not replace the whole round.
   test("a round begun signed out is synced whole", async ({ page, player }) => {
     const day = today();
