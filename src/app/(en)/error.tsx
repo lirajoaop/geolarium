@@ -2,6 +2,6 @@
 
 import { Crash } from "@/ui/Crash";
 
-export default function PageError({ retry }: { error: unknown; retry: () => void }) {
-  return <Crash locale="en" retry={retry} />;
+export default function PageError() {
+  return <Crash locale="en" />;
 }

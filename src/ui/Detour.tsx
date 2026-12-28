@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Wordmark } from "./Logo";
 import { Sky } from "./Sky";
-import { GLASS } from "./styles";
+import { GLASS, HEADLINE } from "./styles";
 
 /** A page outside the game, such as an error: the sky, the logo and a panel. No menu, so nothing else can fail with it. */
 export function Detour({ children }: { children: ReactNode }) {
@@ -18,4 +18,4 @@ export function Detour({ children }: { children: ReactNode }) {
   );
 }
 
-export const DETOUR_TITLE = "font-display text-[2rem] leading-[1.04] font-semibold tracking-[-0.035em] text-balance";
+export const DETOUR_TITLE = `${HEADLINE} text-[2rem] leading-[1.04]`;
