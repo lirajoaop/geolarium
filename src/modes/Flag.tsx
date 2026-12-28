@@ -124,6 +124,9 @@ function WhereItIs({ round, locale }: { round: BoardProps["round"]; locale: Loca
   );
 }
 
+/** The chances left, or the overtime sign. On a phone on its side it stands beside the flag, so the field fits the screen. */
+const CHANCES = "mt-3 text-center text-[1.125rem] font-semibold max-split:landscape:not-in-data-keyboard:mt-0";
+
 /** One Flag round: the veiled flag, the input and each miss with its distance and direction. */
 export function FlagBoard({
   locale,
@@ -181,8 +184,8 @@ export function FlagBoard({
         } as React.CSSProperties
       }
     >
-      <div ref={stageRef} className="split:sticky split:top-4">
-        <figure className="relative mx-auto aspect-[4/3] w-full max-w-[30rem] overflow-hidden max-split:landscape:not-in-data-keyboard:max-w-[52svh] rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(7rem,calc((var(--keyboard-visible)-13.5rem-var(--hints))*4/3)))]">
+      <div ref={stageRef} className="split:sticky split:top-4 max-split:landscape:not-in-data-keyboard:flex max-split:landscape:not-in-data-keyboard:items-center max-split:landscape:not-in-data-keyboard:justify-center max-split:landscape:not-in-data-keyboard:gap-5">
+        <figure className="relative mx-auto max-split:landscape:not-in-data-keyboard:mx-0 max-split:landscape:not-in-data-keyboard:shrink-0 aspect-[4/3] w-full max-w-[30rem] overflow-hidden max-split:landscape:not-in-data-keyboard:max-w-[52svh] rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(7rem,calc((var(--keyboard-visible)-13.5rem-var(--hints))*4/3)))]">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
           <img
             key={attempt}
@@ -215,11 +218,11 @@ export function FlagBoard({
           )}
         </figure>
         {!finished && !overtime && (
-          <p className="mt-3 text-center text-[1.125rem] font-semibold">{t.flag.left(limit - round.guesses.length)}</p>
+          <p className={CHANCES}>{t.flag.left(limit - round.guesses.length)}</p>
         )}
         {/* On a phone overtime takes the line of the chances left, so the field stays where it was. */}
         {!finished && overtime && (
-          <p className="mt-3 text-center text-[1.125rem] font-semibold split:hidden" aria-hidden="true">
+          <p className={`${CHANCES} split:hidden`} aria-hidden="true">
             ⏱️ {t.overtime.title}
           </p>
         )}

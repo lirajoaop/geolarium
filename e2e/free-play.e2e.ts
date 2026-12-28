@@ -14,8 +14,9 @@ const PHONES = [
   { width: 390, height: 664 },
 ];
 
+/** Waits for the stage, which a slow machine draws after the field. */
 const stageTop = (page: Page) =>
-  page.evaluate(() => document.querySelector("main canvas, main figure")!.getBoundingClientRect().top);
+  page.locator("main canvas, main figure").first().evaluate((stage) => stage.getBoundingClientRect().top);
 
 for (const mode of FREE_MODES) {
   for (const { width, height } of PHONES) {
