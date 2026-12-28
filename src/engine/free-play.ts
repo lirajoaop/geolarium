@@ -50,6 +50,8 @@ export type FreeSession = {
   recent: string[];
   played: number;
   won: number;
+  /** The account it belongs to; absent while no account has signed in on this device. */
+  owner?: string;
 };
 
 /**
@@ -72,7 +74,23 @@ export function nextFreeRound(
     recent: [...recent, target].slice(-FREE_RECENT),
     played: session?.played ?? 0,
     won: session?.won ?? 0,
+    owner: session?.owner,
   };
+}
+
+/**
+ * The session as `owner` plays on. One begun before any sign-in joins the
+ * account; one of another account is over, and a new one starts in its mode.
+ */
+export function claimFreeSession(
+  session: FreeSession,
+  owner: string | undefined,
+  ids: readonly string[],
+  spoilers: ReadonlySet<string>,
+  rng: () => number,
+): FreeSession {
+  if (!owner || session.owner === owner) return session;
+  return { ...(session.owner ? nextFreeRound(null, session.mode, ids, spoilers, rng) : session), owner };
 }
 
 /** Replaces the round in play; when it has just ended, it counts in the tally. */
@@ -110,7 +128,8 @@ export function parseFreeSession(raw: unknown, ids: readonly string[], spoilers:
     !Array.isArray(s.recent) ||
     !s.recent.every((id) => typeof id === "string") ||
     !isCount(s.played) ||
-    !isCount(s.won)
+    !isCount(s.won) ||
+    (s.owner !== undefined && typeof s.owner !== "string")
   ) {
     return null;
   }
@@ -121,5 +140,6 @@ export function parseFreeSession(raw: unknown, ids: readonly string[], spoilers:
     recent: (s.recent as string[]).slice(-FREE_RECENT),
     played: s.played,
     won: Math.min(s.won, s.played),
+    owner: s.owner as string | undefined,
   };
 }

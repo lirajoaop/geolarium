@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dailyCountryId } from "./daily";
 import { revealOrder } from "./flag";
 import {
+  claimFreeSession,
   dailyTargets,
   FREE_RECENT,
   nextFreeRound,
@@ -144,10 +145,39 @@ describe("saveFreeRound", () => {
   });
 });
 
+describe("claimFreeSession", () => {
+  const begun = play(nextFreeRound(null, "flag", IDS, SPOILERS, createRng(6)), ["C00", "C01"]);
+  const claim = (s: FreeSession, owner?: string) => claimFreeSession(s, owner, IDS, SPOILERS, createRng(9));
+
+  it("joins the first account when begun signed out", () => {
+    expect(claim(begun)).toBe(begun);
+    expect(claim(begun, "ana")).toEqual({ ...begun, owner: "ana" });
+  });
+
+  it("goes on for the same account, round after round", () => {
+    const next = nextFreeRound(claim(begun, "ana"), "hotcold", IDS, SPOILERS, createRng(3));
+    expect(next.owner).toBe("ana");
+    expect(claim(next, "ana")).toBe(next);
+  });
+
+  it("starts over for another account, in the same mode", () => {
+    const ended = updateFreeRound(claim(begun, "ana"), giveUp(begun.round));
+    expect(claim(ended, "bia")).toMatchObject({
+      mode: "flag",
+      owner: "bia",
+      played: 0,
+      won: 0,
+      round: { guesses: [], status: "playing", hints: 0 },
+    });
+  });
+});
+
 describe("parseFreeSession", () => {
   it("reads back a saved session", () => {
     const s = play(nextFreeRound(null, "flag", IDS, SPOILERS, createRng(6)), ["C00", "C01"]);
     expect(parseFreeSession(JSON.parse(JSON.stringify(s)), IDS, SPOILERS)).toEqual(s);
+    const owned = { ...s, owner: "ana" };
+    expect(parseFreeSession(JSON.parse(JSON.stringify(owned)), IDS, SPOILERS)).toEqual(owned);
   });
 
   it("refuses anything malformed or with an unknown country", () => {
@@ -157,6 +187,7 @@ describe("parseFreeSession", () => {
     expect(parseFreeSession({ ...s, round: { ...s.round, target: "XXX" } }, IDS, SPOILERS)).toBeNull();
     expect(parseFreeSession({ ...s, played: -1 }, IDS, SPOILERS)).toBeNull();
     expect(parseFreeSession({ ...s, recent: [1] }, IDS, SPOILERS)).toBeNull();
+    expect(parseFreeSession({ ...s, owner: 1 }, IDS, SPOILERS)).toBeNull();
   });
 
   it("drops a round whose country has become today's daily challenge", () => {

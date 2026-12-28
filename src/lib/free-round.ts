@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { nextFreeRound, parseFreeSession, saveFreeRound, updateFreeRound, type FreeMode, type FreeSession } from "@/engine/free-play";
+import { claimFreeSession, nextFreeRound, parseFreeSession, saveFreeRound, updateFreeRound, type FreeMode, type FreeSession } from "@/engine/free-play";
 import { takeHint, GUESS_LIMIT } from "@/engine/overtime";
 import { boxStep } from "@/engine/events";
 import { cardKey, MODE_FACET } from "@/engine/progress";
@@ -32,7 +32,8 @@ function store(session: FreeSession) {
 
 /**
  * Endless free rounds on random countries. Each finished round reviews the
- * mode's card, like a daily round, without being saved as one.
+ * mode's card, like a daily round, without being saved as one. The session
+ * starts over when another account signs in, here or in another tab.
  */
 export function useFreeRound() {
   const today = useToday();
@@ -40,6 +41,9 @@ export function useFreeRound() {
   const [session, setSession] = useState<FreeSession>(
     () => load(today) ?? nextFreeRound(null, "hotcold", countryIds, spoilers(today), Math.random),
   );
+  // The progress remembers its account after a sign-out, so the same player coming back goes on.
+  const claimed = claimFreeSession(session, progress?.sync?.owner, countryIds, spoilers(today), Math.random);
+  if (claimed !== session) setSession(claimed);
   const { mode, round } = session;
   const limit = GUESS_LIMIT[mode];
 
