@@ -399,7 +399,8 @@ func TestCORS(t *testing.T) {
 	w := httptest.NewRecorder()
 	e.h.ServeHTTP(w, pre)
 	if w.Code != 204 || w.Header().Get("Access-Control-Allow-Origin") != "https://geolarium.test" ||
-		!strings.Contains(w.Header().Get("Access-Control-Allow-Headers"), "Authorization") {
+		!strings.Contains(w.Header().Get("Access-Control-Allow-Headers"), "Authorization") ||
+		w.Header().Get("Access-Control-Max-Age") != "7200" {
 		t.Errorf("preflight: %d %v", w.Code, w.Header())
 	}
 	bad := httptest.NewRequest("POST", "/v1/daily/guess", strings.NewReader("{}"))

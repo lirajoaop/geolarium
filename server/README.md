@@ -14,9 +14,12 @@ never holds it. It reads and writes the same Postgres as Supabase (tables `daily
 - The answer of a day is derived from `DAILY_SECRET` and frozen in `daily_answers` the first time
   anyone asks. Only today and yesterday can be asked about. Each process reads it from the database
   once and keeps it in memory: restart the service after changing a row of `daily_answers` by hand.
-- The database may be far away, so a signed-in guess takes two round trips to it on a connection already in
-  use: one batch locks the round, another saves it and commits (`internal/store/store.go`). A store
-  test counts them. The first guess on a new connection also prepares the statements: four.
+- The database may be far away, so a signed-in guess takes one round trip to it: the process remembers the
+  rounds it has seen (`internal/store/memory.go`), judges the guess on that and saves it only if the stored
+  round is still the same (`internal/store/store.go`). A store test counts the trips.
+- That memory is only a hint. A round not remembered, one that changed elsewhere, a refused move or any error
+  goes through a transaction that locks the stored round: one trip to lock it, another to save and commit,
+  after the one that failed, if any. On a new connection two more prepare the statements.
 - Endpoints: `GET /healthz`, `POST /v1/daily/{guess,hint,giveup}`, `GET /v1/daily/state`
   (signed in), `GET /v1/daily/flag` (the picture of today's Flag challenge).
 - Groups of friends compare their ranked rounds (see below).
@@ -123,4 +126,5 @@ Set the new value and restart; nothing else is needed. Keep the old one out of t
 ### Limits of one instance
 
 The rate limits (by address, and of wrong invite codes by account) live in memory: with more than one
-instance each keeps its own count. Run one instance until that matters.
+instance each keeps its own count. Run one instance until that matters. The remembered rounds also live in
+memory, but more instances only cost speed there: a guess on a round last played on another takes three round trips.
