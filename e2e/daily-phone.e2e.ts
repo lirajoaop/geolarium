@@ -108,6 +108,7 @@ test("the flag and the whole field show on a phone on its side", async ({ browse
     await page.goto(ROUTES.pt.flag);
     await expect(page.locator("main figure")).toBeInViewport({ ratio: 1 });
     await expect(page.getByText(t.flag.left(GUESS_LIMIT.flag), { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("link", { name: t.groups.signInToCount })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("combobox", { name: t.guess.label })).toBeInViewport({ ratio: 1 });
     await context.close();
   }

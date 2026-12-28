@@ -127,6 +127,10 @@ function WhereItIs({ round, locale }: { round: BoardProps["round"]; locale: Loca
 /** The chances left, or the overtime sign. On a phone on its side it stands beside the flag, so the field fits the screen. */
 const CHANCES = "mt-3 text-center text-[1.125rem] font-semibold max-split:landscape:not-in-data-keyboard:mt-0";
 
+/** What the panel says above the field: on a phone on its side it goes beside the flag too. */
+const NOTICE_IN_PANEL = "max-split:landscape:not-in-data-keyboard:hidden";
+const NOTICE_BESIDE = "mt-1 hidden max-split:landscape:not-in-data-keyboard:block";
+
 /** One Flag round: the veiled flag, the input and each miss with its distance and direction. */
 export function FlagBoard({
   locale,
@@ -218,7 +222,10 @@ export function FlagBoard({
           )}
         </figure>
         {!finished && !overtime && (
-          <p className={CHANCES}>{t.flag.left(limit - round.guesses.length)}</p>
+          <div className="text-center">
+            <p className={CHANCES}>{t.flag.left(limit - round.guesses.length)}</p>
+            <div className={NOTICE_BESIDE}>{notice}</div>
+          </div>
         )}
         {/* On a phone overtime takes the line of the chances left, so the field stays where it was. */}
         {!finished && overtime && (
@@ -241,7 +248,7 @@ export function FlagBoard({
             <>
               {/* On a phone the intro is in a tip above the flag, to keep the flag and the field in view. */}
               <p className="mb-3 text-muted max-split:hidden">{t.flag.intro}</p>
-              {notice}
+              <div className={NOTICE_IN_PANEL}>{notice}</div>
               {overtime && (
                 <OvertimeHints ref={hintsRef} round={round} target={target} facts={round.hintFacts} locale={locale} t={t.overtime} />
               )}

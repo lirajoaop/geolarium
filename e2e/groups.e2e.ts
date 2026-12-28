@@ -261,7 +261,8 @@ test("before the first guess, the daily says whether the round will count", asyn
   for (const mode of ["hotcold", "flag"] as const) {
     const [miss] = misses(await answerOf(mode, today()), 1);
     await signedInPage.goto(ROUTES.pt[mode]);
-    await expect(signedInPage.getByText(g.counts)).toBeVisible();
+    // Flag keeps a second copy beside the picture, for a phone on its side.
+    await expect(signedInPage.getByText(g.counts).filter({ visible: true })).toHaveCount(1);
     await send(signedInPage, miss);
     await expect(signedInPage.getByRole("listitem").filter({ hasText: nameOf(miss) })).toBeVisible();
     await expect(signedInPage.getByText(g.counts)).toHaveCount(0);
