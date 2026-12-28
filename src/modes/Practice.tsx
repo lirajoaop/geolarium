@@ -14,6 +14,7 @@ import { nextReview, saveTrainingAnswer, TRAINABLE_FACETS, trainingQueue, type T
 import type { Locale } from "@/engine/types";
 import type { GlobeDot } from "@/globe/Globe";
 import { heatColor } from "@/globe/palette";
+import { loadGlobe } from "@/globe/load";
 import { GLOBE_LOADING } from "@/globe/styles";
 import { countryByNumeric, flagSrc, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { useKeyboardAlign, useKeyboardRoom, useMomentAlign } from "@/lib/use-keyboard-room";
@@ -24,7 +25,7 @@ import { GuessInput } from "@/ui/GuessInput";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 import { UnlockNotice } from "@/ui/UnlockNotice";
 
-const Globe = dynamic(() => import("@/globe/Globe"), {
+const Globe = dynamic(loadGlobe, {
   ssr: false,
   loading: () => <div className={GLOBE_LOADING} />,
 });

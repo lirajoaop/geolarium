@@ -24,6 +24,7 @@ import { MASTERED_BOX } from "@/engine/leitner";
 import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
 import { FACETS, type Facet, type Locale } from "@/engine/types";
 import type { GlobeDot } from "@/globe/Globe";
+import { loadGlobe, preloadGlobe } from "@/globe/load";
 import { heatColor } from "@/globe/palette";
 import { spoilers } from "@/lib/spoilers";
 import { countries, countryByNumeric, countryIds, getCountry, km, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
@@ -36,7 +37,8 @@ import { UnlockNotice } from "@/ui/UnlockNotice";
 import { answerInAtlas, FindPanel, FlagPanel, type AtlasPlay } from "./AtlasPlay";
 import { StandingSummary } from "./Profile";
 
-const Globe = dynamic(() => import("@/globe/Globe"), {
+preloadGlobe();
+const Globe = dynamic(loadGlobe, {
   ssr: false,
   loading: () => <div className={GLOBE_LOADING} />,
 });
