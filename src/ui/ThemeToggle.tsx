@@ -33,9 +33,13 @@ function paintBar() {
   bar.content = getComputedStyle(root).getPropertyValue("--sky-top").trim();
 }
 
-export function ThemeToggle({ labels }: { labels: Content["theme"] }) {
+/** Colours the bar of any page as it opens, with or without the button. */
+export function ThemeBar() {
   useEffect(paintBar, []);
+  return null;
+}
 
+export function ThemeToggle({ labels }: { labels: Content["theme"] }) {
   function toggle() {
     const next = currentTheme() === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);

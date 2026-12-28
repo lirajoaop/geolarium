@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { CONTENT, ROUTES } from "@/content";
 import type { Locale } from "@/engine/types";
 import { fontVariables } from "./fonts";
-import { THEME_SCRIPT } from "./ThemeToggle";
+import { THEME_SCRIPT, ThemeBar } from "./ThemeToggle";
 
 export function localeMetadata(locale: Locale, title?: string, path: keyof (typeof ROUTES)["pt"] = "lobby"): Metadata {
   const t = CONTENT[locale];
@@ -19,7 +19,7 @@ export function localeMetadata(locale: Locale, title?: string, path: keyof (type
 export const viewport: Viewport = {
   // The phone keyboard shrinks the page instead of covering it, so the game can lay itself out above it.
   interactiveWidget: "resizes-content",
-  // The sky of each theme (--sky-top); ThemeToggle puts the chosen one before these.
+  // The sky of each theme (--sky-top); ThemeBar puts the chosen one before these.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#4cc0e6" },
     { media: "(prefers-color-scheme: dark)", color: "#06283d" },
@@ -33,6 +33,7 @@ export function RootDocument({ locale, children }: { locale: Locale; children: R
       <body className="flex min-h-dvh flex-col">
         {/* Sets the theme before anything is painted. Not in a <head> of our own: React can lose its place hydrating past one, and redraw the page or loop forever. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <ThemeBar />
         {children}
       </body>
     </html>
