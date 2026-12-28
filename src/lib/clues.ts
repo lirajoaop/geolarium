@@ -1,7 +1,8 @@
 import { bearing, compassPoint, type Heading } from "@/engine/geo";
 import type { Clue, Round } from "@/engine/round";
 import { clueOf } from "@/engine/server-round";
-import { getCountry, km } from "./game-data";
+import { km } from "./distances";
+import { getCountry } from "./game-data";
 
 /** The distance and bearing from a guess to the round's answer, however the round knows it. */
 export function clueFor(round: Round, guess: string): Clue {

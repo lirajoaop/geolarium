@@ -1,7 +1,7 @@
 /**
  * Builds the game's static data from npm packages (no network access):
  *   - src/data/countries.json  playable countries with PT/EN names and hint facts
- *   - src/data/distances.json  border-to-border distance matrix in km
+ *   - src/data/distances.json  border-to-border distances in km, each pair once
  *   - src/data/world.json      simplified map topology the globe draws
  *   - src/data/world-coarse.json  coarser copy, drawn while the globe moves
  *   - server/internal/geo/geo.json  what the daily server needs: ids, positions, hint facts, distances
@@ -325,10 +325,10 @@ mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, "world.json"), JSON.stringify(world) + "\n");
 writeFileSync(join(outDir, "world-coarse.json"), JSON.stringify(worldCoarse) + "\n");
 writeFileSync(join(outDir, "countries.json"), JSON.stringify(countries, null, 2) + "\n");
-writeFileSync(
-  join(outDir, "distances.json"),
-  JSON.stringify({ ids: playable.map((c) => c.cca3), km }) + "\n",
-);
+// Every page with a distance downloads these: a pair is the same both ways, so it goes once.
+const ids = playable.map((c) => c.cca3);
+const pairs = ids.flatMap((_, i) => km.slice(i * ids.length + i + 1, (i + 1) * ids.length));
+writeFileSync(join(outDir, "distances.json"), JSON.stringify({ ids, km: pairs }) + "\n");
 
 // The daily server knows each country's position and hint facts, never names or aliases.
 mkdirSync(serverDir, { recursive: true });
