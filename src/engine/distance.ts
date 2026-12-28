@@ -1,10 +1,10 @@
 /** Border-to-border distances. Each pair is kept once: row by row, each country with those after it. */
-export type DistanceMatrix = { ids: string[]; km: number[] };
+export type Distances = { ids: string[]; km: number[] };
 
 /** Farthest border-to-border distance that still shows any warmth. */
 export const MAX_HEAT_KM = 15_000;
 
-export function createDistanceLookup(matrix: DistanceMatrix) {
+export function createDistanceLookup(matrix: Distances) {
   const n = matrix.ids.length;
   const index = new Map(matrix.ids.map((id, i) => [id, i]));
   return (a: string, b: string): number => {

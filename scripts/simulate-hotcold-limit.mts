@@ -18,7 +18,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDistanceLookup, type DistanceMatrix } from "../src/engine/distance.ts";
+import { createDistanceLookup, type Distances } from "../src/engine/distance.ts";
 
 type Player = {
   name: string;
@@ -63,7 +63,7 @@ function createRng(seed: number): () => number {
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const matrix: DistanceMatrix = JSON.parse(readFileSync(join(root, "src/data/distances.json"), "utf8"));
+const matrix: Distances = JSON.parse(readFileSync(join(root, "src/data/distances.json"), "utf8"));
 const n = matrix.ids.length;
 const between = createDistanceLookup(matrix);
 /** Looked up millions of times, so spread out by position. */
