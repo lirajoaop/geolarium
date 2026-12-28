@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"strconv"
@@ -105,22 +106,41 @@ func slicesContain(list []string, s string) bool {
 // clientIP names the caller for rate limiting. Behind proxies, `header` is
 // the list they append to and `hops` how many of them there are: each adds one
 // address at the end, so the caller is `hops` entries from the end. Anything
-// before it was sent by the caller and is not trusted.
+// before it was sent by the caller and is not trusted. An IPv6 caller is named
+// by its /64: a home has all of it, and could take another address each time.
 func clientIP(header string, hops int) func(*http.Request) string {
 	return func(r *http.Request) string {
 		if header != "" {
 			if v := r.Header.Get(header); v != "" {
 				parts := strings.Split(v, ",")
 				i := max(len(parts)-hops, 0)
-				return strings.TrimSpace(parts[i])
+				return network(strings.TrimSpace(parts[i]))
 			}
 		}
 		host, _, err := net.SplitHostPort(r.RemoteAddr)
 		if err != nil {
 			return r.RemoteAddr
 		}
-		return host
+		return network(host)
 	}
+}
+
+// network is the address itself for IPv4 and its /64 for IPv6. What is not an
+// address is left as it came.
+func network(address string) string {
+	ip, err := netip.ParseAddr(address)
+	if err != nil {
+		return address
+	}
+	ip = ip.Unmap()
+	if ip.Is4() {
+		return ip.String()
+	}
+	prefix, err := ip.Prefix(64)
+	if err != nil {
+		return address
+	}
+	return prefix.String()
 }
 
 func main() {

@@ -82,6 +82,29 @@ func TestClientIPFromTheProxyHeader(t *testing.T) {
 	}
 }
 
+func TestClientIPCountsAnIPv6HomeAsOneCaller(t *testing.T) {
+	for address, want := range map[string]string{
+		"2001:db8:1:2::7":         "2001:db8:1:2::/64",
+		"2001:db8:1:2:ffff:1:2:3": "2001:db8:1:2::/64",
+		"2001:db8:1:3::7":         "2001:db8:1:3::/64",
+		"fe80::1%eth0":            "fe80::/64",
+		"198.51.100.4":            "198.51.100.4",
+		"::ffff:198.51.100.4":     "198.51.100.4",
+		"not an address":          "not an address",
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Header.Set("X-Real-IP", address)
+		if got := clientIP("X-Real-IP", 1)(r); got != want {
+			t.Errorf("%s from the header: %q, want %q", address, got, want)
+		}
+	}
+	r := httptest.NewRequest("GET", "/", nil)
+	r.RemoteAddr = "[2001:db8:1:2::7]:5555"
+	if got := clientIP("", 1)(r); got != "2001:db8:1:2::/64" {
+		t.Errorf("from the connection: %q", got)
+	}
+}
+
 func TestTrustedProxies(t *testing.T) {
 	c, _ := loadConfig(env(valid))
 	if c.ipHops != 1 {
