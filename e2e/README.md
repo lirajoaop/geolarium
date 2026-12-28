@@ -28,7 +28,7 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
 - `practice.e2e.ts` plays practice on a phone with the keyboard up: every step fits the screen, the field keeps the focus and
   the unlock notice waits for the end.
 - `free-play.e2e.ts` plays free rounds on phones: the field is on the first screen, the unlock notice covers nothing and does
-  not come back once seen, and the next country starts at the stage.
+  not come back once seen, and the next country starts at the stage. Another account signing in starts it over.
   Once over, a long list of guesses folds to three. In overtime, the hints read in full above the field, the hint and giving up stay above the phone keyboard, and a double tap never costs more than one move.
 - Each signed-in test creates a player (`player.ts`) and erases it at the end.
 - The run leaves `.next` built for these addresses: run `npm run build` again before `npm start`.

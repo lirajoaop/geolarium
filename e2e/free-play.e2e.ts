@@ -1,10 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
 import { FREE_MODES } from "@/engine/free-play";
 import { GUESS_LIMIT } from "@/engine/overtime";
 import { HINT_COST } from "@/engine/scoring";
 import { misses, nameOf, send, touch } from "./challenge";
-import { stored } from "./player";
+import { signedIn, store, stored, test } from "./player";
 
 const t = CONTENT.pt;
 
@@ -268,4 +268,25 @@ test("a double tap in overtime costs one move at most, and never the round", asy
     await expect(page.getByRole("status").filter({ hasText: `${t.overtime.hints.region}: ` })).toBeVisible();
   }
   await context.close();
+});
+
+test("free play starts over when another account signs in from another tab, and goes on for the same one", async ({ browser, player, friend }) => {
+  const page = await player.device(browser);
+  const session = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("geolarium:free")!));
+  await page.goto(ROUTES.pt.free);
+  await expect.poll(async () => (await session())?.owner).toBe(player.id);
+  const [first] = misses((await session()).round.target, 1);
+  const row = page.getByRole("listitem").filter({ hasText: nameOf(first) });
+  await send(page, first);
+  await expect(row).toBeVisible();
+  await page.reload();
+  await expect(row).toBeVisible();
+
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(ROUTES.pt.profile);
+  await expect(otherTab.getByText(t.account.signedInAs(player.email))).toBeVisible();
+  await store(otherTab, signedIn((await friend.signIn()).session));
+
+  await expect(row).toHaveCount(0);
+  expect(await session()).toMatchObject({ owner: friend.id, played: 0, round: { guesses: [], status: "playing" } });
 });
