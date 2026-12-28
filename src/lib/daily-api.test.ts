@@ -242,12 +242,80 @@ describe("trips to the server", () => {
     warmUp();
     clock.mockReturnValue(40_000);
     await dailyApi.guess("hotcold", 151, "ARG", 0);
-    clock.mockReturnValue(80_000);
+    clock.mockReturnValue(55_000);
     warmUp();
     expect(sent.map((s) => s.path)).toEqual(["/healthz", "/v1/daily/guess"]);
-    clock.mockReturnValue(90_000);
+    clock.mockReturnValue(65_000);
     warmUp();
     expect(sent.at(-1)?.path).toBe("/healthz");
     clock.mockRestore();
+  });
+
+  describe("keeping the connection open", () => {
+    let page: EventTarget;
+    let tab: EventTarget & { visibilityState: string };
+    let sent: { path: string }[];
+    let stop: () => void;
+
+    beforeEach(async () => {
+      vi.useFakeTimers();
+      page = new EventTarget();
+      tab = Object.assign(new EventTarget(), { visibilityState: "visible" });
+      vi.stubGlobal("window", page);
+      vi.stubGlobal("document", tab);
+      sent = record();
+      await api();
+      stop = (await import("./daily-api")).keepWarm();
+    });
+    afterEach(() => {
+      stop();
+      vi.useRealTimers();
+    });
+
+    const view = (state: "visible" | "hidden") => {
+      tab.visibilityState = state;
+      tab.dispatchEvent(new Event("visibilitychange"));
+      if (state === "visible") page.dispatchEvent(new Event("focus"));
+    };
+
+    it("opens it with the round, before any typing", () => {
+      expect(sent.map((s) => s.path)).toEqual(["/healthz"]);
+    });
+
+    it("never leaves it idle for over 30 s", () => {
+      let longest = 0;
+      let last = performance.now();
+      for (let second = 0; second < 300; second++) {
+        const before = sent.length;
+        vi.advanceTimersByTime(1000);
+        if (sent.length > before) last = performance.now();
+        longest = Math.max(longest, performance.now() - last);
+      }
+      expect(longest).toBeLessThanOrEqual(30_000);
+      expect(sent.length).toBeLessThanOrEqual(16);
+    });
+
+    it("asks nothing while hidden, and once when the player comes back", () => {
+      view("hidden");
+      vi.advanceTimersByTime(10 * 60_000);
+      expect(sent).toHaveLength(1);
+      view("visible");
+      expect(sent).toHaveLength(2);
+    });
+
+    it("checks a connection that a short absence may have closed", () => {
+      view("hidden");
+      vi.advanceTimersByTime(5_000);
+      view("visible");
+      expect(sent).toHaveLength(2);
+    });
+
+    it("stops with the round", () => {
+      stop();
+      vi.advanceTimersByTime(10 * 60_000);
+      view("visible");
+      expect(sent).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 });

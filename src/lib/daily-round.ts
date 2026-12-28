@@ -22,7 +22,7 @@ import { shareGrid, shareLevels, shareScore } from "@/engine/share";
 import type { Locale } from "@/engine/types";
 import type { GuessResult } from "@/modes/board";
 import { useAccount, watchAccount } from "./account";
-import { DailyApiError, dailyApi, isOver, SERVER_DAILY, warmUp } from "./daily-api";
+import { DailyApiError, dailyApi, isOver, keepWarm, SERVER_DAILY, warmUp } from "./daily-api";
 import { roundKm } from "./clues";
 import { countryIds } from "./game-data";
 import { moveLine } from "./move-line";
@@ -116,6 +116,10 @@ function useServerDailyRound(mode: PlayableMode) {
   /** The same guesses, for a second tap that comes before the next render. */
   const onTheWay = useRef(new Set<string>());
   const [line] = useState(() => moveLine<GuessResult>());
+
+  // The first move after a pause finds the connection open.
+  const playing = progress !== null && round.status === "playing";
+  useEffect(() => (playing ? keepWarm() : undefined), [playing]);
 
   /** Applies a change to the round as it is when the server answers, not when the request left. */
   function change(next: (round: Round) => Round) {
@@ -255,7 +259,7 @@ function useServerDailyRound(mode: PlayableMode) {
     serverChecked,
     // One already in the round leaves this list a moment later.
     sending: sending.some((id) => round.guesses.includes(id)) ? sending.filter((id) => !round.guesses.includes(id)) : sending,
-    onTyping: warmUp,
+    onTyping: () => warmUp(),
     guess,
     surrender: () => inTurn(sendSurrender),
     hint: () => inTurn(sendHint),

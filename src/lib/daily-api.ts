@@ -48,14 +48,45 @@ const STATUS_CODES: Record<number, DailyFailure> = { 400: "bad_request", 401: "u
 const READ_MS = 15_000;
 
 /** With no request for this long, the connection to the server may have closed. */
-const IDLE_MS = 45_000;
+const IDLE_MS = 20_000;
 let lastRequest = -Infinity;
 
 /** Opens the connection ahead of the player's move, so the move does not wait for it. */
-export function warmUp() {
-  if (!SERVER_DAILY || performance.now() - lastRequest < IDLE_MS) return;
+export function warmUp(idleMs = IDLE_MS) {
+  if (!SERVER_DAILY || performance.now() - lastRequest < idleMs) return;
   lastRequest = performance.now();
   fetch(`${DAILY_API_URL}/healthz`).catch(() => {});
+}
+
+/** How often an open round checks the connection. With `IDLE_MS` it is never idle for over 30 s; at 50 s it was seen closed. */
+const KEEP_MS = 10_000;
+/** Coming back fires several events at once; one request answers them all. */
+const BACK_MS = 1_000;
+
+/**
+ * Keeps the connection open while the page is in view: some networks take
+ * seconds to find the server's address again. A page that comes back asks at
+ * once, since its connection may have closed meanwhile. Returns what stops it.
+ */
+export function keepWarm(): () => void {
+  const inView = () => document.visibilityState === "visible";
+  const check = () => {
+    if (inView()) warmUp();
+  };
+  const onBack = () => {
+    if (inView()) warmUp(BACK_MS);
+  };
+  check();
+  const timer = setInterval(check, KEEP_MS);
+  window.addEventListener("online", onBack);
+  window.addEventListener("focus", onBack);
+  document.addEventListener("visibilitychange", onBack);
+  return () => {
+    clearInterval(timer);
+    window.removeEventListener("online", onBack);
+    window.removeEventListener("focus", onBack);
+    document.removeEventListener("visibilitychange", onBack);
+  };
 }
 
 /**
