@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { CONTENT, ROUTES } from "@/content";
 import type { Locale } from "@/engine/types";
-import { siteUrl } from "@/lib/site";
+import { SEARCHABLE, siteUrl } from "@/lib/site";
 import { OG_SIZE } from "@/og/size";
 import { fontVariables } from "./fonts";
 import { THEME_SCRIPT } from "./ThemeToggle";
@@ -16,6 +16,7 @@ export function localeMetadata(locale: Locale, title?: string, path: keyof (type
     metadataBase: new URL(siteUrl()),
     title: fullTitle,
     description: t.description,
+    robots: SEARCHABLE.includes(path) ? undefined : { index: false },
     openGraph: {
       title: fullTitle,
       description: t.description,
