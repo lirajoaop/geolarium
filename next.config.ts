@@ -11,8 +11,6 @@ const csp = contentSecurityPolicy({
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  // Each locale has its own root layout, so no single layout could frame the 404 page.
-  experimental: { globalNotFound: true },
   headers: async () => [{ source: "/:path*", headers: [{ key: "Content-Security-Policy", value: csp }] }],
   turbopack: {
     rules: {
@@ -22,6 +20,8 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Each locale has its own root layout, so no single layout could frame the 404 page.
+  experimental: { globalNotFound: true },
 };
 
 export default nextConfig;
