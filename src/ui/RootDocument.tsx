@@ -17,6 +17,7 @@ export function localeMetadata(locale: Locale, title?: string, path: keyof (type
     title: fullTitle,
     description: t.description,
     robots: SEARCHABLE.includes(path) ? undefined : { index: false },
+    manifest: `${locale === "pt" ? "" : "/en"}/manifest.webmanifest`,
     openGraph: {
       title: fullTitle,
       description: t.description,
