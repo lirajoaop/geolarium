@@ -221,7 +221,8 @@ export function isComplete(progress: Progress, { owner, pulled }: SyncResult): b
 /**
  * The progress as `owner` signs in. Made signed out, or by the same account,
  * it joins the account. When the device last synced with another account, what
- * that account's server copy holds leaves first, so it stays with it.
+ * that account's server copy holds leaves first, so it stays with it, and so
+ * do the rounds in progress.
  */
 export function startSync(progress: Progress, owner: string): Progress {
   if (progress.sync?.owner === owner) return progress;
@@ -245,9 +246,9 @@ export function forgetAccount(progress: Progress): Progress {
 }
 
 /**
- * The progress without what an account's server copy already holds: only
- * answers and rounds made since its last sync are left, rounds in progress
- * included. Nothing is lost, the rest is safe on that account.
+ * The progress without what belongs to an account: only answers and finished
+ * rounds its server copy lacks are left. A round in progress leaves too: the
+ * daily server keeps it for that account, and its clues would help the next.
  */
 function dropSynced(progress: Progress, sync: SyncState): Progress {
   const pending = pendingChanges(progress);
@@ -255,7 +256,7 @@ function dropSynced(progress: Progress, sync: SyncState): Progress {
   const keep = (mode: DailyMode) =>
     Object.fromEntries(
       Object.entries(progress.daily[mode]).filter(
-        ([day, round]) => round.status === "playing" || keys.has(roundKey(mode, Number(day))),
+        ([day, round]) => round.status !== "playing" && keys.has(roundKey(mode, Number(day))),
       ),
     );
   return {
