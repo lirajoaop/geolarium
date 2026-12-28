@@ -61,7 +61,7 @@ for (const mode of FREE_MODES) {
 }
 
 test("the stage and the whole field show on a phone on its side", async ({ browser }) => {
-  for (const [width, height] of [[640, 360], [740, 360], [844, 390]]) {
+  for (const [width, height] of [[640, 360], [750, 340], [844, 390]]) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     await page.goto(ROUTES.pt.free);
@@ -76,6 +76,40 @@ test("the stage and the whole field show on a phone on its side", async ({ brows
     }
     await context.close();
   }
+});
+
+test("the modes stay under the title of an upright phone whose keyboard leaves it wider than tall", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 300 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto(ROUTES.pt.free);
+  const button = page.getByRole("button", { name: t.modes.flag.name, exact: true });
+  await expect(button).toBeVisible();
+  const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+  expect((await button.boundingBox())!.y).toBeGreaterThanOrEqual(title.y + title.height);
+  await context.close();
+});
+
+test("the globe holds its zoom buttons on a phone on its side, with a hint taken", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 640, height: 360 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto(ROUTES.pt.free);
+  const zoomOut = page.getByRole("button", { name: t.globe.zoomOut });
+  const globe = page.locator("main canvas");
+  const fits = () =>
+    expect(async () => {
+      const [stage, button] = [(await globe.boundingBox())!, (await zoomOut.boundingBox())!];
+      expect(button.y + button.height).toBeLessThanOrEqual(stage.y + stage.height);
+    }).toPass();
+  await fits();
+  await page.evaluate((guesses) => {
+    const session = JSON.parse(sessionStorage.getItem("geolarium:free")!);
+    session.round = { ...session.round, target: "BRA", guesses, hints: 1 };
+    sessionStorage.setItem("geolarium:free", JSON.stringify(session));
+  }, misses("BRA", GUESS_LIMIT.hotcold));
+  await page.reload();
+  await expect(page.getByText(t.overtime.title).first()).toBeAttached();
+  await fits();
+  await context.close();
 });
 
 test("the unlock notice stays once seen, and does not come back on another page", async ({ page }) => {

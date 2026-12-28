@@ -14,9 +14,13 @@ import { GLASS } from "@/ui/styles";
 import { FlagBoard } from "./Flag";
 import { HotColdBoard } from "./HotCold";
 
-/** On a phone on its side the modes go beside the page's title, and the globe is lower while there is a guess to make, so the field fits the screen. */
-const MODES_BESIDE = "max-split:landscape:-mt-14.5 max-split:landscape:mb-1 max-split:landscape:justify-end";
-const LOW_GLOBE = "max-split:landscape:[--globe-cap:32dvh]";
+/**
+ * On a phone on its side the modes go beside the page's title, so the field fits the screen. The width is
+ * the room both need: an upright phone with the keyboard up is wider than tall too.
+ */
+const MODES_BESIDE = "max-split:landscape:min-[30rem]:-mt-15 max-split:landscape:min-[30rem]:mb-0 max-split:landscape:min-[30rem]:justify-end";
+/** The globe is lower there too, but no lower than its zoom buttons. */
+const LOW_GLOBE = "max-split:landscape:min-[30rem]:[--globe-cap:max(30dvh,6.5rem)]";
 
 /** Endless Hot/Cold or Flag rounds on random countries, off the streak and the ranking. */
 export default function FreePlay({ locale }: { locale: Locale }) {
@@ -87,7 +91,7 @@ export default function FreePlay({ locale }: { locale: Locale }) {
         </p>
       </div>
       {/* A new key per round resets the input, the globe and the flag veil. */}
-      <div ref={boardRef} className={`max-split:[--globe-cap:44dvh] ${round.status === "playing" ? LOW_GLOBE : ""}`}>
+      <div ref={boardRef} className={`max-split:[--globe-cap:44dvh] ${round.status === "playing" && !round.hints ? LOW_GLOBE : ""}`}>
         {mode === "hotcold" ? (
           <HotColdBoard key={session.seed} {...board} />
         ) : (
