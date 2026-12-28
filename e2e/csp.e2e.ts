@@ -23,6 +23,16 @@ for (const path of [...Object.values(ROUTES.pt), ...Object.values(ROUTES.en), `/
   });
 }
 
+test("every page tells the browser what the game has no use for", async ({ request }) => {
+  for (const path of [ROUTES.pt.lobby, `/r/${shared}`, "/flags/br.svg"]) {
+    expect((await request.get(path)).headers()).toMatchObject({
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "permissions-policy": expect.stringContaining("camera=()"),
+    });
+  }
+});
+
 test("the challenge before a sign-in code runs under the policy", async ({ page }) => {
   const { account } = CONTENT.pt;
   await page.goto(ROUTES.pt.signin);
