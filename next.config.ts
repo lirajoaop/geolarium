@@ -8,7 +8,7 @@ const csp = contentSecurityPolicy({
   dev: process.env.NODE_ENV === "development",
 });
 
-/** On every page: the content policy, and the browser features and addresses the game has no use for. */
+/** Security headers of every response. */
 const headers = [
   { key: "Content-Security-Policy", value: csp },
   // A file is only what its type says, never a script in disguise.

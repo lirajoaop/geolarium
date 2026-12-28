@@ -23,7 +23,7 @@ for (const path of [...Object.values(ROUTES.pt), ...Object.values(ROUTES.en), `/
   });
 }
 
-test("every page tells the browser what the game has no use for", async ({ request }) => {
+test("pages and files carry the security headers", async ({ request }) => {
   for (const path of [ROUTES.pt.lobby, `/r/${shared}`, "/flags/br.svg"]) {
     expect((await request.get(path)).headers()).toMatchObject({
       "x-content-type-options": "nosniff",
