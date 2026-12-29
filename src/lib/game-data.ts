@@ -1,16 +1,13 @@
 import countriesJson from "@/data/countries.json";
-import distances from "@/data/distances.json";
 import { EXTRA_ALIASES } from "@/data/aliases";
-import { createDistanceLookup } from "@/engine/distance";
 import { createCountrySearch } from "@/engine/search";
 import type { Country } from "@/engine/types";
 
 export const countries = countriesJson as Country[];
-export const countryIds = distances.ids;
+export const countryIds = countries.map((c) => c.id);
 export const countryById = new Map(countries.map((c) => [c.id, c]));
 /** By ISO numeric, the id world-atlas shapes carry. */
 export const countryByNumeric = new Map(countries.map((c) => [c.numeric, c]));
-export const km = createDistanceLookup(distances);
 export const search = createCountrySearch(countries, EXTRA_ALIASES);
 
 export function getCountry(id: string): Country {
