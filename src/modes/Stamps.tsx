@@ -32,7 +32,7 @@ function NextStamp({ state, gender, t }: Item) {
       <Stamp lines={stampLines(name)} look={stampLook(title)} pending note={progress} className="w-18 flex-none md:w-full md:max-w-36" />
       <div className="min-w-0 md:mt-1.5">
         <p className="font-semibold md:sr-only">
-          {name} <span className="font-normal text-muted tabular-nums">· {progress}</span>
+          {name} <span className="font-normal whitespace-nowrap text-muted tabular-nums">· {progress}</span>
         </p>
         <p className="text-[0.875rem] leading-snug text-muted">{titleGoal(t, title)}</p>
       </div>

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
+import { GUESS_LIMIT } from "@/engine/overtime";
 import type { DailyMode } from "@/engine/types";
 import { answerOf, misses, nameOf, send, today, touch } from "./challenge";
 
@@ -98,4 +99,17 @@ test("on a wide touch screen the page does not move by itself with the keyboard 
   expect(await scrolled()).toBe(before);
   await expect(field).toBeInViewport({ ratio: 1 });
   await context.close();
+});
+
+test("the flag and the whole field show on a phone on its side", async ({ browser }) => {
+  for (const [width, height] of [[640, 360], [740, 360], [844, 390]]) {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await page.goto(ROUTES.pt.flag);
+    await expect(page.locator("main figure")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(t.flag.left(GUESS_LIMIT.flag), { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("link", { name: t.groups.signInToCount })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("combobox", { name: t.guess.label })).toBeInViewport({ ratio: 1 });
+    await context.close();
+  }
 });
