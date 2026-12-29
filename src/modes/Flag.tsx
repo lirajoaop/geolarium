@@ -12,6 +12,7 @@ import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import type { GlobeDot, GlobePin } from "@/globe/Globe";
 import { heatColor } from "@/globe/palette";
+import { loadGlobe } from "@/globe/load";
 import { GLOBE_LOADING } from "@/globe/styles";
 import { buildShareText, shareUrl, useDailyRound } from "@/lib/daily-round";
 import { clueFor, headingFor } from "@/lib/clues";
@@ -33,7 +34,7 @@ import { RankedNotice } from "./RankedNotice";
 const TILE =
   "border border-stamp-paper bg-tile bg-[repeating-linear-gradient(45deg,transparent_0_10px,var(--tile-mark)_10px_12px)] transition-opacity duration-[450ms] ease-[ease]";
 
-const Globe = dynamic(() => import("@/globe/Globe"), {
+const Globe = dynamic(loadGlobe, {
   ssr: false,
   loading: () => <div className={GLOBE_LOADING} />,
 });

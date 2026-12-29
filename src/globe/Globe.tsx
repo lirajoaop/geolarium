@@ -419,10 +419,11 @@ export default function Globe({
       if (state.current.moving) wait = window.setTimeout(prepare, SETTLE_MS);
       else loadDetailed().then((map) => alive && setDetailed(map));
     };
-    fetchDetailed();
     loadCoarse().then((map) => {
       if (!alive) return;
       setCoarse(map);
+      // Not before the coarse map, which is drawn first and would share a slow network with it.
+      fetchDetailed();
       wait = window.setTimeout(prepare, SETTLE_MS);
     });
     return () => {
