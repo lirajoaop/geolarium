@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Each locale has its own root layout, so no single layout could frame the 404 page.
+  experimental: { globalNotFound: true },
 };
 
 export default nextConfig;
