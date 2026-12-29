@@ -1,14 +1,32 @@
 import type { Metadata, Viewport } from "next";
 import { CONTENT, ROUTES } from "@/content";
 import type { Locale } from "@/engine/types";
+import { SEARCHABLE, siteUrl } from "@/lib/site";
+import { OG_SIZE } from "@/og/size";
 import { fontVariables } from "./fonts";
 import { THEME_SCRIPT } from "./ThemeToggle";
 
+/** The preview of a page with no image of its own. */
+export const previewImage = (locale: Locale) => ({ url: `/og/${locale}`, ...OG_SIZE, alt: CONTENT[locale].tagline });
+
 export function localeMetadata(locale: Locale, title?: string, path: keyof (typeof ROUTES)["pt"] = "lobby"): Metadata {
   const t = CONTENT[locale];
+  const fullTitle = title ? `${title} · Geolarium` : `Geolarium · ${t.tagline}`;
   return {
-    title: title ? `${title} · Geolarium` : `Geolarium · ${t.tagline}`,
+    metadataBase: new URL(siteUrl()),
+    title: fullTitle,
     description: t.description,
+    robots: SEARCHABLE.includes(path) ? undefined : { index: false },
+    openGraph: {
+      title: fullTitle,
+      description: t.description,
+      siteName: "Geolarium",
+      type: "website",
+      locale: t.htmlLang.replace("-", "_"),
+      url: ROUTES[locale][path],
+      images: [previewImage(locale)],
+    },
+    twitter: { card: "summary_large_image" },
     alternates: {
       canonical: ROUTES[locale][path],
       languages: { "pt-BR": ROUTES.pt[path], en: ROUTES.en[path] },

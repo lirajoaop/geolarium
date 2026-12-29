@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { ImageResponse } from "next/og";
 import { CONTENT } from "@/content";
 import { decodeResult, splitShared } from "@/engine/result-code";
@@ -5,8 +6,7 @@ import { sharedHeadline } from "@/lib/shared-headline";
 import type { Locale } from "@/engine/types";
 import { levelRows } from "@/engine/share";
 import { LEVEL_HEX } from "@/globe/palette";
-
-export const OG_SIZE = { width: 1200, height: 630 };
+import { OG_SIZE } from "./size";
 
 /** Light-theme tokens from globals.css: the image has no CSS variables. */
 const SKY = "linear-gradient(#4cc0e6, #8be3e6 55%, #ffe9ac)";
@@ -24,29 +24,34 @@ const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><clipP
 
 /**
  * Host Grotesk as TTF, subset to the text, from the Google Fonts CSS API (it
- * answers TTF to clients that aren't browsers). Null if offline: the image
- * then falls back to the built-in face.
+ * answers TTF to clients that aren't browsers). Cached, so the images of the
+ * site's own pages are drawn at build time; a failure throws and is not kept.
  */
-async function loadDisplayFont(weight: number, text: string): Promise<ArrayBuffer | null> {
-  try {
-    const css = await fetch(
-      `https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@${weight}&text=${encodeURIComponent(text)}`,
-    ).then((r) => r.text());
-    const url = /src: url\((.+?)\) format\('(?:opentype|truetype)'\)/.exec(css)?.[1];
-    if (!url) return null;
-    const font = await fetch(url);
-    return font.ok ? font.arrayBuffer() : null;
-  } catch {
-    return null;
-  }
+async function fetchDisplayFont(weight: number, text: string): Promise<ArrayBuffer> {
+  "use cache";
+  cacheLife("max");
+  const css = await fetch(
+    `https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@${weight}&text=${encodeURIComponent(text)}`,
+  ).then((r) => r.text());
+  const url = /src: url\((.+?)\) format\('(?:opentype|truetype)'\)/.exec(css)?.[1];
+  if (!url) throw new Error("No font in the answer");
+  const font = await fetch(url);
+  if (!font.ok) throw new Error(`Font answered ${font.status}`);
+  return font.arrayBuffer();
 }
 
-/** The preview image of a shared result: outcome and coloured squares, never the country. */
-export async function renderResultImage(locale: Locale, code: string): Promise<ImageResponse> {
+/** Null if offline: the image then falls back to the built-in face. */
+const loadDisplayFont = (weight: number, text: string) => fetchDisplayFont(weight, text).catch(() => null);
+
+/**
+ * The preview image of a shared result: outcome and coloured squares, never
+ * the country. Without a result, the invitation to the game.
+ */
+export async function renderResultImage(locale: Locale, code = ""): Promise<ImageResponse> {
   const t = CONTENT[locale];
   const result = decodeResult(code);
-  const kicker = result ? t.shared.title(result.number, t.modes[result.mode].name) : t.tagline;
-  const headline = result ? sharedHeadline(t.shared, result) : t.shared.play;
+  const kicker = result ? t.shared.title(result.number, t.modes[result.mode].name) : "";
+  const headline = result ? sharedHeadline(t.shared, result) : t.hero;
   // Longer games show their last squares, within-limit ones first, then the overtime ones.
   const split = result ? splitShared(result) : null;
   const overtime = split ? split.overtime.slice(-MAX_SQUARES) : [];
@@ -93,8 +98,8 @@ export async function renderResultImage(locale: Locale, code: string): Promise<I
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 48 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
-            <span style={{ fontSize: 34, color: MUTED }}>{kicker}</span>
-            <span style={{ fontSize: 68, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2.5 }}>{headline}</span>
+            {kicker && <span style={{ fontSize: 34, color: MUTED }}>{kicker}</span>}
+            <span style={{ fontSize: result ? 68 : 104, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2.5 }}>{headline}</span>
           </div>
           {squares.length > 0 && (
             <div
