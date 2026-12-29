@@ -60,8 +60,8 @@ for (const mode of FREE_MODES) {
   }
 }
 
-test("the stage and the whole field show on a phone on its side", async ({ browser }) => {
-  for (const [width, height] of [[640, 360], [750, 340], [844, 390]]) {
+test("on a phone on its side the stage stands beside the modes and the whole field", async ({ browser }) => {
+  for (const [width, height] of [[568, 320], [640, 360], [750, 340], [844, 390]]) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     await page.goto(ROUTES.pt.free);
@@ -69,13 +69,40 @@ test("the stage and the whole field show on a phone on its side", async ({ brows
     for (const mode of FREE_MODES) {
       const button = page.getByRole("button", { name: t.modes[mode].name, exact: true });
       await button.tap();
-      await expect(page.locator("main canvas, main figure")).toBeInViewport({ ratio: 1 });
-      await expect(page.getByRole("combobox", { name: t.guess.label })).toBeInViewport({ ratio: 1 });
-      // The modes stand beside the title, not over it.
-      expect((await button.boundingBox())!.x).toBeGreaterThan(title.x + title.width);
+      const stage = page.locator("main canvas, main figure");
+      const field = page.getByRole("combobox", { name: t.guess.label });
+      await expect(stage).toBeInViewport({ ratio: 1 });
+      await expect(field).toBeInViewport({ ratio: 1 });
+      const [stageBox, fieldBox, modeBox] = [(await stage.boundingBox())!, (await field.boundingBox())!, (await button.boundingBox())!];
+      expect(fieldBox.x).toBeGreaterThan(stageBox.x + stageBox.width);
+      expect(modeBox.x).toBeGreaterThan(stageBox.x + stageBox.width);
+      expect(modeBox.y).toBeGreaterThan(title.y + title.height);
+      expect(fieldBox.y).toBeGreaterThan(modeBox.y + modeBox.height);
+      // Tall enough for the whole balloon over the globe.
+      if (mode === "hotcold") expect(stageBox.height).toBeGreaterThanOrEqual(130);
     }
     await context.close();
   }
+});
+
+test("with the keyboard up on a phone on its side, the stage stays beside the field and the suggestions", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 844, height: 200 }, screen: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto(ROUTES.pt.free);
+  for (const mode of FREE_MODES) {
+    await page.getByRole("button", { name: t.modes[mode].name, exact: true }).tap();
+    const stage = page.locator("main canvas, main figure");
+    const field = page.getByRole("combobox", { name: t.guess.label });
+    await field.tap();
+    await page.keyboard.type("Bra");
+    await expect(page.getByRole("option").first()).toBeInViewport({ ratio: 1 });
+    await expect(field).toBeInViewport({ ratio: 1 });
+    await expect(stage).toBeInViewport({ ratio: 1 });
+    const [stageBox, fieldBox] = [(await stage.boundingBox())!, (await field.boundingBox())!];
+    expect(fieldBox.x).toBeGreaterThan(stageBox.x + stageBox.width);
+    await field.blur();
+  }
+  await context.close();
 });
 
 test("the modes stay under the title of an upright phone whose keyboard leaves it wider than tall", async ({ browser }) => {

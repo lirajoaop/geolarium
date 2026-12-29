@@ -24,7 +24,7 @@ import { GuessList } from "@/ui/GuessList";
 import { GuessRow } from "@/ui/GuessRow";
 import { OvertimeHints, OvertimePanel, overtimeOnPhone } from "@/ui/OvertimePanel";
 import { ResultPanel } from "@/ui/ResultPanel";
-import { BUTTON_QUIET, GLASS, GROUP_TITLE } from "@/ui/styles";
+import { ASIDE, BUTTON_QUIET, GLASS, GROUP_TITLE } from "@/ui/styles";
 import { guessMessage, useMoveMessage, type BoardProps } from "./board";
 import { RankedNotice } from "./RankedNotice";
 
@@ -124,8 +124,15 @@ function WhereItIs({ round, locale }: { round: BoardProps["round"]; locale: Loca
   );
 }
 
-/** The chances left, or the overtime sign. On a phone on its side it stands beside the flag, so the field fits the screen. */
-const CHANCES = "mt-3 text-center text-[1.125rem] font-semibold max-split:landscape:not-in-data-keyboard:mt-0";
+/** The chances left, or the overtime sign, under the flag. */
+const CHANCES = "mt-3 text-center text-[1.125rem] font-semibold";
+
+/** Beside the flag, the line needs no gap over it. */
+const CHANCES_LEVEL = "max-split:landscape:not-in-data-keyboard:mt-0";
+
+/** The stage of the daily flag, on a phone on its side: the flag and, beside it, the chances left. */
+const CHANCES_BESIDE =
+  "max-split:landscape:not-in-data-keyboard:flex max-split:landscape:not-in-data-keyboard:items-center max-split:landscape:not-in-data-keyboard:justify-center max-split:landscape:not-in-data-keyboard:*:mx-0 max-split:landscape:not-in-data-keyboard:gap-5";
 
 /** What the panel says above the field: on a phone on its side it goes beside the flag too. */
 const NOTICE_IN_PANEL = "max-split:landscape:not-in-data-keyboard:hidden";
@@ -144,6 +151,7 @@ export function FlagBoard({
   onHint,
   onGiveUp,
   notice,
+  aside,
   result,
 }: BoardProps & { tileSeed: number | string; flagUrl?: string }) {
   const t = CONTENT[locale];
@@ -179,7 +187,7 @@ export function FlagBoard({
   return (
     <div
       ref={boardRef}
-      className="grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start"
+      className={`grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start ${aside ? ASIDE.board : ""}`}
       data-keyboard={keyboard ? "" : undefined}
       style={
         {
@@ -188,8 +196,8 @@ export function FlagBoard({
         } as React.CSSProperties
       }
     >
-      <div ref={stageRef} className="split:sticky split:top-4 max-split:landscape:not-in-data-keyboard:flex max-split:landscape:not-in-data-keyboard:items-center max-split:landscape:not-in-data-keyboard:justify-center max-split:landscape:not-in-data-keyboard:gap-5">
-        <figure className="relative mx-auto max-split:landscape:not-in-data-keyboard:mx-0 max-split:landscape:not-in-data-keyboard:shrink-0 aspect-[4/3] w-full max-w-[30rem] overflow-hidden max-split:landscape:not-in-data-keyboard:max-w-[52svh] rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(7rem,calc((var(--keyboard-visible)-13.5rem-var(--hints))*4/3)))]">
+      <div ref={stageRef} className={`split:sticky split:top-4 ${aside ? ASIDE.stage : CHANCES_BESIDE}`}>
+        <figure className="relative mx-auto max-split:landscape:not-in-data-keyboard:shrink-0 aspect-[4/3] w-full max-w-[30rem] overflow-hidden max-split:landscape:not-in-data-keyboard:max-w-[52svh] rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(7rem,calc((var(--keyboard-visible)-var(--below-flag,13.5rem)-var(--hints))*4/3)))]">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
           <img
             key={attempt}
@@ -223,19 +231,19 @@ export function FlagBoard({
         </figure>
         {!finished && !overtime && (
           <div className="text-center">
-            <p className={CHANCES}>{t.flag.left(limit - round.guesses.length)}</p>
+            <p className={`${CHANCES} ${aside ? "" : CHANCES_LEVEL}`}>{t.flag.left(limit - round.guesses.length)}</p>
             <div className={NOTICE_BESIDE}>{notice}</div>
           </div>
         )}
         {/* On a phone overtime takes the line of the chances left, so the field stays where it was. */}
         {!finished && overtime && (
-          <p className={`${CHANCES} split:hidden`} aria-hidden="true">
+          <p className={`${CHANCES} ${aside ? "" : CHANCES_LEVEL} split:hidden`} aria-hidden="true">
             ⏱️ {t.overtime.title}
           </p>
         )}
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4">
+      <div className={`grid min-w-0 grid-cols-1 gap-4 ${aside ? ASIDE.field : ""}`}>
         {finished && (
           <>
             {result}
