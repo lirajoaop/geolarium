@@ -8,7 +8,6 @@ import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { useFreeRound } from "@/lib/free-round";
 import { useMomentAlign } from "@/lib/use-keyboard-room";
-import { InfoTip } from "@/ui/InfoTip";
 import { ResultPanel } from "@/ui/ResultPanel";
 import { ASIDE, GLASS } from "@/ui/styles";
 import { FlagBoard } from "./Flag";
@@ -61,7 +60,7 @@ export default function FreePlay({ locale }: { locale: Locale }) {
 
   return (
     <>
-      {/* On a phone the intro waits in a tip and the tally in the result, so the field fits the first screen. */}
+      {/* On a phone the intro waits in a tip beside the title and the tally in the result, so the field fits the first screen. */}
       <p className="mb-4 max-w-[40rem] text-muted max-split:hidden">{t.free.intro}</p>
       <div className="group/aside relative">
         <div className={`relative mb-3 flex items-center justify-between gap-2 split:mb-5 split:gap-4 ${ASIDE.above}`}>
@@ -78,7 +77,6 @@ export default function FreePlay({ locale }: { locale: Locale }) {
               </button>
             ))}
           </div>
-          <InfoTip label={t.hotcold.about} text={`${t.free.intro} ${t[mode].intro}`} className="mr-1" />
           <p className="text-[0.9375rem] text-muted tabular-nums max-split:hidden" aria-live="polite">
             {tally}
           </p>

@@ -66,6 +66,9 @@ test("on a phone on its side the stage stands beside the modes and the whole fie
     const page = await context.newPage();
     await page.goto(ROUTES.pt.free);
     const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    // The tip about the page stands right after its title.
+    const tip = (await page.getByRole("button", { name: t.hotcold.about }).boundingBox())!;
+    expect(tip.x - (title.x + title.width)).toBeLessThan(16);
     for (const mode of FREE_MODES) {
       const button = page.getByRole("button", { name: t.modes[mode].name, exact: true });
       await button.tap();
