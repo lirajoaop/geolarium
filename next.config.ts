@@ -8,10 +8,20 @@ const csp = contentSecurityPolicy({
   dev: process.env.NODE_ENV === "development",
 });
 
+/** Security headers of every response. */
+const headers = [
+  { key: "Content-Security-Policy", value: csp },
+  // A file is only what its type says, never a script in disguise.
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // The code of a group is in the address of its invite: other sites get the origin alone.
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(), payment=(), usb=()" },
+];
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  headers: async () => [{ source: "/:path*", headers: [{ key: "Content-Security-Policy", value: csp }] }],
+  headers: async () => [{ source: "/:path*", headers }],
   turbopack: {
     rules: {
       "*.css": {
@@ -20,6 +30,8 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Each locale has its own root layout, so no single layout could frame the 404 page.
+  experimental: { globalNotFound: true },
 };
 
 export default nextConfig;

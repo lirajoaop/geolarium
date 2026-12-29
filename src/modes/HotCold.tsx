@@ -26,11 +26,13 @@ import { OvertimeHints, OvertimePanel, overtimeOnPhone } from "@/ui/OvertimePane
 import { ResultPanel } from "@/ui/ResultPanel";
 import type { GlobeArrow, GlobeBalloon, GlobePin } from "@/globe/Globe";
 import { ASIDE, BUTTON_QUIET, GLASS, GROUP_TITLE } from "@/ui/styles";
+import { loadGlobe, preloadGlobe } from "@/globe/load";
 import { GLOBE, HORIZON_GLOBE, SKY } from "@/globe/styles";
 import { guessMessage, useMoveMessage, type BoardProps } from "./board";
 import { RankedNotice } from "./RankedNotice";
 
-const Globe = dynamic(() => import("@/globe/Globe"), {
+preloadGlobe();
+const Globe = dynamic(loadGlobe, {
   ssr: false,
   // The empty sky of the horizon view, until the globe loads.
   loading: () => (

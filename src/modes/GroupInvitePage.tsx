@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CONTENT, INVITE_ROUTE } from "@/content";
 import type { Locale } from "@/engine/types";
+import { previewImage } from "@/ui/RootDocument";
 import { Shell } from "@/ui/Shell";
 import { GLASS } from "@/ui/styles";
 import GroupInvite from "./GroupInvite";
@@ -16,7 +17,7 @@ export async function inviteMetadata(locale: Locale, params: Params): Promise<Me
   return {
     title,
     description,
-    openGraph: { title, description, siteName: "Geolarium", locale: t.htmlLang.replace("-", "_") },
+    openGraph: { title, description, siteName: "Geolarium", locale: t.htmlLang.replace("-", "_"), images: [previewImage(locale)] },
     // An invite is for whoever received it, not for search engines.
     robots: { index: false },
     alternates: { languages: { "pt-BR": `${INVITE_ROUTE.pt}/${code}`, en: `${INVITE_ROUTE.en}/${code}` } },

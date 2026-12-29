@@ -18,8 +18,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-
-type Matrix = { ids: string[]; km: number[] };
+import { createDistanceLookup, type Distances } from "../src/engine/distance.ts";
 
 type Player = {
   name: string;
@@ -64,9 +63,12 @@ function createRng(seed: number): () => number {
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const matrix: Matrix = JSON.parse(readFileSync(join(root, "src/data/distances.json"), "utf8"));
+const matrix: Distances = JSON.parse(readFileSync(join(root, "src/data/distances.json"), "utf8"));
 const n = matrix.ids.length;
-const dist = (a: number, b: number) => matrix.km[a * n + b];
+const between = createDistanceLookup(matrix);
+/** Looked up millions of times, so spread out by position. */
+const table = matrix.ids.flatMap((a) => matrix.ids.map((b) => between(a, b)));
+const dist = (a: number, b: number) => table[a * n + b];
 
 /** Guesses one player needs to find `target` (GIVE_UP_AT + 1 when they never do). */
 function playRound(player: Player, target: number, rng: () => number): number {

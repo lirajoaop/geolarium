@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import countries from "../data/countries.json";
+import geo from "../../server/internal/geo/geo.json";
 import distances from "../data/distances.json";
 import { createDistanceLookup, heat, MAX_HEAT_KM } from "./distance";
 
@@ -11,8 +13,11 @@ describe("distance matrix", () => {
     expect(km("FRA", "ESP")).toBe(0);
   });
 
-  it("is symmetric", () => {
-    expect(km("JPN", "BRA")).toBe(km("BRA", "JPN"));
+  it("gives every pair, either way round, the distance the daily server has", () => {
+    const ids = geo.countries.map((c) => c.id);
+    expect(distances.ids).toEqual(ids);
+    expect(countries.map((c) => c.id)).toEqual(ids);
+    expect(ids.flatMap((a) => ids.map((b) => km(a, b)))).toEqual(geo.km);
   });
 
   it("measures border to border, so close coasts are close", () => {
