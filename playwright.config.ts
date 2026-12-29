@@ -1,12 +1,15 @@
 import { defineConfig, type Project } from "@playwright/test";
 import { DAILY_PORT, DAILY_URL, SITE_PORT, SITE_URL, supabase, TURNSTILE_SITE_KEY } from "./e2e/stack";
 
-/** The content policy depends on the engine that enforces it. Needs `npx playwright install firefox webkit`. */
-const otherBrowsers: Project[] = (["firefox", "webkit"] as const).map((browserName) => ({
-  name: browserName,
-  testMatch: "csp.e2e.ts",
-  use: { browserName },
-}));
+/** The game on phones, also played in Safari's engine. */
+const PHONE_TESTS = ["atlas.e2e.ts", "daily-phone.e2e.ts", "free-play.e2e.ts", "lobby.e2e.ts", "practice.e2e.ts"];
+
+/** What depends on the engine: the content policy and the phone layouts. Needs `npx playwright install firefox webkit`. */
+const otherBrowsers: Project[] = [
+  // Playwright has no phone emulation in Firefox.
+  { name: "firefox", testMatch: "csp.e2e.ts", use: { browserName: "firefox" } },
+  { name: "webkit", testMatch: ["csp.e2e.ts", ...PHONE_TESTS], use: { browserName: "webkit" } },
+];
 
 /** The site's production build in Chrome, playing against the Go service and the local Supabase. */
 export default defineConfig({
