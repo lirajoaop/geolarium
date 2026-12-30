@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { CONTENT } from "@/content";
+import { FREE_MODES } from "@/engine/free-play";
 import type { Locale } from "@/engine/types";
 import { InfoTip } from "@/ui/InfoTip";
 import { Shell } from "@/ui/Shell";
@@ -23,6 +24,9 @@ export function PersonalPage({ locale, page, children }: Props) {
         {/* On a phone the intro waits here, so the game fits the screen. */}
         {page === "practice" && <InfoTip label={t.hotcold.about} text={t.practice.intro} />}
         {page === "atlas" && <InfoTip label={t.hotcold.about} text={`${t.atlas.intro} ${t.atlasPlay.tapHint}`} />}
+        {page === "free" && (
+          <InfoTip label={t.hotcold.about} text={[t.free.intro, ...FREE_MODES.map((mode) => `${t.modes[mode].name}: ${t[mode].intro}`)].join(" ")} />
+        )}
       </div>
       <Suspense fallback={<p className="text-muted">{t.loading}</p>}>{children}</Suspense>
     </Shell>

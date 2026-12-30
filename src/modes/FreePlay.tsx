@@ -8,9 +8,8 @@ import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { useFreeRound } from "@/lib/free-round";
 import { useMomentAlign } from "@/lib/use-keyboard-room";
-import { InfoTip } from "@/ui/InfoTip";
 import { ResultPanel } from "@/ui/ResultPanel";
-import { GLASS } from "@/ui/styles";
+import { ASIDE, GLASS } from "@/ui/styles";
 import { FlagBoard } from "./Flag";
 import { HotColdBoard } from "./HotCold";
 
@@ -61,34 +60,35 @@ export default function FreePlay({ locale }: { locale: Locale }) {
 
   return (
     <>
-      {/* On a phone the intro waits in a tip and the tally in the result, so the field fits the first screen. */}
+      {/* On a phone the intro waits in a tip beside the title and the tally in the result, so the field fits the first screen. */}
       <p className="mb-4 max-w-[40rem] text-muted max-split:hidden">{t.free.intro}</p>
-      <div className="relative mb-3 flex items-center justify-between gap-2 split:mb-5 split:gap-4">
-        <div role="group" aria-label={t.free.modesLabel} className={`${GLASS} flex rounded-full! p-1`}>
-          {FREE_MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={m === mode}
-              onClick={() => m !== mode && next(m)}
-              className="min-h-11 cursor-pointer rounded-full px-4 font-semibold text-ink hover:bg-paper-deep aria-pressed:bg-act aria-pressed:text-on-act"
-            >
-              {t.modes[m].name}
-            </button>
-          ))}
+      <div className="group/aside relative">
+        <div className={`relative mb-3 flex items-center justify-between gap-2 split:mb-5 split:gap-4 ${ASIDE.above}`}>
+          <div role="group" aria-label={t.free.modesLabel} className={`${GLASS} flex rounded-full! p-1`}>
+            {FREE_MODES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={m === mode}
+                onClick={() => m !== mode && next(m)}
+                className="min-h-11 cursor-pointer rounded-full px-4 font-semibold text-ink hover:bg-paper-deep aria-pressed:bg-act aria-pressed:text-on-act"
+              >
+                {t.modes[m].name}
+              </button>
+            ))}
+          </div>
+          <p className="text-[0.9375rem] text-muted tabular-nums max-split:hidden" aria-live="polite">
+            {tally}
+          </p>
         </div>
-        <InfoTip label={t.hotcold.about} text={`${t.free.intro} ${t[mode].intro}`} className="mr-1" />
-        <p className="text-[0.9375rem] text-muted tabular-nums max-split:hidden" aria-live="polite">
-          {tally}
-        </p>
-      </div>
-      {/* A new key per round resets the input, the globe and the flag veil. */}
-      <div ref={boardRef} className="max-split:[--globe-cap:44dvh]">
-        {mode === "hotcold" ? (
-          <HotColdBoard key={session.seed} {...board} />
-        ) : (
-          <FlagBoard key={session.seed} {...board} tileSeed={`free:${session.seed}`} />
-        )}
+        {/* A new key per round resets the input, the globe and the flag veil. */}
+        <div ref={boardRef} className="max-split:[--globe-cap:44dvh]">
+          {mode === "hotcold" ? (
+            <HotColdBoard key={session.seed} {...board} aside />
+          ) : (
+            <FlagBoard key={session.seed} {...board} aside tileSeed={`free:${session.seed}`} />
+          )}
+        </div>
       </div>
     </>
   );

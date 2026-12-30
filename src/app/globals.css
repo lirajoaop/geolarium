@@ -267,6 +267,9 @@
   @keyframes cloud-drift { from { translate: 100cqw; } to { translate: -100%; } }
 }
 
+/* A phone on its side, wide enough for two columns. The height leaves out an upright tablet with its keyboard up. */
+@custom-variant sideways (@media (orientation: landscape) and (35rem <= width < 56rem) and (height <= 30rem));
+
 /* The theme picked in the header, or the system one when none was picked. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
