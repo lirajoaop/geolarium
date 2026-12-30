@@ -1,6 +1,7 @@
 /**
  * Builds the game's static data from npm packages (no network access):
  *   - src/data/countries.json  playable countries with PT/EN names and hint facts
+ *   - src/data/rarity.json     countries from the commonest answer to the rarest, with hand corrections
  *   - src/data/distances.json  border-to-border distances in km, each pair once
  *   - src/data/world.json      simplified map topology the globe draws
  *   - src/data/world-coarse.json  coarser copy, drawn while the globe moves
@@ -9,7 +10,7 @@
  * Run with: npm run data
  */
 import { createRequire } from "node:module";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { feature, neighbors, quantize } from "topojson-client";
@@ -19,6 +20,7 @@ import type { Feature, Geometry } from "geojson";
 import { lostShape } from "../src/globe/rings.ts";
 import { CURRENCY_NAMES, LANGUAGE_NAMES } from "./fact-names.mts";
 import { PT_CAPITALS } from "./pt-capitals.mts";
+import { RARITY_CORRECTIONS } from "./rarity-corrections.mts";
 
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -91,6 +93,13 @@ const PT_BR_NAMES: Record<string, string> = {
 const EN_NAMES: Record<string, string> = {
   CPV: "Cabo Verde",
 };
+/** Land borders the dataset misses: French Guiana is part of France itself. */
+const EXTRA_BORDERS: [string, string][] = [
+  ["FRA", "BRA"],
+  ["FRA", "SUR"],
+];
+/** Neighbours the dataset lists across water. */
+const NOT_BORDERS: [string, string][] = [["LKA", "IND"]];
 const EARTH_RADIUS_KM = 6371;
 /** Fraction of map vertices kept for the distance computation. */
 const SIMPLIFY_QUANTILE = 0.2;
@@ -243,6 +252,13 @@ function factName(type: "language" | "currency", code: string, manual: typeof LA
 }
 const unknownCapitals = Object.keys(PT_CAPITALS).filter((id) => !playableIds.has(id));
 if (unknownCapitals.length) throw new Error(`PT_CAPITALS has unknown countries: ${unknownCapitals.join(", ")}`);
+const isPair = (a: string, b: string) => ([x, y]: [string, string]) => (x === a && y === b) || (x === b && y === a);
+function bordersOf(country: RawCountry): string[] {
+  const extra = playable.map((c) => c.cca3).filter((id) => EXTRA_BORDERS.some(isPair(country.cca3, id)));
+  return [...new Set([...country.borders, ...extra])].filter(
+    (id) => playableIds.has(id) && !NOT_BORDERS.some(isPair(country.cca3, id)),
+  );
+}
 const isLatin = (s: string) => /^[\p{Script=Latin}\p{N}\s.'’,()-]+$/u.test(s);
 const countries = playable.map((c) => {
   const datasetPt = c.translations.por?.common ?? c.name.common;
@@ -274,7 +290,7 @@ const countries = playable.map((c) => {
     latlng: c.latlng,
     areaKm2: c.area,
     landlocked: c.landlocked,
-    borders: c.borders.filter((b) => playableIds.has(b)),
+    borders: bordersOf(c),
     languages: Object.keys(c.languages).map((code) => ({
       code,
       name: factName("language", code, LANGUAGE_NAMES),
@@ -288,7 +304,38 @@ const countries = playable.map((c) => {
   };
 });
 
+for (const c of countries) {
+  const oneSided = c.borders.filter((id) => !countries.find((other) => other.id === id)!.borders.includes(c.id));
+  if (oneSided.length) throw new Error(`${c.id} borders ${oneSided.join(", ")}, but not the other way round`);
+}
 if (unnamed.size) throw new Error(`Add to scripts/fact-names.mts: ${[...unnamed].join(", ")}`);
+
+// --- Rarity: two parts the median place among readers in each Wikipedia, one
+// part the place in population. The lower the score, the commoner the answer.
+type RaritySource = { population: number; views: Record<string, number> };
+const raritySources: Record<string, RaritySource> = JSON.parse(
+  readFileSync(join(root, "scripts", "rarity-sources.json"), "utf8"),
+).countries;
+const rarityIds = playable.map((c) => c.cca3);
+const unsourced = rarityIds.filter((id) => !raritySources[id]);
+if (unsourced.length) throw new Error(`Run scripts/fetch-rarity.mts, no rarity sources for: ${unsourced.join(", ")}`);
+const unknownCorrections = Object.keys(RARITY_CORRECTIONS).filter((id) => !playableIds.has(id));
+if (unknownCorrections.length) throw new Error(`Rarity corrections for unknown countries: ${unknownCorrections.join(", ")}`);
+/** Each country's place, 1 for the largest value. */
+function places(valueOf: (source: RaritySource) => number): Map<string, number> {
+  const sorted = [...rarityIds].sort((a, b) => valueOf(raritySources[b]) - valueOf(raritySources[a]));
+  return new Map(sorted.map((id, i) => [id, i + 1]));
+}
+const byPopulation = places((source) => source.population);
+const byReaders = Object.keys(raritySources[rarityIds[0]].views).map((wiki) => places((source) => source.views[wiki]));
+const rarityScore = (id: string) => {
+  const readers = byReaders.map((wiki) => wiki.get(id)!).sort((a, b) => a - b);
+  return 2 * readers[(readers.length - 1) / 2] + byPopulation.get(id)!;
+};
+const rarity = {
+  order: [...rarityIds].sort((a, b) => rarityScore(a) - rarityScore(b)),
+  shifts: Object.fromEntries(Object.entries(RARITY_CORRECTIONS).map(([id, { shift }]) => [id, shift])),
+};
 
 // --- Drawn map: simplified, stripped of names (they would spoil the answer)
 // and re-quantized so the file stays small.
@@ -325,6 +372,7 @@ mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, "world.json"), JSON.stringify(world) + "\n");
 writeFileSync(join(outDir, "world-coarse.json"), JSON.stringify(worldCoarse) + "\n");
 writeFileSync(join(outDir, "countries.json"), JSON.stringify(countries, null, 2) + "\n");
+writeFileSync(join(outDir, "rarity.json"), JSON.stringify(rarity) + "\n");
 // Every page with a distance downloads these: a pair is the same both ways, so it goes once.
 const ids = playable.map((c) => c.cca3);
 const pairs = ids.flatMap((_, i) => km.slice(i * ids.length + i + 1, (i + 1) * ids.length));

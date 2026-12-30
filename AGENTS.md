@@ -24,7 +24,8 @@ Bilingual (PT-BR first, EN) geography game: daily challenges by location and fla
 - Code, comments, commits and PRs in English; UI copy in PT and EN, always updated together.
 - Static site. Progress lives in localStorage; optional sign-in and sync use Supabase (`supabase/`). The daily challenge's answer lives in the Go service in `server/` (see its README); without `NEXT_PUBLIC_DAILY_API_URL` the browser derives the daily itself.
 - `src/engine/` is pure TypeScript with no React or DOM: every rule of the game goes there, with a Vitest test next to it.
-- `src/data/countries.json` and `src/data/distances.json` are generated: change `scripts/build-geo-data.mts` and run `npm run data`, never edit them by hand. CI fails if they are stale.
+- `src/data/countries.json`, `src/data/distances.json` and `src/data/rarity.json` are generated: change `scripts/build-geo-data.mts` and run `npm run data`, never edit them by hand. CI fails if they are stale.
+- `rarity.json` comes from `scripts/rarity-sources.json` (collected by `node scripts/fetch-rarity.mts`, which uses the network) and the hand corrections in `scripts/rarity-corrections.mts`.
 - Hand-written guess nicknames go in `src/data/aliases.ts`.
 - UI copy lives in `src/content.ts` (PT and EN side by side). Routes: `/`, `/quente-frio`, `/bandeira` and `/en`, `/en/hot-cold`, `/en/flag`, each locale with its own root layout.
 - `public/flags/` is copied from flag-icons by `npm run flags` (runs before dev and build) and is not committed.

@@ -1457,7 +1457,8 @@
       "PER",
       "SUR",
       "URY",
-      "VEN"
+      "VEN",
+      "FRA"
     ],
     "languages": [
       {
@@ -3643,7 +3644,9 @@
       "LUX",
       "MCO",
       "ESP",
-      "CHE"
+      "CHE",
+      "BRA",
+      "SUR"
     ],
     "languages": [
       {
@@ -6158,9 +6161,7 @@
     ],
     "areaKm2": 65610,
     "landlocked": false,
-    "borders": [
-      "IND"
-    ],
+    "borders": [],
     "languages": [
       {
         "code": "sin",
@@ -9857,7 +9858,8 @@
     "landlocked": false,
     "borders": [
       "BRA",
-      "GUY"
+      "GUY",
+      "FRA"
     ],
     "languages": [
       {
