@@ -51,6 +51,10 @@ const EXTRA_PLAYABLE = new Set(["VAT", "PSE", "TWN", "UNK"]);
  * range (900-999), on both the country and its world-atlas shape.
  */
 const KOSOVO_NUMERIC = "900";
+/** Subregions where the dataset differs from the UN's (M49), which the game follows here. */
+const SUBREGIONS: Record<string, string> = {
+  SSD: "Eastern Africa",
+};
 /**
  * PT-BR names where the dataset has the Portugal spelling (acute accent where
  * Brazil uses a circumflex, Irão for Irã), a typo or a name Brazil does not use
@@ -109,6 +113,7 @@ for (const g of topology.objects.countries.geometries) {
 }
 for (const c of rawCountries) {
   if (c.cca3 === "UNK") c.ccn3 = KOSOVO_NUMERIC;
+  c.subregion = SUBREGIONS[c.cca3] ?? c.subregion;
 }
 
 const playable = rawCountries
