@@ -71,7 +71,17 @@ jobs:
           go test -race ./...
 
   e2e:
+    name: e2e (${{ matrix.name }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: chrome
+            projects: --project=chrome
+          - name: other browsers
+            projects: --project=firefox --project=webkit
+            install: firefox webkit
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -92,16 +102,17 @@ jobs:
       # Sign-in and sync need the auth and API services besides Postgres.
       - name: Start Supabase and apply the migrations
         run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor
-      - name: Install Firefox and WebKit
-        run: npx playwright install --with-deps firefox webkit
+      - name: Install the other browsers
+        if: matrix.install
+        run: npx playwright install --with-deps ${{ matrix.install }}
       - name: Play the daily against the Go service
-        run: npm run test:e2e
+        run: npm run test:e2e -- ${{ matrix.projects }}
         env:
-          E2E_ALL_BROWSERS: "1"
+          E2E_ALL_BROWSERS: ${{ matrix.install && '1' || '' }}
       - name: Keep the traces of a failed run
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-traces
+          name: e2e-traces ${{ matrix.name }}
           path: test-results
           retention-days: 7

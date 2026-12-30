@@ -46,12 +46,15 @@ test("the cards of the modes keep their shape, with the button on one line", asy
         const buttons = page.getByRole("main").getByText(label, { exact: true });
         await expect(buttons).toHaveCount(2);
         for (const button of await buttons.all()) {
-          const lines = await button.evaluate((el) => {
-            const text = document.createRange();
-            text.selectNodeContents(el);
-            return text.getClientRects().length;
-          });
-          expect(lines, `${label} at ${width} px`).toBe(1);
+          // Drawn again once the browser reads the progress, so it may be gone while measured.
+          await expect(async () => {
+            const lines = await button.evaluate((el) => {
+              const text = document.createRange();
+              text.selectNodeContents(el);
+              return text.getClientRects().length;
+            });
+            expect(lines, `${label} at ${width} px`).toBe(1);
+          }).toPass();
         }
         // The drawing stays on the right of its card.
         const misplaced = await page.getByRole("main").getByRole("list").first().getByRole("link").evaluateAll((cards) =>

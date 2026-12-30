@@ -34,5 +34,7 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
 - Each signed-in test creates a player (`player.ts`) and erases it at the end.
 - The run leaves `.next` built for these addresses: run `npm run build` again before `npm start`.
 - `csp.e2e.ts` opens every page under the Content-Security-Policy (`../src/lib/csp.ts`) and checks that
-  requests, images and forms cannot reach any other address. CI also runs it in Firefox and WebKit; to
-  do it here, `npx playwright install firefox webkit` and set `E2E_ALL_BROWSERS=1`.
+  requests, images and forms cannot reach any other address.
+- CI also runs `csp.e2e.ts` in Firefox and WebKit, and the phone tests (`PHONE_TESTS` in `../playwright.config.ts`) in
+  WebKit; to do it here, `npx playwright install firefox webkit` and set `E2E_ALL_BROWSERS=1`. WebKit is Safari's engine,
+  not Safari: its bars, its keyboard over the page and the iPhone's fonts are not reproduced.
