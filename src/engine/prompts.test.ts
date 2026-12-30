@@ -71,7 +71,7 @@ describe("gradeAnswers", () => {
 
 describe("buildPrompts", () => {
   it("asks only what has a fair number of answers and one in the top band", () => {
-    expect(prompts.length).toBeGreaterThan(150);
+    expect(prompts.length).toBeGreaterThan(100);
     expect(new Set(prompts.map((p) => p.id)).size).toBe(prompts.length);
     for (const { answers } of prompts) {
       expect(answers.length).toBeGreaterThanOrEqual(MIN_ANSWERS);
@@ -84,6 +84,13 @@ describe("buildPrompts", () => {
     expect(bandOf("border:BRA", "FRA")).toBe(1);
     expect(bandOf("border:FRA", "BRA")).toBeDefined();
     expect(bandOf("region:South America", "FRA")).toBeUndefined();
+  });
+
+  it("asks about Europe as a whole, and about the parts of other continents", () => {
+    const europe = new Set(countries.filter((c) => c.region === "Europe").map((c) => c.subregion));
+    expect(prompts.filter((p) => p.kind === "region" && europe.has(p.value))).toEqual([]);
+    expect(bandOf("region:Europe", "HRV")).toBeDefined();
+    expect(bandOf("region:Western Africa", "GHA")).toBeDefined();
   });
 
   it("keeps Sri Lanka an island", () => {
@@ -105,7 +112,7 @@ describe("buildPrompts", () => {
     expect(bandOf("language:spa", "PAN")).toBe(4);
     expect(bandOf("region:Western Asia", "QAT")).toBe(4);
     expect(bandOf("currency:EUR", "VAT")).toBe(4);
-    expect(bandOf("region:Western Europe", "MCO")).toBe(4);
+    expect(bandOf("region:Europe", "MCO")).toBe(3);
     expect(bandOf("region:South America", "PRY")).toBe(5);
   });
 });

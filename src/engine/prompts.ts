@@ -35,6 +35,9 @@ export const MAX_ANSWERS = 60;
 /** A longer list names the foreign notes a country accepts, not its own currency. */
 const MAX_CURRENCIES = 3;
 
+/** Sources disagree on how to divide these continents, so only the whole one is asked about. */
+const UNDIVIDED_REGIONS = new Set(["Europe"]);
+
 /** Splits the right answers into five even bands, then applies the corrections. */
 export function gradeAnswers(ids: readonly string[], rarity: Rarity): Answer[] {
   const place = new Map(rarity.order.map((id, i) => [id, i]));
@@ -67,7 +70,7 @@ export function buildPrompts(countries: readonly Country[], rarity: Rarity): Pro
   const languagesOf = (c: Country) => c.languages.map((l) => l.code);
   const currenciesOf = (c: Country) =>
     c.currencies.length > MAX_CURRENCIES ? [] : c.currencies.map((currency) => currency.code);
-  const regionsOf = (c: Country) => [c.region, c.subregion];
+  const regionsOf = (c: Country) => (UNDIVIDED_REGIONS.has(c.region) ? [c.region] : [c.region, c.subregion]);
 
   for (const code of values(languagesOf)) add("language", code, (c) => languagesOf(c).includes(code));
   for (const code of values(currenciesOf)) add("currency", code, (c) => currenciesOf(c).includes(code));
