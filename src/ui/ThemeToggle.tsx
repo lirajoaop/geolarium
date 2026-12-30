@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import type { Content } from "@/content";
 import { HEADER_ACTION } from "./styles";
 
@@ -14,10 +15,35 @@ function currentTheme(): "light" | "dark" {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+/**
+ * Gives the browser's bar the sky of the chosen theme. The page's own colours
+ * for it follow the system, so this one goes before them: the first that
+ * applies wins. Only after hydrating, which a new tag in <head> could disturb.
+ */
+function paintBar() {
+  const root = document.documentElement;
+  if (!root.hasAttribute("data-theme")) return;
+  let bar = document.head.querySelector<HTMLMetaElement>("meta[data-chosen-theme]");
+  if (!bar) {
+    bar = document.createElement("meta");
+    bar.name = "theme-color";
+    bar.dataset.chosenTheme = "";
+    document.head.prepend(bar);
+  }
+  bar.content = getComputedStyle(root).getPropertyValue("--sky-top").trim();
+}
+
+/** Colours the bar of any page as it opens, with or without the button. */
+export function ThemeBar() {
+  useEffect(paintBar, []);
+  return null;
+}
+
 export function ThemeToggle({ labels }: { labels: Content["theme"] }) {
   function toggle() {
     const next = currentTheme() === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
+    paintBar();
     try {
       localStorage.setItem(KEY, next);
     } catch {}
