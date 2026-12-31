@@ -1,4 +1,5 @@
 import { deriveCards, isEvent, mergeEvents, type ProgressEvent } from "./events";
+import type { PulledClimbs } from "./path-sync";
 import { isRound, roundKey, withHints, type Progress, type SyncState } from "./progress";
 import type { Round } from "./round";
 import type { DailyMode } from "./types";
@@ -26,6 +27,8 @@ export type Pulled = Rows & {
   total: number;
   /** The account's profile (see `profile.ts`): null if it has none, absent on a server from before profiles. */
   profile?: unknown;
+  /** The daily climbs (see `path-sync.ts`), out of `rounds` and `total`. Absent on a server from before them. */
+  climbs?: PulledClimbs;
 };
 
 /** The server answered a push by not storing it (the account is full, say). */
@@ -173,9 +176,9 @@ const heldRows = (progress: Progress, sync: SyncState) =>
  * The progress after a sync: the rows read are merged in and, being on the
  * server (the ones just pushed included), are no longer pending. Progress of
  * another account by now is left as it is, and so is progress the sync brought
- * nothing to.
+ * nothing to, unless it brought `otherNews`: the next read starts after it.
  */
-export function applySync(progress: Progress, { owner, since, pulled }: SyncResult): Progress {
+export function applySync(progress: Progress, { owner, since, pulled }: SyncResult, otherNews = false): Progress {
   const { sync } = progress;
   if (sync?.owner !== owner) return progress;
   const merged = mergeRemote(progress, pulled);
@@ -194,7 +197,7 @@ export function applySync(progress: Progress, { owner, since, pulled }: SyncResu
     const rounds = sync.rounds.filter((key) => !keys.has(key));
     // Rows of the overlap come again on every read: alone they are no news, and moving the cursor would redraw.
     const stored = events.length + rounds.length < sync.events.length + sync.rounds.length;
-    const news = merged !== progress || stored;
+    const news = otherNews || merged !== progress || stored;
     // The rows read start at `since`: they carry the cursor on only if everything before it is here.
     const carriesOn = news && sync.cursor !== null && sync.cursor >= since;
     next = { ...sync, cursor: carriesOn ? pulled.cursor : sync.cursor, events, rounds };

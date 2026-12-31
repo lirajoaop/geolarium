@@ -3,12 +3,14 @@ import {
   answerPathDay,
   claimPathDays,
   climbedDays,
+  closePathDay,
   dayHeight,
   flyPathDay,
   isDayOver,
   NO_DAYS,
   parsePathDays,
   pathStats,
+  releasePathDays,
   restorePathDay,
   withoutPathDay,
   type PathDays,
@@ -99,6 +101,36 @@ describe("a day read back", () => {
     // Signed out, the same player goes on.
     expect(claimPathDays(mine, undefined)).toBe(mine);
     expect(claimPathDays(mine, "bia")).toEqual({ ...NO_DAYS, owner: "bia" });
+  });
+
+  it("goes to the next account if played signed out and in no history", () => {
+    const [day] = Object.values(play(NO_DAYS, 3, BEST).days);
+    const signedOut = { ...day, signedOut: true as const };
+    const mine: PathDays = { version: 1, days: { 3: day, 4: { ...signedOut, synced: true }, 5: { ...signedOut, closed: true }, 6: signedOut }, owner: "ana", skipped: 1 };
+    expect(claimPathDays(mine, "bia")).toEqual({ version: 1, days: { 5: signedOut, 6: signedOut }, owner: "bia" });
+  });
+
+  it("goes on closed to the daily server once it is", () => {
+    const begun = flyPathDay(answerPathDay(NO_DAYS, 7, fresh, "15"), 7);
+    const closed = closePathDay(begun, 7);
+    expect(closePathDay(closed, 7)).toBe(closed);
+    expect(closePathDay(begun, 8)).toBe(begun);
+    expect(answerPathDay(closed, 7, roundOf(closed, 7), "25").days[7]).toMatchObject({ answers: ["15", "25"], closed: true });
+    expect(parsePathDays(JSON.parse(JSON.stringify(closed)))).toEqual(closed);
+  });
+
+  it("is free for the next account once its own is erased", () => {
+    const [mine] = Object.values(play(NO_DAYS, 3, BEST).days);
+    const free = releasePathDays({ version: 1, days: { 3: { ...mine, synced: true } }, owner: "ana", skipped: 2 });
+    expect(claimPathDays(free, "bia")).toEqual({ version: 1, days: { 3: mine }, owner: "bia" });
+  });
+
+  it("remembers an answer given signed out", () => {
+    const first = flyPathDay(answerPathDay(NO_DAYS, 7, fresh, "15", true), 7);
+    const second = answerPathDay(first, 7, roundOf(first, 7), "25");
+    expect(second.days[7]).toMatchObject({ answers: ["15", "25"], signedOut: true });
+    const stored: PathDays = { ...second, skipped: 1, days: { ...second.days, 8: { ...play(NO_DAYS, 8, BEST).days[8], synced: true } } };
+    expect(parsePathDays(JSON.parse(JSON.stringify(stored)))).toEqual(stored);
   });
 });
 

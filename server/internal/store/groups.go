@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/lirajoaop/geolarium/server/internal/daily"
 	"github.com/lirajoaop/geolarium/server/internal/ranking"
 )
 
@@ -348,11 +349,21 @@ func (s *Postgres) Plays(ctx context.Context, user, group string, first, last in
 		return nil, nil, ErrNoGroup
 	}
 	rows, _ = s.pool.Query(ctx,
-		`select user_id, mode, day, status, cardinality(guesses), points from public.daily_plays
+		`select user_id, mode, day, status, cardinality(guesses), points, null from public.daily_plays
+		 where user_id = any($1::uuid[]) and day between $2 and $3
+		 union all
+		 -- A climb has no defeat: ended, it is won.
+		 select user_id, 'path', day, case when finished_at is null then 'playing' else 'won' end, 0, points, bands
+		 from public.daily_climbs
 		 where user_id = any($1::uuid[]) and day between $2 and $3`, users, first, last)
 	plays, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ranking.Play, error) {
 		var p ranking.Play
-		err := row.Scan(&p.User, &p.Mode, &p.Day, &p.Status, &p.Guesses, &p.Points)
+		var bands []int
+		err := row.Scan(&p.User, &p.Mode, &p.Day, &p.Status, &p.Guesses, &p.Points, &bands)
+		if p.Mode == daily.Path {
+			height := daily.Climb{Bands: bands}.Height()
+			p.Height = &height
+		}
 		return p, err
 	})
 	return members, plays, err

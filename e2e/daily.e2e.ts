@@ -161,11 +161,11 @@ test.describe("signed out", () => {
 });
 
 test.describe("across midnight", () => {
-  /** Opens the Flag challenge thirty seconds before the midnight that began today. */
-  async function openLastNight(page: Page) {
+  /** Opens a challenge thirty seconds before the midnight that began today. */
+  async function openLastNight(page: Page, mode: DailyMode = "flag") {
     const now = new Date();
     await page.clock.install({ time: now.getTime() + msUntilNextDay(now) - 86_400_000 - 30_000 });
-    await page.goto(ROUTES.pt.flag);
+    await page.goto(ROUTES.pt[mode]);
   }
   const pictureOf = (day: number) => `${DAILY_URL}/v1/daily/flag?day=${day}`;
 
@@ -190,6 +190,34 @@ test.describe("across midnight", () => {
     await expect(picture).toHaveAttribute("src", pictureOf(day - 1));
     await page.clock.runFor(40_000);
     await expect(picture).toHaveAttribute("src", pictureOf(day));
+  });
+
+  test("coming back to a round begun last night opens today's, and a guess left on its way counts for its own day", async ({ page }) => {
+    const day = today();
+    const [first, second] = misses(await answerOf("hotcold", day - 1), 2);
+    await openLastNight(page, "hotcold");
+    await guess(page, first);
+    const answered = Promise.withResolvers<void>();
+    await page.route("**/v1/daily/guess", async (route) => {
+      await answered.promise;
+      await route.continue();
+    }, { times: 1 });
+    await send(page, second);
+    await expect(page.getByRole("listitem").filter({ hasText: nameOf(second) })).toContainText(t.guess.waiting);
+
+    // Inside the game, so the page is kept.
+    await page.getByRole("link", { name: `Geolarium, ${t.home}` }).click();
+    await expect(page.getByRole("heading", { level: 1, name: t.hero })).toBeVisible();
+    await page.clock.runFor(40_000);
+    await page.getByRole("main").getByRole("link", { name: t.modes.hotcold.name }).click();
+    await expect(page.getByText(t.hotcold.empty)).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: nameOf(second) })).toHaveCount(0);
+
+    // Neither the guess still waiting nor its answer touches the new round, which can take the same country.
+    await guess(page, second);
+    answered.resolve();
+    await expect.poll(async () => (await savedRound(page, "hotcold", day - 1))?.guesses).toEqual([first, second]);
+    expect(await savedRound(page, "hotcold", day)).toMatchObject({ guesses: [second], status: "playing" });
   });
 });
 

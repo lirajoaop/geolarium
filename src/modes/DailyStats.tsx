@@ -114,10 +114,10 @@ export default function DailyStats({ locale, titleClass }: { locale: Locale; tit
       <h2 className={titleClass}>{t.stats.title}</h2>
       <p className="mb-3 text-[0.875rem] text-muted">{t.stats.hint}</p>
       <div className="grid gap-3 sm:grid-cols-2">
+        <ClimbStats climbs={climbs} today={today} locale={locale} />
         {MODES.map((mode) => (
           <ModeStats key={mode} mode={mode} stats={dailyStats(progress, mode, today)} t={t} />
         ))}
-        <ClimbStats climbs={climbs} today={today} locale={locale} />
       </div>
     </>
   );

@@ -68,6 +68,7 @@ func openVia(t *testing.T, dial pgconn.DialFunc) (*Postgres, *pgxpool.Pool, stri
 	t.Cleanup(func() {
 		admin.Exec(ctx, "delete from auth.users where id = $1", user)
 		admin.Exec(ctx, "delete from public.daily_answers where day >= 90000")
+		admin.Exec(ctx, "delete from public.daily_climb_days where day >= 90000")
 	})
 	return NewPostgres(pool), admin, user
 }

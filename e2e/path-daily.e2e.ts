@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { CONTENT, ROUTES } from "@/content";
+import { CONTENT, RESULT_ROUTE, ROUTES } from "@/content";
 import rarity from "@/data/rarity.json";
 import { challengeNumber, dateKey, dayIndex } from "@/engine/daily";
 import { dailyPrompts } from "@/engine/path-daily";
@@ -9,6 +9,7 @@ import { buildPrompts } from "@/engine/prompts";
 import { startSync } from "@/engine/sync";
 import { countries, countryById } from "@/lib/game-data";
 import { questionText } from "@/lib/question-text";
+import { onCanvas } from "./canvas";
 
 const t = CONTENT.pt;
 const prompts = buildPrompts(countries, rarity);
@@ -81,6 +82,8 @@ async function goOn(page: Page, answered: number) {
 test.beforeEach(async ({ page }) => {
   await setNow(page, NOON);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // Drawn by the processor, as in WebKit, each opening of the scene would take half a minute. `path.e2e.ts` waits for it.
+  await onCanvas(page, "off");
 });
 
 test("the climb of the day is played once, shared, and waits for tomorrow", async ({ page }) => {
@@ -200,6 +203,53 @@ test("climbs from before any sign-in stay with the first account", async ({ page
   await expect(height).toBeHidden();
 });
 
+test("the seventh day in a row earns its title, told once", async ({ page }) => {
+  const week = Object.fromEntries([1, 2, 3, 4, 5, 6].map((ago) => [DAY - ago, played(DAY - ago, [1, 1, 1, 1, null])]));
+  await store(page, { ...week, [DAY]: played(DAY, [5, 5, 5, 5, 5], 4) });
+  const [name] = t.titles.milestones.onTheRoad;
+  const notice = page.getByRole("status").filter({ hasText: name });
+  await page.goto(ROUTES.pt.path);
+  await expect(notice).toHaveCount(0);
+  await goOn(page, 5);
+  await expect(notice).toBeVisible();
+  await notice.scrollIntoViewIfNeeded();
+  await page.waitForFunction((id) => localStorage.getItem("geolarium:profile")?.includes(id), "onTheRoad");
+  for (const path of [ROUTES.pt.path, ROUTES.pt.lobby]) {
+    await page.goto(path);
+    await expect(page.getByText(t.path.metres("8.849")).filter({ visible: true }).first()).toBeVisible();
+    await expect(notice).toHaveCount(0);
+  }
+  await page.goto(ROUTES.pt.profile);
+  await expect(page.getByRole("img", { name }).or(page.getByText(name)).first()).toBeVisible();
+});
+
+test("the challenges of the day lead to each other", async ({ page }) => {
+  const others = page.getByRole("navigation", { name: t.path.alsoToday });
+  const toClimb = page.getByRole("main").getByRole("link", { name: t.path.toToday });
+  const setHotCold = (status: "playing" | "won") =>
+    page.evaluate(([day, round]) => localStorage.setItem("geolarium:progress", JSON.stringify({ version: 2, daily: { hotcold: { [day]: round }, flag: {} }, events: [] })), [
+      DAY,
+      { target: "BRA", guesses: ["BRA"], status, hints: 0 },
+    ] as const);
+  await page.goto(ROUTES.pt.lobby);
+  await setHotCold("won");
+  await page.goto(ROUTES.pt.hotcold);
+  await toClimb.click();
+  await expect(title(page)).toHaveText(titleOf(DAY));
+  await page.goto(`${RESULT_ROUTE.pt}/anything`);
+  await expect(toClimb).toBeVisible();
+
+  await page.evaluate((save) => localStorage.setItem("geolarium:climb-daily", save), JSON.stringify({ version: 1, days: { [DAY]: played(DAY, [1, 1, 1, 1, 1]) } }));
+  await page.goto(ROUTES.pt.hotcold);
+  await expect(page.getByRole("main").getByRole("link", { name: t.result.back })).toBeVisible();
+  await expect(toClimb).toHaveCount(0);
+  await page.goto(ROUTES.pt.path);
+  await expect(others.getByRole("link")).toHaveText([t.modes.flag.name]);
+  await setHotCold("playing");
+  await page.reload();
+  await expect(others.getByRole("link")).toHaveText([t.modes.hotcold.name, t.modes.flag.name]);
+});
+
 test("free climbs leave the climb of the day alone", async ({ page }) => {
   await store(page, { [DAY]: played(DAY, [5, 5]) });
   await page.goto(ROUTES.pt.pathFree);
@@ -215,6 +265,7 @@ test("free climbs leave the climb of the day alone", async ({ page }) => {
 
 test("two tabs play the same climb", async ({ page, context }) => {
   const other = await context.newPage();
+  await onCanvas(other, "off");
   await setNow(other, NOON);
   await other.emulateMedia({ reducedMotion: "reduce" });
   for (const tab of [page, other]) {
@@ -252,3 +303,52 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
     await over.context().close();
   });
 }
+
+test("coming back to the climb after midnight opens the new day's, whatever was left", async ({ page }) => {
+  const seed = (key: string, value: unknown) => page.evaluate(([key, value]) => localStorage.setItem(key, value), [key, JSON.stringify(value)] as const);
+  /** Goes to the lobby inside the game, so the climb is kept, and lets midnight pass there. */
+  const sleepInLobby = async (days: number) => {
+    await page.getByRole("link", { name: `Geolarium, ${t.home}` }).click();
+    await expect(page.getByRole("heading", { level: 1, name: t.hero })).toBeVisible();
+    await setNow(page, later(days));
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  };
+  await store(page, { [DAY]: played(DAY, [5, 5, 5, 5, 5]) });
+  await page.goto(ROUTES.pt.path);
+  await expect(page.getByText(t.path.over)).toBeVisible();
+
+  await sleepInLobby(1);
+  await page.getByRole("main").getByText(t.path.start).click();
+  await expect(title(page)).toHaveText(titleOf(DAY + 1));
+  await expect(progress(page, 1)).toBeVisible();
+  await answer(page, rarestOf(DAY + 1)[0]);
+  await goOn(page, 1);
+
+  // Left half way, and reached from the end of another challenge.
+  await sleepInLobby(2);
+  const won = { target: "BRA", guesses: ["BRA"], status: "won", hints: 0 };
+  await seed("geolarium:progress", { version: 2, daily: { hotcold: { [DAY + 2]: won }, flag: {} }, events: [] });
+  await page.evaluate(() => window.dispatchEvent(new StorageEvent("storage", { key: "geolarium:progress" })));
+  await page.getByRole("main").getByRole("link", { name: t.modes.hotcold.name }).click();
+  await page.getByRole("main").getByRole("link", { name: t.path.toToday }).click();
+  await expect(title(page)).toHaveText(titleOf(DAY + 2));
+  await expect(progress(page, 1)).toBeVisible();
+  expect((await saved(page))[DAY + 1].answers).toHaveLength(1);
+
+  // The same day, the climb goes on where it was.
+  await answer(page, rarestOf(DAY + 2)[0]);
+  await goOn(page, 1);
+  await page.getByRole("link", { name: `Geolarium, ${t.home}` }).click();
+  await page.getByRole("main").getByText(t.path.resume(1, 5)).click();
+  await expect(progress(page, 2)).toBeVisible();
+});
+
+test("the profile shows the title of who only climbs, over the invitation to the atlas", async ({ page }) => {
+  await store(page, Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((ago) => [DAY - ago, played(DAY - ago, [1, 1, 1, 1, 1])])));
+  await page.addInitScript(() => localStorage.setItem("geolarium:profile", JSON.stringify({ nickname: null, gender: "neutral", title: "onTheRoad", seen: null })));
+  await page.goto(ROUTES.pt.profile);
+  const top = page.getByRole("main").locator("section").first();
+  await expect(top.getByText(t.titles.milestones.onTheRoad[0], { exact: true })).toBeVisible();
+  await expect(top.getByText(t.profile.level(1), { exact: true })).toBeVisible();
+  await expect(top.getByRole("heading", { name: t.profile.emptyTitle })).toBeVisible();
+});

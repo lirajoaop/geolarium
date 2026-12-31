@@ -163,6 +163,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	questions, err := geo.LoadQuestions()
+	if err != nil {
+		return err
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -185,6 +189,8 @@ func run() error {
 		Geo:            g,
 		Store:          db,
 		Groups:         db,
+		Climbs:         db,
+		Questions:      questions,
 		Auth:           auth.New(cfg.supabaseURL, cfg.issuer, cfg.jwtSecret),
 		Flags:          api.NewHTTPFlags(cfg.flagsURL),
 		Secret:         cfg.secret,

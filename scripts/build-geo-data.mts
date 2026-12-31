@@ -6,6 +6,7 @@
  *   - src/data/world.json      simplified map topology the globe draws
  *   - src/data/world-coarse.json  coarser copy, drawn while the globe moves
  *   - server/internal/geo/geo.json  what the daily server needs: ids, positions, hint facts, distances
+ *   - server/internal/geo/climb.json  the questions of The Climb with their right answers, for the same server
  *
  * Run with: npm run data
  */
@@ -17,6 +18,7 @@ import { feature, neighbors, quantize } from "topojson-client";
 import { presimplify, quantile, simplify } from "topojson-simplify";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import type { Feature, Geometry } from "geojson";
+import { BANDS, buildPrompts } from "../src/engine/prompts.ts";
 import { lostShape } from "../src/globe/rings.ts";
 import { CURRENCY_NAMES, LANGUAGE_NAMES } from "./fact-names.mts";
 import { PT_CAPITALS } from "./pt-capitals.mts";
@@ -424,6 +426,12 @@ writeFileSync(
     km,
   }) + "\n",
 );
+
+// The right answers of each question by band, from the commonest to the rarest. One question a line, so a change is easy to read.
+const questions = buildPrompts(countries, rarity).map(({ id, answers }) =>
+  JSON.stringify({ id, bands: Array.from({ length: BANDS }, (_, i) => answers.filter((a) => a.band === i + 1).map((a) => a.id)) }),
+);
+writeFileSync(join(serverDir, "climb.json"), `[\n${questions.join(",\n")}\n]\n`);
 
 console.log(
   `${countries.length} countries, ${countries.filter((c) => !c.onMap).length} without map shape, ` +

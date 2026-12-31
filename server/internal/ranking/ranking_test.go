@@ -129,6 +129,47 @@ func TestAnUnrankedRoundOnlyShowsItWasPlayed(t *testing.T) {
 	}
 }
 
+func climbed(user string, day, height, points int) Play {
+	return Play{User: user, Mode: daily.Path, Day: day, Status: daily.Won, Points: &points, Height: &height}
+}
+
+func TestAClimbAddsToTheDayAndTellsItsHeight(t *testing.T) {
+	table := Build(Day, members("ana", "bia"), []Play{
+		climbed("ana", today, 5310, 600), climbed("bia", today, 8849, 1000), ended("ana", daily.Flag, today, 2, 870),
+	}, "ana", today)
+	ana, bia := row(t, table, "ana"), row(t, table, "bia")
+	if !table.Open[daily.Path] || ana.Points != 1470 || ana.Position != 1 || bia.Points != 1000 {
+		t.Errorf("open %v, ana %+v, bia %+v", table.Open, ana, bia)
+	}
+	if r := bia.Rounds[daily.Path]; r.Points == nil || *r.Points != 1000 || r.Height == nil || *r.Height != 8849 || r.Guesses != nil {
+		t.Errorf("bia's climb: %+v", r)
+	}
+	if r := ana.Rounds[daily.Flag]; r.Height != nil {
+		t.Errorf("a flag round has a height: %+v", r)
+	}
+}
+
+// Someone on a version of the game without the climb never ends one: the
+// others' stay closed today, count once the day is past, and hold back nothing else.
+func TestAClimbIsClosedToWhoDoesNotPlayIt(t *testing.T) {
+	plays := []Play{
+		climbed("bia", today, 8849, 1000),
+		ended("ana", daily.Flag, today, 1, 1000), ended("bia", daily.Flag, today, 2, 870),
+	}
+	day := Build(Day, members("ana", "bia"), plays, "ana", today)
+	r, played := row(t, day, "bia").Rounds[daily.Path]
+	if day.Open[daily.Path] || !played || r.Points != nil || r.Height != nil {
+		t.Errorf("open %v, bia's climb %+v %v", day.Open, r, played)
+	}
+	if got := row(t, day, "bia").Points; got != 870 {
+		t.Errorf("the day shows %d points, want 870", got)
+	}
+	plays = append(plays, climbed("bia", today-1, 5310, 600))
+	if got := row(t, Build(Week, members("ana", "bia"), plays, "ana", today), "bia").Points; got != 1470 {
+		t.Errorf("the week shows %d points, want 1470", got)
+	}
+}
+
 func TestAPlayOfSomeoneWhoLeftIsIgnored(t *testing.T) {
 	table := Build(Day, members("ana"), []Play{ended("eva", daily.Flag, today, 1, 1000)}, "ana", today)
 	if len(table.Rows) != 1 || table.Rows[0].Points != 0 {

@@ -41,6 +41,13 @@ it("forgets a challenge only when the player is on it", () => {
   expect(rememberedDestination()).toBe(null);
 });
 
+it("takes the player back to the climb", () => {
+  rememberDestination({ mode: "path" });
+  expect(rememberedDestination()).toEqual({ mode: "path" });
+  reachDestination("path");
+  expect(rememberedDestination()).toBe(null);
+});
+
 it("forgets an invite when the player opens one", () => {
   rememberDestination({ invite: "ABCD2345" });
   reachDestination("hotcold");

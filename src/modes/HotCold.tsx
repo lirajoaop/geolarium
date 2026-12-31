@@ -8,7 +8,7 @@ import { balloonAltitude, latestTrend, rankGuesses, temperature } from "@/engine
 import { heat } from "@/engine/distance";
 import { pointToward } from "@/engine/geo";
 import { isHidden } from "@/engine/server-round";
-import { inOvertime } from "@/engine/round";
+import { inOvertime, isUntouched } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
@@ -58,6 +58,8 @@ export default function HotCold({ locale }: { locale: Locale }) {
   const { day, round, limit, card, step, serverChecked, sending, onTyping, guess, surrender, hint } = useDailyRound("hotcold");
   return (
     <HotColdBoard
+      // Another day starts with nothing of the last one on screen.
+      key={day}
       locale={locale}
       round={round}
       limit={limit}
@@ -67,7 +69,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
       onHint={hint}
       onGiveUp={surrender}
       aside
-      notice={<RankedNotice locale={locale} mode="hotcold" round={round} serverChecked={serverChecked} />}
+      notice={<RankedNotice locale={locale} mode="hotcold" untouched={isUntouched(round)} serverChecked={serverChecked} />}
       result={
         <ResultPanel
           locale={locale}
@@ -77,7 +79,6 @@ export default function HotCold({ locale }: { locale: Locale }) {
           play={{
             kind: "daily",
             shareText: buildShareText(t, "hotcold", day, round, shareUrl(locale, "hotcold", day, round)),
-            lobbyHref: ROUTES[locale].lobby,
           }}
           practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
           step={step}

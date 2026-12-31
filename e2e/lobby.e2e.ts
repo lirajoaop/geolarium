@@ -1,29 +1,38 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
 import { dateKey, dayIndex } from "@/engine/daily";
+import type { PathDay } from "@/engine/path-days";
 
-/** Opens the lobby with rounds of this many guesses in play today; none for a new player. */
+/** Three questions answered of today's climb. */
+const climbInPlay = (): PathDay => ({ prompts: ["landlocked", "island", "border:BRA", "border:FRA", "currency:EUR"], answers: ["BOL", "CUB", "ARG"], bands: [3, 3, 1], flown: 3 });
+
+/** Opens the lobby with rounds of this many guesses in play today, and with a climb of three answers beside them; none of it for a new player. */
 async function openLobby(page: Page, path: string, guesses: number) {
   const round = { target: "BRA", guesses: Array(guesses).fill("ARG"), status: "playing", hints: 0 };
-  const today = guesses ? { [dayIndex(dateKey(new Date()))]: round } : {};
+  const day = dayIndex(dateKey(new Date()));
+  const today = guesses ? { [day]: round } : {};
   await page.goto(path);
-  await page.evaluate((progress) => localStorage.setItem("geolarium:progress", JSON.stringify(progress)), {
-    version: 2,
-    daily: { hotcold: today, flag: today },
-    events: [],
-  });
+  await page.evaluate(([progress, climbs]) => {
+    localStorage.setItem("geolarium:progress", JSON.stringify(progress));
+    localStorage.setItem("geolarium:climb-daily", JSON.stringify(climbs));
+  }, [
+    { version: 2, daily: { hotcold: today, flag: today }, events: [] },
+    { version: 1, days: guesses ? { [day]: climbInPlay() } : {} },
+  ] as const);
   await page.reload();
 }
 
-test("the first challenge can be started from the first screen of a phone", async ({ browser }) => {
-  for (const viewport of [{ width: 320, height: 568 }, { width: 360, height: 660 }, { width: 390, height: 664 }]) {
+test("the climb of the day comes first and can be started from the first screen of a phone", async ({ browser }) => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 360, height: 660 }, { width: 375, height: 667 }, { width: 412, height: 915 }]) {
     const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     for (const locale of ["pt", "en"] as const) {
-      const { playShort, resume } = CONTENT[locale].card;
-      for (const [guesses, label] of [[0, playShort], [12, resume(12)]] as const) {
+      const { start, resume } = CONTENT[locale].path;
+      for (const [guesses, label] of [[0, start], [12, resume(3, 5)]] as const) {
         await openLobby(page, ROUTES[locale].lobby, guesses);
-        const button = page.getByRole("main").getByText(label, { exact: true }).first();
+        const first = page.getByRole("main").getByRole("link").first();
+        await expect(first).toHaveAttribute("href", ROUTES[locale].path);
+        const button = first.getByText(label, { exact: true });
         const menu = page.locator("nav").last();
         // The button is drawn again once the browser reads the progress, so it may be gone while measured.
         await expect(async () => {
@@ -40,12 +49,16 @@ test("the cards of the modes keep their shape, with the button on one line", asy
   for (const width of [320, 375, 412, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     for (const locale of ["pt", "en"] as const) {
-      const { play, playShort, resume } = CONTENT[locale].card;
-      for (const [guesses, label] of [[0, width < 768 ? playShort : play], [12, resume(12)]] as const) {
+      const { card, path } = CONTENT[locale];
+      for (const [guesses, label, climb] of [
+        [0, width < 768 ? card.playShort : card.play, path.start],
+        [12, card.resume(12), path.resume(3, 5)],
+      ] as const) {
         await openLobby(page, ROUTES[locale].lobby, guesses);
-        const buttons = page.getByRole("main").getByText(label, { exact: true });
+        const main = page.getByRole("main");
+        const buttons = main.getByText(label, { exact: true });
         await expect(buttons).toHaveCount(2);
-        for (const button of await buttons.all()) {
+        for (const button of [main.getByText(climb, { exact: true }), ...(await buttons.all())]) {
           // Drawn again once the browser reads the progress, so it may be gone while measured.
           await expect(async () => {
             const lines = await button.evaluate((el) => {

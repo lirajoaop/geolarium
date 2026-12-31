@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PathDay } from "@/engine/path-days";
 
 const SIGNED_IN_KEY = "geolarium:signed-in";
 const AUTH_KEY = "geolarium:auth";
@@ -36,6 +37,10 @@ const server = vi.hoisted(() => ({
   late: [] as unknown[],
   /** The profile of each account; null on a database from before profiles. */
   profiles: {} as Record<string, unknown> | null,
+  /** The daily climbs in each account's history; null on a database from before them. */
+  climbs: {} as Record<string, { day: number; round: unknown }[]> | null,
+  /** Whether a read since a cursor misses the climbs, as one from before the climb would have. */
+  climbsMissed: false,
   /** How the database refuses a profile, while it takes everything else. */
   profileRefusal: null as unknown,
   onPush: (): void => {},
@@ -79,6 +84,7 @@ vi.mock("@supabase/supabase-js", () => ({
         args: {
           account?: string;
           events?: unknown[];
+          rounds?: { mode: string; day: number; round: unknown }[];
           since?: number | null;
           owner?: string;
           profile?: unknown;
@@ -98,7 +104,9 @@ vi.mock("@supabase/supabase-js", () => ({
           const all = args.since === null;
           const events = all ? server.events : server.events.filter((e) => !server.late.includes(e));
           const profile = server.profiles && { profile: server.profiles[caller] ?? null };
-          return { data: { events, rounds: [], cursor: 0, total: server.events.length, ...profile }, error: server.database };
+          const history = server.climbs?.[caller] ?? [];
+          const climbs = server.climbs && { climbs: { rounds: all || !server.climbsMissed ? history : [], total: history.length } };
+          return { data: { events, rounds: [], cursor: 0, total: server.events.length, ...profile, ...climbs }, error: server.database };
         }
         if (name === "push_profile") {
           const { profiles } = server;
@@ -111,8 +119,14 @@ vi.mock("@supabase/supabase-js", () => ({
           server.onPushProfile();
           return { data, error };
         }
-        const error = server.database ?? server.refusal;
+        const climbs = (args.rounds ?? []).filter(({ mode }) => mode === "path");
+        const unknownMode = climbs.length > 0 && !server.climbs && { code: "23514", message: "daily_rounds_mode_check" };
+        const error = server.database ?? server.refusal ?? (unknownMode || null);
         if (!error) server.events.push(...(args.events ?? []));
+        if (!error && climbs.length) {
+          const history = (server.climbs![caller] ??= []);
+          for (const { day, round } of climbs) if (!history.some((climb) => climb.day === day)) history.push({ day, round });
+        }
         server.onPush();
         return { error };
       },
@@ -140,6 +154,12 @@ const signedInAs = (id: string) => ({
   [SIGNED_IN_KEY]: true,
 });
 
+const climb = (answers = 5) => ({
+  prompts: ["q1", "q2", "q3", "q4", "q5"],
+  answers: ["ARG", "FRA", "JPN", "EGY", "USA"].slice(0, answers),
+  bands: [5, 4, null, 2, 1].slice(0, answers),
+});
+
 /** Loads the module as a page does, over what this browser has stored. */
 async function open(stored: Record<string, unknown> = {}) {
   for (const [key, value] of Object.entries(stored)) storage.set(key, JSON.stringify(value));
@@ -147,13 +167,23 @@ async function open(stored: Record<string, unknown> = {}) {
   const account = await import("./account");
   const { readProgress, updateProgress } = await import("./store");
   const { readProfile, updateProfile } = await import("./profile");
+  const { readPathDays, updatePathDays } = await import("./path-store");
   const { appendEvent } = await import("@/engine/progress");
+  const { titleStates } = await import("@/engine/titles");
+  const { climbedDays } = await import("@/engine/path-days");
   account.resumeAccount();
   await settle();
   return {
     ...account,
     events: () => readProgress().events.map((e) => e.id),
     nickname: () => readProfile().nickname,
+    climbs: () => Object.keys(readPathDays().days).map(Number),
+    /** Whether the player has the title of a week in a row. */
+    hasWeekTitle: () =>
+      titleStates(readProgress(), climbedDays(readPathDays()), [], () => false).some(({ title, earned }) => earned && title.id === "onTheRoad"),
+    /** Finishes the climb of a day on this device, or leaves it after `answers`. */
+    climb: (day: number, answers = 5, more: Partial<PathDay> = {}) =>
+      updatePathDays((saved) => ({ ...saved, days: { ...saved.days, [day]: { ...climb(answers), flown: answers, ...more } } })),
     /** Chooses a nickname, as the profile page does. */
     rename: (nickname: string | null) => updateProfile((p) => ({ ...p, nickname })),
     play: (times = 1) =>
@@ -168,7 +198,7 @@ async function open(stored: Record<string, unknown> = {}) {
 const settle = () => vi.advanceTimersByTimeAsync(3_000);
 
 beforeEach(() => {
-  Object.assign(server, { user: null, refresh: null, database: null, refusal: null, erased: [], loads: true, takes: 0, answers: Promise.resolve(), erases: Promise.resolve(), calls: [], events: [], late: [], profiles: {}, profileRefusal: null, onPush: () => {}, onPushProfile: () => {}, onAsk: () => {}, listeners: [] });
+  Object.assign(server, { user: null, refresh: null, database: null, refusal: null, erased: [], loads: true, takes: 0, answers: Promise.resolve(), erases: Promise.resolve(), calls: [], events: [], late: [], profiles: {}, climbs: {}, climbsMissed: false, profileRefusal: null, onPush: () => {}, onPushProfile: () => {}, onAsk: () => {}, listeners: [] });
   vi.useFakeTimers();
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://supabase.test");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "key");
@@ -1218,6 +1248,154 @@ it("gives no token, instead of an outage, to a request whose session ended meanw
   otherTab({ [AUTH_KEY]: null, [SIGNED_IN_KEY]: null });
   expect(await token).toBe(null);
   expect(app.currentAccount()).toEqual(ended);
+});
+
+describe("the daily climbs", () => {
+  it("go up once finished, and only once", async () => {
+    const app = await open(signedInAs("ana"));
+    app.climb(7, 4);
+    await settle();
+    expect(server.climbs).toEqual({});
+    app.climb(7);
+    await settle();
+    expect(server.climbs).toEqual({ ana: [{ day: 7, round: climb() }] });
+
+    server.calls = [];
+    app.play();
+    await settle();
+    expect(server.calls.filter((call) => call === "push_progress")).toHaveLength(1);
+    expect(app.currentAccount()).toMatchObject(signedIn);
+  });
+
+  it("come to a new device, and to one whose last read was too old to know them", async () => {
+    server.climbs = { ana: [{ day: 7, round: climb() }] };
+    const app = await open(signedInAs("ana"));
+    expect(app.climbs()).toEqual([7]);
+
+    server.climbs.ana.push({ day: 8, round: climb() });
+    server.climbsMissed = true;
+    screen.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(app.climbs()).toEqual([7, 8]);
+  });
+
+  it("played before any sign-in join the first account", async () => {
+    const app = await open();
+    app.climb(7);
+    await app.verifyCode("ana@example.com", "123456");
+    await settle();
+    expect(server.climbs).toEqual({ ana: [{ day: 7, round: climb() }] });
+  });
+
+  it("never go to the next account, and come back with their own", async () => {
+    const app = await open(signedInAs("ana"));
+    app.climb(7);
+    await settle();
+    await app.signOut();
+    // Played signed in, and not sent.
+    app.climb(8);
+    await app.verifyCode("bob@example.com", "123456");
+    await settle();
+    expect(app.climbs()).toEqual([]);
+    app.climb(9);
+    await settle();
+    expect(server.climbs).toEqual({ ana: [{ day: 7, round: climb() }], bob: [{ day: 9, round: climb() }] });
+
+    await app.signOut();
+    await app.verifyCode("ana@example.com", "123456");
+    await settle();
+    expect(app.climbs()).toEqual([7]);
+    expect(server.climbs!.bob).toHaveLength(1);
+  });
+
+  it("played signed out and in no history join the account that signs in next", async () => {
+    const app = await open(signedInAs("ana"));
+    app.climb(7);
+    await settle();
+    await app.signOut();
+    app.climb(8, 5, { signedOut: true });
+    app.climb(9, 2, { signedOut: true });
+    await app.verifyCode("bob@example.com", "123456");
+    await settle();
+    expect(app.climbs()).toEqual([8, 9]);
+    expect(server.climbs).toEqual({ ana: [{ day: 7, round: climb() }], bob: [{ day: 8, round: climb() }] });
+  });
+
+  it("are left to the daily server while it takes their day", async () => {
+    vi.stubEnv("NEXT_PUBLIC_DAILY_API_URL", "http://daily.test");
+    vi.setSystemTime(new Date("2026-03-02T15:00:00Z"));
+    const app = await open(signedInAs("ana"));
+    const { currentDay } = await import("./today");
+    const today = currentDay();
+    for (const ago of [0, 1, 2]) app.climb(today - ago);
+    await settle();
+    expect(server.climbs).toEqual({ ana: [{ day: today - 2, round: climb() }] });
+    // The server said it takes no more of yesterday's.
+    app.climb(today - 1, 5, { closed: true });
+    await settle();
+    expect(server.climbs!.ana.map(({ day }) => day)).toEqual([today - 2, today - 1]);
+    await vi.advanceTimersByTimeAsync(2 * 24 * 60 * 60_000);
+    screen.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(server.climbs!.ana.map(({ day }) => day)).toEqual([today - 2, today - 1, today]);
+  });
+
+  it("keep the title they earned for their player, whoever signs in meanwhile", async () => {
+    const app = await open(signedInAs("ana"));
+    for (let day = 1; day <= 7; day++) app.climb(day);
+    await settle();
+    expect(app.hasWeekTitle()).toBe(true);
+
+    await app.signOut();
+    await app.verifyCode("bob@example.com", "123456");
+    await settle();
+    expect(app.hasWeekTitle()).toBe(false);
+
+    await app.signOut();
+    await app.verifyCode("ana@example.com", "123456");
+    await settle();
+    expect(app.hasWeekTitle()).toBe(true);
+  });
+
+  it("stay on the device on a database from before them, while the progress goes on syncing", async () => {
+    server.climbs = null;
+    const app = await open(signedInAs("ana"));
+    app.climb(7);
+    app.play();
+    await settle();
+    expect(app.currentAccount()).toMatchObject(signedIn);
+    expect(server.events).toHaveLength(1);
+
+    server.climbs = {};
+    screen.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(server.climbs).toEqual({ ana: [{ day: 7, round: climb() }] });
+  });
+
+  it("wait while the server refuses them, without holding the profile", async () => {
+    const app = await open(signedInAs("ana"));
+    server.refusal = { code: "54000" };
+    app.climb(7);
+    app.rename("Ana");
+    await settle();
+    expect(app.currentAccount()).toMatchObject({ failed: "refused" });
+    expect(server.profiles).toMatchObject({ ana: { nickname: "Ana" } });
+
+    server.refusal = null;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(server.climbs).toEqual({ ana: [{ day: 7, round: climb() }] });
+  });
+
+  it("of an erased account join the next one", async () => {
+    const app = await open(signedInAs("ana"));
+    app.climb(7);
+    await settle();
+    expect(await app.deleteAccount()).toBe("erased");
+    server.climbs = {};
+    await app.verifyCode("bob@example.com", "123456");
+    await settle();
+    expect(server.climbs).toEqual({ bob: [{ day: 7, round: climb() }] });
+  });
 });
 
 describe("the place to come back to after the sign-in", () => {

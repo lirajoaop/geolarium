@@ -1,6 +1,7 @@
 import { applyEvent, cardKey, compareEvents, dailyEventId } from "./events";
 import { isMastered, type Card } from "./leitner";
 import type { Progress } from "./progress";
+import { GUESS_MODES } from "./streak";
 import { FACETS, type Country, type DailyMode, type Facet } from "./types";
 
 /**
@@ -96,22 +97,21 @@ class Counts {
   }
 }
 
-/** A daily round won, under the id of the event it leaves in the log. */
-type DailyWin = { id: string; mode: DailyMode; day: number; guesses: number };
+/** A daily round won, under the id of the event it leaves in the log, or a daily climb finished, which leaves none. */
+type DailyFeat = { id: string; day: number; win?: { mode: DailyMode; guesses: number } };
 
-/** Every daily round won, oldest first. */
-function dailyWins(progress: Progress): DailyWin[] {
-  const modes: DailyMode[] = ["hotcold", "flag"];
-  return modes
-    .flatMap((mode) =>
-      Object.entries(progress.daily[mode])
-        .filter(([, round]) => round.status === "won")
-        .map(([day, round]) => ({ id: dailyEventId(mode, Number(day)), mode, day: Number(day), guesses: round.guesses.length })),
-    )
-    .sort((a, b) => a.day - b.day);
+/** Every daily round won and climb finished, oldest first. */
+function dailyFeats(progress: Progress, climbed: ReadonlySet<number>): DailyFeat[] {
+  const wins = GUESS_MODES.flatMap((mode) =>
+    Object.entries(progress.daily[mode])
+      .filter(([, round]) => round.status === "won")
+      .map(([day, round]): DailyFeat => ({ id: dailyEventId(mode, Number(day)), day: Number(day), win: { mode, guesses: round.guesses.length } })),
+  );
+  const climbs = [...climbed].map((day): DailyFeat => ({ id: `climb:${day}`, day }));
+  return [...wins, ...climbs].sort((a, b) => a.day - b.day);
 }
 
-/** Running counts of the daily rounds won, added from the oldest day on. */
+/** Running counts of the daily feats, added from the oldest day on. */
 class DailyCounts {
   bestStreak = 0;
   bullseyes = 0;
@@ -119,12 +119,12 @@ class DailyCounts {
   private run = 0;
   private lastDay = -Infinity;
 
-  add({ mode, day, guesses }: DailyWin) {
+  add({ day, win }: DailyFeat) {
     if (day !== this.lastDay) this.run = day === this.lastDay + 1 ? this.run + 1 : 1;
     this.lastDay = day;
     this.bestStreak = Math.max(this.bestStreak, this.run);
-    if (mode === "hotcold" && guesses <= MILESTONE_NEED.bullseyeGuesses) this.bullseyes++;
-    if (mode === "flag" && guesses === 1) this.flagFirsts++;
+    if (win?.mode === "hotcold" && win.guesses <= MILESTONE_NEED.bullseyeGuesses) this.bullseyes++;
+    if (win?.mode === "flag" && win.guesses === 1) this.flagFirsts++;
   }
 }
 
@@ -189,16 +189,18 @@ const reached = ({ have, need }: { have: number; need: number }) => need > 0 && 
 /**
  * Every title and where it stands. Replays the log so a title reached at any
  * point stays earned; `have` is the current count, capped at `need` once earned.
- * A daily win counts at its event, or at the end of its day if the log lacks it.
+ * A daily win counts at its event, or at the end of its day if the log lacks it,
+ * as it does every climb. `climbed` has the days with the daily climb finished.
  */
 export function titleStates(
   progress: Progress,
+  climbed: ReadonlySet<number>,
   countries: readonly Country[],
   isSmall: (country: Country) => boolean,
 ): TitleState[] {
   const groups = groupsOf(countries, isSmall);
   const daily = new DailyCounts();
-  const uncounted = new Map(dailyWins(progress).map((win) => [win.id, win]));
+  const uncounted = new Map(dailyFeats(progress, climbed).map((feat) => [feat.id, feat]));
   const counts = new Counts();
   const cards: Record<string, Card> = {};
   const discovered = new Set<string>();
@@ -209,20 +211,20 @@ export function titleStates(
       if (!earned.has(title.id) && reached(measure(title, counts, groups, daily))) earned.add(title.id);
     }
   };
-  const countWin = (win: DailyWin) => {
-    uncounted.delete(win.id);
-    daily.add(win);
+  const countFeat = (feat: DailyFeat) => {
+    uncounted.delete(feat.id);
+    daily.add(feat);
   };
   /** Counts what is left of the days before this one. */
-  const countWinsBefore = (day: number) => {
-    for (const win of uncounted.values()) {
-      if (win.day >= day) break;
-      countWin(win);
+  const countFeatsBefore = (day: number) => {
+    for (const feat of uncounted.values()) {
+      if (feat.day >= day) break;
+      countFeat(feat);
       check();
     }
   };
   for (const event of [...progress.events].sort(compareEvents)) {
-    countWinsBefore(event.day);
+    countFeatsBefore(event.day);
     const of = groups.ofCountry.get(event.countryId);
     const key = cardKey(event.countryId, event.facet);
     const before = cards[key];
@@ -230,9 +232,9 @@ export function titleStates(
     cards[key] = after;
     if (!of) continue;
     let gained = false;
-    const win = uncounted.get(event.id);
-    if (win?.day === event.day) {
-      countWin(win);
+    const feat = uncounted.get(event.id);
+    if (feat?.day === event.day) {
+      countFeat(feat);
       gained = true;
     }
     if (!discovered.has(event.countryId) && (event.kind === "legacy" || event.correct)) {
@@ -250,7 +252,7 @@ export function titleStates(
     }
     if (gained) check();
   }
-  countWinsBefore(Infinity);
+  countFeatsBefore(Infinity);
   const order = new Map([...earned].map((id, i) => [id, i]));
   return TITLES.map((title) => {
     const { have, need } = measure(title, counts, groups, daily);

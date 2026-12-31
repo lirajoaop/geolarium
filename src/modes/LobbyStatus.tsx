@@ -16,11 +16,11 @@ import { countryIds } from "@/lib/game-data";
 import { heightText } from "@/lib/metres";
 import { usePathDays } from "@/lib/path-store";
 import { useProfile } from "@/lib/profile";
-import { standingOf, titleName } from "@/lib/standing";
+import { titleName, useStanding } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { Stamp, stampLines, stampLook } from "@/ui/Stamp";
-import { CARD_CTA, CARD_FACT, CARD_FACT_QUIET, GLASS } from "@/ui/styles";
+import { CARD_CTA, CARD_CTA_QUIET, CARD_FACT, CARD_FACT_QUIET, GLASS } from "@/ui/styles";
 
 const BROWSER_ONLY = "Depends on today's date and progress saved in this browser.";
 /** How many of the last earned stamps the profile card shows. */
@@ -42,7 +42,7 @@ export function TodayLine({ locale }: { locale: Locale }) {
 export function PlayButton({ locale }: { locale: Locale }) {
   const t = CONTENT[locale].card;
   return (
-    <span className={CARD_CTA}>
+    <span className={CARD_CTA_QUIET}>
       <span className="md:hidden">{t.playShort}</span>
       <span className="max-md:hidden">{t.play}</span>
     </span>
@@ -71,7 +71,7 @@ export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMod
       {cta === null ? (
         <PlayButton locale={locale} />
       ) : (
-        <span className={`${over ? `${CARD_FACT} text-[1.125rem]` : CARD_CTA} ${round?.status === "won" ? "before:content-['✓_']" : ""}`}>{cta}</span>
+        <span className={`${over ? `${CARD_FACT} text-[1.125rem]` : CARD_CTA_QUIET} ${round?.status === "won" ? "before:content-['✓_']" : ""}`}>{cta}</span>
       )}
       <span className={`text-[0.875rem] text-muted ${stats.played ? "" : "max-md:hidden"}`}>{t.stats(stats.won, stats.played)}</span>
     </>
@@ -135,10 +135,10 @@ export function PersonalStatus({ locale, page }: { locale: Locale; page: "atlas"
 export function ProfileStatus({ locale }: { locale: Locale }) {
   use(browser(BROWSER_ONLY));
   const t = CONTENT[locale];
-  const progress = useProgress();
+  const standing = useStanding();
   const profile = useProfile();
-  if (!progress) return null;
-  const { level, titles } = standingOf(progress);
+  if (!standing) return null;
+  const { level, titles } = standing;
   const inUse = titles.find((s) => s.earned && s.title.id === profile?.title);
   const earned = latestTitles(titles, SHOWN);
   const who = [profile?.nickname, inUse && titleName(t, inUse.title, profile?.gender ?? "neutral")].filter(Boolean);

@@ -1,4 +1,4 @@
-import { shuffle } from "./random";
+import { shuffle } from "./random.ts";
 import type { Country } from "./types";
 
 /**
