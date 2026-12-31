@@ -58,9 +58,9 @@ export function parsePathDays(raw: unknown): PathDays {
 /**
  * The days as `owner` plays on. Those from before any sign-in join the
  * account. Of another account's, the ones played signed out that its history
- * lacks join it too, as the rounds of the other modes do, and stay out of the
- * ranking. The rest is dropped: the daily server and the history give that
- * player back what they have of it.
+ * lacks join it too, in play or over, and stay out of the ranking: whoever
+ * plays next here saw their answers. The rest is dropped, and the daily server
+ * and the history give that player back what they have of it.
  */
 export function claimPathDays(saved: PathDays, owner: string | undefined): PathDays {
   if (!owner || saved.owner === owner) return saved;
