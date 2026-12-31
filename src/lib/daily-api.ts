@@ -1,3 +1,4 @@
+import type { ServerClimb } from "@/engine/path-sync";
 import type { HintFact } from "@/engine/round";
 import type { GuessReply, ServerState } from "@/engine/server-round";
 import type { DailyMode } from "@/engine/types";
@@ -17,6 +18,10 @@ export type DailyFailure =
   | "repeated"
   | "finished"
   | "no_hint"
+  /** An answer of a climb the server already has another for. */
+  | "answered"
+  /** A climb with other questions than the ones the server has for the day. */
+  | "other_questions"
   | "rate_limited"
   | "unauthorized"
   | "bad_request"
@@ -169,6 +174,11 @@ export const dailyApi = {
     call<{ hints: HintFact[] }>("POST", "/v1/daily/hint", { mode, day, hints, prior }).then((r) => r.hints),
   giveUp: (mode: DailyMode, day: number, prior: number) =>
     call<{ status: "lost"; target: string }>("POST", "/v1/daily/giveup", { mode, day, prior }),
+  /** A signed-in player's climb of a day; a signed-out one has none on the server. */
+  climb: (day: number) => call<ServerClimb>("GET", `/v1/daily/climb?day=${day}`),
+  /** Sends the climb as it is after a new answer. The same one again changes nothing. */
+  answerClimb: (climb: { day: number; prompts: string[]; answers: string[]; unranked: boolean }) =>
+    call<ServerClimb>("POST", "/v1/daily/climb", climb),
   state: (mode: DailyMode, day: number) => call<ServerState>("GET", `/v1/daily/state?mode=${mode}&day=${day}`),
   /** The picture of the day's flag; it names no country. */
   flagUrl: (day: number) => `${DAILY_API_URL}/v1/daily/flag?day=${day}`,
