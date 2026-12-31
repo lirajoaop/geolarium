@@ -51,8 +51,9 @@ export function applyReply(round: Round, reply: GuessReply): Round {
     target: reply.target ?? round.target,
     guesses: known ? round.guesses : [...round.guesses, reply.guess],
     status: reply.status,
+    // In play, a hint counts once its fact is here: one whose answer got lost is asked for again.
     // An anonymous player has no round on the server, which then reports no hints.
-    hints: Math.max(round.hints, reply.hints),
+    hints: reply.status === "playing" ? round.hints : Math.max(round.hints, reply.hints),
     clues: { ...round.clues, [reply.guess]: { km: reply.km, bearing: reply.bearing } },
   });
 }

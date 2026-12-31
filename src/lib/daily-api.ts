@@ -164,7 +164,7 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 export const dailyApi = {
   guess: (mode: DailyMode, day: number, guess: string, prior: number) =>
     call<GuessReply>("POST", "/v1/daily/guess", { mode, day, guess, prior }),
-  /** `hints` is how many the player will have after this one; a signed-in player's count is the server's own. */
+  /** `hints` is how many the player will have after this one; a signed-in player's count is the server's own, and one it already counts is given again for free. */
   hint: (mode: DailyMode, day: number, hints: number, prior: number) =>
     call<{ hints: HintFact[] }>("POST", "/v1/daily/hint", { mode, day, hints, prior }).then((r) => r.hints),
   giveUp: (mode: DailyMode, day: number, prior: number) =>

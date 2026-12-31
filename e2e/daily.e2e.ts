@@ -242,6 +242,34 @@ test.describe("signed in", () => {
     expect(round?.clues?.[second].km).toBe(km(second, answer));
   });
 
+  test("a hint whose answer was lost costs nothing more when asked for again", async ({ browser, player }) => {
+    const day = today();
+    const answer = await answerOf("flag", day);
+    const page = await player.device(browser);
+    await page.goto(ROUTES.pt.flag);
+    const wrong = misses(answer, GUESS_LIMIT.flag + 1);
+    for (const id of wrong.slice(0, -1)) await guess(page, id);
+
+    // The server gives the hint, and the network drops the answer.
+    const taken = Promise.withResolvers<number>();
+    await page.route("**/v1/daily/hint", async (route) => {
+      taken.resolve((await route.fetch()).status());
+      await route.abort();
+    }, { times: 1 });
+    const hint = page.getByRole("button", { name: t.overtime.hint(HINT_COST) });
+    await hint.click();
+    expect(await taken.promise).toBe(200);
+    await expect(page.getByRole("alert").filter({ hasText: t.guess.offline }).first()).toBeVisible();
+
+    // The answer to a guess says a hint was taken, but not which.
+    await guess(page, wrong.at(-1)!);
+    await expect(page.getByRole("definition")).toHaveCount(0);
+
+    await hint.click();
+    await expect(page.getByRole("definition")).toHaveText(regionName("pt", getCountry(answer).subregion));
+    expect(await savedRound(page, "flag", day)).toMatchObject({ hints: 1, status: "playing" });
+  });
+
   test("a round in progress stays with its account when another signs in", async ({ page, player, friend }) => {
     const [first] = misses(await answerOf("flag", today()), 1);
     const signInAs = async (who: typeof player) => {

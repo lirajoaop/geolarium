@@ -244,6 +244,33 @@ func TestHintsCountTheGuessesTheDeviceHolds(t *testing.T) {
 	}
 }
 
+// The answer to a hint got lost: the device asks for the same one, which it already paid for.
+func TestAHintAskedForAgainIsNotChargedAgain(t *testing.T) {
+	round := func(hints int) Play {
+		return Play{Guesses: []string{"ARG", "CHL", "PER", "COL", "ECU", "URY"}, Hints: hints, Status: Playing}
+	}
+	for _, c := range []struct{ held, claimed, want int }{
+		{0, 1, 1},
+		{1, 1, 1},
+		{1, 2, 2},
+		{3, 1, 3}, // Behind by more than one: another device took the others.
+		{MaxHints, MaxHints, MaxHints},
+	} {
+		p, err := TakeHint(round(c.held), Flag, Limit(Flag), c.claimed)
+		if err != nil || p.Hints != c.want {
+			t.Errorf("%d hints, asking for number %d: %v, %d hints", c.held, c.claimed, err, p.Hints)
+		}
+	}
+	if _, err := TakeHint(round(MaxHints), Flag, Limit(Flag), MaxHints+1); !errors.Is(err, ErrNoHint) {
+		t.Errorf("a hint past the last: %v", err)
+	}
+	lost := round(2)
+	lost.Status = Lost
+	if _, err := TakeHint(lost, Flag, Limit(Flag), 2); !errors.Is(err, ErrFinished) {
+		t.Errorf("a hint again after the end: %v", err)
+	}
+}
+
 func TestWeekRunsFromMondayToSunday(t *testing.T) {
 	for day := range 400 {
 		first, last := Week(day)

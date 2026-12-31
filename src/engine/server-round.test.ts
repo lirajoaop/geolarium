@@ -50,8 +50,16 @@ describe("a round whose answer the server keeps", () => {
     expect(applyReply(once, reply()).guesses).toEqual(["ARG"]);
   });
 
-  it("takes the server's hint count", () => {
-    expect(applyReply(newRound(HIDDEN_TARGET), reply({ hints: 2 })).hints).toBe(2);
+  it("takes the server's hint count when the round ends", () => {
+    const won = reply({ guess: "BRA", km: 0, bearing: 0, correct: true, status: "won", target: "BRA", hints: 2 });
+    expect(applyReply(newRound(HIDDEN_TARGET), won).hints).toBe(2);
+  });
+
+  it("does not count a hint it was never told while in play, so it can ask for it again", () => {
+    const facts = [{ kind: "region" as const, subregion: "South America" }];
+    const guessed = applyReply(newRound(HIDDEN_TARGET), reply({ hints: 1 }));
+    expect(guessed.hints).toBe(0);
+    expect(applyHintFacts(guessed, facts)).toMatchObject({ hints: 1, hintFacts: facts });
   });
 
   // The server keeps no round for an anonymous player, so it always says 0 hints.

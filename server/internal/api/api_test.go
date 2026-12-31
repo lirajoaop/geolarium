@@ -340,6 +340,11 @@ func TestHintsOnlyInOvertime(t *testing.T) {
 	if hints, _ = r.body["hints"].([]any); len(hints) != 2 {
 		t.Errorf("second hint: %s", r.raw)
 	}
+	// The device never got the second one and asks for it again.
+	r = e.call("POST", "/v1/daily/hint", "tok-ana", map[string]any{"mode": "flag", "day": today, "hints": 2, "prior": len(e.store.plays[key("ana", daily.Flag, today)].Guesses)})
+	if hints, _ = r.body["hints"].([]any); r.code != 200 || len(hints) != 2 {
+		t.Errorf("second hint again: %d %s", r.code, r.raw)
+	}
 	st := e.call("GET", "/v1/daily/state?mode=flag&day=151", "tok-ana", nil)
 	if h, _ := st.body["hints"].([]any); len(h) != 2 {
 		t.Errorf("state forgot the hints: %s", st.raw)
