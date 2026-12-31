@@ -177,7 +177,9 @@ func Guess(p Play, answer, guess string, g *geo.Geo) (Play, Feedback, error) {
 // counts the guesses the device holds (prior) when it holds more than the
 // server saw, so a round begun signed out can ask for hints once it is past
 // the limit. On an unranked round the server's hint count rises to the
-// device's own (claimed is the count after this hint).
+// device's own. claimed is how many hints the device will hold after this one:
+// a hint the server already counts, whose answer never got there, is not
+// charged again.
 func TakeHint(p Play, mode Mode, prior, claimed int) (Play, error) {
 	if p.Status == "" {
 		p.Status = Playing
@@ -185,7 +187,16 @@ func TakeHint(p Play, mode Mode, prior, claimed int) (Play, error) {
 	if p.Unranked {
 		p.Hints = max(p.Hints, min(claimed-1, MaxHints))
 	}
-	if p.Finished() || max(len(p.Guesses), prior) < Limit(mode) || p.Hints >= MaxHints {
+	if p.Finished() {
+		return p, ErrFinished
+	}
+	if max(len(p.Guesses), prior) < Limit(mode) {
+		return p, ErrNoHint
+	}
+	if claimed > 0 && claimed <= p.Hints {
+		return p, nil
+	}
+	if p.Hints >= MaxHints {
 		return p, ErrNoHint
 	}
 	p.Hints++
