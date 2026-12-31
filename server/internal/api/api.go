@@ -24,11 +24,14 @@ import (
 // Config wires the server. Signed-in players get a round kept in Store;
 // anonymous ones get the clues only, and nothing they do counts for a ranking.
 type Config struct {
-	Geo            *geo.Geo
-	Store          store.Store
-	Groups         store.Groups
-	Auth           auth.Verifier
-	Flags          FlagSource
+	Geo    *geo.Geo
+	Store  store.Store
+	Groups store.Groups
+	Climbs store.Climbs
+	Auth   auth.Verifier
+	Flags  FlagSource
+	// Questions are all the ones The Climb may ask, to draw the day's from.
+	Questions      []geo.Question
 	Secret         []byte
 	Now            func() time.Time
 	AllowedOrigins []string
@@ -63,6 +66,7 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("POST /v1/daily/giveup", s.limited(s.giveUp))
 	mux.HandleFunc("GET /v1/daily/state", s.limited(s.state))
 	mux.HandleFunc("GET /v1/daily/flag", s.limited(s.flag))
+	s.climbRoutes(mux)
 	s.groupRoutes(mux)
 	return s.cors(mux)
 }
@@ -233,7 +237,9 @@ func ruleError(w http.ResponseWriter, err error) bool {
 		fail(w, http.StatusConflict, "finished")
 	case errors.Is(err, daily.ErrNoHint):
 		fail(w, http.StatusConflict, "no_hint")
-	case errors.Is(err, daily.ErrUnknownCountry):
+	case errors.Is(err, daily.ErrAnswered):
+		fail(w, http.StatusConflict, "answered")
+	case errors.Is(err, daily.ErrUnknownCountry), errors.Is(err, daily.ErrBadClimb):
 		fail(w, http.StatusBadRequest, "bad_request")
 	default:
 		return false
