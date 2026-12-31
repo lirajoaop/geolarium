@@ -1,4 +1,5 @@
 import { GUESS_LIMIT } from "./overtime";
+import { SUMMIT_M } from "./prompts";
 import type { Round } from "./round";
 import type { DailyMode } from "./types";
 
@@ -45,3 +46,10 @@ export function roundScore(round: Round, mode: DailyMode): number {
   const progress = limit > 1 ? (guesses - 1) / (limit - 1) : 0;
   return roundToTen(FIRST_GUESS_SCORE - (FIRST_GUESS_SCORE - AT_LIMIT_SCORE) * DROP[mode](progress));
 }
+
+/**
+ * Points for a finished climb: the share of the way to the summit. The daily
+ * server has the same rule (`Points` in `server/internal/daily/climb.go`), and
+ * both are tested against `server/internal/daily/testdata/climb-points.json`.
+ */
+export const climbScore = (height: number): number => roundToTen((height / SUMMIT_M) * FIRST_GUESS_SCORE);
