@@ -82,7 +82,7 @@ export async function renderResultImage(locale: Locale, code = ""): Promise<Imag
           padding: 64,
           background: SKY,
           color: INK,
-          fontFamily: fonts ? "Host Grotesk" : undefined,
+          ...(fonts && { fontFamily: "Host Grotesk" }),
           fontWeight: 600,
         }}
       >
@@ -139,7 +139,7 @@ export async function renderResultImage(locale: Locale, code = ""): Promise<Imag
           )}
         </div>
 
-        <span style={{ fontSize: 30, color: MUTED, maxWidth: result ? undefined : 500 }}>{t.tagline}</span>
+        <span style={{ fontSize: 30, color: MUTED, ...(!result && { maxWidth: 500 }) }}>{t.tagline}</span>
       </div>
     ),
     {
