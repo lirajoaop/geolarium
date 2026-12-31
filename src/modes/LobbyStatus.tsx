@@ -16,7 +16,7 @@ import { countryIds } from "@/lib/game-data";
 import { heightText } from "@/lib/metres";
 import { usePathDays } from "@/lib/path-store";
 import { useProfile } from "@/lib/profile";
-import { standingOf, titleName } from "@/lib/standing";
+import { titleName, useStanding } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { Stamp, stampLines, stampLook } from "@/ui/Stamp";
@@ -135,10 +135,10 @@ export function PersonalStatus({ locale, page }: { locale: Locale; page: "atlas"
 export function ProfileStatus({ locale }: { locale: Locale }) {
   use(browser(BROWSER_ONLY));
   const t = CONTENT[locale];
-  const progress = useProgress();
+  const standing = useStanding();
   const profile = useProfile();
-  if (!progress) return null;
-  const { level, titles } = standingOf(progress);
+  if (!standing) return null;
+  const { level, titles } = standing;
   const inUse = titles.find((s) => s.earned && s.title.id === profile?.title);
   const earned = latestTitles(titles, SHOWN);
   const who = [profile?.nickname, inUse && titleName(t, inUse.title, profile?.gender ?? "neutral")].filter(Boolean);

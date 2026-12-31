@@ -15,7 +15,7 @@ import { countryIds } from "@/lib/game-data";
 import { GROUPS_ENABLED } from "@/lib/groups-api";
 import { usePathDays } from "@/lib/path-store";
 import { updateProfile, useProfile } from "@/lib/profile";
-import { standingOf, titleName } from "@/lib/standing";
+import { titleName, useStanding } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { Meter } from "@/ui/Meter";
@@ -42,10 +42,10 @@ function LevelLine({ level, t }: { level: Level; t: Content }) {
 /** Top of the atlas: the title the player shows and their level, with a way to the profile. */
 export function StandingSummary({ locale }: { locale: Locale }) {
   const t = CONTENT[locale];
-  const progress = useProgress();
+  const standing = useStanding();
   const profile = useProfile();
-  if (!progress) return null;
-  const { level, titles } = standingOf(progress);
+  if (!standing) return null;
+  const { level, titles } = standing;
   const shown = titles.find((s) => s.earned && s.title.id === profile?.title);
   const earned = titles.filter((s) => s.earned).length;
   return (
@@ -78,7 +78,7 @@ export default function Profile({ locale }: { locale: Locale }) {
   const progress = useProgress();
   const climbs = usePathDays();
   const profile = useProfile();
-  const standing = progress ? standingOf(progress) : null;
+  const standing = useStanding();
 
   // Everything on this page has been seen: the unlock notice has nothing left to say.
   useEffect(() => {

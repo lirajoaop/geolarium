@@ -1,24 +1,39 @@
+"use client";
+
 import type { Content } from "@/content";
 import type { Gender } from "@/engine/profile";
+import { climbedDays, type PathDays } from "@/engine/path-days";
 import type { Progress } from "@/engine/progress";
 import { deriveXp, levelOf, type Level } from "@/engine/progression";
 import { titleStates, type Title, type TitleState } from "@/engine/titles";
 import { countries, needsDot } from "./game-data";
+import { usePathDays } from "./path-store";
+import { useProgress } from "./store";
 
-/** XP, level and titles of a saved progress, the same for every component that asks. */
+/** XP, level and titles of whoever plays here, the same for every component that asks. */
 export type Standing = { xp: number; level: Level; titles: TitleState[] };
 
-const cache = new WeakMap<Progress, Standing>();
+/** By progress and by the climbs of the day, both replaced on every change. */
+const cache = new WeakMap<Progress, WeakMap<PathDays["days"], Standing>>();
 
-export function standingOf(progress: Progress): Standing {
-  let standing = cache.get(progress);
+function standingOf(progress: Progress, climbs: PathDays): Standing {
+  let byDays = cache.get(progress);
+  if (!byDays) cache.set(progress, (byDays = new WeakMap()));
+  let standing = byDays.get(climbs.days);
   if (!standing) {
     const xp = deriveXp(progress.events).total;
     // Small countries are the ones the atlas rings: the "small wonders" milestone counts them.
-    standing = { xp, level: levelOf(xp), titles: titleStates(progress, countries, needsDot) };
-    cache.set(progress, standing);
+    standing = { xp, level: levelOf(xp), titles: titleStates(progress, climbedDays(climbs), countries, needsDot) };
+    byDays.set(climbs.days, standing);
   }
   return standing;
+}
+
+/** Null while rendering on the server and until both saves are read, so no title goes missing for a moment. */
+export function useStanding(): Standing | null {
+  const progress = useProgress();
+  const climbs = usePathDays();
+  return progress && climbs && standingOf(progress, climbs);
 }
 
 /** A title's name, e.g. "Conhecedora da Europa" or "Flag Eye". */
