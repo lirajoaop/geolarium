@@ -208,7 +208,7 @@ func TestTheRankingTellsNoSecret(t *testing.T) {
 	want := `{"first":151,"last":151,"members":[` +
 		`{"id":"m1","nickname":"Ana","title":null,"gender":null,"you":true,"owner":true,"position":1,"points":1000,"rounds":{"hotcold":{"points":1000,"guesses":1}}},` +
 		`{"id":"m2","nickname":"Bia","title":"firstColour","gender":"f","you":false,"owner":false,"position":2,"points":777,"rounds":{"flag":{"points":null,"guesses":null},"hotcold":{"points":777,"guesses":3}}}` +
-		`],"open":{"flag":false,"hotcold":true},"period":"day","today":151}`
+		`],"open":{"flag":false,"hotcold":true,"path":false},"period":"day","today":151}`
 	if r.code != 200 || strings.TrimSpace(r.raw) != want {
 		t.Errorf("day: %d\n got %s\nwant %s", r.code, r.raw, want)
 	}

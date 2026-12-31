@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/lirajoaop/geolarium/server/internal/daily"
+	"github.com/lirajoaop/geolarium/server/internal/ranking"
 )
 
 // newPlayer adds an account, with a nickname unless it is empty.
@@ -435,6 +436,32 @@ func TestPlaysOfAGroup(t *testing.T) {
 				t.Errorf("Bia's play: %+v", p)
 			}
 		}
+	}
+
+	// Climbs come along, with the height in place of the guesses.
+	for n := 1; n <= 5; n++ {
+		if _, err := climbTo(t, s, ana, 90021, []string{"PRY", "BRA", "JPN", "DZA", "HTI"}[:n]...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	climbTo(t, s, bia, 90021, "PRY", "BRA")
+	climbTo(t, s, bia, 90022, "PRY")
+	climbTo(t, s, outsider, 90021, "PRY")
+	_, plays, err = s.Plays(ctx, ana, g.ID, 90021, 90021)
+	if err != nil {
+		t.Fatal(err)
+	}
+	climbs := map[string]ranking.Play{}
+	for _, p := range plays {
+		if p.Mode == daily.Path {
+			climbs[p.User] = p
+		}
+	}
+	if p := climbs[ana]; len(climbs) != 2 || p.Status != daily.Won || p.Points == nil || *p.Points != 600 || *p.Height != 5309 {
+		t.Errorf("Ana's climb, of %d: %+v at %v", len(climbs), p, p.Height)
+	}
+	if p := climbs[bia]; p.Status != daily.Playing || p.Points != nil {
+		t.Errorf("Bia's climb: %+v", p)
 	}
 
 	_, _, err = s.Plays(ctx, outsider, g.ID, 90020, 90021)
