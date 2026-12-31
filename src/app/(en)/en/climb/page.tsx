@@ -5,5 +5,5 @@ import { localeMetadata } from "@/ui/RootDocument";
 export const metadata = localeMetadata("en", CONTENT.en.path.name, "path");
 
 export default function Page() {
-  return <PathPage locale="en" />;
+  return <PathPage locale="en" page="path" />;
 }

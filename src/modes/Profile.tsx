@@ -5,12 +5,15 @@ import { use, useEffect } from "react";
 import { browser } from "react-dom";
 import { CONTENT, ROUTES, type Content } from "@/content";
 import { atlasTotals } from "@/engine/atlas";
-import { currentStreak, modeStats } from "@/engine/progress";
+import { climbedDays } from "@/engine/path-days";
+import { modeStats } from "@/engine/progress";
 import { GENDERS } from "@/engine/profile";
 import type { Level } from "@/engine/progression";
+import { GUESS_MODES, playerStreak } from "@/engine/streak";
 import type { Locale } from "@/engine/types";
 import { countryIds } from "@/lib/game-data";
 import { GROUPS_ENABLED } from "@/lib/groups-api";
+import { usePathDays } from "@/lib/path-store";
 import { updateProfile, useProfile } from "@/lib/profile";
 import { standingOf, titleName } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
@@ -23,8 +26,6 @@ import { GroupsCard } from "./GroupsCard";
 import Nickname from "./Nickname";
 import { PlayerOrb } from "./PlayerOrb";
 import Stamps from "./Stamps";
-
-const DAILY_MODES = ["hotcold", "flag"] as const;
 
 function LevelLine({ level, t }: { level: Level; t: Content }) {
   return (
@@ -75,6 +76,7 @@ export default function Profile({ locale }: { locale: Locale }) {
   const t = CONTENT[locale];
   const today = useToday();
   const progress = useProgress();
+  const climbs = usePathDays();
   const profile = useProfile();
   const standing = progress ? standingOf(progress) : null;
 
@@ -89,10 +91,12 @@ export default function Profile({ locale }: { locale: Locale }) {
     );
   }, [standing]);
 
-  if (!progress || !standing) return null;
+  if (!progress || !standing || !climbs) return null;
   const gender = profile?.gender ?? "neutral";
   const inUse = standing.titles.find((s) => s.earned && s.title.id === profile?.title);
+  /** Nothing in the atlas yet. The climb leaves nothing there, but has figures of its own. */
   const empty = progress.events.length === 0;
+  const hasFigures = !empty || climbedDays(climbs).size > 0;
 
   return (
     <div className="grid gap-4 md:gap-5">
@@ -126,10 +130,10 @@ export default function Profile({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      {!empty && (
+      {hasFigures && (
         <dl className={`${GLASS} grid grid-cols-3 gap-3 p-5 md:px-7`}>
-          <Figure value={currentStreak(progress, DAILY_MODES, today)} label={t.profile.figures.streak} />
-          <Figure value={DAILY_MODES.reduce((sum, mode) => sum + modeStats(progress, mode).won, 0)} label={t.profile.figures.wins} />
+          <Figure value={playerStreak(progress, climbs, today).current} label={t.profile.figures.streak} />
+          <Figure value={GUESS_MODES.reduce((sum, mode) => sum + modeStats(progress, mode).won, 0)} label={t.profile.figures.wins} />
           <Figure value={atlasTotals(progress.cards, countryIds).countriesMastered} label={t.profile.figures.mastered} />
         </dl>
       )}
@@ -162,7 +166,7 @@ export default function Profile({ locale }: { locale: Locale }) {
 
       <AccountPanel locale={locale} />
 
-      {!empty && (
+      {hasFigures && (
         <section>
           <DailyStats locale={locale} titleClass="mt-3 text-[1.5rem] font-semibold" />
         </section>

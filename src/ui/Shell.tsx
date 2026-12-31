@@ -30,11 +30,11 @@ export function Shell({
   const t = CONTENT[locale];
   const other: Locale = locale === "pt" ? "en" : "pt";
   const phoneMenu = hasPhoneMenu(page);
-  // A scene fills these screens: the credits stay on the other pages.
-  const footer = page !== "signin" && page !== "path";
   // The climb goes from day to night behind the header, which needs a ground of its own to be read,
   // and leaves its room to the balloon while the phone keyboard is up.
-  const solid = page === "path";
+  const solid = page === "path" || page === "pathFree";
+  // A scene fills these screens: the credits stay on the other pages.
+  const footer = page !== "signin" && !solid;
   return (
     <>
       <Sky />

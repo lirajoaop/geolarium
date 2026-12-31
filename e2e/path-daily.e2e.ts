@@ -1,0 +1,214 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { CONTENT, ROUTES } from "@/content";
+import rarity from "@/data/rarity.json";
+import { challengeNumber, dateKey, dayIndex } from "@/engine/daily";
+import { dailyPrompts } from "@/engine/path-daily";
+import type { PathDay } from "@/engine/path-days";
+import { buildPrompts } from "@/engine/prompts";
+import { countries, countryById } from "@/lib/game-data";
+import { questionText } from "@/lib/question-text";
+
+const t = CONTENT.pt;
+const prompts = buildPrompts(countries, rarity);
+const name = (id: string) => countryById.get(id)!.name.pt;
+/** Noon in Brasília of the day the tests are played on, and that day's index. */
+const NOON = new Date("2027-01-15T15:00:00Z");
+const DAY = dayIndex(dateKey(NOON));
+const later = (days: number) => new Date(NOON.getTime() + days * 86_400_000);
+
+/** The rarest answer to each question of a day, no country twice. */
+function rarestOf(day: number): string[] {
+  const used: string[] = [];
+  for (const { answers } of dailyPrompts(prompts, day)) used.push(answers.findLast((a) => !used.includes(a.id))!.id);
+  return used;
+}
+
+/** A day already played, with these bands. */
+function played(day: number, bands: PathDay["bands"], flown = bands.length): PathDay {
+  return { prompts: dailyPrompts(prompts, day).map((p) => p.id), answers: rarestOf(day).slice(0, bands.length), bands, flown };
+}
+
+/** Puts climbs of other days, or of today, in this browser. */
+async function store(page: Page, days: Record<number, PathDay>) {
+  await page.addInitScript((save) => {
+    if (!localStorage.getItem("geolarium:climb-daily")) localStorage.setItem("geolarium:climb-daily", save);
+  }, JSON.stringify({ version: 1, days }));
+}
+
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+const titleOf = (day: number) => `${t.path.name} ${t.path.number(challengeNumber(day))}`;
+const progress = (page: Page, n: number) => page.getByText(t.path.progress(n, 5), { exact: true });
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("geolarium:climb-daily")!).days as Record<string, PathDay>);
+
+async function answer(page: Page, id: string) {
+  await page.getByRole("combobox", { name: t.path.answer.label }).fill(name(id));
+  await page.getByRole("button", { name: t.path.answer.submit }).click();
+}
+
+/** Takes the result in and waits for the next question, or for the end. */
+async function goOn(page: Page, answered: number) {
+  const button = page.getByRole("button", { name: /^(Subir|Continuar)/ });
+  const next = answered === 5 ? page.getByText(t.path.over) : progress(page, answered + 1);
+  await expect(async () => {
+    // The button rests for a moment after the result comes in, and leaves the screen once it is taken.
+    if (await button.isVisible()) await button.click({ timeout: 5000 });
+    await expect(next).toBeVisible({ timeout: 1500 });
+  }).toPass();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(NOON);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
+test("the climb of the day is played once, shared, and waits for tomorrow", async ({ page }) => {
+  await page.addInitScript(() => {
+    const shared: string[] = ((window as unknown as { shared: string[] }).shared = []);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text: string) => void shared.push(text) } });
+  });
+  const answers = rarestOf(DAY);
+  await page.goto(ROUTES.pt.lobby);
+  await page.getByRole("main").getByText(t.path.start).click();
+  await expect(title(page)).toHaveText(titleOf(DAY));
+
+  const questions = dailyPrompts(prompts, DAY);
+  // A country right for none of the questions misses the third one.
+  const wrong = countries.find((c) => !questions.some((q) => q.answers.some((a) => a.id === c.id)))!.id;
+  answers[2] = wrong;
+  for (const [i, id] of answers.entries()) {
+    await expect(page.getByText(questionText(questions[i], "pt"), { exact: true })).toBeVisible();
+    await answer(page, id);
+    if (i === 1) {
+      // A reload in the middle of a result finds it again.
+      await expect(page.getByRole("heading", { name: name(id) })).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole("heading", { name: name(id) })).toBeVisible();
+    }
+    await goOn(page, i + 1);
+  }
+
+  const height = t.path.metres("7.079");
+  await expect(page.getByText(height).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(t.result.next)).toBeVisible();
+  await page.getByRole("button", { name: t.path.share }).click();
+  const [text] = await page.evaluate(() => (window as unknown as { shared: string[] }).shared);
+  expect(text).toBe(`Geolarium #${challengeNumber(DAY)} · ${t.path.name} ${height}\n🟨🟨❌🟨🟨\n${new URL(ROUTES.pt.path, page.url()).href}`);
+  expect(countries.filter((c) => text.includes(c.name.pt))).toEqual([]);
+
+  // Coming back the same day shows the end, not a new round.
+  await page.goto(ROUTES.pt.lobby);
+  await page.getByRole("main").getByText(height).click();
+  await expect(page.getByText(t.path.over)).toBeVisible();
+  await expect(page.getByRole("combobox")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(t.path.over)).toBeVisible();
+});
+
+test("the next day asks other questions and the streak grows", async ({ page }) => {
+  const streak = (days: number) => page.getByRole("region", { name: t.streak.title }).getByText(t.streak.days(days), { exact: true });
+  await store(page, { [DAY - 1]: played(DAY - 1, [5, null, 3, 2, 1]), [DAY]: played(DAY, [5, 5, 5, 5, 5], 4) });
+  await page.goto(ROUTES.pt.path);
+  await goOn(page, 5);
+  await expect(page.getByRole("heading", { name: t.path.summit })).toBeVisible();
+  await page.goto(ROUTES.pt.lobby);
+  await expect(streak(2)).toBeVisible();
+  await expect(page.getByText(t.streak.perfect(1))).toBeVisible();
+
+  await page.clock.setFixedTime(later(1));
+  await page.goto(ROUTES.pt.lobby);
+  // Not broken by a day still to be played.
+  await expect(streak(2)).toBeVisible();
+  await page.getByRole("main").getByText(t.path.start).click();
+  await expect(title(page)).toHaveText(titleOf(DAY + 1));
+  for (const [i, id] of rarestOf(DAY + 1).entries()) {
+    await answer(page, id);
+    await goOn(page, i + 1);
+  }
+  await page.goto(ROUTES.pt.profile);
+  // Only climbs: the figures are there all the same.
+  await expect(page.locator("dl").first().getByText("3", { exact: true })).toBeVisible();
+  const stats = page.getByRole("region", { name: t.path.name });
+  await expect(stats.getByText(t.path.metres("8.849"))).toBeVisible();
+  expect(Object.keys(await saved(page)).map(Number)).toEqual([DAY - 1, DAY, DAY + 1]);
+});
+
+test("a climb begun before midnight ends after it, and counts for its own day", async ({ page }) => {
+  const passMidnight = async (days: number) => {
+    await page.clock.setFixedTime(later(days));
+    // The page looks at the day again when the player comes back to it.
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  };
+  await page.goto(ROUTES.pt.path);
+  await expect(title(page)).toHaveText(titleOf(DAY));
+  // Untouched, it turns over.
+  await passMidnight(1);
+  await expect(title(page)).toHaveText(titleOf(DAY + 1));
+
+  const answers = rarestOf(DAY + 1);
+  await answer(page, answers[0]);
+  await goOn(page, 1);
+  await passMidnight(2);
+  await expect(progress(page, 2)).toBeVisible();
+  for (const [i, id] of answers.slice(1).entries()) {
+    await answer(page, id);
+    await goOn(page, i + 2);
+  }
+  await expect(title(page)).toHaveText(titleOf(DAY + 1));
+  expect((await saved(page))[DAY + 1].answers).toEqual(answers);
+  await page.getByRole("button", { name: t.path.toToday }).click();
+  await expect(title(page)).toHaveText(titleOf(DAY + 2));
+  await expect(progress(page, 1)).toBeVisible();
+});
+
+test("free climbs leave the climb of the day alone", async ({ page }) => {
+  await store(page, { [DAY]: played(DAY, [5, 5]) });
+  await page.goto(ROUTES.pt.pathFree);
+  await expect(title(page)).toHaveText(t.path.free.name);
+  await expect(progress(page, 1)).toBeVisible();
+  await answer(page, "BRA");
+  await goOn(page, 1);
+  expect((await saved(page))[DAY].answers).toHaveLength(2);
+  await page.goto(ROUTES.pt.lobby);
+  await page.getByRole("main").getByText(t.path.resume(2, 5)).click();
+  await expect(progress(page, 3)).toBeVisible();
+});
+
+test("two tabs play the same climb", async ({ page, context }) => {
+  const other = await context.newPage();
+  await other.clock.setFixedTime(NOON);
+  await other.emulateMedia({ reducedMotion: "reduce" });
+  for (const tab of [page, other]) {
+    await tab.goto(ROUTES.pt.path);
+    await expect(progress(tab, 1)).toBeVisible();
+  }
+  const [first, second] = rarestOf(DAY);
+  await answer(page, first);
+  await expect(other.getByRole("heading", { name: name(first) })).toBeVisible();
+  await goOn(other, 1);
+  await answer(other, second);
+  await expect(page.getByRole("heading", { name: name(second) })).toBeVisible();
+  expect((await saved(page))[DAY].answers).toEqual([first, second]);
+});
+
+async function onPhone(browser: Browser, width: number, height: number, bands: PathDay["bands"]) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(NOON);
+  if (bands.length) await store(page, { [DAY]: played(DAY, bands) });
+  await page.goto(ROUTES.pt.path);
+  return page;
+}
+
+for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 412, height: 732 }, { width: 740, height: 360 }]) {
+  test(`the climb of the day fits a phone of ${width} by ${height}`, async ({ browser }) => {
+    const asking = await onPhone(browser, width, height, []);
+    await expect(asking.getByRole("combobox")).toBeInViewport({ ratio: 1 });
+    await asking.context().close();
+
+    const over = await onPhone(browser, width, height, [5, 1, 3, 2, 4]);
+    await expect(over.getByRole("heading", { level: 2 })).toBeInViewport({ ratio: 1 });
+    await expect(over.getByRole("button", { name: t.path.share })).toBeInViewport({ ratio: 1 });
+    expect(await over.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await over.context().close();
+  });
+}

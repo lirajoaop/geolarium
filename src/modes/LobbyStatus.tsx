@@ -5,14 +5,16 @@ import { browser } from "react-dom";
 import { CONTENT, type PlayableMode } from "@/content";
 import { challengeNumber, DAILY_TIME_ZONE } from "@/engine/daily";
 import { atlasTotals } from "@/engine/atlas";
-import { isPathUnderWay } from "@/engine/path-save";
-import { bestStreak, currentStreak, modeStats } from "@/engine/progress";
+import { dayHeight, isDayOver } from "@/engine/path-days";
+import { modeStats } from "@/engine/progress";
 import { PROMPTS_PER_ROUND } from "@/engine/prompts";
+import { playerStreak } from "@/engine/streak";
 import { latestTitles } from "@/engine/titles";
 import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
 import type { Locale } from "@/engine/types";
 import { countryIds } from "@/lib/game-data";
-import { usePathSave } from "@/lib/path-store";
+import { heightText } from "@/lib/metres";
+import { usePathDays } from "@/lib/path-store";
 import { useProfile } from "@/lib/profile";
 import { standingOf, titleName } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
@@ -23,7 +25,6 @@ import { CARD_CTA, CARD_FACT, CARD_FACT_QUIET, GLASS } from "@/ui/styles";
 const BROWSER_ONLY = "Depends on today's date and progress saved in this browser.";
 /** How many of the last earned stamps the profile card shows. */
 const SHOWN = 3;
-const PLAYABLE: PlayableMode[] = ["hotcold", "flag"];
 
 export function TodayLine({ locale }: { locale: Locale }) {
   use(browser(BROWSER_ONLY));
@@ -77,24 +78,26 @@ export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMod
   );
 }
 
-/** The call to action of The Climb, which reflects the climb left halfway. */
+/** The call to action of The Climb, which reflects today's round. */
 export function PathStatus({ locale }: { locale: Locale }) {
   use(browser(BROWSER_ONLY));
   const t = CONTENT[locale].path;
-  const save = usePathSave();
-  return <span className={CARD_CTA}>{save && isPathUnderWay(save) ? t.resume(save.answers.length, PROMPTS_PER_ROUND) : t.start}</span>;
+  const day = useToday();
+  const today = usePathDays()?.days[day];
+  if (!today) return <span className={CARD_CTA}>{t.start}</span>;
+  if (isDayOver(today)) return <span className={`${CARD_FACT} text-[1.125rem] before:content-['✓_']`}>{heightText(dayHeight(today), locale)}</span>;
+  return <span className={CARD_CTA}>{t.resume(today.answers.length, PROMPTS_PER_ROUND)}</span>;
 }
 
-/** The streak. Before the first win, phones leave it out. */
+/** The streak. Before the first day, phones leave it out. */
 export function StreakBox({ locale }: { locale: Locale }) {
   use(browser(BROWSER_ONLY));
   const t = CONTENT[locale].streak;
   const day = useToday();
   const progress = useProgress();
-  if (!progress) return null;
-  const current = currentStreak(progress, PLAYABLE, day);
-  const best = bestStreak(progress, PLAYABLE);
-  const perfect = currentStreak(progress, PLAYABLE, day, "perfect");
+  const climbs = usePathDays();
+  if (!progress || !climbs) return null;
+  const { current, best, perfect } = playerStreak(progress, climbs, day);
   return (
     <section
       className={`${GLASS} grid grid-cols-[1fr_auto] items-center gap-x-4 p-5 ${best === 0 ? "max-md:hidden" : ""}`}

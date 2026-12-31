@@ -28,21 +28,17 @@ import { countryIds } from "./game-data";
 import { moveLine } from "./move-line";
 import { readUntilDone } from "./read-retry";
 import { readProgress, updateProgress, useProgress } from "./store";
-import { currentDay, useToday } from "./today";
+import { currentDay, useHeldDay } from "./today";
 
 const NONE: readonly string[] = [];
 
-/**
- * The day of a daily mode's round. It turns over at midnight only while the
- * round is untouched; a round already begun keeps its day, so it can be
- * finished after midnight.
- */
+/** The day of a daily mode's round (`useHeldDay`). */
 function useRoundDay(mode: PlayableMode): number {
-  const today = useToday();
   const progress = useProgress();
-  const [day, setDay] = useState(today);
-  const round = progress?.daily[mode][day];
-  if (day !== today && (!round || isUntouched(round))) setDay(today);
+  const [day] = useHeldDay((day) => {
+    const round = progress?.daily[mode][day];
+    return round !== undefined && !isUntouched(round);
+  });
   return day;
 }
 

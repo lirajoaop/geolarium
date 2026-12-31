@@ -1,25 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { use, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { browser } from "react-dom";
 import { ALL_BANDS, BAND_COLORS, WRONG_COLOR } from "@/climb/bands";
 import { Climb, type ClimbHandle } from "@/climb/Climb";
 import { FlatClimb } from "@/climb/FlatClimb";
 import type { SceneState } from "@/climb/scene";
 import { CONTENT, ROUTES, type Content } from "@/content";
+import { challengeNumber } from "@/engine/daily";
 import { highestPeak, PEAKS, type PeakId } from "@/engine/peaks";
 import { altitude, currentPrompt, isUsed, PROMPTS_PER_ROUND, rarestAnswer, SUMMIT_M, type Band, type PathRound, type Prompt } from "@/engine/prompts";
+import { climbGrid } from "@/engine/share";
 import type { Locale } from "@/engine/types";
 import { ZOOM_BUTTON } from "@/globe/styles";
 import { getCountry } from "@/lib/game-data";
-import { usePathRound, type PathGame } from "@/lib/path-round";
+import { heightText, wholeMetres } from "@/lib/metres";
+import { useDailyPath, useFreePath, type DailyPath, type PathGame } from "@/lib/path-round";
 import { questionText, whyNot } from "@/lib/question-text";
 import { useKeyboardRoom } from "@/lib/use-keyboard-room";
 import { useRest } from "@/lib/use-rest";
+import { Countdown } from "@/ui/Countdown";
 import { GuessInput } from "@/ui/GuessInput";
 import { InfoTip } from "@/ui/InfoTip";
-import { BUTTON_PRIMARY, BUTTON_QUIET, HEADLINE, SWATCH } from "@/ui/styles";
+import { ShareButton } from "@/ui/ShareButton";
+import { BUTTON_PRIMARY, BUTTON_QUIET, HEADLINE, SWATCH, TEXT_LINK } from "@/ui/styles";
 
 /** Solid: frosted glass over a scene that never stops costs the phone too much. */
 const PANEL = "rounded-[1.625rem] border border-glass-edge bg-panel shadow-glass";
@@ -31,23 +36,111 @@ const ZOOM_STEP = 1.6;
 /** How long the news of a flight stays after it. */
 const NEWS_MS = 2600;
 
-export default function PathMode({ locale }: { locale: Locale }) {
-  use(browser("The round is saved in this browser."));
-  const game = usePathRound();
-  return game ? <Game locale={locale} game={game} /> : null;
+const BROWSER_ONLY = "The round is saved in this browser.";
+
+/** The climb of the day: the same questions for everyone, once. */
+export function DailyClimb({ locale }: { locale: Locale }) {
+  use(browser(BROWSER_ONLY));
+  const game = useDailyPath();
+  const t = CONTENT[locale].path;
+  return (
+    <Game
+      // Another day starts with nothing of the last one on screen.
+      key={game.day}
+      locale={locale}
+      game={game}
+      title={
+        <>
+          {t.name} <span className="font-normal text-muted">{t.number(challengeNumber(game.day))}</span>
+        </>
+      }
+      intro={t.intro}
+      afterHeight={<DailyEnd locale={locale} game={game} />}
+      afterAnswers={
+        <Link href={ROUTES[locale].lobby} className={`${BUTTON_QUIET} mt-3 w-full no-underline`}>
+          {CONTENT[locale].result.back}
+        </Link>
+      }
+    />
+  );
 }
 
-function useMetres(locale: Locale) {
-  return useMemo(() => {
-    const format = new Intl.NumberFormat(CONTENT[locale].htmlLang, { maximumFractionDigits: 0, useGrouping: "always" });
-    return (m: number) => format.format(m);
-  }, [locale]);
+/** What the height of the day leads to: sharing it, the free climb and the wait for tomorrow. */
+function DailyEnd({ locale, game: { day, round, toToday } }: { locale: Locale; game: DailyPath }) {
+  const { path: t, result } = CONTENT[locale];
+  const text = [
+    `Geolarium #${challengeNumber(day)} · ${t.name} ${heightText(altitude(round.answers), locale)}`,
+    climbGrid(round.answers),
+    `${window.location.origin}${ROUTES[locale].path}`,
+  ].join("\n");
+  return (
+    <>
+      <div className="mt-3 flex flex-wrap gap-2 *:flex-1 *:px-4 *:whitespace-nowrap">
+        <ShareButton text={text} label={t.share} copied={result.copied} />
+        <Link href={ROUTES[locale].pathFree} className={`${BUTTON_QUIET} no-underline`}>
+          {t.free.name}
+        </Link>
+      </div>
+      {toToday ? (
+        <button type="button" className={`${BUTTON_QUIET} mt-2 w-full`} onClick={toToday}>
+          {t.toToday}
+        </button>
+      ) : (
+        <Countdown label={result.next} />
+      )}
+    </>
+  );
 }
 
-function Game({ locale, game }: { locale: Locale; game: PathGame }) {
+/** Climbs on new questions, as many as the player likes. */
+export function FreeClimb({ locale }: { locale: Locale }) {
+  use(browser(BROWSER_ONLY));
+  const game = useFreePath();
+  const { free, again } = CONTENT[locale].path;
+  if (!game) return null;
+  const daily = ROUTES[locale].path;
+  return (
+    <Game
+      locale={locale}
+      game={game}
+      title={free.name}
+      intro={free.intro}
+      beforeFirst={
+        <Link href={daily} className={`${TEXT_LINK} mt-2 inline-block text-[0.9375rem]`}>
+          {free.toDaily}
+        </Link>
+      }
+      afterAnswers={
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className={`${BUTTON_PRIMARY} flex-1 whitespace-nowrap`} onClick={game.again}>
+            {again}
+          </button>
+          <Link href={daily} className={`${BUTTON_QUIET} flex-1 whitespace-nowrap no-underline`}>
+            {free.toDaily}
+          </Link>
+        </div>
+      }
+    />
+  );
+}
+
+type GameProps = {
+  locale: Locale;
+  game: PathGame;
+  title: ReactNode;
+  /** The rules, in the note beside the title and over the first question. */
+  intro: string;
+  /** Under the field, until the first answer. */
+  beforeFirst?: ReactNode;
+  /** At the end of the round, under the height reached and under the list of answers. */
+  afterHeight?: ReactNode;
+  afterAnswers: ReactNode;
+};
+
+/** One climb: the scene, the question or its result over it, and the end. */
+function Game({ locale, game, title, intro, beforeFirst, afterHeight, afterAnswers }: GameProps) {
   const t: Content = CONTENT[locale];
   const { round, flown } = game;
-  const number = useMetres(locale);
   const [flight, setFlight] = useState<SceneState["flight"]>(null);
   /** The band the player chose to read in this result, if any. */
   const [picked, setPicked] = useState<Band | null>(null);
@@ -101,20 +194,15 @@ function Game({ locale, game }: { locale: Locale; game: PathGame }) {
     if (isNew) setNews(t.path.passed(t.path.peaks[peak.id]));
   }
 
-  function again() {
-    setNews(null);
-    game.again();
-  }
-
   useEffect(() => {
     if (flight || !news) return;
     const timer = window.setTimeout(() => setNews(null), NEWS_MS);
     return () => window.clearTimeout(timer);
   }, [flight, news]);
 
-  const sign = (id: PeakId) => ({ name: t.path.peaks[id], height: t.path.metres(number(PEAKS.find((p) => p.id === id)!.height)) });
+  const metres = (m: number) => heightText(m, locale);
+  const sign = (id: PeakId) => ({ name: t.path.peaks[id], height: metres(PEAKS.find((p) => p.id === id)!.height) });
   const tipFor = (id: string, of: Band | null) => t.path.tip(getCountry(id).name[locale], of && t.path.bands[of - 1]);
-  const metres = (m: number) => t.path.metres(number(Math.round(m)));
   const prompt = round.prompts[asked];
   const globeLabel = t.path.globeLabel(prompt.answers.length);
 
@@ -144,10 +232,10 @@ function Game({ locale, game }: { locale: Locale; game: PathGame }) {
       <div className="relative flex items-stretch justify-between gap-2 in-data-keyboard:hidden">
         <div className={`${PANEL} flex min-w-0 items-center gap-2 px-4 py-2 max-[22rem]:px-3`}>
           <div className="min-w-0">
-            <h1 className="text-[1rem] leading-tight font-semibold md:text-[1.25rem]">{t.path.name}</h1>
+            <h1 className="text-[1rem] leading-tight font-semibold md:text-[1.25rem]">{title}</h1>
             <p className="text-[0.875rem] text-muted">{view === "over" ? t.path.over : t.path.progress(asked + 1, PROMPTS_PER_ROUND)}</p>
           </div>
-          <InfoTip label={t.hotcold.about} text={t.path.intro} className="mb-0" />
+          <InfoTip label={t.hotcold.about} text={intro} className="mb-0" />
         </div>
         <p className={`${PANEL} flex flex-none flex-col items-end justify-center px-4 py-2 leading-tight max-[22rem]:px-3`}>
           <span className="text-[0.875rem] text-muted">{t.path.altitude}</span>
@@ -164,7 +252,7 @@ function Game({ locale, game }: { locale: Locale; game: PathGame }) {
         className={`relative min-h-40 flex-1 max-split:[@media(max-height:38rem)]:min-h-28 rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
       >
         <p role="status" className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
-          {news && (
+          {news && answered > 0 && (
             <span key={news} className="animate-notice-in rounded-full bg-ink px-4 py-2 text-center text-[0.9375rem] font-semibold text-balance text-paper motion-reduce:animate-none">
               {news}
             </span>
@@ -190,12 +278,13 @@ function Game({ locale, game }: { locale: Locale; game: PathGame }) {
         className={`${CARD} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.3,0.9,0.3,1)] inert:translate-y-[120%] inert:opacity-0 motion-reduce:transition-none sideways:col-start-2 sideways:row-start-2 sideways:self-end`}
       >
         {view === "ask" && (
-          <Ask key={prompt.id} locale={locale} round={round} prompt={prompt} intro={answered === 0} hint={keyboard ? t.path.progress(asked + 1, PROMPTS_PER_ROUND) : t.path.blurbShort} moved={moved} onAnswer={game.answer} />
+          <Ask key={prompt.id} locale={locale} round={round} prompt={prompt} intro={answered === 0 ? intro : null} hint={keyboard ? t.path.progress(asked + 1, PROMPTS_PER_ROUND) : t.path.blurbShort} moved={moved} onAnswer={game.answer} />
         )}
         {(revealing || flight) && (
-          <Reveal key={prompt.id} locale={locale} round={round} prompt={prompt} band={band} onBand={setPicked} onLook={(id) => setLook({ id })} onFly={fly} number={number} />
+          <Reveal key={prompt.id} locale={locale} round={round} prompt={prompt} band={band} onBand={setPicked} onLook={(id) => setLook({ id })} onFly={fly} />
         )}
-        {view === "over" && <Over locale={locale} round={round} moved={moved} onAgain={again} number={number} />}
+        {view === "ask" && answered === 0 && !keyboard && beforeFirst}
+        {view === "over" && <Over locale={locale} round={round} moved={moved} afterHeight={afterHeight} afterAnswers={afterAnswers} />}
       </section>
     </div>
   );
@@ -222,7 +311,8 @@ function Ask({
   locale: Locale;
   round: PathRound;
   prompt: Prompt;
-  intro: boolean;
+  /** The rules, before the first answer. */
+  intro: string | null;
   /** The line under the field, until there are suggestions. */
   hint: string;
   moved: boolean;
@@ -237,7 +327,7 @@ function Ask({
       <h2 ref={title} tabIndex={-1} className={QUESTION}>
         {questionText(prompt, locale)}
       </h2>
-      {intro && <p className="mt-2 text-[0.9375rem] text-muted max-split:hidden">{t.path.intro}</p>}
+      {intro && <p className="mt-2 text-[0.9375rem] text-muted max-split:hidden">{intro}</p>}
       <div className="mt-3">
         <GuessInput
           locale={locale}
@@ -263,7 +353,6 @@ function Reveal({
   onBand,
   onLook,
   onFly,
-  number,
 }: {
   locale: Locale;
   round: PathRound;
@@ -272,7 +361,6 @@ function Reveal({
   onBand: (band: Band) => void;
   onLook: (countryId: string) => void;
   onFly: () => void;
-  number: (m: number) => string;
 }) {
   const t: Content = CONTENT[locale];
   const last = round.answers[round.answers.length - 1];
@@ -349,13 +437,13 @@ function Reveal({
         onKeyDown={(e) => e.repeat && e.preventDefault()}
         onClick={(e) => !rest.on(e.timeStamp) && onFly()}
       >
-        {gain ? t.path.fly(number(gain)) : t.path.goOn}
+        {gain ? t.path.fly(wholeMetres(gain, locale)) : t.path.goOn}
       </button>
     </>
   );
 }
 
-function Over({ locale, round, moved, onAgain, number }: { locale: Locale; round: PathRound; moved: boolean; onAgain: () => void; number: (m: number) => string }) {
+function Over({ locale, round, moved, afterHeight, afterAnswers }: { locale: Locale; round: PathRound; moved: boolean } & Pick<GameProps, "afterHeight" | "afterAnswers">) {
   const t: Content = CONTENT[locale];
   const title = useTitleFocus(moved);
   const height = altitude(round.answers);
@@ -365,7 +453,10 @@ function Over({ locale, round, moved, onAgain, number }: { locale: Locale; round
       <h2 ref={title} tabIndex={-1} className={QUESTION}>
         {height === SUMMIT_M ? t.path.summit : peak ? t.path.passed(t.path.peaks[peak.id]) : t.path.low}
       </h2>
-      <p className="mt-1 text-[0.9375rem] text-muted">{height === SUMMIT_M ? t.path.perfect : t.path.missing(number(SUMMIT_M - height))}</p>
+      <p className="mt-1 text-[0.9375rem] text-muted">
+        <span className="font-semibold text-ink">{heightText(height, locale)}</span> · {height === SUMMIT_M ? t.path.perfect : t.path.missing(wholeMetres(SUMMIT_M - height, locale))}
+      </p>
+      {afterHeight}
       <ol className="mt-3 divide-y divide-line">
         {round.answers.map(({ countryId, band }, i) => {
           const prompt = round.prompts[i];
@@ -375,7 +466,7 @@ function Over({ locale, round, moved, onAgain, number }: { locale: Locale; round
             <li key={prompt.id} className="grid grid-cols-[auto_1fr_auto] items-baseline gap-x-2 py-1.5">
               <span className={`${SWATCH} size-3.5 self-center`} style={{ background: band ? BAND_COLORS[band] : WRONG_COLOR }} aria-hidden="true" />
               <span className="font-semibold">{t.path.tip(getCountry(countryId).name[locale], band && t.path.bands[band - 1])}</span>
-              <span className="font-semibold tabular-nums">{t.path.metres(number(gain))}</span>
+              <span className="font-semibold tabular-nums">{heightText(gain, locale)}</span>
               <span className="col-span-2 col-start-2 text-[0.8125rem] leading-snug text-muted">
                 {questionText(prompt, locale)}
                 {best && `. ${t.path.couldBe(getCountry(best.id).name[locale])}`}
@@ -384,14 +475,7 @@ function Over({ locale, round, moved, onAgain, number }: { locale: Locale; round
           );
         })}
       </ol>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className={`${BUTTON_PRIMARY} flex-1 whitespace-nowrap`} onClick={onAgain}>
-          {t.path.again}
-        </button>
-        <Link href={ROUTES[locale].lobby} className={`${BUTTON_QUIET} flex-1 no-underline`}>
-          {t.home}
-        </Link>
-      </div>
+      {afterAnswers}
     </>
   );
 }

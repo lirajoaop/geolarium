@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { dateKey, dayIndex, msUntilNextDay } from "@/engine/daily";
 
 export function currentDay(): number {
@@ -31,4 +31,16 @@ export function subscribeDay(onCheck: () => void): () => void {
 /** Today's daily index; it turns over at midnight while the page is open. */
 export function useToday(): number {
   return useSyncExternalStore(subscribeDay, currentDay, currentDay);
+}
+
+/**
+ * The day of a daily round. It turns over at midnight only while the round is
+ * untouched; one already begun keeps its day, so it can be finished after
+ * midnight. The second value goes on to today, or is null when already there.
+ */
+export function useHeldDay(isBegun: (day: number) => boolean): [day: number, toToday: (() => void) | null] {
+  const today = useToday();
+  const [day, setDay] = useState(today);
+  if (day !== today && !isBegun(day)) setDay(today);
+  return [day, day === today ? null : () => setDay(today)];
 }

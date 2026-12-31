@@ -22,13 +22,13 @@ Bilingual (PT-BR first, EN) geography game: daily challenges by location and fla
 
 ## Conventions
 - Code, comments, commits and PRs in English; UI copy in PT and EN, always updated together.
-- Static site. Progress lives in localStorage; optional sign-in and sync use Supabase (`supabase/`). The daily challenge's answer lives in the Go service in `server/` (see its README); without `NEXT_PUBLIC_DAILY_API_URL` the browser derives the daily itself.
+- Static site. Progress lives in localStorage; optional sign-in and sync use Supabase (`supabase/`). The daily challenge's answer lives in the Go service in `server/` (see its README); without `NEXT_PUBLIC_DAILY_API_URL` the browser derives the daily itself. The daily climb has no secret: the browser draws its questions (`src/engine/path-daily.ts`), and `server/internal/daily/testdata/climb-days.json` holds the days any other implementation must match.
 - `src/engine/` is pure TypeScript with no React or DOM: every rule of the game goes there, with a Vitest test next to it.
 - `src/data/countries.json`, `src/data/distances.json` and `src/data/rarity.json` are generated: change `scripts/build-geo-data.mts` and run `npm run data`, never edit them by hand. CI fails if they are stale.
 - `rarity.json` comes from `scripts/rarity-sources.json` (collected by `node scripts/fetch-rarity.mts`, which uses the network) and the hand corrections in `scripts/rarity-corrections.mts`.
 - Hand-written guess nicknames go in `src/data/aliases.ts`, and the articles of country names ("o Brasil", "the Netherlands") in `src/data/articles.ts`.
-- `src/climb/` is the 3D scene of The Climb (Escalada), in WebGL2 with no library. It knows no rule: `PathMode.tsx` tells it what to show (`SceneState`) and hears when a flight ends. `FlatClimb.tsx` takes its place where the browser can't draw it or draws it on the processor. The rest of the mode goes by `path`, in the code and in its save (`geolarium:path`).
-- UI copy lives in `src/content.ts` (PT and EN side by side). Routes: `/`, `/quente-frio`, `/bandeira`, `/escalada` and `/en`, `/en/hot-cold`, `/en/flag`, `/en/climb`, each locale with its own root layout.
+- `src/climb/` is the 3D scene of The Climb (Escalada), in WebGL2 with no library. It knows no rule: `PathMode.tsx` tells it what to show (`SceneState`) and hears when a flight ends. `FlatClimb.tsx` takes its place where the browser can't draw it or draws it on the processor. The rest of the mode goes by `path`, in the code and in the save of its free round (`geolarium:path`); the daily ones are in `geolarium:climb-daily`.
+- UI copy lives in `src/content.ts` (PT and EN side by side). Routes: `/`, `/quente-frio`, `/bandeira`, `/escalada`, `/escalada/livre` and `/en`, `/en/hot-cold`, `/en/flag`, `/en/climb`, `/en/climb/free`, each locale with its own root layout.
 - `public/flags/` is copied from flag-icons by `npm run flags` (runs before dev and build) and is not committed.
 - Game screens read the date and localStorage, so they render only in the browser (`use(browser())` inside `<Suspense>`).
 - Daily challenge days turn over at midnight America/Sao_Paulo (`src/engine/daily.ts`).

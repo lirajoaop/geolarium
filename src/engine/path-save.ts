@@ -91,8 +91,3 @@ export function answerPath(save: PathSave, countryId: string): PathSave {
 export function flyPath<T extends SavedPath>(save: T): T {
   return save.flown === save.answers.length ? save : { ...save, flown: save.answers.length };
 }
-
-/** Whether the player is in the middle of a round, with a question answered and something left to do. */
-export function isPathUnderWay(save: PathSave): boolean {
-  return save.answers.length > 0 && save.flown < PROMPTS_PER_ROUND;
-}
