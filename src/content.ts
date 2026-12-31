@@ -27,7 +27,7 @@ const pt = {
   htmlLang: "pt-BR",
   tagline: "Um jogo de geografia que lembra do que você não sabe.",
   description:
-    "Desafios diários de geografia por localização e bandeira, em português e inglês. Cada rodada termina com a ficha do país.",
+    "Todo dia, cinco perguntas sobre países: quanto mais rara a resposta, mais alto o balão sobe ao lado do Everest. E mais dois desafios, por localização e por bandeira.",
   otherLocale: "English",
   otherLocaleLabel: "Read in English",
   theme: { toDark: "Usar tema escuro", toLight: "Usar tema claro" },
@@ -43,7 +43,7 @@ const pt = {
     retry: "Tentar de novo",
   },
   menu: { label: "Menu principal", lobby: "Início", atlas: "Atlas", practice: "Treino", profile: "Perfil" },
-  hero: "Ache o país escondido",
+  hero: "Chegue ao topo do mundo",
   today: (n: number, date: string) => `Desafio nº ${n} · ${date}`,
   dayTurns: "O desafio muda à meia-noite de Brasília.",
   modes: {
@@ -668,7 +668,7 @@ const en: Content = {
   htmlLang: "en",
   tagline: "A geography game that remembers what you don't know.",
   description:
-    "Daily geography challenges by location and flag, in English and Portuguese. Every round ends with a country fact sheet.",
+    "Five questions a day about countries: the rarer the answer, the higher the balloon climbs beside Everest. Plus two more daily challenges, by location and by flag.",
   otherLocale: "Português",
   otherLocaleLabel: "Ler em português",
   theme: { toDark: "Use dark theme", toLight: "Use light theme" },
@@ -684,7 +684,7 @@ const en: Content = {
     retry: "Try again",
   },
   menu: { label: "Main menu", lobby: "Home", atlas: "Atlas", practice: "Practice", profile: "Profile" },
-  hero: "Find the hidden country",
+  hero: "Reach the top of the world",
   today: (n, date) => `Challenge #${n} · ${date}`,
   dayTurns: "The challenge changes at midnight, Brasília time.",
   modes: {

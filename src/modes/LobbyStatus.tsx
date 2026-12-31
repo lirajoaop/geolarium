@@ -20,7 +20,7 @@ import { titleName, useStanding } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { Stamp, stampLines, stampLook } from "@/ui/Stamp";
-import { CARD_CTA, CARD_FACT, CARD_FACT_QUIET, GLASS } from "@/ui/styles";
+import { CARD_CTA, CARD_CTA_QUIET, CARD_FACT, CARD_FACT_QUIET, GLASS } from "@/ui/styles";
 
 const BROWSER_ONLY = "Depends on today's date and progress saved in this browser.";
 /** How many of the last earned stamps the profile card shows. */
@@ -42,7 +42,7 @@ export function TodayLine({ locale }: { locale: Locale }) {
 export function PlayButton({ locale }: { locale: Locale }) {
   const t = CONTENT[locale].card;
   return (
-    <span className={CARD_CTA}>
+    <span className={CARD_CTA_QUIET}>
       <span className="md:hidden">{t.playShort}</span>
       <span className="max-md:hidden">{t.play}</span>
     </span>
@@ -71,7 +71,7 @@ export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMod
       {cta === null ? (
         <PlayButton locale={locale} />
       ) : (
-        <span className={`${over ? `${CARD_FACT} text-[1.125rem]` : CARD_CTA} ${round?.status === "won" ? "before:content-['✓_']" : ""}`}>{cta}</span>
+        <span className={`${over ? `${CARD_FACT} text-[1.125rem]` : CARD_CTA_QUIET} ${round?.status === "won" ? "before:content-['✓_']" : ""}`}>{cta}</span>
       )}
       <span className={`text-[0.875rem] text-muted ${stats.played ? "" : "max-md:hidden"}`}>{t.stats(stats.won, stats.played)}</span>
     </>

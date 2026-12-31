@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 # Geolarium
 
-Bilingual (PT-BR first, EN) geography game: daily challenges by location and flag, plus a personal atlas that tracks what the player has mastered and brings back what they miss (Leitner spaced repetition). Standalone product with its own repo, Vercel project and domain; the portfolio (jplira.dev) only links to it.
+Bilingual (PT-BR first, EN) geography game: The Climb (Escalada), the main mode, with five questions a day where rare answers fly higher; two more daily challenges, by location and flag; and a personal atlas that tracks what the player has mastered and brings back what they miss (Leitner spaced repetition). Standalone product with its own repo, Vercel project and domain; the portfolio (jplira.dev) only links to it.
 
 ## Conventions
 - Code, comments, commits and PRs in English; UI copy in PT and EN, always updated together.

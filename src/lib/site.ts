@@ -6,4 +6,4 @@ export function siteUrl(host = process.env.VERCEL_PROJECT_PRODUCTION_URL): strin
 }
 
 /** The pages with something for a visitor who has not played yet: the ones to find in a search. The profile, the groups and the sign-in are not. */
-export const SEARCHABLE: readonly Page[] = ["lobby", "hotcold", "flag", "path", "pathFree", "atlas", "practice", "free"];
+export const SEARCHABLE: readonly Page[] = ["lobby", "path", "pathFree", "hotcold", "flag", "atlas", "practice", "free"];
