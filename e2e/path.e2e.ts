@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
 import { countryById } from "@/lib/game-data";
 
@@ -22,6 +22,15 @@ async function answer(page: Page, id: string) {
   await page.getByRole("button", { name: t.path.answer.submit }).click();
 }
 
+/** Sends the balloon off and waits for what comes after. A flight can take seconds in a browser that draws the scene on the processor. */
+async function goOn(button: Locator, next: Locator) {
+  await expect(async () => {
+    // The button rests for a moment after the result comes in, and leaves the screen once it is taken.
+    if (await button.isVisible()) await button.click({ timeout: 5000 });
+    await expect(next).toBeVisible({ timeout: 1500 });
+  }).toPass();
+}
+
 /** Plays from the first question to the end, on whatever scene the browser can draw. */
 async function playAll(page: Page) {
   await openClimb(page);
@@ -34,11 +43,7 @@ async function playAll(page: Page) {
   const fly = page.getByRole("button", { name: t.path.fly("1.770") });
   await expect(fly).toBeVisible();
   await expect(page.getByText(t.path.metres("0"), { exact: true })).toBeVisible();
-  await expect(async () => {
-    // The button rests for a moment after the result comes in.
-    await fly.click({ timeout: 1000 });
-    await expect(question(page, 2)).toBeVisible({ timeout: 1500 });
-  }).toPass();
+  await goOn(fly, question(page, 2));
   await expect(page.getByText(t.path.metres("1.770"), { exact: true })).toBeVisible();
 
   // A country is worth one answer in each climb.
@@ -48,10 +53,7 @@ async function playAll(page: Page) {
   for (const [i, id] of ["GNB", "TUV", "CHL", "BRA"].entries()) {
     await answer(page, id);
     const next = page.getByRole("button", { name: id === "CHL" || id === "BRA" ? t.path.goOn : /^Subir/ });
-    await expect(async () => {
-      await next.click({ timeout: 1000 });
-      await expect(i === 3 ? page.getByText(t.path.over) : question(page, i + 3)).toBeVisible({ timeout: 1500 });
-    }).toPass();
+    await goOn(next, i === 3 ? page.getByText(t.path.over) : question(page, i + 3));
   }
   await expect(page.getByRole("heading", { name: t.path.passed(t.path.peaks.montBlanc) })).toBeVisible();
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(QUESTIONS.length);
