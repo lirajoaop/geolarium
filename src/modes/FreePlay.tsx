@@ -82,7 +82,7 @@ export default function FreePlay({ locale }: { locale: Locale }) {
           </p>
         </div>
         {/* A new key per round resets the input, the globe and the flag veil. */}
-        <div ref={boardRef} className="max-split:[--globe-cap:44dvh]">
+        <div ref={boardRef} className="max-split:[--globe-cap:44dvh] sideways:[--over-field:4.25rem]">
           {mode === "hotcold" ? (
             <HotColdBoard key={session.seed} {...board} aside />
           ) : (

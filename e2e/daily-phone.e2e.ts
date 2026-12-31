@@ -113,3 +113,52 @@ test("the flag and the whole field show on a phone on its side", async ({ browse
     await context.close();
   }
 });
+
+test("on a phone on its side Hot/Cold stands the globe beside the whole field, before and after a guess", async ({ browser }) => {
+  const [first] = misses(await answerOf("hotcold", today()), 1);
+  for (const [width, height] of [[568, 320], [640, 360], [740, 360], [844, 390]]) {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await page.goto(ROUTES.pt.hotcold);
+    const globe = page.locator("main canvas").first();
+    const field = page.getByRole("combobox", { name: t.guess.label });
+    const expectBeside = async () => {
+      await expect(globe).toBeInViewport({ ratio: 1 });
+      await expect(field).toBeInViewport({ ratio: 1 });
+      const [globeBox, fieldBox] = [(await globe.boundingBox())!, (await field.boundingBox())!];
+      expect(fieldBox.x).toBeGreaterThan(globeBox.x + globeBox.width);
+      // Tall enough for the whole balloon over the globe.
+      expect(globeBox.height).toBeGreaterThanOrEqual(130);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    };
+    await expect(page.getByRole("link", { name: t.groups.signInToCount })).toBeInViewport({ ratio: 1 });
+    await expectBeside();
+    await send(page, first);
+    await expect(page.getByRole("listitem").filter({ hasText: nameOf(first), hasNotText: t.guess.waiting })).toBeVisible();
+    await field.blur();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expectBeside();
+    // The line under the globe holds the country and the distance.
+    const line = page.locator("main p[aria-hidden=true]").filter({ hasText: nameOf(first) });
+    await expect(line).toBeVisible();
+    expect(await line.evaluate((p) => p.scrollWidth - p.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await line.getByText(nameOf(first), { exact: true }).evaluate((name) => name.clientWidth)).toBeGreaterThan(30);
+    await context.close();
+  }
+});
+
+test("with the keyboard up on a phone on its side, the Hot/Cold globe stays beside the field and the suggestions", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 844, height: 200 }, screen: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto(ROUTES.pt.hotcold);
+  const globe = page.locator("main canvas").first();
+  const field = page.getByRole("combobox", { name: t.guess.label });
+  await field.tap();
+  await page.keyboard.type("Bra");
+  await expect(page.getByRole("option").first()).toBeInViewport({ ratio: 1 });
+  await expect(field).toBeInViewport({ ratio: 1 });
+  await expect(globe).toBeInViewport({ ratio: 1 });
+  const [globeBox, fieldBox] = [(await globe.boundingBox())!, (await field.boundingBox())!];
+  expect(fieldBox.x).toBeGreaterThan(globeBox.x + globeBox.width);
+  await context.close();
+});

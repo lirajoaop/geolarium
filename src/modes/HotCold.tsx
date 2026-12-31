@@ -66,6 +66,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
       onTyping={onTyping}
       onHint={hint}
       onGiveUp={surrender}
+      aside
       notice={<RankedNotice locale={locale} mode="hotcold" round={round} serverChecked={serverChecked} />}
       result={
         <ResultPanel
@@ -225,7 +226,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, sending = NONE, on
         />
         {lastId && (
           <p
-            className={`${GLASS} mt-2.5 flex items-center gap-2.5 rounded-full! px-4 py-2 text-[0.9375rem] leading-[1.35] font-semibold whitespace-nowrap text-ink`}
+            className={`${GLASS} @container mt-2.5 flex items-center gap-2.5 rounded-full! px-4 py-2 text-[0.9375rem] leading-[1.35] font-semibold whitespace-nowrap text-ink`}
             aria-hidden="true"
           >
             <span className="size-4 flex-none rounded-full shadow-[inset_0_0_0_1.5px_var(--guess-edge)]" style={{ background: lastColor }} />
@@ -377,13 +378,14 @@ function BalloonLabel({ round, id, won, locale }: { round: BoardProps["round"]; 
   const nf = new Intl.NumberFormat(locale === "pt" ? "pt-BR" : "en");
   return (
     <>
-      {d > 0 && <span className="flex-none text-[1.125rem] tracking-[-0.02em]">{t.hotcold.temperature[temperature(d)]}</span>}
+      {/* Beside the field of the smallest phone, the colour alone tells the temperature. */}
+      {d > 0 && <span className="flex-none text-[1.125rem] tracking-[-0.02em] sideways:@max-[17rem]:hidden">{t.hotcold.temperature[temperature(d)]}</span>}
       {/* A long name gives way to the distance and the arrow. */}
       <span className="-mr-1.5 truncate">{name}</span>
       <span className="flex-none font-normal text-muted">
         · {d === 0 ? t.hotcold.atBorder : t.hotcold.km(nf.format(d))}{" "}
         <HeadingArrow degrees={way.degrees} className="align-[-0.17em] text-ink" />
-        <span className="max-[26rem]:hidden"> {t.compass[way.point]}</span>
+        <span className="max-[26rem]:hidden sideways:hidden"> {t.compass[way.point]}</span>
       </span>
     </>
   );
