@@ -69,6 +69,12 @@ describe("discoveryByRegion", () => {
     expect(regions.find((r) => r.region === "Asia")?.found).toBe(1);
   });
 
+  it("counts South Sudan in Eastern Africa, as the UN does", () => {
+    const { subregions } = discoveryByRegion(all, new Set(["SSD"])).regions.find((r) => r.region === "Africa")!;
+    expect(subregions.find((s) => s.subregion === "Eastern Africa")).toMatchObject({ found: 1, total: 18 });
+    expect(subregions.find((s) => s.subregion === "Middle Africa")).toMatchObject({ found: 0, total: 9 });
+  });
+
   it("ignores ids that are not in the country list", () => {
     expect(discoveryByRegion(all, new Set(["ESH"])).world.found).toBe(0);
   });
