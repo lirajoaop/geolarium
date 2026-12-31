@@ -1,4 +1,4 @@
-import { answersToSend, adoptServerDay, isTakenDay, type ServerClimb } from "@/engine/path-sync";
+import { answersToSend, adoptServerDay, isOtherClimb, isTakenDay, type ServerClimb } from "@/engine/path-sync";
 import { closePathDay } from "@/engine/path-days";
 import { PROMPTS_PER_ROUND } from "@/engine/prompts";
 import { currentAccount, isSignedIn, subscribeAccount, watchAccount } from "./account";
@@ -61,8 +61,15 @@ const mayPass = (error: unknown) =>
 
 function takeIn(day: number, sender: Sender, server: ServerClimb) {
   sender.server = server;
-  if ([...(listeners.get(day) ?? [])].every((hear) => hear(server))) updatePathDays((days) => adoptServerDay(days, day, server));
-  else sender.over = true;
+  const hearing = [...(listeners.get(day) ?? [])];
+  if (!hearing.every((hear) => hear(server))) {
+    sender.over = true;
+    return;
+  }
+  const today = currentDay();
+  // Only the page of the climb can tell whether this version plays it, so of today another one waits for that page.
+  if (!hearing.length && day === today && isOtherClimb(climbHere(day), server)) return;
+  updatePathDays((days) => adoptServerDay(days, day, server, today));
 }
 
 async function settle(day: number, sender: Sender) {

@@ -48,6 +48,16 @@ describe("adopting the server's climb", () => {
       expect(adoptServerDay(holding(local(5)), 7, server(n, { answers: theirs.slice(0, n) })).days[7].answers).toEqual(theirs.slice(0, n));
     }
   });
+
+  it("keeps the climb finished here over one left halfway on a day gone by, for the history", () => {
+    const halfway = server(4, { answers: ["ARG", "FRA", "JPN", "CHN"] });
+    const kept = adoptServerDay(holding(local(5)), 7, halfway, 8);
+    expect(kept.days[7]).toEqual(local(5, { closed: true }));
+    expect(pendingClimbs(kept, 8)).toHaveLength(1);
+    expect(adoptServerDay(holding(local(3)), 7, halfway, 8).days[7].answers).toEqual(halfway.answers);
+    const whole = server(5, { answers: ["DEU", "BRA", "CHN", "LBY", "CAN"] });
+    expect(adoptServerDay(holding(local(5)), 7, whole, 8).days[7].answers).toEqual(whole.answers);
+  });
 });
 
 describe("the answers to send", () => {

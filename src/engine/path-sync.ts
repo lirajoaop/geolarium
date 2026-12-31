@@ -1,4 +1,4 @@
-import { isDayOver, parsePathDay, withDay, type PathDay, type PathDays } from "./path-days";
+import { closePathDay, isDayOver, parsePathDay, withDay, type PathDay, type PathDays } from "./path-days";
 import { PROMPTS_PER_ROUND, type PathAnswer } from "./prompts";
 
 /**
@@ -21,18 +21,27 @@ const equal = <T>(a: readonly T[], b: readonly T[]) => a.length === b.length && 
 /** Whether the daily server may still take answers of a day: today's, and yesterday's of a climb it knows. */
 export const isTakenDay = (day: number, today: number) => day === today || day === today - 1;
 
+/** Whether the server holds another climb than this device: neither goes on from the other. */
+export function isOtherClimb(local: PathDay | undefined, { prompts, answers }: ServerClimb): boolean {
+  if (!local || !answers.length) return false;
+  return !equal(local.prompts, prompts) || !(startsWith(local.answers, answers) || startsWith(answers, local.answers));
+}
+
 /**
  * The days once this device meets the server's climb of one. A climb the
  * server knows the start of goes on here, with the server's bands. Any other
- * gives way to the server's, even one finished here.
+ * gives way to the server's, even one finished here. Only a climb left halfway
+ * on a day gone by does not win over a finished one: nobody can end it any more.
  */
-export function adoptServerDay(saved: PathDays, day: number, { prompts, answers, bands }: ServerClimb): PathDays {
+export function adoptServerDay(saved: PathDays, day: number, server: ServerClimb, today = day): PathDays {
+  const { prompts, answers, bands } = server;
   if (!answers.length) return saved;
   const local = saved.days[day];
-  if (local && equal(local.prompts, prompts) && startsWith(local.answers, answers)) {
+  if (local && !isOtherClimb(local, server) && local.answers.length >= answers.length) {
     if (startsWith(local.bands, bands)) return saved;
     return withDay(saved, day, { ...local, bands: [...bands, ...local.bands.slice(bands.length)] });
   }
+  if (local && isDayOver(local) && day < today && answers.length < PROMPTS_PER_ROUND) return closePathDay(saved, day);
   return withDay(saved, day, { prompts, answers, bands, flown: answers.length });
 }
 

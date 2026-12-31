@@ -350,6 +350,23 @@ describe("two devices, and the history of the account", () => {
     }
   });
 
+  it("keep the climb finished here when the other's was left halfway until the day was over", async () => {
+    visit();
+    await pass();
+    server.failures = Array(20).fill("offline");
+    for (const id of ALL) {
+      give(id);
+      await pass();
+    }
+    climbOf("ana").answers = ["ARG", "DEU"];
+    server.failures = [];
+    nextDay();
+    await open();
+    expect(mine()?.answers).toEqual(ALL);
+    syncHistory(server.today);
+    expect(server.history).toEqual([finished(DAY, ALL)]);
+  });
+
   it("ask nothing of a climb the history has", async () => {
     server.history = [finished(DAY, ALL)];
     syncHistory();
@@ -497,6 +514,12 @@ describe("a server that does not take the climb", () => {
     await pass(60_000);
     expect(mine()?.answers).toEqual(["ARG"]);
     expect(server.requests).toEqual(["ana ?"]);
+
+    // Nor does another page, which can't tell.
+    await open();
+    await pass(60_000);
+    expect(mine()?.answers).toEqual(["ARG"]);
+    expect(server.climbs.ana.answers).toEqual(["DEU"]);
   });
 });
 

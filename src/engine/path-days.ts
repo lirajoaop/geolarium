@@ -12,7 +12,7 @@ export type PathDay = SavedPath & {
   signedOut?: true;
   /** The history of the account has it (see `path-sync.ts`). */
   synced?: true;
-  /** The daily server takes no answers of it: the day was over before it heard of the first one. */
+  /** The daily server has no more to do with it: the day was over before it heard of the first answer, or it kept another climb, left halfway. */
   closed?: true;
 };
 

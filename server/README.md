@@ -51,7 +51,8 @@ behind it, and says how a climb goes on every device of a signed-in player. Anon
   of it was played signed out), leave it out of the ranking for good. The game always sends one at a time, however many
   are waiting, so a slow or dropped connection never costs the ranking: only playing signed out does.
 - While the service takes a day, the climb it holds is the player's: a device that went on with another, even to the end,
-  gives way to it.
+  gives way to it. The next day, a climb left halfway here does not replace one finished on the device, which goes to
+  `daily_rounds`.
 - The fifth answer sets the points: the height over the summit's, from 0 to 1000 in steps of ten. The finished
   climb also goes to `daily_rounds`, ranked or not, for the player's other devices. The game sends there itself only the
   climbs of days closed here, which have no points.
