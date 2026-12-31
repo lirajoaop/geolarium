@@ -57,6 +57,12 @@ const KOSOVO_NUMERIC = "900";
 const SUBREGIONS: Record<string, string> = {
   SSD: "Eastern Africa",
 };
+/** The dataset names the local variety of German in these two; people there read, write and learn German. */
+const GERMAN_VARIETIES: Record<string, string> = { AUT: "bar", CHE: "gsw" };
+/** Currencies the dataset leaves blank. */
+const CURRENCIES: Record<string, RawCountry["currencies"]> = {
+  FSM: { USD: { name: "United States dollar", symbol: "$" } },
+};
 /**
  * PT-BR names where the dataset has the Portugal spelling (acute accent where
  * Brazil uses a circumflex, Irão for Irã), a typo or a name Brazil does not use
@@ -123,6 +129,11 @@ for (const g of topology.objects.countries.geometries) {
 for (const c of rawCountries) {
   if (c.cca3 === "UNK") c.ccn3 = KOSOVO_NUMERIC;
   c.subregion = SUBREGIONS[c.cca3] ?? c.subregion;
+  c.currencies = CURRENCIES[c.cca3] ?? c.currencies;
+  const variety = GERMAN_VARIETIES[c.cca3];
+  if (variety) {
+    c.languages = Object.fromEntries(Object.entries(c.languages).map(([code, name]) => (code === variety ? ["deu", "German"] : [code, name])));
+  }
 }
 
 const playable = rawCountries

@@ -566,10 +566,10 @@
     ],
     "languages": [
       {
-        "code": "bar",
+        "code": "deu",
         "name": {
-          "pt": "bávaro",
-          "en": "Bavarian"
+          "pt": "alemão",
+          "en": "German"
         }
       }
     ],
@@ -1897,10 +1897,10 @@
         }
       },
       {
-        "code": "gsw",
+        "code": "deu",
         "name": {
-          "pt": "alemão (Suíça)",
-          "en": "Swiss German"
+          "pt": "alemão",
+          "en": "German"
         }
       },
       {
@@ -3709,7 +3709,16 @@
         }
       }
     ],
-    "currencies": [],
+    "currencies": [
+      {
+        "code": "USD",
+        "name": {
+          "pt": "Dólar americano",
+          "en": "US Dollar"
+        },
+        "symbol": "$"
+      }
+    ],
     "onMap": true
   },
   {
