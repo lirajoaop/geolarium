@@ -4,6 +4,7 @@ import type { Locale } from "@/engine/types";
 import { Shell } from "@/ui/Shell";
 import { PAGE_TITLE } from "@/ui/styles";
 import { DailyClimb, FreeClimb } from "./PathMode";
+import { ReachDestination } from "./ReachDestination";
 
 /** The climb of the day or the free one. The title is server-rendered, until the game with a title of its own opens in the browser. */
 export function PathPage({ locale, page }: { locale: Locale; page: "path" | "pathFree" }) {
@@ -21,6 +22,7 @@ export function PathPage({ locale, page }: { locale: Locale; page: "path" | "pat
       >
         {page === "path" ? <DailyClimb locale={locale} /> : <FreeClimb locale={locale} />}
       </Suspense>
+      {page === "path" && <ReachDestination place="path" />}
     </Shell>
   );
 }

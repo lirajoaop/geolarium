@@ -1,8 +1,8 @@
 import { useMemo, useSyncExternalStore } from "react";
-import type { DailyMode } from "@/engine/types";
+import type { Daily } from "@/engine/dailies";
 
 /** Where a signed-out player is taken back to after the sign-in. */
-export type Destination = { invite: string } | { mode: DailyMode };
+export type Destination = { invite: string } | { mode: Daily };
 
 /** One place at a time, the latest, kept in this tab only. */
 const KEY = "geolarium:after-sign-in";
@@ -24,7 +24,7 @@ function parse(text: string | null): Stored | null {
     const { invite, mode, seenBy } = JSON.parse(text ?? "null") ?? {};
     const rest = typeof seenBy === "string" ? { seenBy } : {};
     if (typeof invite === "string" && invite) return { invite, ...rest };
-    if (mode === "hotcold" || mode === "flag") return { mode, ...rest };
+    if (mode === "path" || mode === "hotcold" || mode === "flag") return { mode, ...rest };
   } catch {
     // Something else under the key.
   }
@@ -67,7 +67,7 @@ export function useDestination(): Destination | null {
 }
 
 /** Forgets the destination once the signed-in player is there; opening any invite counts for an invite. */
-export function reachDestination(place: "invite" | DailyMode) {
+export function reachDestination(place: "invite" | Daily) {
   const stored = parse(readText());
   if (stored && ("invite" in stored ? place === "invite" : place === stored.mode)) forgetDestination();
 }

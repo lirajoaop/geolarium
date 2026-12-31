@@ -27,6 +27,7 @@ import { OtherDailies } from "@/ui/NextDaily";
 import { ShareButton } from "@/ui/ShareButton";
 import { BUTTON_PRIMARY, BUTTON_QUIET, HEADLINE, SWATCH, TEXT_LINK } from "@/ui/styles";
 import { UnlockNotice } from "@/ui/UnlockNotice";
+import { RankedNotice } from "./RankedNotice";
 
 /** Solid: frosted glass over a scene that never stops costs the phone too much. */
 const PANEL = "rounded-[1.625rem] border border-glass-edge bg-panel shadow-glass";
@@ -64,6 +65,7 @@ export function DailyClimb({ locale }: { locale: Locale }) {
         </>
       }
       intro={t.intro}
+      beforeFirst={<RankedNotice locale={locale} mode="path" untouched serverChecked={game.serverChecked} />}
       afterHeight={<DailyEnd locale={locale} game={{ ...game, toToday }} />}
       afterAnswers={<OtherDailies locale={locale} />}
     />

@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type Ref } from "react";
-import { CONTENT, INVITE_ROUTE, ROUTES, type Content, type PlayableMode } from "@/content";
+import { CONTENT, INVITE_ROUTE, ROUTES, type Content } from "@/content";
+import { DAILIES, type Daily } from "@/engine/dailies";
+import { isDayOver, type PathDays } from "@/engine/path-days";
 import { TITLES } from "@/engine/titles";
 import type { Progress } from "@/engine/progress";
 import type { Locale } from "@/engine/types";
 import { boardNotice } from "@/lib/board-notice";
 import type { ApiFailure } from "@/lib/daily-api";
 import { groupsApi, type Board, type BoardRow, type Group, type Period } from "@/lib/groups-api";
+import { heightText } from "@/lib/metres";
+import { readPathDays, usePathDays } from "@/lib/path-store";
 import { titleName } from "@/lib/standing";
 import { readProgress, useProgress } from "@/lib/store";
 import { useFocusAfter } from "@/lib/use-focus-after";
@@ -17,37 +21,51 @@ import { ShareButton } from "@/ui/ShareButton";
 import { BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 import { Confirm, Failure } from "./GroupForms";
 
-const MODES: PlayableMode[] = ["hotcold", "flag"];
 const PERIODS: Period[] = ["day", "week"];
+
+const nameOfMode = (mode: Daily, t: Content) => (mode === "path" ? t.path.name : t.modes[mode].name);
 
 const nameOf = (row: BoardRow, t: Content) => row.nickname ?? t.groups.noNickname;
 
 /** A board, with the challenges of today that the player finished here before asking for it and the server does not know: played signed out. */
-type ReadBoard = Board & { elsewhere: PlayableMode[] };
+type ReadBoard = Board & { elsewhere: Daily[] };
 
-const finishedHere = (progress: Progress | null, mode: PlayableMode, day: number) => {
+/** What was played on this device. */
+type Played = { progress: Progress | null; climbs: PathDays | null };
+
+function finishedHere({ progress, climbs }: Played, mode: Daily, day: number): boolean {
+  if (mode === "path") {
+    const climb = climbs?.days[day];
+    return climb !== undefined && isDayOver(climb);
+  }
   const round = progress?.daily[mode][day];
   return round !== undefined && round.status !== "playing";
-};
+}
+
+/** The challenges in a board; a service from before the climb leaves it out. */
+const modesOf = (board: Board) => DAILIES.filter((mode) => board.open[mode] !== undefined);
 
 async function readBoard(group: string, period: Period): Promise<ReadBoard> {
-  const before = readProgress();
+  const before = { progress: readProgress(), climbs: readPathDays() };
   const board = await groupsApi.board(group, period);
-  return { ...board, elsewhere: MODES.filter((mode) => !board.open[mode] && finishedHere(before, mode, board.today)) };
+  return { ...board, elsewhere: modesOf(board).filter((mode) => !board.open[mode] && finishedHere(before, mode, board.today)) };
 }
 
 /** How a member did in today's challenge of a mode, as far as the player may know. */
-function resultText(row: BoardRow, mode: PlayableMode, board: ReadBoard, t: Content): string {
+function resultText(row: BoardRow, mode: Daily, board: ReadBoard, locale: Locale): string {
+  const t = CONTENT[locale];
   const s = t.groups.today;
   const round = row.rounds?.[mode];
   if (!round) return row.you && board.elsewhere.includes(mode) ? s.elsewhere : s.waiting;
   if (!board.open[mode]) return s.played;
-  if (round.points === null || round.guesses === null) return s.unranked;
+  if (round.points === null) return s.unranked;
+  if (mode === "path") return s.climbed(heightText(round.height ?? 0, locale), round.points);
   // Every win is worth something.
-  return round.points > 0 ? s.won(round.guesses, round.points) : s.lost;
+  return round.points > 0 ? s.won(round.guesses ?? 0, round.points) : s.lost;
 }
 
-function Row({ row, board, ranked, t }: { row: BoardRow; board: ReadBoard; ranked: boolean; t: Content }) {
+function Row({ row, board, ranked, locale }: { row: BoardRow; board: ReadBoard; ranked: boolean; locale: Locale }) {
+  const t = CONTENT[locale];
   const title = TITLES.find(({ id }) => id === row.title);
   return (
     <li className={`flex gap-3 px-4 py-3 md:px-6 ${row.you ? "bg-paper-deep/60" : ""}`}>
@@ -60,9 +78,9 @@ function Row({ row, board, ranked, t }: { row: BoardRow; board: ReadBoard; ranke
         {title && <p className="text-[0.875rem] font-semibold text-verdete">{titleName(t, title, row.gender ?? "neutral")}</p>}
         {board.period === "day" && (
           <ul className="text-[0.875rem] text-muted md:flex md:flex-wrap md:gap-x-5">
-            {MODES.map((mode) => (
+            {modesOf(board).map((mode) => (
               <li key={mode}>
-                {t.modes[mode].name}: {resultText(row, mode, board, t)}
+                {nameOfMode(mode, t)}: {resultText(row, mode, board, locale)}
               </li>
             ))}
           </ul>
@@ -80,18 +98,19 @@ function Row({ row, board, ranked, t }: { row: BoardRow; board: ReadBoard; ranke
 
 /** Why today's points of a mode are not on the board, and the way to open them. */
 function ClosedModes({ board, locale, t }: { board: ReadBoard; locale: Locale; t: Content }) {
-  const progress = useProgress();
+  const played = { progress: useProgress(), climbs: usePathDays() };
   // Finished here since the board was read: the next one, on its way, has the points.
-  const closed = MODES.filter((mode) => !board.open[mode] && (board.elsewhere.includes(mode) || !finishedHere(progress, mode, board.today)));
+  const closed = modesOf(board).filter((mode) => !board.open[mode] && (board.elsewhere.includes(mode) || !finishedHere(played, mode, board.today)));
   if (!closed.length) return null;
   return (
     <ul className="grid gap-2 px-4 pb-4 text-[0.9375rem] md:px-6">
       {closed.map((mode) => {
-        const { name } = t.modes[mode];
-        if (board.elsewhere.includes(mode)) return <li key={mode}>{t.groups.closedElsewhere(name)}</li>;
+        const name = nameOfMode(mode, t);
+        const climb = mode === "path";
+        if (board.elsewhere.includes(mode)) return <li key={mode}>{climb ? t.groups.climbElsewhere : t.groups.closedElsewhere(name)}</li>;
         return (
           <li key={mode}>
-            {t.groups.closed(name)}{" "}
+            {climb ? t.groups.climbClosed : t.groups.closed(name)}{" "}
             <Link href={ROUTES[locale][mode]} className={`${TEXT_LINK} whitespace-nowrap`}>
               {t.groups.play(name)}
             </Link>
@@ -237,7 +256,7 @@ export default function GroupBoard({
           <ClosedModes board={board} locale={locale} t={t} />
           <ol aria-label={g.boardLabel(name, g.periods[period])} className="divide-y divide-line border-t border-line">
             {board.members.map((row) => (
-              <Row key={row.id} row={row} board={board} ranked={board.members.some(({ points }) => points > 0)} t={t} />
+              <Row key={row.id} row={row} board={board} ranked={board.members.some(({ points }) => points > 0)} locale={locale} />
             ))}
           </ol>
         </>

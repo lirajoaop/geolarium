@@ -8,7 +8,7 @@ import { balloonAltitude, latestTrend, rankGuesses, temperature } from "@/engine
 import { heat } from "@/engine/distance";
 import { pointToward } from "@/engine/geo";
 import { isHidden } from "@/engine/server-round";
-import { inOvertime } from "@/engine/round";
+import { inOvertime, isUntouched } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import { HEAT_GRADIENT, heatColor } from "@/globe/palette";
@@ -69,7 +69,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
       onHint={hint}
       onGiveUp={surrender}
       aside
-      notice={<RankedNotice locale={locale} mode="hotcold" round={round} serverChecked={serverChecked} />}
+      notice={<RankedNotice locale={locale} mode="hotcold" untouched={isUntouched(round)} serverChecked={serverChecked} />}
       result={
         <ResultPanel
           locale={locale}
