@@ -30,12 +30,14 @@ export function Shell({
   const t = CONTENT[locale];
   const other: Locale = locale === "pt" ? "en" : "pt";
   const phoneMenu = hasPhoneMenu(page);
-  // The sign-in scene fills the screen: the credits stay on the other pages.
-  const footer = page !== "signin";
+  // A scene fills these screens: the credits stay on the other pages.
+  const footer = page !== "signin" && page !== "path";
+  // The climb goes from day to night behind the header, which needs a ground of its own to be read.
+  const solid = page === "path";
   return (
     <>
       <Sky />
-      <header className={`${COLUMN} flex items-center justify-between gap-2 py-3`}>
+      <header className={`${COLUMN} flex items-center justify-between gap-2 ${solid ? "rounded-b-[1.625rem] bg-panel py-1.5 shadow-glass [&_nav]:border-transparent [&_nav]:bg-transparent [&_nav]:shadow-none [&_nav]:backdrop-filter-none" : "py-3"}`}>
         <Link href={ROUTES[locale].lobby} aria-label={`Geolarium, ${t.home}`} className="flex min-h-11 items-center">
           <Wordmark />
         </Link>
@@ -60,7 +62,7 @@ export function Shell({
         </div>
       </header>
       {/* A stamp lands from beyond the edge of a phone: clipped, or it would widen the page. */}
-      <main className={`${COLUMN} flex-1 max-md:overflow-x-clip ${phoneMenu && !footer ? "pb-24 md:pb-8" : "pb-8"}`}>
+      <main className={`${COLUMN} flex-1 max-md:overflow-x-clip ${solid ? "flex flex-col overflow-clip pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" : phoneMenu && !footer ? "pb-24 md:pb-8" : "pb-8"}`}>
         {NOTICE_PAGES.includes(page) && <UnlockNotice locale={locale} className="mb-4 max-w-[26rem]" />}
         {children}
       </main>

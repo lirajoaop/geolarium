@@ -1,11 +1,11 @@
 # Geolarium
 
-A bilingual geography game that remembers what you don't know: daily challenges by location and flag, and a personal atlas that fills in as you master each country.
+A bilingual geography game that remembers what you don't know: daily challenges by location and flag, a climb beside Everest where rare answers fly higher, and a personal atlas that fills in as you master each country.
 
 **Play:** https://geolarium.vercel.app
 
 ## Stack
-Next.js, React, TypeScript and Tailwind CSS; the globe is drawn with d3-geo on canvas. The game rules live in `src/engine/`, plain TypeScript tested with Vitest. Static site: progress stays in the browser (localStorage).
+Next.js, React, TypeScript and Tailwind CSS; the globe is drawn with d3-geo on canvas, and the climb in WebGL2 with shaders of its own. The game rules live in `src/engine/`, plain TypeScript tested with Vitest. Static site: progress stays in the browser (localStorage).
 
 ## Development
 

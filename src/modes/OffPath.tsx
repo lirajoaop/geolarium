@@ -1,0 +1,393 @@
+"use client";
+
+import Link from "next/link";
+import { use, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { browser } from "react-dom";
+import { ALL_BANDS, BAND_COLORS, WRONG_COLOR } from "@/climb/bands";
+import { Climb, type ClimbHandle } from "@/climb/Climb";
+import { FlatClimb } from "@/climb/FlatClimb";
+import type { SceneState } from "@/climb/scene";
+import { CONTENT, ROUTES, type Content } from "@/content";
+import { highestPeak, PEAKS, type PeakId } from "@/engine/peaks";
+import { altitude, currentPrompt, isUsed, PROMPTS_PER_ROUND, rarestAnswer, SUMMIT_M, type Band, type PathRound, type Prompt } from "@/engine/prompts";
+import type { Locale } from "@/engine/types";
+import { ZOOM_BUTTON } from "@/globe/styles";
+import { getCountry } from "@/lib/game-data";
+import { usePathRound, type PathGame } from "@/lib/path-round";
+import { questionText, whyNot } from "@/lib/question-text";
+import { useKeyboardRoom } from "@/lib/use-keyboard-room";
+import { useRest } from "@/lib/use-rest";
+import { GuessInput } from "@/ui/GuessInput";
+import { InfoTip } from "@/ui/InfoTip";
+import { BUTTON_PRIMARY, BUTTON_QUIET, HEADLINE, SWATCH } from "@/ui/styles";
+
+/** Solid: frosted glass over a scene that never stops costs the phone too much. */
+const PANEL = "rounded-[1.625rem] border border-glass-edge bg-panel shadow-glass";
+const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5`;
+const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem]`;
+/** The question already answered, over its result. */
+const ASKED = "text-[0.875rem] leading-snug text-muted max-split:[@media(max-height:38rem)]:sr-only";
+const ZOOM_STEP = 1.6;
+/** With less than this left above the keyboard, in CSS pixels, only the question stays. */
+const TIGHT_PX = 420;
+/** How long the news of a flight stays after it. */
+const NEWS_MS = 2600;
+
+export default function OffPath({ locale }: { locale: Locale }) {
+  use(browser("The round is saved in this browser."));
+  const game = usePathRound();
+  return game ? <Game locale={locale} game={game} /> : null;
+}
+
+function useMetres(locale: Locale) {
+  return useMemo(() => {
+    const format = new Intl.NumberFormat(CONTENT[locale].htmlLang, { maximumFractionDigits: 0, useGrouping: "always" });
+    return (m: number) => format.format(m);
+  }, [locale]);
+}
+
+function Game({ locale, game }: { locale: Locale; game: PathGame }) {
+  const t: Content = CONTENT[locale];
+  const { round, flown } = game;
+  const number = useMetres(locale);
+  const [flight, setFlight] = useState<SceneState["flight"]>(null);
+  const [band, setBand] = useState<Band>(5);
+  const [look, setLook] = useState<{ id: string } | null>(null);
+  const [news, setNews] = useState<string | null>(null);
+  const [flat, setFlat] = useState(false);
+  /** A flight has ended since the page opened, so the next question may take the focus. */
+  const [moved, setMoved] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const meter = useRef<HTMLSpanElement>(null);
+  const climb = useRef<ClimbHandle>(null);
+  const keyboard = useKeyboardRoom(root);
+
+  const answered = round.answers.length;
+  const view = flight ? "flying" : flown < answered ? "reveal" : flown === PROMPTS_PER_ROUND ? "over" : "ask";
+  const revealing = view === "reveal";
+  /** The question on screen, which stays there while its result flies away. */
+  const asked = view === "ask" ? answered : answered - 1;
+  const last = round.answers[answered - 1];
+  const height = altitude(round.answers.slice(0, flown));
+
+  const state = useMemo<SceneState>(
+    () => ({
+      altitude: height,
+      flight,
+      over: view === "over",
+      prompt: revealing ? round.prompts[answered - 1] : currentPrompt(round),
+      guess: revealing ? last.countryId : null,
+      band,
+      look,
+    }),
+    [height, flight, view, revealing, round, answered, last, band, look],
+  );
+
+  function fly() {
+    setFlight(last.band ? "climb" : "gust");
+    setNews(last.band ? t.path.climbing : `${t.path.gust}. ${t.path.noGain}.`);
+    game.fly();
+  }
+
+  function arrive() {
+    setFlight(null);
+    setMoved(true);
+    setBand(5);
+    setLook(null);
+    const peak = highestPeak(altitude(round.answers));
+    const isNew = peak && peak !== highestPeak(altitude(round.answers.slice(0, -1)));
+    if (isNew) setNews(t.path.passed(t.path.peaks[peak.id]));
+  }
+
+  function again() {
+    setNews(null);
+    game.again();
+  }
+
+  useEffect(() => {
+    if (flight || !news) return;
+    const timer = window.setTimeout(() => setNews(null), NEWS_MS);
+    return () => window.clearTimeout(timer);
+  }, [flight, news]);
+
+  const sign = (id: PeakId) => ({ name: t.path.peaks[id], height: t.path.metres(number(PEAKS.find((p) => p.id === id)!.height)) });
+  const tipFor = (id: string, of: Band | null) => t.path.tip(getCountry(id).name[locale], of && t.path.bands[of - 1]);
+  const metres = (m: number) => t.path.metres(number(Math.round(m)));
+  const prompt = round.prompts[asked];
+  const globeLabel = t.path.globeLabel(prompt.answers.length);
+
+  return (
+    <div
+      ref={root}
+      data-keyboard={keyboard ? "" : undefined}
+      style={keyboard ? ({ "--keyboard-covered": `${keyboard.covered}px` } as CSSProperties) : undefined}
+      className="flex flex-1 flex-col gap-3 data-keyboard:pb-(--keyboard-covered) sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(18.75rem,1.1fr)] sideways:grid-rows-[auto_1fr]"
+    >
+      {!flat && (
+        <Climb
+          ref={climb}
+          state={state}
+          stage={stage}
+          meter={meter}
+          metres={metres}
+          sign={sign}
+          tipFor={tipFor}
+          onPeak={(id) => setNews(t.path.passed(t.path.peaks[id]))}
+          onArrive={arrive}
+          onFail={() => setFlat(true)}
+        />
+      )}
+
+      <div className={keyboard && keyboard.visible < TIGHT_PX ? "hidden" : "flex items-stretch justify-between gap-2"}>
+        <div className={`${PANEL} relative flex min-w-0 items-center gap-2 px-4 py-2 max-[22rem]:px-3`}>
+          <div className="min-w-0">
+            <h1 className="text-[1rem] leading-tight font-semibold md:text-[1.25rem]">{t.path.name}</h1>
+            <p className="text-[0.875rem] text-muted">{view === "over" ? t.path.over : t.path.progress(asked + 1, PROMPTS_PER_ROUND)}</p>
+          </div>
+          <InfoTip label={t.hotcold.about} text={t.path.intro} className="mb-0" />
+        </div>
+        <p className={`${PANEL} flex flex-none flex-col items-end justify-center px-4 py-2 leading-tight max-[22rem]:px-3`}>
+          <span className="text-[0.875rem] text-muted">{t.path.altitude}</span>
+          <span ref={meter} className="text-[1.125rem] font-semibold tabular-nums md:text-[1.5rem]">
+            {metres(flight ? altitude(round.answers.slice(0, -1)) : height)}
+          </span>
+        </p>
+      </div>
+
+      {/* A globe to turn while it shows the result; the rest of the time, only room for the scene. */}
+      <div
+        ref={stage}
+        {...(revealing && !flat && { role: "application", "aria-label": `${globeLabel}. ${t.path.globeHint}`, tabIndex: 0 })}
+        className={`relative min-h-40 flex-1 max-split:[@media(max-height:38rem)]:min-h-28 rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+      >
+        <p role="status" className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
+          {news && (
+            <span key={news} className="animate-notice-in rounded-full bg-ink px-4 py-2 text-center text-[0.9375rem] font-semibold text-balance text-paper motion-reduce:animate-none">
+              {news}
+            </span>
+          )}
+        </p>
+        {flat && (
+          <FlatClimb state={state} sign={sign} tipFor={tipFor} onArrive={arrive} globe={{ label: globeLabel, zoomInLabel: t.globe.zoomIn, zoomOutLabel: t.globe.zoomOut }} />
+        )}
+        {revealing && !flat && (
+          <div className="absolute right-0 bottom-0 flex flex-col gap-1.5">
+            <button type="button" className={ZOOM_BUTTON} onClick={() => climb.current?.zoomBy(ZOOM_STEP)} aria-label={t.globe.zoomIn}>
+              +
+            </button>
+            <button type="button" className={ZOOM_BUTTON} onClick={() => climb.current?.zoomBy(1 / ZOOM_STEP)} aria-label={t.globe.zoomOut}>
+              −
+            </button>
+          </div>
+        )}
+      </div>
+
+      <section
+        inert={flight !== null}
+        className={`${CARD} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.3,0.9,0.3,1)] inert:translate-y-[120%] inert:opacity-0 motion-reduce:transition-none sideways:col-start-2 sideways:row-start-2 sideways:self-end`}
+      >
+        {view === "ask" && (
+          <Ask key={prompt.id} locale={locale} round={round} prompt={prompt} intro={answered === 0} moved={moved} onAnswer={game.answer} />
+        )}
+        {(revealing || flight) && (
+          <Reveal key={prompt.id} locale={locale} round={round} prompt={prompt} band={band} onBand={setBand} onLook={(id) => setLook({ id })} onFly={fly} number={number} />
+        )}
+        {view === "over" && <Over locale={locale} round={round} moved={moved} onAgain={again} number={number} />}
+      </section>
+    </div>
+  );
+}
+
+/** Focuses the title of a card that opens after a flight, where no field takes the focus. */
+function useTitleFocus(moved: boolean) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (moved && document.activeElement === document.body) title.current?.focus({ preventScroll: true });
+  }, [moved]);
+  return title;
+}
+
+function Ask({
+  locale,
+  round,
+  prompt,
+  intro,
+  moved,
+  onAnswer,
+}: {
+  locale: Locale;
+  round: PathRound;
+  prompt: Prompt;
+  intro: boolean;
+  moved: boolean;
+  onAnswer: (countryId: string) => void;
+}) {
+  const t: Content = CONTENT[locale];
+  const title = useTitleFocus(moved);
+  // On a touch screen the keyboard would cover the scene before the player reads the question.
+  const [typing] = useState(() => moved && window.matchMedia("(pointer: fine)").matches);
+  return (
+    <>
+      <h2 ref={title} tabIndex={-1} className={QUESTION}>
+        {questionText(prompt, locale)}
+      </h2>
+      {intro && <p className="mt-2 text-[0.9375rem] text-muted max-split:hidden">{t.path.intro}</p>}
+      <div className="mt-3">
+        <GuessInput
+          locale={locale}
+          t={{ ...t.guess, label: t.path.answer.label, placeholder: t.path.answer.placeholder, submit: t.path.answer.submit }}
+          autoFocus={typing}
+          hint={t.path.blurbShort}
+          onGuess={(country) => {
+            if (isUsed(round, country.id)) return t.path.answer.used(country.name[locale]);
+            onAnswer(country.id);
+            return null;
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
+function Reveal({
+  locale,
+  round,
+  prompt,
+  band,
+  onBand,
+  onLook,
+  onFly,
+  number,
+}: {
+  locale: Locale;
+  round: PathRound;
+  prompt: Prompt;
+  band: Band;
+  onBand: (band: Band) => void;
+  onLook: (countryId: string) => void;
+  onFly: () => void;
+  number: (m: number) => string;
+}) {
+  const t: Content = CONTENT[locale];
+  const last = round.answers[round.answers.length - 1];
+  const country = getCountry(last.countryId);
+  const name = country.name[locale];
+  const gain = altitude(round.answers) - altitude(round.answers.slice(0, -1));
+  const inBand = prompt.answers.filter((a) => a.band === band);
+  const territory = t.path.territories[prompt.id];
+  const next = useRef<HTMLButtonElement>(null);
+  const rest = useRest();
+  const result = useId();
+
+  useEffect(() => {
+    rest.start();
+    next.current?.focus({ preventScroll: true });
+  }, [rest]);
+
+  return (
+    <>
+      <p className={ASKED}>{questionText(prompt, locale)}</p>
+      <h2 id={result} className={`${HEADLINE} mt-0.5 flex items-center gap-2 text-[1.375rem] leading-[1.15] md:text-[1.75rem]`}>
+        <span className={`${SWATCH} size-4`} style={{ background: last.band ? BAND_COLORS[last.band] : WRONG_COLOR }} aria-hidden="true" />
+        <span className="min-w-0">{last.band ? t.path.right(name, t.path.bands[last.band - 1]) : t.path.wrong(name)}</span>
+      </h2>
+      <p className="mt-1 text-[0.9375rem] leading-snug text-muted">
+        {!last.band && `${whyNot(prompt, country, locale)} `}
+        {t.path.valid(prompt.answers.length)}
+        {territory && <span className="max-split:[@media(max-height:38rem)]:sr-only"> {territory}</span>}
+      </p>
+      <div role="group" aria-label={t.path.bandsLabel} className="mt-3 grid grid-cols-5 gap-1.5">
+        {ALL_BANDS.map((b) => {
+          const count = prompt.answers.filter((a) => a.band === b).length;
+          const label = t.path.bands[b - 1];
+          return (
+            <button
+              key={b}
+              type="button"
+              aria-pressed={b === band}
+              aria-label={t.path.band(label, count)}
+              onClick={() => onBand(b)}
+              className="flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl border-[1.5px] border-line-strong bg-panel px-1 py-1 leading-tight font-semibold tabular-nums hover:border-ink aria-pressed:border-ink aria-pressed:bg-verdete-soft"
+            >
+              <span className="flex items-center gap-1.5">
+                <span className={`${SWATCH} size-3.5`} style={{ background: BAND_COLORS[b] }} />
+                {count}
+              </span>
+              <span className="hidden text-[0.75rem] font-normal text-muted min-[35rem]:block">{label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {/* The name of the band, for the phones whose buttons have no room for it. */}
+      <p className="mt-2 text-[0.8125rem] font-semibold text-muted min-[35rem]:hidden">{t.path.bands[band - 1]}</p>
+      <ul key={band} aria-label={t.path.bands[band - 1]} className="mt-1 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin] min-[35rem]:mt-2">
+        {inBand.map(({ id }) => (
+          <li key={id} className="flex-none">
+            <button
+              type="button"
+              onClick={() => onLook(id)}
+              className="min-h-11 cursor-pointer rounded-full border-[1.5px] border-line px-3.5 text-[0.9375rem] font-semibold whitespace-nowrap hover:border-ink"
+            >
+              {getCountry(id).name[locale]}
+            </button>
+          </li>
+        ))}
+        {inBand.length === 0 && <li className="py-2.5 text-[0.9375rem] text-muted">{t.path.noneInBand}</li>}
+      </ul>
+      <button
+        ref={next}
+        type="button"
+        // It takes the focus, so the result is read with it.
+        aria-describedby={result}
+        className={`${BUTTON_PRIMARY} mt-3 w-full`}
+        // Enter held down since the answer would skip the result.
+        onKeyDown={(e) => e.repeat && e.preventDefault()}
+        onClick={(e) => !rest.on(e.timeStamp) && onFly()}
+      >
+        {gain ? t.path.fly(number(gain)) : t.path.goOn}
+      </button>
+    </>
+  );
+}
+
+function Over({ locale, round, moved, onAgain, number }: { locale: Locale; round: PathRound; moved: boolean; onAgain: () => void; number: (m: number) => string }) {
+  const t: Content = CONTENT[locale];
+  const title = useTitleFocus(moved);
+  const height = altitude(round.answers);
+  const peak = highestPeak(height);
+  return (
+    <>
+      <h2 ref={title} tabIndex={-1} className={QUESTION}>
+        {height === SUMMIT_M ? t.path.summit : peak ? t.path.passed(t.path.peaks[peak.id]) : t.path.low}
+      </h2>
+      <p className="mt-1 text-[0.9375rem] text-muted">{height === SUMMIT_M ? t.path.perfect : t.path.missing(number(SUMMIT_M - height))}</p>
+      <ol className="mt-3 divide-y divide-line">
+        {round.answers.map(({ countryId, band }, i) => {
+          const prompt = round.prompts[i];
+          const gain = altitude(round.answers.slice(0, i + 1)) - altitude(round.answers.slice(0, i));
+          const best = band === 5 ? null : rarestAnswer(prompt, round);
+          return (
+            <li key={prompt.id} className="grid grid-cols-[auto_1fr_auto] items-baseline gap-x-2 py-1.5">
+              <span className={`${SWATCH} size-3.5 self-center`} style={{ background: band ? BAND_COLORS[band] : WRONG_COLOR }} aria-hidden="true" />
+              <span className="font-semibold">{t.path.tip(getCountry(countryId).name[locale], band && t.path.bands[band - 1])}</span>
+              <span className="font-semibold tabular-nums">{t.path.metres(number(gain))}</span>
+              <span className="col-span-2 col-start-2 text-[0.8125rem] leading-snug text-muted">
+                {questionText(prompt, locale)}
+                {best && `. ${t.path.couldBe(getCountry(best.id).name[locale])}`}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className={`${BUTTON_PRIMARY} flex-1 whitespace-nowrap`} onClick={onAgain}>
+          {t.path.again}
+        </button>
+        <Link href={ROUTES[locale].lobby} className={`${BUTTON_QUIET} flex-1 no-underline`}>
+          {t.home}
+        </Link>
+      </div>
+    </>
+  );
+}

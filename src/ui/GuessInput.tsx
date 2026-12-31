@@ -4,6 +4,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import type { Content } from "@/content";
 import type { Country, Locale } from "@/engine/types";
 import { search } from "@/lib/game-data";
+import { useRest } from "@/lib/use-rest";
 import { BUTTON_PRIMARY, FIELD } from "./styles";
 
 type Props = {
@@ -17,31 +18,13 @@ type Props = {
   autoFocus?: boolean;
   /** What sits under the field; the suggestions take its place, in one row, on wide screens too. */
   under?: ReactNode;
+  /** A line under the field that gives its place to the suggestions, in one row, and to the errors. */
+  hint?: string;
   /** Below the split breakpoint: actions that take turns with the suggestions under the field, and why the last one failed. */
   phone?: { actions: ReactNode; error: string | null } | null;
   /** The answer was right: the field keeps the focus, so the phone keyboard stays up, and submitting moves on. */
   done?: { answer: string; status: ReactNode; next: string; onNext: () => void } | null;
 };
-
-/** Once the outcome of a guess or an action is on screen, how long the actions ignore taps: the second one of a double tap would land on them. */
-const REST_MS = 400;
-
-function useRest() {
-  const since = useRef(-Infinity);
-  return {
-    start: () => {
-      // A slow phone can take longer than the rest itself to draw the outcome, so the count starts after that.
-      since.current = Infinity;
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          since.current = performance.now();
-        }),
-      );
-    },
-    /** `touched` is when the finger did it: a busy page hears about it later. */
-    on: (touched: number) => touched - since.current < REST_MS,
-  };
-}
 
 /** The suggestions side by side, scrolling sideways when long names do not fit. */
 const ROW = "flex gap-2 overflow-x-auto [scrollbar-width:none]";
@@ -55,10 +38,10 @@ const LIST_OPTION = `${ROW_OPTION} split:rounded-[0.875rem] split:border-0 split
 const PHONE_GAP = "mt-3 max-split:[@media(max-height:22rem)]:mt-1";
 
 /** A combobox that matches names in both languages, accents and nicknames. */
-export function GuessInput({ locale, t, onGuess, onTyping, autoFocus, under, phone, done }: Props) {
+export function GuessInput({ locale, t, onGuess, onTyping, autoFocus, under, hint, phone, done }: Props) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const inRow = under !== undefined;
+  const inRow = under !== undefined || hint !== undefined;
   const [text, setText] = useState("");
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
@@ -142,6 +125,16 @@ export function GuessInput({ locale, t, onGuess, onTyping, autoFocus, under, pho
     </ul>
   );
 
+  const alert = (
+    <p
+      id={`${id}-error`}
+      className={`${hint === undefined ? "mt-1 min-h-[1.5em]" : "empty:hidden"} text-[0.9375rem] font-semibold ${done ? "text-verdete" : "text-error"} ${phone ? "max-split:empty:hidden" : ""}`}
+      role="alert"
+    >
+      {done ? done.status : (error ?? (phone?.error && <span className="split:hidden">{phone.error}</span>))}
+    </p>
+  );
+
   return (
     <form className="relative" onSubmit={onSubmit} autoComplete="off">
       <label htmlFor={`${id}-input`} className="sr-only">
@@ -187,14 +180,14 @@ export function GuessInput({ locale, t, onGuess, onTyping, autoFocus, under, pho
           {done ? done.next : t.submit}
         </button>
       </div>
-      <p
-        id={`${id}-error`}
-        className={`mt-1 min-h-[1.5em] text-[0.9375rem] font-semibold ${done ? "text-verdete" : "text-error"} ${phone ? "max-split:empty:hidden" : ""}`}
-        role="alert"
-      >
-        {done ? done.status : (error ?? (phone?.error && <span className="split:hidden">{phone.error}</span>))}
-      </p>
-      {inRow ? (
+      {hint === undefined && alert}
+      {hint !== undefined ? (
+        <div className="mt-3 grid min-h-12 grid-cols-1 items-center">
+          {list}
+          {alert}
+          {!open && !error && <p className="text-[0.9375rem] leading-snug text-muted">{hint}</p>}
+        </div>
+      ) : inRow ? (
         <div className="mt-1 min-h-12">
           {list}
           {!open && under}

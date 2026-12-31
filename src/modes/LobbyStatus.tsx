@@ -5,11 +5,14 @@ import { browser } from "react-dom";
 import { CONTENT, type PlayableMode } from "@/content";
 import { challengeNumber, DAILY_TIME_ZONE } from "@/engine/daily";
 import { atlasTotals } from "@/engine/atlas";
+import { isPathUnderWay } from "@/engine/path-save";
 import { bestStreak, currentStreak, modeStats } from "@/engine/progress";
+import { PROMPTS_PER_ROUND } from "@/engine/prompts";
 import { latestTitles } from "@/engine/titles";
 import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
 import type { Locale } from "@/engine/types";
 import { countryIds } from "@/lib/game-data";
+import { usePathSave } from "@/lib/path-store";
 import { useProfile } from "@/lib/profile";
 import { standingOf, titleName } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
@@ -72,6 +75,14 @@ export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMod
       <span className={`text-[0.875rem] text-muted ${stats.played ? "" : "max-md:hidden"}`}>{t.stats(stats.won, stats.played)}</span>
     </>
   );
+}
+
+/** The call to action of Off the beaten path, which reflects the climb left halfway. */
+export function PathStatus({ locale }: { locale: Locale }) {
+  use(browser(BROWSER_ONLY));
+  const t = CONTENT[locale].path;
+  const save = usePathSave();
+  return <span className={CARD_CTA}>{save && isPathUnderWay(save) ? t.resume(save.answers.length, PROMPTS_PER_ROUND) : t.start}</span>;
 }
 
 /** The streak. Before the first win, phones leave it out. */
