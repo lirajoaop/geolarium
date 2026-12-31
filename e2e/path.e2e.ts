@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
 import { countryById } from "@/lib/game-data";
+import { onCanvas } from "./canvas";
 
 const t = CONTENT.pt;
 const QUESTIONS = ["border:BRA", "language:por", "region:Oceania", "landlocked", "currency:EUR"];
@@ -84,26 +85,6 @@ test("the scene opens in 3D, shows the result and says where the balloon is", as
   await expect(page.getByText(t.path.metres("1.770"), { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
-
-/** Takes the 3D away, or has it on a machine without a graphics card, with its frames counted as if they came on time. */
-async function onCanvas(page: Page, webgl: "off" | "any") {
-  await page.addInitScript((webgl) => {
-    const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, options?: object) => unknown;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) {
-      if (kind !== "webgl2") return original.call(this, kind, options);
-      return webgl === "off" ? null : original.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false });
-    } as typeof HTMLCanvasElement.prototype.getContext;
-    if (webgl === "off") return;
-    const parameter = WebGL2RenderingContext.prototype.getParameter;
-    WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, name: number) {
-      const value = parameter.call(this, name);
-      return typeof value === "string" ? "a graphics card" : value;
-    };
-    const next = window.requestAnimationFrame.bind(window);
-    let now = performance.now();
-    window.requestAnimationFrame = (draw) => next(() => draw((now += 16)));
-  }, webgl);
-}
 
 test("a result opens on the band of the answer", async ({ page }) => {
   const band = (i: number) => page.getByRole("group", { name: t.path.bandsLabel }).getByRole("button", { name: new RegExp(`^${t.path.bands[i]}:`) });

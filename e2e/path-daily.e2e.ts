@@ -9,6 +9,7 @@ import { buildPrompts } from "@/engine/prompts";
 import { startSync } from "@/engine/sync";
 import { countries, countryById } from "@/lib/game-data";
 import { questionText } from "@/lib/question-text";
+import { onCanvas } from "./canvas";
 
 const t = CONTENT.pt;
 const prompts = buildPrompts(countries, rarity);
@@ -81,6 +82,8 @@ async function goOn(page: Page, answered: number) {
 test.beforeEach(async ({ page }) => {
   await setNow(page, NOON);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // Drawn by the processor, as in WebKit, each opening of the scene would take half a minute. `path.e2e.ts` waits for it.
+  await onCanvas(page, "off");
 });
 
 test("the climb of the day is played once, shared, and waits for tomorrow", async ({ page }) => {
@@ -262,6 +265,7 @@ test("free climbs leave the climb of the day alone", async ({ page }) => {
 
 test("two tabs play the same climb", async ({ page, context }) => {
   const other = await context.newPage();
+  await onCanvas(other, "off");
   await setNow(other, NOON);
   await other.emulateMedia({ reducedMotion: "reduce" });
   for (const tab of [page, other]) {
