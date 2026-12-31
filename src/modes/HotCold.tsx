@@ -180,14 +180,13 @@ export function HotColdBoard({ locale, round, limit, onGuess, sending = NONE, on
 
   // On a phone the keyboard covers half the screen: shrink the globe so it still shows above the field.
   const boardRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboardRoom(boardRef);
   const keyboardUp = keyboard !== null;
   const [hintsRef, hintsHeight] = useHeight();
   // Glide to the globe once, as the keyboard comes up; the globe shrinks in CSS meanwhile.
-  useKeyboardAlign(stageRef, keyboardUp);
-  // The end of the round shows from the top of the stage; one that ended before, or on another device, leaves the page alone.
-  useMomentAlign(stageRef, finished && played ? 1 : 0);
+  useKeyboardAlign(boardRef, keyboardUp);
+  // The end of the round shows from the top of the board; one that ended before, or on another device, leaves the page alone.
+  useMomentAlign(boardRef, finished && played ? 1 : 0);
 
   return (
     <div
@@ -205,7 +204,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, sending = NONE, on
         } as React.CSSProperties
       }
     >
-      <div ref={stageRef} className={`split:sticky split:top-4 ${aside ? ASIDE.stage : ""}`}>
+      <div className={`split:sticky split:top-4 ${aside ? ASIDE.stage : ""}`}>
         <Globe
           fills={fills}
           dots={NO_DOTS}
@@ -226,7 +225,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, sending = NONE, on
         />
         {lastId && (
           <p
-            className={`${GLASS} @container mt-2.5 flex items-center gap-2.5 rounded-full! px-4 py-2 text-[0.9375rem] leading-[1.35] font-semibold whitespace-nowrap text-ink`}
+            className={`${GLASS} @container mt-2.5 flex items-center gap-2.5 rounded-full! px-4 py-2 sideways:mt-1.5 sideways:py-1 text-[0.9375rem] leading-[1.35] font-semibold whitespace-nowrap text-ink`}
             aria-hidden="true"
           >
             <span className="size-4 flex-none rounded-full shadow-[inset_0_0_0_1.5px_var(--guess-edge)]" style={{ background: lastColor }} />
@@ -242,7 +241,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, sending = NONE, on
         )}
         {/* The last guess already names its temperature: with the keyboard up, the globe gets this room. */}
         <div
-          className={`mt-2 flex items-center gap-2 text-[0.8125rem] text-muted ${finished ? "max-split:hidden" : lastId ? "max-split:in-data-keyboard:hidden" : ""}`}
+          className={`mt-2 flex items-center gap-2 text-[0.8125rem] text-muted sideways:mt-1 sideways:leading-4 ${finished ? "max-split:hidden" : lastId ? "max-split:in-data-keyboard:hidden" : ""}`}
           aria-hidden="true"
         >
           <span>{t.hotcold.legendCold}</span>
@@ -379,7 +378,7 @@ function BalloonLabel({ round, id, won, locale }: { round: BoardProps["round"]; 
   return (
     <>
       {/* Beside the field of the smallest phone, the colour alone tells the temperature. */}
-      {d > 0 && <span className="flex-none text-[1.125rem] tracking-[-0.02em] sideways:@max-[17rem]:hidden">{t.hotcold.temperature[temperature(d)]}</span>}
+      {d > 0 && <span className="flex-none text-[1.125rem] tracking-[-0.02em] sideways:leading-none sideways:@max-[17rem]:hidden">{t.hotcold.temperature[temperature(d)]}</span>}
       {/* A long name gives way to the distance and the arrow. */}
       <span className="-mr-1.5 truncate">{name}</span>
       <span className="flex-none font-normal text-muted">

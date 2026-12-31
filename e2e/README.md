@@ -24,13 +24,15 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   a server out of reach, an account changed in another tab, what the daily says about the ranking before the
   first guess and how that notice gives way to the phone keyboard.
 - `daily-phone.e2e.ts` guesses in both daily modes with the phone keyboard up, typing key by key: the page stays still, the
-  suggestions open under the field and the field keeps the focus. On a phone on its side, the picture and the whole field show.
+  suggestions open under the field and the field keeps the focus. On a phone on its side, the picture and the
+  whole field show, the cold to hot scale stays under the globe after a guess, and the picture stays beside the end of the round.
 - `practice.e2e.ts` plays practice on a phone with the keyboard up: every step fits the screen, the field keeps the focus and
   the unlock notice waits for the end.
 - `path.e2e.ts` plays Off the beaten path from the first question to the end, with a reload on the way, and checks its three screens on
   phones. Without a graphics card the game draws no 3D, so most tests see the drawn globe; one has the scene open anyway, in Chrome.
 - `free-play.e2e.ts` plays free rounds on phones: the field is on the first screen, the unlock notice covers nothing and does
   not come back once seen, and the next country starts at the stage. Another account signing in starts it over.
+  On a phone on its side, the stage stays beside the field and the end of the round.
   Once over, a long list of guesses folds to three. In overtime, the hints read in full above the field, the hint and giving up stay above the phone keyboard, and a double tap never costs more than one move.
 - `theme.e2e.ts` checks that the browser's bar takes the colour of the theme chosen in the game, else the system's.
 - Each signed-in test creates a player (`player.ts`) and erases it at the end.

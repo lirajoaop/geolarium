@@ -106,22 +106,22 @@ function glideToTop(element: HTMLElement) {
 }
 
 /**
- * On a phone, glides the page so `stage` sits at the top of the screen while the keyboard is up.
- * The stage is expected to shrink in CSS meanwhile (a width transition).
+ * On a phone, glides the page so `element` sits at the top of the screen while the keyboard is up.
+ * The stage in it is expected to shrink in CSS meanwhile (a width transition).
  */
-export function useKeyboardAlign(stage: RefObject<HTMLElement | null>, keyboardUp: boolean) {
+export function useKeyboardAlign(element: RefObject<HTMLElement | null>, keyboardUp: boolean) {
   useEffect(() => {
-    if (keyboardUp && stage.current && !window.matchMedia(SIDE_BY_SIDE).matches) return glideToTop(stage.current);
-  }, [stage, keyboardUp]);
+    if (keyboardUp && element.current && !window.matchMedia(SIDE_BY_SIDE).matches) return glideToTop(element.current);
+  }, [element, keyboardUp]);
 }
 
-/** On a phone, brings `stage` back to the top at each new `moment` of the game; 0 is the arrival, left alone. */
-export function useMomentAlign(stage: RefObject<HTMLElement | null>, moment: number) {
+/** On a phone, brings `element` back to the top at each new `moment` of the game; 0 is the arrival, left alone. */
+export function useMomentAlign(element: RefObject<HTMLElement | null>, moment: number) {
   /** Next.js runs effects again when it shows a page it kept: the moment is not new then. */
   const seen = useRef(0);
   useEffect(() => {
     if (moment === seen.current) return;
     seen.current = moment;
-    if (moment > 0 && stage.current && !window.matchMedia(SIDE_BY_SIDE).matches) return glideToTop(stage.current);
-  }, [stage, moment]);
+    if (moment > 0 && element.current && !window.matchMedia(SIDE_BY_SIDE).matches) return glideToTop(element.current);
+  }, [element, moment]);
 }

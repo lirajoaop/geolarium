@@ -49,13 +49,14 @@ export const HEADER_ACTION =
   "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-2 font-semibold min-[24rem]:px-3 text-ink hover:bg-paper-deep";
 
 /**
- * On a phone on its side, a board with `aside` stands its stage beside the field, as on a computer. A page that
+ * On a phone on its side, a board with `aside`, or the daily Flag once over, stands its stage beside the field, as on a computer. A page that
  * puts something over the field sets --over-field to its height; both go away while the keyboard is up.
+ * The stage stays in view as the column beside it scrolls, as far from the top as the page glides it (KEYBOARD_MARGIN).
  */
 export const ASIDE = {
   board: "sideways:grid-cols-[minmax(0,1fr)_minmax(18.75rem,1.1fr)] sideways:items-start",
-  /** Nothing of the field stands under the stage, so it takes the height left: under it go only its own lines. */
-  stage: "sideways:[--globe-cap:max(100dvh-11.5rem,6.5rem)] sideways:[--below-globe:3.25rem] sideways:[--below-flag:4.75rem] sideways:[--hints:0px]",
+  /** Nothing of the field stands under the stage, so it takes the height left: under it go only its own lines. From `md` on the header is taller. */
+  stage: "sideways:sticky sideways:top-2 sideways:[--globe-cap:max(100dvh-11.5rem,6.5rem)] sideways:md:[--globe-cap:max(100dvh-12.25rem,6.5rem)] sideways:[--below-globe:3.25rem] sideways:[--below-flag:4.75rem] sideways:[--hints:0px]",
   field: "sideways:mt-(--over-field,0px) sideways:in-data-keyboard:mt-0",
   /** What the page puts over the field, inside a `group/aside` around it and the board. */
   above:
