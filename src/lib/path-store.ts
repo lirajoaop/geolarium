@@ -33,6 +33,11 @@ export function usePathSave(): PathSave | null {
 
 export const updatePathDays = (change: (days: PathDays) => PathDays) => daily.update((days) => change(claimPathDays(days, readProgress().sync?.owner)));
 
+/** The daily climbs as they are now, for code outside React. */
+export const readPathDays = (): PathDays => claimPathDays(daily.read(), readProgress().sync?.owner);
+
+export const subscribePathDays = daily.subscribe;
+
 /** The daily climbs of whoever plays here now, or null while rendering on the server. */
 export function usePathDays(): PathDays | null {
   const days = useSyncExternalStore(daily.subscribe, daily.read, () => null);

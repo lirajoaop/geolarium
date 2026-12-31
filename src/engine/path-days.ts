@@ -6,7 +6,13 @@ import { altitude, answerPrompt, BANDS, PROMPTS_PER_ROUND, type Band, type PathA
  * how rare each answer was, so a change in the data never rewrites a past day,
  * and its height is known without the data.
  */
-export type PathDay = SavedPath & { bands: PathAnswer["band"][] };
+export type PathDay = SavedPath & {
+  bands: PathAnswer["band"][];
+  /** Some answer was given signed out: the climb does not count in the ranking of the groups. */
+  signedOut?: true;
+  /** The history of the account has it (see `path-sync.ts`). */
+  synced?: true;
+};
 
 /** Every daily climb begun on this device, by day index. An untouched day has none. */
 export type PathDays = {
@@ -14,35 +20,52 @@ export type PathDays = {
   days: Record<string, PathDay>;
   /** The account they belong to; absent while no account has signed in on this device. */
   owner?: string;
+  /** Climbs in the history of the account that this version of the game can't read. */
+  skipped?: number;
 };
 
 export const NO_DAYS: PathDays = { version: 1, days: {} };
 
 const isBand = (v: unknown): v is PathAnswer["band"] => v === null || (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= BANDS);
 
-function parsePathDay(raw: unknown): PathDay | null {
+export function parsePathDay(raw: unknown): PathDay | null {
   const path = parseSavedPath(raw);
   if (!path) return null;
-  const { bands } = raw as Record<string, unknown>;
-  return Array.isArray(bands) && bands.length === path.answers.length && bands.every(isBand) ? { ...path, bands } : null;
+  const { bands, signedOut, synced } = raw as Record<string, unknown>;
+  if (!Array.isArray(bands) || bands.length !== path.answers.length || !bands.every(isBand)) return null;
+  return { ...path, bands, ...(signedOut === true && { signedOut }), ...(synced === true && { synced }) };
 }
 
 /** Reads the days back, leaving out the malformed ones. */
 export function parsePathDays(raw: unknown): PathDays {
   if (typeof raw !== "object" || raw === null) return NO_DAYS;
-  const { version, days, owner } = raw as Record<string, unknown>;
+  const { version, days, owner, skipped } = raw as Record<string, unknown>;
   if (version !== NO_DAYS.version || typeof days !== "object" || days === null || (owner !== undefined && typeof owner !== "string")) return NO_DAYS;
   const read = Object.entries(days).flatMap(([day, value]) => {
     const parsed = /^\d+$/.test(day) ? parsePathDay(value) : null;
     return parsed ? [[day, parsed] as const] : [];
   });
-  return { version: 1, days: Object.fromEntries(read), ...(owner !== undefined && { owner }) };
+  return {
+    version: 1,
+    days: Object.fromEntries(read),
+    ...(owner !== undefined && { owner }),
+    ...(Number.isInteger(skipped) && skipped !== 0 && { skipped: skipped as number }),
+  };
 }
 
-/** The days as `owner` plays on. Those from before any sign-in join the account; those of another account are dropped. */
+/**
+ * The days as `owner` plays on. Those from before any sign-in join the
+ * account; those of another account are dropped, and come back from its
+ * history when it signs in again.
+ */
 export function claimPathDays(saved: PathDays, owner: string | undefined): PathDays {
   if (!owner || saved.owner === owner) return saved;
   return { ...(saved.owner ? NO_DAYS : saved), owner };
+}
+
+/** The days of an erased account, free for the next one to adopt whole: there is no history of them any more. */
+export function releasePathDays({ days }: PathDays): PathDays {
+  return { version: 1, days: Object.fromEntries(Object.entries(days).map(([key, day]) => [key, { ...day, synced: undefined }])) };
 }
 
 /** Whether the five questions of the day were answered. */
@@ -72,7 +95,7 @@ export function restorePathDay(day: PathDay, prompts: ReadonlyMap<string, Prompt
  * Nothing changes when the save has moved on without that screen (another
  * tab), or while the last answer is still to be flown.
  */
-export function answerPathDay(saved: PathDays, day: number, round: PathRound, countryId: string): PathDays {
+export function answerPathDay(saved: PathDays, day: number, round: PathRound, countryId: string, signedOut = false): PathDays {
   const now = saved.days[day];
   if ((now?.answers.length ?? 0) !== round.answers.length || (now && now.flown < now.answers.length)) return saved;
   const next = answerPrompt(round, countryId);
@@ -82,6 +105,7 @@ export function answerPathDay(saved: PathDays, day: number, round: PathRound, co
     answers: next.answers.map((a) => a.countryId),
     bands: next.answers.map((a) => a.band),
     flown: round.answers.length,
+    ...((signedOut || now?.signedOut) && { signedOut: true }),
   });
 }
 
@@ -92,7 +116,7 @@ export function flyPathDay(saved: PathDays, day: number): PathDays {
   return next === now ? saved : withDay(saved, day, next);
 }
 
-const withDay = (saved: PathDays, day: number, value: PathDay): PathDays => ({ ...saved, days: { ...saved.days, [day]: value } });
+export const withDay = (saved: PathDays, day: number, value: PathDay): PathDays => ({ ...saved, days: { ...saved.days, [day]: value } });
 
 /** Leaves a day out, to begin it again. */
 export function withoutPathDay(saved: PathDays, day: number): PathDays {

@@ -13,6 +13,8 @@ import {
   type Profile,
   type ProfileRemote,
 } from "@/engine/profile";
+import { releasePathDays } from "@/engine/path-days";
+import { hasEveryClimb, markSynced, mergeClimbs, pendingClimbs, type PulledClimbs, type RemoteClimb } from "@/engine/path-sync";
 import {
   applySync,
   forgetAccount,
@@ -24,9 +26,12 @@ import {
   startSync,
   syncOnce,
   type Pulled,
+  ROUND_BATCH,
   type Remote,
+  type SyncResult,
 } from "@/engine/sync";
 import { claimDestination, forgetDestination } from "./after-sign-in";
+import { readPathDays, subscribePathDays, updatePathDays } from "./path-store";
 import { readProfile, subscribeProfile, updateProfile } from "./profile";
 import { readProgress, reloadProgress, subscribeProgress, updateProgress } from "./store";
 
@@ -208,6 +213,8 @@ function disconnect(session: string | null = null) {
     .catch(() => {});
 }
 
+type ClimbRemote = { pushClimbs(climbs: RemoteClimb[]): Promise<void> };
+
 /**
  * The server copy of the signed-in player, through the `push_progress`,
  * `push_profile` and `pull_progress` functions and row-level security. The
@@ -215,7 +222,7 @@ function disconnect(session: string | null = null) {
  * makes sure it is still `owner`'s. `onAnswer` hears of each request the
  * server took.
  */
-function remoteFor(supabase: SupabaseClient, owner: string, onAnswer: () => void): Remote & ProfileRemote {
+function remoteFor(supabase: SupabaseClient, owner: string, onAnswer: () => void): Remote & ClimbRemote & ProfileRemote {
   async function send(name: string, args: Record<string, unknown>): Promise<unknown> {
     if (storedUser()?.id !== owner) throw new Error("the account changed");
     const { data, error } = await supabase.rpc(name, args);
@@ -227,6 +234,9 @@ function remoteFor(supabase: SupabaseClient, owner: string, onAnswer: () => void
   return {
     async push(events, rounds) {
       await send("push_progress", { events, rounds });
+    },
+    async pushClimbs(climbs) {
+      await send("push_progress", { events: [], rounds: climbs.map((climb) => ({ mode: "path", ...climb })) });
     },
     // Names the profile's own account: the database refuses it under the session of another.
     pushProfile: ({ owner, profile, onlyIfNone }) =>
@@ -327,12 +337,12 @@ async function syncStep() {
     let result = await syncOnce(readProgress(), remote);
     if (!result || !current()) return;
     let { refused } = result;
-    updateProgress((p) => applySync(p, result!));
-    if (!isComplete(readProgress(), result)) {
+    if (!bringIn(result)) {
       result = await readAll(id, remote);
       if (!current()) return;
-      updateProgress((p) => applySync(p, result!));
+      bringIn(result);
     }
+    refused = (await pushClimbs(remote, id, result.pulled.climbs)) ?? refused;
     refused = (await syncProfile(remote, asked, result.pulled.profile)) ?? refused;
     if (refused) throw refused;
     report({ failed: false, lastSync: Date.now() });
@@ -347,6 +357,38 @@ async function syncStep() {
     retryMs = Math.min(retryMs * 2, LONGEST_RETRY_MS);
   } finally {
     clearTimeout(patience);
+  }
+}
+
+/** Saves what a sync read. False when it skipped rows, and the whole copy must be read. */
+function bringIn(result: SyncResult): boolean {
+  const { climbs } = result.pulled;
+  const before = readPathDays();
+  if (climbs) updatePathDays((days) => mergeClimbs(days, climbs, result.since === null));
+  const days = readPathDays();
+  updateProgress((p) => applySync(p, result, days !== before));
+  return isComplete(readProgress(), result) && (!climbs || hasEveryClimb(days, climbs.total));
+}
+
+/**
+ * Sends the finished climbs the account's history lacks, apart from the rest
+ * of the progress, and only climbs of account `id`. `history` is what the sync
+ * just read of them, absent on a server that would refuse them. A refusal is
+ * returned, not thrown.
+ */
+async function pushClimbs(remote: ClimbRemote, id: string, history: PulledClimbs | undefined): Promise<PushRefused | undefined> {
+  const days = readPathDays();
+  if (!history || days.owner !== id) return;
+  const pending = pendingClimbs(days);
+  try {
+    for (let i = 0; i < pending.length; i += ROUND_BATCH) {
+      const batch = pending.slice(i, i + ROUND_BATCH);
+      await remote.pushClimbs(batch);
+      updatePathDays((now) => (now.owner === id ? markSynced(now, batch) : now));
+    }
+  } catch (error) {
+    if (error instanceof PushRefused) return error;
+    throw error;
   }
 }
 
@@ -379,6 +421,11 @@ function onProgressChange() {
   syncIn(DEBOUNCE_MS);
 }
 
+/** The same for the daily climbs. */
+function onClimbsChange() {
+  if (pendingClimbs(readPathDays()).length) syncIn(DEBOUNCE_MS);
+}
+
 /** The same for the profile. */
 function onProfileChange() {
   const profile = readProfile();
@@ -408,7 +455,7 @@ let stopWatching: (() => void) | null = null;
 
 function watch() {
   if (stopWatching) return;
-  const unsubscribe = [subscribeProgress(onProgressChange), subscribeProfile(onProfileChange)];
+  const unsubscribe = [subscribeProgress(onProgressChange), subscribePathDays(onClimbsChange), subscribeProfile(onProfileChange)];
   window.addEventListener("online", onWake);
   window.addEventListener("offline", onOffline);
   window.addEventListener("focus", onWake);
@@ -428,6 +475,8 @@ function watch() {
 function begin({ id, email }: User) {
   claimDestination(id);
   updateProgress((p) => retrySkipped(startSync(p, id)));
+  // With none counted as skipped, the next sync reads the whole history again and may understand them.
+  updatePathDays((days) => (days.skipped ? { ...days, skipped: undefined } : days));
   updateProfile((p) => startProfileSync(p, id));
   abandonSync();
   owner = id;
@@ -662,6 +711,7 @@ async function keepErasedAccount(supabase: SupabaseClient, next: string) {
 /** Keeps here, for the next account to adopt, what was synced with an account that no longer exists. */
 function forgetErased(id: string) {
   updateProgress((p) => (p.sync?.owner === id ? forgetAccount(p) : p));
+  updatePathDays((days) => (days.owner === id ? releasePathDays(days) : days));
   updateProfile((p) => (p.sync?.owner === id ? forgetProfileAccount(p) : p));
 }
 
