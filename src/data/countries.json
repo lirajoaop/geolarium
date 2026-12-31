@@ -1008,12 +1008,12 @@
     ],
     "currencies": [
       {
-        "code": "BGN",
+        "code": "EUR",
         "name": {
-          "pt": "Lev búlgaro",
-          "en": "Bulgarian Lev"
+          "pt": "Euro",
+          "en": "Euro"
         },
-        "symbol": "лв"
+        "symbol": "€"
       }
     ],
     "onMap": true
@@ -2623,14 +2623,6 @@
       }
     ],
     "currencies": [
-      {
-        "code": "CUC",
-        "name": {
-          "pt": "Peso cubano conversível",
-          "en": "Cuban Convertible Peso"
-        },
-        "symbol": "$"
-      },
       {
         "code": "CUP",
         "name": {
@@ -9477,10 +9469,10 @@
     ],
     "currencies": [
       {
-        "code": "SLL",
+        "code": "SLE",
         "name": {
-          "pt": "Leone de Serra Leoa (1964—2022)",
-          "en": "Sierra Leonean Leone (1964—2022)"
+          "pt": "Leone de Serra Leoa",
+          "en": "Sierra Leonean Leone"
         },
         "symbol": "Le"
       }
@@ -12234,12 +12226,12 @@
         "symbol": "Rs"
       },
       {
-        "code": "ZWB",
+        "code": "ZWG",
         "name": {
-          "pt": "Bônus do Zimbábue",
-          "en": "Zimbabwean Bonds"
+          "pt": "Ouro zimbabueano",
+          "en": "Zimbabwean Gold"
         },
-        "symbol": "$"
+        "symbol": "ZiG"
       }
     ],
     "onMap": true

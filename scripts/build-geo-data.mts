@@ -63,6 +63,13 @@ const GERMAN_VARIETIES: Record<string, string> = { AUT: "bar", CHE: "gsw" };
 const CURRENCIES: Record<string, RawCountry["currencies"]> = {
   FSM: { USD: { name: "United States dollar", symbol: "$" } },
 };
+/** Money out of use that the dataset still lists, and what is used in its place. */
+const REPLACED_CURRENCIES: Record<string, { code: string; name: string; symbol: string }> = {
+  BGN: { code: "EUR", name: "Euro", symbol: "€" },
+  CUC: { code: "CUP", name: "Cuban peso", symbol: "$" },
+  SLL: { code: "SLE", name: "Sierra Leonean leone", symbol: "Le" },
+  ZWB: { code: "ZWG", name: "Zimbabwe gold", symbol: "ZiG" },
+};
 /**
  * PT-BR names where the dataset has the Portugal spelling (acute accent where
  * Brazil uses a circumflex, Irão for Irã), a typo or a name Brazil does not use
@@ -129,7 +136,12 @@ for (const g of topology.objects.countries.geometries) {
 for (const c of rawCountries) {
   if (c.cca3 === "UNK") c.ccn3 = KOSOVO_NUMERIC;
   c.subregion = SUBREGIONS[c.cca3] ?? c.subregion;
-  c.currencies = CURRENCIES[c.cca3] ?? c.currencies;
+  c.currencies = Object.fromEntries(
+    Object.entries(CURRENCIES[c.cca3] ?? c.currencies).map(([code, currency]) => {
+      const { code: current, ...rest } = REPLACED_CURRENCIES[code] ?? { code, ...currency };
+      return [current, rest];
+    }),
+  );
   const variety = GERMAN_VARIETIES[c.cca3];
   if (variety) {
     c.languages = Object.fromEntries(Object.entries(c.languages).map(([code, name]) => (code === variety ? ["deu", "German"] : [code, name])));
@@ -193,10 +205,11 @@ const n = playable.length;
 const adjacent = new Set<string>();
 const pairKey = (i: number, j: number) => (i < j ? `${i}:${j}` : `${j}:${i}`);
 const indexById = new Map(playable.map((c, i) => [c.cca3, i]));
+const isPair = (a: string, b: string) => ([x, y]: [string, string]) => (x === a && y === b) || (x === b && y === a);
 playable.forEach((c, i) =>
   c.borders.forEach((b) => {
     const j = indexById.get(b);
-    if (j !== undefined) adjacent.add(pairKey(i, j));
+    if (j !== undefined && !NOT_BORDERS.some(isPair(c.cca3, b))) adjacent.add(pairKey(i, j));
   }),
 );
 const mapNeighbors = neighbors(geometries as never) as number[][];
@@ -268,7 +281,6 @@ function factName(type: "language" | "currency", code: string, manual: typeof LA
 }
 const unknownCapitals = Object.keys(PT_CAPITALS).filter((id) => !playableIds.has(id));
 if (unknownCapitals.length) throw new Error(`PT_CAPITALS has unknown countries: ${unknownCapitals.join(", ")}`);
-const isPair = (a: string, b: string) => ([x, y]: [string, string]) => (x === a && y === b) || (x === b && y === a);
 function bordersOf(country: RawCountry): string[] {
   const extra = playable.map((c) => c.cca3).filter((id) => EXTRA_BORDERS.some(isPair(country.cca3, id)));
   return [...new Set([...country.borders, ...extra])].filter(

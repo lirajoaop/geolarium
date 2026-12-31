@@ -24,6 +24,17 @@ describe("generated language and currency names", () => {
     expect(paraguay.currencies[0].name.pt).toBe("Guarani paraguaio");
   });
 
+  it("names the money in use today, with no years after it", () => {
+    const names = (id: string) => byId(id).currencies.map((c) => c.name.pt);
+    expect(names("SLE")).toEqual(["Leone de Serra Leoa"]);
+    expect(names("BGR")).toEqual(["Euro"]);
+    expect(names("CUB")).toEqual(["Peso cubano"]);
+    expect(names("ZWE")).toContain("Ouro zimbabueano");
+    expect(names("ZWE")).not.toContain("Bônus do Zimbábue");
+    const dated = all.filter((c) => c.currencies.some((currency) => /\d{4}/.test(currency.name.pt + currency.name.en)));
+    expect(dated.map((c) => c.id)).toEqual([]);
+  });
+
   it("uses the hand-written names where Intl has none", () => {
     expect(byId("LUX").languages.find((l) => l.code === "ltz")?.name.pt).toBe("luxemburguês");
     expect(byId("ZAF").languages.find((l) => l.code === "nbl")?.name.en).toBe("South Ndebele");

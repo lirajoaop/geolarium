@@ -25,6 +25,11 @@ describe("distance matrix", () => {
     expect(km("BRA", "PRT")).toBeGreaterThan(3000);
   });
 
+  it("keeps the sea between countries the dataset wrongly joins by land", () => {
+    expect(km("IND", "LKA")).toBeGreaterThan(20);
+    expect(km("IND", "LKA")).toBeLessThan(100);
+  });
+
   it("includes countries drawn as dots", () => {
     expect(km("TUV", "FJI")).toBeGreaterThan(0);
   });
