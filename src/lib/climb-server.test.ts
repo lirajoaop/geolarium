@@ -540,6 +540,15 @@ describe("the player", () => {
     expect(server.climbs).toEqual({ ana: { answers: ["DEU"], unranked: false }, bia: { answers: ["ARG"], unranked: false } });
   });
 
+  it("who comes next takes on what was played signed out, out of the ranking", async () => {
+    store.updatePathDays((days) => ({ ...days, owner: "ana" }));
+    signIn(null);
+    for (const id of ALL) give(id, { signedOut: true });
+    signIn("bia");
+    await pass();
+    expect(server.climbs).toEqual({ bia: { answers: ALL, unranked: true } });
+  });
+
   it("with two tabs open has each answer counted once", async () => {
     visit();
     await pass();

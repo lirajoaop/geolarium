@@ -103,6 +103,13 @@ describe("a day read back", () => {
     expect(claimPathDays(mine, "bia")).toEqual({ ...NO_DAYS, owner: "bia" });
   });
 
+  it("goes to the next account if played signed out and in no history", () => {
+    const [day] = Object.values(play(NO_DAYS, 3, BEST).days);
+    const signedOut = { ...day, signedOut: true as const };
+    const mine: PathDays = { version: 1, days: { 3: day, 4: { ...signedOut, synced: true }, 5: { ...signedOut, closed: true }, 6: signedOut }, owner: "ana", skipped: 1 };
+    expect(claimPathDays(mine, "bia")).toEqual({ version: 1, days: { 5: signedOut, 6: signedOut }, owner: "bia" });
+  });
+
   it("goes on closed to the daily server once it is", () => {
     const begun = flyPathDay(answerPathDay(NO_DAYS, 7, fresh, "15"), 7);
     const closed = closePathDay(begun, 7);

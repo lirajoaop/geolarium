@@ -1308,6 +1308,19 @@ describe("the daily climbs", () => {
     expect(server.climbs!.bob).toHaveLength(1);
   });
 
+  it("played signed out and in no history join the account that signs in next", async () => {
+    const app = await open(signedInAs("ana"));
+    app.climb(7);
+    await settle();
+    await app.signOut();
+    app.climb(8, 5, { signedOut: true });
+    app.climb(9, 2, { signedOut: true });
+    await app.verifyCode("bob@example.com", "123456");
+    await settle();
+    expect(app.climbs()).toEqual([8, 9]);
+    expect(server.climbs).toEqual({ ana: [{ day: 7, round: climb() }], bob: [{ day: 8, round: climb() }] });
+  });
+
   it("are left to the daily server while it takes their day", async () => {
     vi.stubEnv("NEXT_PUBLIC_DAILY_API_URL", "http://daily.test");
     vi.setSystemTime(new Date("2026-03-02T15:00:00Z"));
