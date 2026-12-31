@@ -1,9 +1,9 @@
 import { CONTENT } from "@/content";
-import { OffPathPage } from "@/modes/OffPathPage";
+import { PathPage } from "@/modes/PathPage";
 import { localeMetadata } from "@/ui/RootDocument";
 
 export const metadata = localeMetadata("pt", CONTENT.pt.path.name, "path");
 
 export default function Page() {
-  return <OffPathPage locale="pt" />;
+  return <PathPage locale="pt" />;
 }

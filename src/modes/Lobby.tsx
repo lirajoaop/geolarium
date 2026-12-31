@@ -37,7 +37,7 @@ function ModeArt({ mode }: { mode: PlayableMode }) {
   );
 }
 
-/** The balloon beside the summit, for Off the beaten path. */
+/** The balloon beside the summit, for The Climb. */
 function PathArt() {
   return (
     <svg viewBox="0 0 60 60" className={`${MODE_ART} md:w-24`} aria-hidden="true">

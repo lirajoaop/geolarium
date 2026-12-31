@@ -1,7 +1,7 @@
 import { answerPrompt, newPathRound, PROMPTS_PER_ROUND, RECENT_PROMPTS, withRecent, type PathRound, type Prompt } from "./prompts";
 
 /**
- * A round of Off the beaten path as the browser keeps it: ids only. The right
+ * A round of The Climb as the browser keeps it: ids only. The right
  * answers and the bands come from the data each time, so a new rarity table
  * never leaves a saved round with the old heights.
  */

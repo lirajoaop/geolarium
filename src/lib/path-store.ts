@@ -4,7 +4,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { claimPathSave, parsePathSave, type PathSave } from "@/engine/path-save";
 import { useProgress } from "./store";
 
-/** The round of Off the beaten path, kept in this browser. It knows no country, so the lobby can read it without the game's data. */
+/** The round of The Climb, kept in this browser. It knows no country, so the lobby can read it without the game's data. */
 const KEY = "geolarium:path";
 const listeners = new Set<() => void>();
 let cache: PathSave | null = null;

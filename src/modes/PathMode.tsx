@@ -31,7 +31,7 @@ const ZOOM_STEP = 1.6;
 /** How long the news of a flight stays after it. */
 const NEWS_MS = 2600;
 
-export default function OffPath({ locale }: { locale: Locale }) {
+export default function PathMode({ locale }: { locale: Locale }) {
   use(browser("The round is saved in this browser."));
   const game = usePathRound();
   return game ? <Game locale={locale} game={game} /> : null;
@@ -141,8 +141,8 @@ function Game({ locale, game }: { locale: Locale; game: PathGame }) {
       )}
 
       {/* Above the keyboard only the question stays, and the balloon over it. */}
-      <div className="flex items-stretch justify-between gap-2 in-data-keyboard:hidden">
-        <div className={`${PANEL} relative flex min-w-0 items-center gap-2 px-4 py-2 max-[22rem]:px-3`}>
+      <div className="relative flex items-stretch justify-between gap-2 in-data-keyboard:hidden">
+        <div className={`${PANEL} flex min-w-0 items-center gap-2 px-4 py-2 max-[22rem]:px-3`}>
           <div className="min-w-0">
             <h1 className="text-[1rem] leading-tight font-semibold md:text-[1.25rem]">{t.path.name}</h1>
             <p className="text-[0.875rem] text-muted">{view === "over" ? t.path.over : t.path.progress(asked + 1, PROMPTS_PER_ROUND)}</p>
