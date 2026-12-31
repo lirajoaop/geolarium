@@ -4,7 +4,9 @@ import rarity from "@/data/rarity.json";
 import { challengeNumber, dateKey, dayIndex } from "@/engine/daily";
 import { dailyPrompts } from "@/engine/path-daily";
 import type { PathDay } from "@/engine/path-days";
+import { emptyProgress, serializeProgress } from "@/engine/progress";
 import { buildPrompts } from "@/engine/prompts";
+import { startSync } from "@/engine/sync";
 import { countries, countryById } from "@/lib/game-data";
 import { questionText } from "@/lib/question-text";
 
@@ -158,6 +160,24 @@ test("a climb begun before midnight ends after it, and counts for its own day", 
   await page.getByRole("button", { name: t.path.toToday }).click();
   await expect(title(page)).toHaveText(titleOf(DAY + 2));
   await expect(progress(page, 1)).toBeVisible();
+  // The focus goes on to the new question, not back to the top of the page.
+  await expect(page.locator("main :focus")).toBeVisible();
+});
+
+test("climbs from before any sign-in stay with the first account", async ({ page }) => {
+  await store(page, { [DAY]: played(DAY, [5, 5, 5, 5, 5]) });
+  const signedInAs = async (owner: string) => {
+    await page.evaluate((save) => localStorage.setItem("geolarium:progress", save), JSON.stringify(serializeProgress(startSync(emptyProgress(), owner))));
+    await page.reload();
+  };
+  const height = page.getByRole("main").getByText(t.path.metres("8.849"));
+  await page.goto(ROUTES.pt.lobby);
+  await expect(height).toBeVisible();
+  await signedInAs("ana");
+  await expect(height).toBeVisible();
+  await signedInAs("bia");
+  await expect(page.getByRole("main").getByText(t.path.start)).toBeVisible();
+  await expect(height).toBeHidden();
 });
 
 test("free climbs leave the climb of the day alone", async ({ page }) => {

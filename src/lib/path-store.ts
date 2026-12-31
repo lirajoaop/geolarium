@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { claimPathDays, parsePathDays, type PathDays } from "@/engine/path-days";
 import { claimPathSave, parsePathSave, type PathSave } from "@/engine/path-save";
 import { localSave } from "./local-save";
@@ -11,7 +11,16 @@ const free = localSave<PathSave | null>("geolarium:path", parsePathSave);
 const daily = localSave<PathDays>("geolarium:climb-daily", parsePathDays);
 
 /** The account of whoever plays here. The progress remembers it after a sign-out, so the same player coming back goes on. */
-const useOwner = () => useProgress()?.sync?.owner;
+function useOwner(): string | undefined {
+  const owner = useProgress()?.sync?.owner;
+  useEffect(() => {
+    if (!owner) return;
+    // What was played before any sign-in is the first account's for good, not the next one's too.
+    free.update((save) => (save?.owner ? save : claimPathSave(save, owner)));
+    daily.update((days) => (days.owner ? days : claimPathDays(days, owner)));
+  }, [owner]);
+  return owner;
+}
 
 export const writePathSave = (save: PathSave) => free.update(() => save);
 
