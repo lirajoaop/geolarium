@@ -28,8 +28,6 @@ const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:tex
 /** The question already answered, over its result. */
 const ASKED = "text-[0.875rem] leading-snug text-muted max-split:[@media(max-height:38rem)]:sr-only";
 const ZOOM_STEP = 1.6;
-/** With less than this left above the keyboard, in CSS pixels, only the question stays. */
-const TIGHT_PX = 420;
 /** How long the news of a flight stays after it. */
 const NEWS_MS = 2600;
 
@@ -139,7 +137,8 @@ function Game({ locale, game }: { locale: Locale; game: PathGame }) {
         />
       )}
 
-      <div className={keyboard && keyboard.visible < TIGHT_PX ? "hidden" : "flex items-stretch justify-between gap-2"}>
+      {/* Above the keyboard only the question stays, and the balloon over it. */}
+      <div className="flex items-stretch justify-between gap-2 in-data-keyboard:hidden">
         <div className={`${PANEL} relative flex min-w-0 items-center gap-2 px-4 py-2 max-[22rem]:px-3`}>
           <div className="min-w-0">
             <h1 className="text-[1rem] leading-tight font-semibold md:text-[1.25rem]">{t.path.name}</h1>
@@ -188,7 +187,7 @@ function Game({ locale, game }: { locale: Locale; game: PathGame }) {
         className={`${CARD} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.3,0.9,0.3,1)] inert:translate-y-[120%] inert:opacity-0 motion-reduce:transition-none sideways:col-start-2 sideways:row-start-2 sideways:self-end`}
       >
         {view === "ask" && (
-          <Ask key={prompt.id} locale={locale} round={round} prompt={prompt} intro={answered === 0} moved={moved} onAnswer={game.answer} />
+          <Ask key={prompt.id} locale={locale} round={round} prompt={prompt} intro={answered === 0} hint={keyboard ? t.path.progress(asked + 1, PROMPTS_PER_ROUND) : t.path.blurbShort} moved={moved} onAnswer={game.answer} />
         )}
         {(revealing || flight) && (
           <Reveal key={prompt.id} locale={locale} round={round} prompt={prompt} band={band} onBand={setBand} onLook={(id) => setLook({ id })} onFly={fly} number={number} />
@@ -213,6 +212,7 @@ function Ask({
   round,
   prompt,
   intro,
+  hint,
   moved,
   onAnswer,
 }: {
@@ -220,6 +220,8 @@ function Ask({
   round: PathRound;
   prompt: Prompt;
   intro: boolean;
+  /** The line under the field, until there are suggestions. */
+  hint: string;
   moved: boolean;
   onAnswer: (countryId: string) => void;
 }) {
@@ -238,7 +240,7 @@ function Ask({
           locale={locale}
           t={{ ...t.guess, label: t.path.answer.label, placeholder: t.path.answer.placeholder, submit: t.path.answer.submit }}
           autoFocus={typing}
-          hint={t.path.blurbShort}
+          hint={hint}
           onGuess={(country) => {
             if (isUsed(round, country.id)) return t.path.answer.used(country.name[locale]);
             onAnswer(country.id);

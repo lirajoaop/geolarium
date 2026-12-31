@@ -32,12 +32,13 @@ export function Shell({
   const phoneMenu = hasPhoneMenu(page);
   // A scene fills these screens: the credits stay on the other pages.
   const footer = page !== "signin" && page !== "path";
-  // The climb goes from day to night behind the header, which needs a ground of its own to be read.
+  // The climb goes from day to night behind the header, which needs a ground of its own to be read,
+  // and leaves its room to the balloon while the phone keyboard is up.
   const solid = page === "path";
   return (
     <>
       <Sky />
-      <header className={`${COLUMN} flex items-center justify-between gap-2 ${solid ? "rounded-b-[1.625rem] bg-panel py-1.5 shadow-glass [&_nav]:border-transparent [&_nav]:bg-transparent [&_nav]:shadow-none [&_nav]:backdrop-filter-none" : "py-3"}`}>
+      <header className={`${COLUMN} flex items-center justify-between gap-2 ${solid ? "has-[+main_[data-keyboard]]:hidden rounded-b-[1.625rem] bg-panel py-1.5 shadow-glass [&_nav]:border-transparent [&_nav]:bg-transparent [&_nav]:shadow-none [&_nav]:backdrop-filter-none" : "py-3"}`}>
         <Link href={ROUTES[locale].lobby} aria-label={`Geolarium, ${t.home}`} className="flex min-h-11 items-center">
           <Wordmark />
         </Link>

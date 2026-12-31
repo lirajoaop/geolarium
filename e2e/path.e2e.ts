@@ -129,6 +129,32 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 360, heig
   });
 }
 
+test("above the phone keyboard only the question stays", async ({ browser }) => {
+  // The page as Android's keyboard leaves it: much shorter than the screen.
+  const context = await browser.newContext({ viewport: { width: 412, height: 470 }, screen: { width: 412, height: 915 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await openClimb(page);
+  const header = page.getByRole("banner");
+  const title = page.getByRole("heading", { name: t.path.name });
+  await expect(title).toBeVisible();
+  await expect(page.getByText(t.path.blurbShort)).toBeVisible();
+
+  await field(page).tap();
+  for (const hidden of [header, title, page.getByText(t.path.altitude, { exact: true }), page.getByText(t.path.blurbShort)]) await expect(hidden).toBeHidden();
+  await expect(question(page, 1).filter({ visible: true })).toHaveCount(1);
+
+  // The suggestions take the place of the line under the field, which stays where it was.
+  const place = await field(page).boundingBox();
+  await field(page).fill("gui");
+  await expect(page.getByRole("option").first()).toBeInViewport({ ratio: 1 });
+  expect(await field(page).boundingBox()).toEqual(place);
+
+  await field(page).blur();
+  await expect(header).toBeVisible();
+  await expect(title).toBeVisible();
+  await context.close();
+});
+
 test("the lobby takes the player back to the climb left halfway", async ({ page }) => {
   await openClimb(page, ["GUY"]);
   await expect(question(page, 2)).toBeVisible();
