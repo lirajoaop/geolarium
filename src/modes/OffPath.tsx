@@ -238,7 +238,7 @@ function Ask({
           locale={locale}
           t={{ ...t.guess, label: t.path.answer.label, placeholder: t.path.answer.placeholder, submit: t.path.answer.submit }}
           autoFocus={typing}
-          under={<p className="text-[0.9375rem] text-muted">{t.path.blurbShort}</p>}
+          hint={t.path.blurbShort}
           onGuess={(country) => {
             if (isUsed(round, country.id)) return t.path.answer.used(country.name[locale]);
             onAnswer(country.id);
