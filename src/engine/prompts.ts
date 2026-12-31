@@ -38,33 +38,40 @@ const MAX_CURRENCIES = 3;
 /** Sources disagree on how to divide these continents, so only the whole one is asked about. */
 const UNDIVIDED_REGIONS = new Set(["Europe"]);
 
-/** Splits the right answers into five even bands, then applies the corrections. */
+/**
+ * Splits the right answers into five even bands. A corrected country trades
+ * places with its neighbours up to the nearest spot in its new band, so the
+ * bands keep their sizes and none is left empty.
+ */
 export function gradeAnswers(ids: readonly string[], rarity: Rarity): Answer[] {
   const place = new Map(rarity.order.map((id, i) => [id, i]));
   const unknown = ids.filter((id) => !place.has(id));
   if (unknown.length) throw new Error(`No rarity for ${unknown.join(", ")}`);
-  return [...ids]
-    .sort((a, b) => place.get(a)! - place.get(b)!)
-    .map((id, i, all) => {
-      const even = Math.ceil(((i + 1) / all.length) * BANDS);
-      const band = Math.min(BANDS, Math.max(1, even + (rarity.shifts[id] ?? 0))) as Band;
-      return { id, band };
-    })
-    .sort((a, b) => a.band - b.band);
+  const sorted = [...ids].sort((a, b) => place.get(a)! - place.get(b)!);
+  const bands = sorted.map((_, i) => Math.ceil(((i + 1) / sorted.length) * BANDS) as Band);
+  const order = [...sorted];
+  sorted.forEach((id, i) => {
+    const shift = rarity.shifts[id];
+    if (!shift) return;
+    const target = Math.min(BANDS, Math.max(1, bands[i] + shift)) as Band;
+    const from = order.indexOf(id);
+    if (bands[from] === target) return;
+    order.splice(from, 1);
+    order.splice(shift > 0 ? bands.indexOf(target) : bands.lastIndexOf(target), 0, id);
+  });
+  return order.map((id, i) => ({ id, band: bands[i] }));
 }
 
 /**
- * Every question the data can ask, in a stable order. Left out: the ones with
- * too few or too many answers, and those no answer of which reaches the top band.
+ * Every question the data can ask, in a stable order, except the ones with too
+ * few or too many answers.
  */
 export function buildPrompts(countries: readonly Country[], rarity: Rarity): Prompt[] {
   const prompts: Prompt[] = [];
   const add = (kind: PromptKind, value: string, isAnswer: (country: Country) => boolean) => {
     const ids = countries.filter(isAnswer).map((c) => c.id);
     if (ids.length < MIN_ANSWERS || ids.length > MAX_ANSWERS) return;
-    const answers = gradeAnswers(ids, rarity);
-    if (answers[answers.length - 1].band < BANDS) return;
-    prompts.push({ id: value ? `${kind}:${value}` : kind, kind, value, answers });
+    prompts.push({ id: value ? `${kind}:${value}` : kind, kind, value, answers: gradeAnswers(ids, rarity) });
   };
   const values = (of: (country: Country) => string[]) => [...new Set(countries.flatMap(of))].sort();
   const languagesOf = (c: Country) => c.languages.map((l) => l.code);

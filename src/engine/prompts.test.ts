@@ -68,7 +68,13 @@ describe("gradeAnswers", () => {
     const bands = gradeAnswers(order, { order, shifts: { A: -1, C: 1, I: -1, J: 1 } });
     const band = Object.fromEntries(bands.map((a) => [a.id, a.band]));
     expect(band).toMatchObject({ A: 1, C: 3, I: 4, J: 5 });
-    expect(bands.map((a) => a.band)).toEqual([...bands.map((a) => a.band)].sort());
+    expect(bands.map((a) => a.band)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  });
+
+  it("gives the place of a corrected country to its neighbour", () => {
+    const five = ["A", "B", "C", "D", "E"];
+    expect(gradeAnswers(five, { order, shifts: { A: 1 } }).map((a) => a.id)).toEqual(["B", "A", "C", "D", "E"]);
+    expect(gradeAnswers(five, { order, shifts: { E: -1 } }).map((a) => a.id)).toEqual(["A", "B", "C", "E", "D"]);
   });
 
   it("refuses a country the table does not know", () => {
@@ -85,6 +91,30 @@ describe("buildPrompts", () => {
       expect(answers.length).toBeLessThanOrEqual(MAX_ANSWERS);
       expect(answers[answers.length - 1].band).toBe(5);
     }
+  });
+
+  it("spreads the answers of every question evenly over the bands", () => {
+    for (const { id, answers } of prompts) {
+      const sizes = [1, 2, 3, 4, 5].map((band) => answers.filter((a) => a.band === band).length);
+      expect(Math.min(...sizes), id).toBeGreaterThan(0);
+      expect(Math.max(...sizes) - Math.min(...sizes), id).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("moves a corrected country by exactly one band wherever it is an answer", () => {
+    for (const { id, answers } of prompts) {
+      const plain = gradeAnswers(answers.map((a) => a.id), { ...rarity, shifts: {} });
+      for (const [country, shift] of Object.entries(rarity.shifts)) {
+        const before = plain.find((a) => a.id === country)?.band;
+        if (before) expect(bandOf(id, country), `${country} in ${id}`).toBe(Math.min(5, Math.max(1, before + shift)));
+      }
+    }
+  });
+
+  it("fills the common band of the CFA franc and asks about the borders of Colombia", () => {
+    expect(bandOf("currency:XOF", "CIV")).toBe(1);
+    expect(bandOf("currency:XOF", "BFA")).toBe(2);
+    expect(bandOf("border:COL", "ECU")).toBe(5);
   });
 
   it("takes France as a neighbour of Brazil, not as South American", () => {

@@ -338,7 +338,6 @@ function Reveal({
             </button>
           </li>
         ))}
-        {inBand.length === 0 && <li className="py-2.5 text-[0.9375rem] text-muted">{t.path.noneInBand}</li>}
       </ul>
       <button
         ref={next}
