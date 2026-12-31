@@ -76,11 +76,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Chrome's tests in groups that take about the same time. A new file runs in the last one.
         include:
-          - name: chrome
+          - name: chrome, free play and groups
             projects: --project=chrome
+            files: /e2e/(free-play|groups|lobby)
+          - name: chrome, daily climb
+            projects: --project=chrome
+            files: /e2e/path-
+          - name: chrome, everything else
+            projects: --project=chrome
+            files: /e2e/(?!free-play|groups|lobby|path-)
           - name: other browsers
             projects: --project=firefox --project=webkit
+            files: /e2e/
             install: firefox webkit
     steps:
       - uses: actions/checkout@v4
@@ -106,7 +115,7 @@ jobs:
         if: matrix.install
         run: npx playwright install --with-deps ${{ matrix.install }}
       - name: Play the daily against the Go service
-        run: npm run test:e2e -- ${{ matrix.projects }}
+        run: npm run test:e2e -- '${{ matrix.files }}' ${{ matrix.projects }}
         env:
           E2E_ALL_BROWSERS: ${{ matrix.install && '1' || '' }}
       - name: Keep the traces of a failed run
