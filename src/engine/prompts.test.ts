@@ -34,6 +34,13 @@ const prompt = (id: string): Prompt => {
 };
 const bandOf = (id: string, countryId: string) => prompt(id).answers.find((a) => a.id === countryId)?.band;
 
+describe("the countries behind the questions", () => {
+  it("counts who speaks German and who uses the US dollar, whatever the source calls it", () => {
+    expect(prompt("language:deu").answers.map((a) => a.id)).toEqual(expect.arrayContaining(["AUT", "CHE", "DEU"]));
+    expect(prompt("currency:USD").answers.map((a) => a.id)).toContain("FSM");
+  });
+});
+
 describe("the rarity table", () => {
   it("places every country once", () => {
     expect([...rarity.order].sort()).toEqual(countries.map((c) => c.id).sort());
