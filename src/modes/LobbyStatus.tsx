@@ -77,7 +77,7 @@ export function ModeStatus({ locale, mode }: { locale: Locale; mode: PlayableMod
   );
 }
 
-/** The call to action of Off the beaten path, which reflects the climb left halfway. */
+/** The call to action of The Climb, which reflects the climb left halfway. */
 export function PathStatus({ locale }: { locale: Locale }) {
   use(browser(BROWSER_ONLY));
   const t = CONTENT[locale].path;

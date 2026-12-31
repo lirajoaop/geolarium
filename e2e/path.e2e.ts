@@ -179,3 +179,12 @@ test("the lobby takes the player back to the climb left halfway", async ({ page 
   await page.getByRole("main").getByText(t.path.resume(1, QUESTIONS.length)).click();
   await expect(question(page, 2)).toBeVisible();
 });
+
+for (const [locale, old] of [["pt", "/fora-da-rota"], ["en", "/en/off-the-beaten-path"]] as const) {
+  test(`${old} leads for good to the new address, with its query`, async ({ page, request }) => {
+    expect((await request.get(old, { maxRedirects: 0 })).status()).toBe(308);
+    await page.goto(`${old}?from=link`);
+    await expect(page).toHaveURL(`${ROUTES[locale].path}?from=link`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(CONTENT[locale].path.name);
+  });
+}

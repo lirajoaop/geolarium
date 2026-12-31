@@ -13,8 +13,8 @@ export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
 export type Page = "lobby" | PlayableMode | "path" | "atlas" | "practice" | "free" | "profile" | "groups" | "signin";
 
 export const ROUTES: Record<Locale, Record<Page, string>> = {
-  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", path: "/fora-da-rota", atlas: "/atlas", practice: "/treino", free: "/treino/livre", profile: "/perfil", groups: "/grupos", signin: "/entrar" },
-  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", path: "/en/off-the-beaten-path", atlas: "/en/atlas", practice: "/en/practice", free: "/en/practice/free", profile: "/en/profile", groups: "/en/groups", signin: "/en/sign-in" },
+  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", path: "/escalada", atlas: "/atlas", practice: "/treino", free: "/treino/livre", profile: "/perfil", groups: "/grupos", signin: "/entrar" },
+  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", path: "/en/climb", atlas: "/en/atlas", practice: "/en/practice", free: "/en/practice/free", profile: "/en/profile", groups: "/en/groups", signin: "/en/sign-in" },
 };
 
 /** Base of the invites to a group: `${INVITE_ROUTE[locale]}/${code}`. */
@@ -308,15 +308,15 @@ const pt = {
     back: "Voltar ao treino",
   },
   path: {
-    name: "Fora da rota",
+    name: "Escalada",
     blurb: "Cinco perguntas com várias respostas certas. Quanto mais rara a sua, mais alto o balão sobe ao lado do Everest.",
     blurbShort: "Quanto mais rara a resposta, mais alto o balão.",
     intro:
-      "Cada pergunta tem várias respostas certas e vale uma tentativa. Respostas raras sobem mais; cinco raríssimas levam ao cume do Everest. Um país só pode ser usado uma vez por subida.",
-    start: "Começar a subida",
+      "Cada pergunta tem várias respostas certas e vale uma tentativa. Quanto mais rara a resposta, mais o balão sobe; cinco raríssimas levam ao cume do Everest. Um país só pode ser usado uma vez por escalada.",
+    start: "Começar a escalada",
     resume: (n: number, total: number) => `Continuar · ${n} de ${total}`,
     progress: (n: number, total: number) => `Pergunta ${n} de ${total}`,
-    over: "Fim da subida",
+    over: "Fim da escalada",
     altitude: "Altitude",
     metres: (m: string) => `${m} m`,
     /** The question, by kind; `name` already carries its article. */
@@ -381,7 +381,7 @@ const pt = {
       label: "Sua resposta",
       placeholder: "Digite um país",
       submit: "Responder",
-      used: (name: string) => `${name} já foi usado nesta subida.`,
+      used: (name: string) => `${name} já foi usado nesta escalada.`,
     },
     bands: ["Comum", "Incomum", "Rara", "Muito rara", "Raríssima"],
     right: (name: string, band: string) => `${name}: ${band.toLowerCase()}`,
@@ -408,7 +408,7 @@ const pt = {
     } as Record<PeakId, string>,
     summit: "Você chegou ao cume do Everest!",
     low: "Você ficou abaixo do Pico da Neblina",
-    perfect: "Cinco respostas raríssimas. Subida perfeita.",
+    perfect: "Cinco respostas raríssimas. Escalada perfeita.",
     missing: (m: string) => `Faltaram ${m} m para o cume.`,
     couldBe: (name: string) => `Raríssima: ${name}`,
     again: "Subir de novo",
@@ -929,11 +929,11 @@ const en: Content = {
     back: "Back to practice",
   },
   path: {
-    name: "Off the beaten path",
+    name: "The Climb",
     blurb: "Five questions with many right answers each. The rarer yours is, the higher the balloon climbs beside Everest.",
     blurbShort: "The rarer the answer, the higher the balloon.",
     intro:
-      "Each question has many right answers and takes one try. Rare answers climb higher; five of the rarest reach the summit of Everest. A country can be used only once per climb.",
+      "Each question has many right answers and takes one try. The rarer the answer, the higher the balloon climbs; five of the rarest reach the summit of Everest. A country can be used only once per climb.",
     start: "Start the climb",
     resume: (n, total) => `Continue · ${n} of ${total}`,
     progress: (n, total) => `Question ${n} of ${total}`,

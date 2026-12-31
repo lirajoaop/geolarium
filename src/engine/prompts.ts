@@ -2,7 +2,7 @@ import { shuffle } from "./random";
 import type { Country } from "./types";
 
 /**
- * Off the beaten path: five questions with many right answers each. The rarer
+ * The Climb: five questions with many right answers each. The rarer
  * the answer, the higher the player climbs; five of the rarest reach the summit.
  */
 

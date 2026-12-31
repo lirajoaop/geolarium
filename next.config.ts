@@ -22,6 +22,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   headers: async () => [{ source: "/:path*", headers }],
+  // The former addresses of The Climb.
+  redirects: async () => [
+    { source: "/fora-da-rota", destination: "/escalada", permanent: true },
+    { source: "/en/off-the-beaten-path", destination: "/en/climb", permanent: true },
+  ],
   turbopack: {
     rules: {
       "*.css": {

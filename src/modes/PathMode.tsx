@@ -31,7 +31,7 @@ const ZOOM_STEP = 1.6;
 /** How long the news of a flight stays after it. */
 const NEWS_MS = 2600;
 
-export default function OffPath({ locale }: { locale: Locale }) {
+export default function PathMode({ locale }: { locale: Locale }) {
   use(browser("The round is saved in this browser."));
   const game = usePathRound();
   return game ? <Game locale={locale} game={game} /> : null;
