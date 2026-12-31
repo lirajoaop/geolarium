@@ -49,7 +49,8 @@ function Game({ locale, game }: { locale: Locale; game: PathGame }) {
   const { round, flown } = game;
   const number = useMetres(locale);
   const [flight, setFlight] = useState<SceneState["flight"]>(null);
-  const [band, setBand] = useState<Band>(5);
+  /** The band the player chose to read in this result, if any. */
+  const [picked, setPicked] = useState<Band | null>(null);
   const [look, setLook] = useState<{ id: string } | null>(null);
   const [news, setNews] = useState<string | null>(null);
   const [flat, setFlat] = useState(false);
@@ -67,6 +68,8 @@ function Game({ locale, game }: { locale: Locale; game: PathGame }) {
   /** The question on screen, which stays there while its result flies away. */
   const asked = view === "ask" ? answered : answered - 1;
   const last = round.answers[answered - 1];
+  /** A result opens on the band of the answer; a wrong one has none, so it opens on the rarest. */
+  const band = picked ?? last?.band ?? 5;
   const height = altitude(round.answers.slice(0, flown));
 
   const state = useMemo<SceneState>(
@@ -91,7 +94,7 @@ function Game({ locale, game }: { locale: Locale; game: PathGame }) {
   function arrive() {
     setFlight(null);
     setMoved(true);
-    setBand(5);
+    setPicked(null);
     setLook(null);
     const peak = highestPeak(altitude(round.answers));
     const isNew = peak && peak !== highestPeak(altitude(round.answers.slice(0, -1)));
@@ -190,7 +193,7 @@ function Game({ locale, game }: { locale: Locale; game: PathGame }) {
           <Ask key={prompt.id} locale={locale} round={round} prompt={prompt} intro={answered === 0} hint={keyboard ? t.path.progress(asked + 1, PROMPTS_PER_ROUND) : t.path.blurbShort} moved={moved} onAnswer={game.answer} />
         )}
         {(revealing || flight) && (
-          <Reveal key={prompt.id} locale={locale} round={round} prompt={prompt} band={band} onBand={setBand} onLook={(id) => setLook({ id })} onFly={fly} number={number} />
+          <Reveal key={prompt.id} locale={locale} round={round} prompt={prompt} band={band} onBand={setPicked} onLook={(id) => setLook({ id })} onFly={fly} number={number} />
         )}
         {view === "over" && <Over locale={locale} round={round} moved={moved} onAgain={again} number={number} />}
       </section>

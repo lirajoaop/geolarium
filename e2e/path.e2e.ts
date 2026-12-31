@@ -105,12 +105,29 @@ async function onCanvas(page: Page, webgl: "off" | "any") {
   }, webgl);
 }
 
+test("a result opens on the band of the answer", async ({ page }) => {
+  const band = (i: number) => page.getByRole("group", { name: t.path.bandsLabel }).getByRole("button", { name: new RegExp(`^${t.path.bands[i]}:`) });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openClimb(page, ["ARG"], 0);
+  await expect(page.getByRole("heading", { name: t.path.right(name("ARG"), t.path.bands[0]) })).toBeVisible();
+  await expect(band(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: name("ARG"), exact: true })).toBeVisible();
+
+  // Another band read in this result doesn't stay open for the next one.
+  await band(2).click();
+  await expect(band(2)).toHaveAttribute("aria-pressed", "true");
+  await goOn(page.getByRole("button", { name: /^Subir/ }), question(page, 2));
+  await answer(page, "GNB");
+  await expect(band(4)).toHaveAttribute("aria-pressed", "true");
+});
+
 test("a wrong answer says what the country has instead", async ({ page }) => {
   await openClimb(page, ["GUY"]);
   await answer(page, "ARG");
   await expect(page.getByRole("heading", { name: t.path.wrong(name("ARG")) })).toBeVisible();
   await expect(page.getByText(t.path.fact.language("guarani e espanhol"), { exact: false })).toBeVisible();
-  // Every band can be read, whatever was answered.
+  // With no band of its own, it opens on the rarest, and every band can be read.
+  await expect(page.getByRole("button", { name: new RegExp(`^${t.path.bands[4]}:`) })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: t.path.band(t.path.bands[0], 1) }).click();
   await expect(page.getByRole("button", { name: name("BRA"), exact: true })).toBeVisible();
 });
