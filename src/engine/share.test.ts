@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Round } from "./round";
-import { heatEmoji, shareGrid, shareLevels, shareScore } from "./share";
+import { climbGrid, heatEmoji, shareGrid, shareLevels, shareScore } from "./share";
 
 const km = (a: string, b: string) => {
   const table: Record<string, number> = { "ARG:BRA": 0, "PRT:BRA": 5000, "JPN:BRA": 14000 };
@@ -53,5 +53,11 @@ describe("shareScore", () => {
 describe("shareLevels", () => {
   it("gives one level per guess, five for the answer", () => {
     expect(shareLevels({ target: "BRA", guesses: ["JPN", "PRT", "ARG", "BRA"], status: "won", hints: 0 }, km)).toEqual([0, 1, 4, 5]);
+  });
+});
+
+describe("climbGrid", () => {
+  it("gives each answer its rarity, and a miss its own mark", () => {
+    expect(climbGrid(([1, 2, 3, 4, 5, null] as const).map((band) => ({ band })))).toBe("⬜🟩🟦🟪🟨❌");
   });
 });

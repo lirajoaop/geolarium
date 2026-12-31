@@ -192,7 +192,7 @@ export function saveDailyRound(progress: Progress, mode: DailyMode, day: number,
  */
 export type StreakKind = "won" | "perfect";
 
-function wonDays(progress: Progress, modes: readonly DailyMode[], kind: StreakKind): Set<number> {
+export function wonDays(progress: Progress, modes: readonly DailyMode[], kind: StreakKind): Set<number> {
   const days = new Set<number>();
   for (const mode of modes) {
     for (const [day, round] of Object.entries(progress.daily[mode])) {
@@ -204,34 +204,36 @@ function wonDays(progress: Progress, modes: readonly DailyMode[], kind: StreakKi
 }
 
 /**
- * Consecutive days won up to today. A day not played yet doesn't break the
+ * Consecutive days up to today. A day not played yet doesn't break the
  * streak until it is over, so it counts back from yesterday in that case.
  */
-export function currentStreak(
-  progress: Progress,
-  modes: readonly DailyMode[],
-  today: number,
-  kind: StreakKind = "won",
-): number {
-  const days = wonDays(progress, modes, kind);
+export function runUpTo(days: ReadonlySet<number>, today: number): number {
   let day = days.has(today) ? today : today - 1;
-  let streak = 0;
+  let run = 0;
   while (days.has(day)) {
-    streak++;
+    run++;
     day--;
   }
-  return streak;
+  return run;
 }
 
-export function bestStreak(progress: Progress, modes: readonly DailyMode[], kind: StreakKind = "won"): number {
-  const days = [...wonDays(progress, modes, kind)].sort((a, b) => a - b);
+/** The most days in a row. */
+export function longestRun(days: ReadonlySet<number>): number {
   let best = 0;
   let run = 0;
-  days.forEach((day, i) => {
-    run = i > 0 && days[i - 1] === day - 1 ? run + 1 : 1;
+  [...days].sort((a, b) => a - b).forEach((day) => {
+    run = days.has(day - 1) ? run + 1 : 1;
     best = Math.max(best, run);
   });
   return best;
+}
+
+export function currentStreak(progress: Progress, modes: readonly DailyMode[], today: number, kind: StreakKind = "won"): number {
+  return runUpTo(wonDays(progress, modes, kind), today);
+}
+
+export function bestStreak(progress: Progress, modes: readonly DailyMode[], kind: StreakKind = "won"): number {
+  return longestRun(wonDays(progress, modes, kind));
 }
 
 export type ModeStats = { played: number; won: number };

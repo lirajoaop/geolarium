@@ -157,7 +157,7 @@ export function answerPrompt(round: PathRound, countryId: string): PathRound {
 export const SUMMIT_M = 8849;
 
 /** Height reached so far: each band is worth the same, and five of the rarest reach the summit. */
-export function altitude(answers: readonly PathAnswer[]): number {
+export function altitude(answers: readonly Pick<PathAnswer, "band">[]): number {
   const bands = answers.reduce((sum, a) => sum + (a.band ?? 0), 0);
   return Math.round((SUMMIT_M * bands) / (BANDS * PROMPTS_PER_ROUND));
 }
