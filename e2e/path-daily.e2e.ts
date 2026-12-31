@@ -30,6 +30,26 @@ function played(day: number, bands: PathDay["bands"], flown = bands.length): Pat
   return { prompts: dailyPrompts(prompts, day).map((p) => p.id), answers: rarestOf(day).slice(0, bands.length), bands, flown };
 }
 
+/**
+ * Stops the date of the page at a moment, from now on and after each load. Only
+ * the date: `page.clock` also takes the frames over, so a scene drawn by the
+ * processor would seem to run on time and never give way to the drawn globe.
+ */
+async function setNow(page: Page, now: Date) {
+  const stop = (time: number) => {
+    const page = window as typeof window & { stoppedAt?: number };
+    if (page.stoppedAt === undefined) {
+      window.Date = new Proxy(Date, {
+        construct: (date, args) => (args.length ? Reflect.construct(date, args) : new date(page.stoppedAt!)),
+        get: (date, key) => (key === "now" ? () => page.stoppedAt! : Reflect.get(date, key)),
+      });
+    }
+    page.stoppedAt = time;
+  };
+  await page.addInitScript(stop, now.getTime());
+  await page.evaluate(stop, now.getTime());
+}
+
 /** Puts climbs of other days, or of today, in this browser. */
 async function store(page: Page, days: Record<number, PathDay>) {
   await page.addInitScript((save) => {
@@ -59,7 +79,7 @@ async function goOn(page: Page, answered: number) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(NOON);
+  await setNow(page, NOON);
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
@@ -116,7 +136,7 @@ test("the next day asks other questions and the streak grows", async ({ page }) 
   await expect(streak(2)).toBeVisible();
   await expect(page.getByText(t.streak.perfect(1))).toBeVisible();
 
-  await page.clock.setFixedTime(later(1));
+  await setNow(page, later(1));
   await page.goto(ROUTES.pt.lobby);
   // Not broken by a day still to be played.
   await expect(streak(2)).toBeVisible();
@@ -136,7 +156,7 @@ test("the next day asks other questions and the streak grows", async ({ page }) 
 
 test("a climb begun before midnight ends after it, and counts for its own day", async ({ page }) => {
   const passMidnight = async (days: number) => {
-    await page.clock.setFixedTime(later(days));
+    await setNow(page, later(days));
     // The page looks at the day again when the player comes back to it.
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   };
@@ -242,7 +262,7 @@ test("free climbs leave the climb of the day alone", async ({ page }) => {
 
 test("two tabs play the same climb", async ({ page, context }) => {
   const other = await context.newPage();
-  await other.clock.setFixedTime(NOON);
+  await setNow(other, NOON);
   await other.emulateMedia({ reducedMotion: "reduce" });
   for (const tab of [page, other]) {
     await tab.goto(ROUTES.pt.path);
@@ -260,7 +280,7 @@ test("two tabs play the same climb", async ({ page, context }) => {
 async function onPhone(browser: Browser, width: number, height: number, bands: PathDay["bands"]) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.clock.setFixedTime(NOON);
+  await setNow(page, NOON);
   if (bands.length) await store(page, { [DAY]: played(DAY, bands) });
   await page.goto(ROUTES.pt.path);
   return page;
@@ -286,7 +306,7 @@ test("coming back to the climb after midnight opens the new day's, whatever was 
   const sleepInLobby = async (days: number) => {
     await page.getByRole("link", { name: `Geolarium, ${t.home}` }).click();
     await expect(page.getByRole("heading", { level: 1, name: t.hero })).toBeVisible();
-    await page.clock.setFixedTime(later(days));
+    await setNow(page, later(days));
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   };
   await store(page, { [DAY]: played(DAY, [5, 5, 5, 5, 5]) });
