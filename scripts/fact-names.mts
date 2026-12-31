@@ -34,5 +34,4 @@ export const LANGUAGE_NAMES: Names = {
 export const CURRENCY_NAMES: Names = {
   KID: { pt: "Dólar de Kiribati", en: "Kiribati Dollar" },
   TVD: { pt: "Dólar tuvaluano", en: "Tuvaluan Dollar" },
-  ZWB: { pt: "Bônus do Zimbábue", en: "Zimbabwean Bonds" },
 };
