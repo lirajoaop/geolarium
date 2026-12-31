@@ -42,20 +42,27 @@ const BROWSER_ONLY = "The round is saved in this browser.";
 export function DailyClimb({ locale }: { locale: Locale }) {
   use(browser(BROWSER_ONLY));
   const game = useDailyPath();
+  /** The player went on from a day gone by, so the new round may take the focus. */
+  const [wentOn, setWentOn] = useState(false);
   const t = CONTENT[locale].path;
+  const toToday = game.toToday && (() => {
+    setWentOn(true);
+    game.toToday?.();
+  });
   return (
     <Game
       // Another day starts with nothing of the last one on screen.
       key={game.day}
       locale={locale}
       game={game}
+      wentOn={wentOn}
       title={
         <>
           {t.name} <span className="font-normal text-muted">{t.number(challengeNumber(game.day))}</span>
         </>
       }
       intro={t.intro}
-      afterHeight={<DailyEnd locale={locale} game={game} />}
+      afterHeight={<DailyEnd locale={locale} game={{ ...game, toToday }} />}
       afterAnswers={
         <Link href={ROUTES[locale].lobby} className={`${BUTTON_QUIET} mt-3 w-full no-underline`}>
           {CONTENT[locale].result.back}
@@ -127,6 +134,8 @@ export function FreeClimb({ locale }: { locale: Locale }) {
 type GameProps = {
   locale: Locale;
   game: PathGame;
+  /** The page was already open on another round. */
+  wentOn?: boolean;
   title: ReactNode;
   /** The rules, in the note beside the title and over the first question. */
   intro: string;
@@ -138,7 +147,7 @@ type GameProps = {
 };
 
 /** One climb: the scene, the question or its result over it, and the end. */
-function Game({ locale, game, title, intro, beforeFirst, afterHeight, afterAnswers }: GameProps) {
+function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHeight, afterAnswers }: GameProps) {
   const t: Content = CONTENT[locale];
   const { round, flown } = game;
   const [flight, setFlight] = useState<SceneState["flight"]>(null);
@@ -148,7 +157,7 @@ function Game({ locale, game, title, intro, beforeFirst, afterHeight, afterAnswe
   const [news, setNews] = useState<string | null>(null);
   const [flat, setFlat] = useState(false);
   /** A flight has ended since the page opened, so the next question may take the focus. */
-  const [moved, setMoved] = useState(false);
+  const [moved, setMoved] = useState(wentOn);
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const meter = useRef<HTMLSpanElement>(null);
