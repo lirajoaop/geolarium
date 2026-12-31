@@ -1,0 +1,197 @@
+import { describe, expect, it } from "vitest";
+import countriesJson from "@/data/countries.json";
+import rarityJson from "@/data/rarity.json";
+import {
+  altitude,
+  answerPrompt,
+  buildPrompts,
+  currentPrompt,
+  drawPrompts,
+  gradeAnswers,
+  isPathOver,
+  MAX_ANSWERS,
+  MIN_ANSWERS,
+  newPathRound,
+  PROMPTS_PER_ROUND,
+  rarestAnswer,
+  RECENT_PROMPTS,
+  SUMMIT_M,
+  withRecent,
+  type Answer,
+  type Prompt,
+  type PromptKind,
+} from "./prompts";
+import { createRng } from "./random";
+import type { Country } from "./types";
+
+const countries = countriesJson as Country[];
+const rarity = rarityJson as { order: string[]; shifts: Record<string, number> };
+const prompts = buildPrompts(countries, rarity);
+const prompt = (id: string): Prompt => {
+  const found = prompts.find((p) => p.id === id);
+  if (!found) throw new Error(`No prompt ${id}`);
+  return found;
+};
+const bandOf = (id: string, countryId: string) => prompt(id).answers.find((a) => a.id === countryId)?.band;
+
+describe("the rarity table", () => {
+  it("places every country once", () => {
+    expect([...rarity.order].sort()).toEqual(countries.map((c) => c.id).sort());
+  });
+
+  it("corrects by one band at most", () => {
+    for (const shift of Object.values(rarity.shifts)) expect(Math.abs(shift)).toBe(1);
+  });
+});
+
+describe("gradeAnswers", () => {
+  const order = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+
+  it("splits the answers evenly, the commonest first", () => {
+    const bands = gradeAnswers(["J", "I", "H", "G", "F", "E", "D", "C", "B", "A"], { order, shifts: {} });
+    expect(bands.map((a) => a.id)).toEqual(order);
+    expect(bands.map((a) => a.band)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  });
+
+  it("grades among the answers of the question, not the whole world", () => {
+    expect(gradeAnswers(["F", "G", "H", "I", "J"], { order, shifts: {} }).map((a) => a.band)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("applies corrections without leaving the bands", () => {
+    const bands = gradeAnswers(order, { order, shifts: { A: -1, C: 1, I: -1, J: 1 } });
+    const band = Object.fromEntries(bands.map((a) => [a.id, a.band]));
+    expect(band).toMatchObject({ A: 1, C: 3, I: 4, J: 5 });
+    expect(bands.map((a) => a.band)).toEqual([...bands.map((a) => a.band)].sort());
+  });
+
+  it("refuses a country the table does not know", () => {
+    expect(() => gradeAnswers(["Z"], { order, shifts: {} })).toThrow("Z");
+  });
+});
+
+describe("buildPrompts", () => {
+  it("asks only what has a fair number of answers and one in the top band", () => {
+    expect(prompts.length).toBeGreaterThan(100);
+    expect(new Set(prompts.map((p) => p.id)).size).toBe(prompts.length);
+    for (const { answers } of prompts) {
+      expect(answers.length).toBeGreaterThanOrEqual(MIN_ANSWERS);
+      expect(answers.length).toBeLessThanOrEqual(MAX_ANSWERS);
+      expect(answers[answers.length - 1].band).toBe(5);
+    }
+  });
+
+  it("takes France as a neighbour of Brazil, not as South American", () => {
+    expect(bandOf("border:BRA", "FRA")).toBe(1);
+    expect(bandOf("border:FRA", "BRA")).toBeDefined();
+    expect(bandOf("region:South America", "FRA")).toBeUndefined();
+  });
+
+  it("asks about Europe as a whole, and about the parts of other continents", () => {
+    const europe = new Set(countries.filter((c) => c.region === "Europe").map((c) => c.subregion));
+    expect(prompts.filter((p) => p.kind === "region" && europe.has(p.value))).toEqual([]);
+    expect(bandOf("region:Europe", "HRV")).toBeDefined();
+    expect(bandOf("region:Western Africa", "GHA")).toBeDefined();
+  });
+
+  it("keeps Sri Lanka an island", () => {
+    expect(bandOf("island", "LKA")).toBeDefined();
+    expect(bandOf("border:IND", "LKA")).toBeUndefined();
+  });
+
+  it("does not take every note Zimbabwe accepts for its currency", () => {
+    expect(bandOf("currency:EUR", "ZWE")).toBeUndefined();
+    expect(bandOf("currency:EUR", "PRT")).toBeDefined();
+  });
+
+  it("never lists the country asked about among the answers", () => {
+    for (const p of prompts) expect(p.answers.some((a) => a.id === p.value)).toBe(false);
+  });
+
+  it("carries the approved corrections", () => {
+    expect(bandOf("region:Africa", "BFA")).toBe(2);
+    expect(bandOf("language:spa", "PAN")).toBe(4);
+    expect(bandOf("region:Western Asia", "QAT")).toBe(4);
+    expect(bandOf("currency:EUR", "VAT")).toBe(4);
+    expect(bandOf("region:Europe", "MCO")).toBe(3);
+    expect(bandOf("region:South America", "PRY")).toBe(5);
+  });
+});
+
+describe("drawPrompts", () => {
+  it("draws five kinds, new questions every time, over many rounds in a row", () => {
+    const rng = createRng(7);
+    let recent: string[] = [];
+    for (let i = 0; i < 500; i++) {
+      const round = drawPrompts(prompts, recent, rng);
+      expect(new Set(round.map((p) => p.kind)).size).toBe(PROMPTS_PER_ROUND);
+      expect(round.filter((p) => recent.includes(p.id))).toEqual([]);
+      recent = withRecent(recent, round);
+      expect(recent.length).toBeLessThanOrEqual(RECENT_PROMPTS);
+    }
+  });
+
+  it("repeats with the same seed", () => {
+    const ids = (seed: number) => drawPrompts(prompts, [], createRng(seed)).map((p) => p.id);
+    expect(ids(3)).toEqual(ids(3));
+    expect(ids(3)).not.toEqual(ids(4));
+  });
+
+  const kinds: PromptKind[] = ["language", "currency", "border", "region", "landlocked"];
+  const few: Prompt[] = kinds.map((kind) => ({ id: kind, kind, value: "", answers: [] }));
+
+  it("brings recent questions back when there is nothing else to ask", () => {
+    expect(drawPrompts(few, kinds, createRng(1)).map((p) => p.id).sort()).toEqual([...kinds].sort());
+  });
+
+  it("refuses to draw from too few kinds", () => {
+    expect(() => drawPrompts(few.slice(1), [], createRng(1))).toThrow("4 kinds");
+  });
+});
+
+describe("a round", () => {
+  const answers: Answer[] = [1, 2, 3, 4, 5].map((band) => ({ id: `R${band}`, band: band as Answer["band"] }));
+  const asked = (n: number): Prompt => ({ id: `border:${n}`, kind: "border", value: `${n}`, answers });
+  const start = newPathRound([asked(1), asked(2), asked(3), asked(4), asked(5)]);
+
+  it("moves on after each answer, right or wrong", () => {
+    const round = answerPrompt(answerPrompt(start, "R4"), "nope");
+    expect(round.answers).toEqual([
+      { countryId: "R4", band: 4 },
+      { countryId: "nope", band: null },
+    ]);
+    expect(currentPrompt(round)?.id).toBe("border:3");
+    expect(start.answers).toEqual([]);
+  });
+
+  it("takes a country once a round, even a wrong one", () => {
+    const round = answerPrompt(start, "nope");
+    expect(answerPrompt(round, "nope")).toBe(round);
+  });
+
+  it("ends after the last question", () => {
+    const over = ["R1", "R2", "R3", "R4", "R5"].reduce(answerPrompt, start);
+    expect(isPathOver(over)).toBe(true);
+    expect(answerPrompt(over, "other")).toBe(over);
+  });
+
+  it("points to the rarest answer not used yet", () => {
+    expect(rarestAnswer(asked(1), start)?.id).toBe("R5");
+    expect(rarestAnswer(asked(1), answerPrompt(start, "R5"))?.id).toBe("R4");
+  });
+});
+
+describe("altitude", () => {
+  const got = (...bands: (Answer["band"] | null)[]) => altitude(bands.map((band, i) => ({ countryId: `${i}`, band })));
+
+  it("goes from the sea to the summit", () => {
+    expect(got()).toBe(0);
+    expect(got(null, null)).toBe(0);
+    expect(got(5, 5, 5, 5, 5)).toBe(SUMMIT_M);
+  });
+
+  it("gives every band the same climb", () => {
+    expect(got(1)).toBe(354);
+    expect(got(5)).toBe(1770);
+    expect(got(1, 4)).toBe(got(5));
+  });
+});
