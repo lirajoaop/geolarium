@@ -58,6 +58,8 @@ export default function HotCold({ locale }: { locale: Locale }) {
   const { day, round, limit, card, step, serverChecked, sending, onTyping, guess, surrender, hint } = useDailyRound("hotcold");
   return (
     <HotColdBoard
+      // Another day starts with nothing of the last one on screen.
+      key={day}
       locale={locale}
       round={round}
       limit={limit}

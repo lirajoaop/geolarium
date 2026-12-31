@@ -279,3 +279,52 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
     await over.context().close();
   });
 }
+
+test("coming back to the climb after midnight opens the new day's, whatever was left", async ({ page }) => {
+  const seed = (key: string, value: unknown) => page.evaluate(([key, value]) => localStorage.setItem(key, value), [key, JSON.stringify(value)] as const);
+  /** Goes to the lobby inside the game, so the climb is kept, and lets midnight pass there. */
+  const sleepInLobby = async (days: number) => {
+    await page.getByRole("link", { name: `Geolarium, ${t.home}` }).click();
+    await expect(page.getByRole("heading", { level: 1, name: t.hero })).toBeVisible();
+    await page.clock.setFixedTime(later(days));
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  };
+  await store(page, { [DAY]: played(DAY, [5, 5, 5, 5, 5]) });
+  await page.goto(ROUTES.pt.path);
+  await expect(page.getByText(t.path.over)).toBeVisible();
+
+  await sleepInLobby(1);
+  await page.getByRole("main").getByText(t.path.start).click();
+  await expect(title(page)).toHaveText(titleOf(DAY + 1));
+  await expect(progress(page, 1)).toBeVisible();
+  await answer(page, rarestOf(DAY + 1)[0]);
+  await goOn(page, 1);
+
+  // Left half way, and reached from the end of another challenge.
+  await sleepInLobby(2);
+  const won = { target: "BRA", guesses: ["BRA"], status: "won", hints: 0 };
+  await seed("geolarium:progress", { version: 2, daily: { hotcold: { [DAY + 2]: won }, flag: {} }, events: [] });
+  await page.evaluate(() => window.dispatchEvent(new StorageEvent("storage", { key: "geolarium:progress" })));
+  await page.getByRole("main").getByRole("link", { name: t.modes.hotcold.name }).click();
+  await page.getByRole("main").getByRole("link", { name: t.path.toToday }).click();
+  await expect(title(page)).toHaveText(titleOf(DAY + 2));
+  await expect(progress(page, 1)).toBeVisible();
+  expect((await saved(page))[DAY + 1].answers).toHaveLength(1);
+
+  // The same day, the climb goes on where it was.
+  await answer(page, rarestOf(DAY + 2)[0]);
+  await goOn(page, 1);
+  await page.getByRole("link", { name: `Geolarium, ${t.home}` }).click();
+  await page.getByRole("main").getByText(t.path.resume(1, 5)).click();
+  await expect(progress(page, 2)).toBeVisible();
+});
+
+test("the profile shows the title of who only climbs, over the invitation to the atlas", async ({ page }) => {
+  await store(page, Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((ago) => [DAY - ago, played(DAY - ago, [1, 1, 1, 1, 1])])));
+  await page.addInitScript(() => localStorage.setItem("geolarium:profile", JSON.stringify({ nickname: null, gender: "neutral", title: "onTheRoad", seen: null })));
+  await page.goto(ROUTES.pt.profile);
+  const top = page.getByRole("main").locator("section").first();
+  await expect(top.getByText(t.titles.milestones.onTheRoad[0], { exact: true })).toBeVisible();
+  await expect(top.getByText(t.profile.level(1), { exact: true })).toBeVisible();
+  await expect(top.getByRole("heading", { name: t.profile.emptyTitle })).toBeVisible();
+});

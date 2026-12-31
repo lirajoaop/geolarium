@@ -52,6 +52,8 @@ export default function Flag({ locale }: { locale: Locale }) {
   const { day, round, limit, card, step, flagUrl, serverChecked, sending, onTyping, guess, surrender, hint } = useDailyRound("flag");
   return (
     <FlagBoard
+      // Another day starts with nothing of the last one on screen.
+      key={day}
       locale={locale}
       round={round}
       limit={limit}
