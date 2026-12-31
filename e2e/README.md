@@ -27,6 +27,8 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   suggestions open under the field and the field keeps the focus.
 - `practice.e2e.ts` plays practice on a phone with the keyboard up: every step fits the screen, the field keeps the focus and
   the unlock notice waits for the end.
+- `path.e2e.ts` plays Off the beaten path from the first question to the end, with a reload on the way, and checks its three screens on
+  phones. Without a graphics card the game draws no 3D, so most tests see the drawn globe; one has the scene open anyway, in Chrome.
 - `free-play.e2e.ts` plays free rounds on phones: the field is on the first screen, the unlock notice covers nothing and does
   not come back once seen, and the next country starts at the stage. Another account signing in starts it over.
   Once over, a long list of guesses folds to three. In overtime, the hints read in full above the field, the hint and giving up stay above the phone keyboard, and a double tap never costs more than one move.

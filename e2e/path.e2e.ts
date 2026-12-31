@@ -1,0 +1,136 @@
+import { expect, test, type Page } from "@playwright/test";
+import { CONTENT, ROUTES } from "@/content";
+import { countryById } from "@/lib/game-data";
+
+const t = CONTENT.pt;
+const QUESTIONS = ["border:BRA", "language:por", "region:Oceania", "landlocked", "currency:EUR"];
+const name = (id: string) => countryById.get(id)!.name.pt;
+
+/** Opens the climb on known questions, with the ones already answered. The save is written once, so a reload finds what the game left. */
+async function openClimb(page: Page, answers: string[] = [], flown = answers.length) {
+  await page.addInitScript((save) => {
+    if (!localStorage.getItem("geolarium:path")) localStorage.setItem("geolarium:path", save);
+  }, JSON.stringify({ prompts: QUESTIONS, answers, flown, recent: [] }));
+  await page.goto(ROUTES.pt.path);
+}
+
+const field = (page: Page) => page.getByRole("combobox", { name: t.path.answer.label });
+const question = (page: Page, n: number) => page.getByText(t.path.progress(n, QUESTIONS.length));
+
+async function answer(page: Page, id: string) {
+  await field(page).fill(name(id));
+  await page.getByRole("button", { name: t.path.answer.submit }).click();
+}
+
+/** Plays from the first question to the end, on whatever scene the browser can draw. */
+async function playAll(page: Page) {
+  await openClimb(page);
+  await expect(question(page, 1)).toBeVisible();
+  await answer(page, "GUY");
+  await expect(page.getByRole("heading", { name: t.path.right(name("GUY"), t.path.bands[4]) })).toBeVisible();
+
+  // The result is still there after a reload, and the balloon has not flown.
+  await page.reload();
+  const fly = page.getByRole("button", { name: t.path.fly("1.770") });
+  await expect(fly).toBeVisible();
+  await expect(page.getByText(t.path.metres("0"), { exact: true })).toBeVisible();
+  await expect(async () => {
+    // The button rests for a moment after the result comes in.
+    await fly.click({ timeout: 1000 });
+    await expect(question(page, 2)).toBeVisible({ timeout: 1500 });
+  }).toPass();
+  await expect(page.getByText(t.path.metres("1.770"), { exact: true })).toBeVisible();
+
+  // A country is worth one answer in each climb.
+  await answer(page, "GUY");
+  await expect(page.getByText(t.path.answer.used(name("GUY")))).toBeVisible();
+
+  for (const [i, id] of ["GNB", "TUV", "CHL", "BRA"].entries()) {
+    await answer(page, id);
+    const next = page.getByRole("button", { name: id === "CHL" || id === "BRA" ? t.path.goOn : /^Subir/ });
+    await expect(async () => {
+      await next.click({ timeout: 1000 });
+      await expect(i === 3 ? page.getByText(t.path.over) : question(page, i + 3)).toBeVisible({ timeout: 1500 });
+    }).toPass();
+  }
+  await expect(page.getByRole("heading", { name: t.path.passed(t.path.peaks.montBlanc) })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(QUESTIONS.length);
+  await page.getByRole("button", { name: t.path.again }).click();
+  await expect(question(page, 1)).toBeVisible();
+}
+
+test("a climb goes from the first question to the end", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await playAll(page);
+});
+
+test("a browser that can't draw the scene shows the result on the drawn globe", async ({ page }) => {
+  await onCanvas(page, "off");
+  await openClimb(page, ["GUY"], 0);
+  await expect(page.getByRole("img", { name: t.path.globeLabel(10) })).toBeVisible();
+});
+
+test("the scene opens in 3D, shows the result and says where the balloon is", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Only Chrome draws it without a graphics card in the time of a test.");
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await onCanvas(page, "any");
+  await openClimb(page, ["GUY", "GNB"], 1);
+  await expect(page.locator("[data-ready]")).toBeAttached({ timeout: 60_000 });
+  await expect(page.getByRole("application", { name: t.path.globeLabel(9) })).toBeVisible();
+  await expect(page.getByText(t.path.metres("1.770"), { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+/** Takes the 3D away, or has it on a machine without a graphics card, with its frames counted as if they came on time. */
+async function onCanvas(page: Page, webgl: "off" | "any") {
+  await page.addInitScript((webgl) => {
+    const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, options?: object) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) {
+      if (kind !== "webgl2") return original.call(this, kind, options);
+      return webgl === "off" ? null : original.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false });
+    } as typeof HTMLCanvasElement.prototype.getContext;
+    if (webgl === "off") return;
+    const parameter = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, name: number) {
+      const value = parameter.call(this, name);
+      return typeof value === "string" ? "a graphics card" : value;
+    };
+    const next = window.requestAnimationFrame.bind(window);
+    let now = performance.now();
+    window.requestAnimationFrame = (draw) => next(() => draw((now += 16)));
+  }, webgl);
+}
+
+test("a wrong answer says what the country has instead", async ({ page }) => {
+  await openClimb(page, ["GUY"]);
+  await answer(page, "ARG");
+  await expect(page.getByRole("heading", { name: t.path.wrong(name("ARG")) })).toBeVisible();
+  await expect(page.getByText(t.path.fact.language("guarani e espanhol"), { exact: false })).toBeVisible();
+  // Every band can be read, whatever was answered.
+  await page.getByRole("button", { name: t.path.band(t.path.bands[0], 1) }).click();
+  await expect(page.getByRole("button", { name: name("BRA"), exact: true })).toBeVisible();
+});
+
+for (const { width, height } of [{ width: 320, height: 568 }, { width: 360, height: 660 }, { width: 390, height: 664 }]) {
+  test(`the climb fits a ${width}px phone`, async ({ browser }) => {
+    for (const [answers, flown] of [[[], 0], [["GUY"], 0], [["GUY", "GNB", "TUV", "CHL", "BRA"], 5]] as [string[], number][]) {
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      await openClimb(page, answers, flown);
+      const action = !answers.length ? field(page) : flown ? page.getByRole("heading", { name: t.path.passed(t.path.peaks.montBlanc) }) : page.getByRole("button", { name: /^Subir/ });
+      await expect(action).toBeInViewport({ ratio: flown || !answers.length ? 1 : 0.5 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await context.close();
+    }
+  });
+}
+
+test("the lobby takes the player back to the climb left halfway", async ({ page }) => {
+  await openClimb(page, ["GUY"]);
+  await expect(question(page, 2)).toBeVisible();
+  await page.goto(ROUTES.pt.lobby);
+  await page.getByRole("main").getByText(t.path.resume(1, QUESTIONS.length)).click();
+  await expect(question(page, 2)).toBeVisible();
+});

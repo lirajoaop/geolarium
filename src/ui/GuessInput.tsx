@@ -4,6 +4,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import type { Content } from "@/content";
 import type { Country, Locale } from "@/engine/types";
 import { search } from "@/lib/game-data";
+import { useRest } from "@/lib/use-rest";
 import { BUTTON_PRIMARY, FIELD } from "./styles";
 
 type Props = {
@@ -22,26 +23,6 @@ type Props = {
   /** The answer was right: the field keeps the focus, so the phone keyboard stays up, and submitting moves on. */
   done?: { answer: string; status: ReactNode; next: string; onNext: () => void } | null;
 };
-
-/** Once the outcome of a guess or an action is on screen, how long the actions ignore taps: the second one of a double tap would land on them. */
-const REST_MS = 400;
-
-function useRest() {
-  const since = useRef(-Infinity);
-  return {
-    start: () => {
-      // A slow phone can take longer than the rest itself to draw the outcome, so the count starts after that.
-      since.current = Infinity;
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          since.current = performance.now();
-        }),
-      );
-    },
-    /** `touched` is when the finger did it: a busy page hears about it later. */
-    on: (touched: number) => touched - since.current < REST_MS,
-  };
-}
 
 /** The suggestions side by side, scrolling sideways when long names do not fit. */
 const ROW = "flex gap-2 overflow-x-auto [scrollbar-width:none]";
