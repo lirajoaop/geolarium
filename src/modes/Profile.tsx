@@ -97,6 +97,8 @@ export default function Profile({ locale }: { locale: Locale }) {
   /** Nothing in the atlas yet. The climb leaves nothing there, but has figures of its own. */
   const empty = progress.events.length === 0;
   const hasFigures = !empty || climbedDays(climbs).size > 0;
+  /** Something of the player's to show under the name: even with a blank atlas, a title earned by climbs. */
+  const hasStanding = !empty || standing.titles.some((s) => s.earned);
 
   return (
     <div className="grid gap-4 md:gap-5">
@@ -113,7 +115,7 @@ export default function Profile({ locale }: { locale: Locale }) {
             </>
           )}
           <Nickname t={t} />
-          {!empty && (
+          {hasStanding && (
             <>
               <p className={`mt-2 mb-4 text-[1.0625rem] font-semibold ${inUse ? "text-verdete" : "text-muted"}`}>
                 {inUse ? titleName(t, inUse.title, gender) : t.profile.noTitle}
