@@ -422,6 +422,8 @@ const pt = {
     again: "Subir de novo",
     share: "Compartilhar",
     toToday: "Ir para a escalada de hoje",
+    /** Over the other daily challenges, at the end of the climb. */
+    alsoToday: "Ainda hoje",
     free: {
       name: "Escalada livre",
       intro:
@@ -1053,6 +1055,7 @@ const en: Content = {
     again: "Climb again",
     share: "Share",
     toToday: "Go to today's climb",
+    alsoToday: "Still to play today",
     free: {
       name: "Free climb",
       intro:

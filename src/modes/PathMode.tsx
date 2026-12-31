@@ -23,8 +23,10 @@ import { useRest } from "@/lib/use-rest";
 import { Countdown } from "@/ui/Countdown";
 import { GuessInput } from "@/ui/GuessInput";
 import { InfoTip } from "@/ui/InfoTip";
+import { OtherDailies } from "@/ui/NextDaily";
 import { ShareButton } from "@/ui/ShareButton";
 import { BUTTON_PRIMARY, BUTTON_QUIET, HEADLINE, SWATCH, TEXT_LINK } from "@/ui/styles";
+import { UnlockNotice } from "@/ui/UnlockNotice";
 
 /** Solid: frosted glass over a scene that never stops costs the phone too much. */
 const PANEL = "rounded-[1.625rem] border border-glass-edge bg-panel shadow-glass";
@@ -63,16 +65,12 @@ export function DailyClimb({ locale }: { locale: Locale }) {
       }
       intro={t.intro}
       afterHeight={<DailyEnd locale={locale} game={{ ...game, toToday }} />}
-      afterAnswers={
-        <Link href={ROUTES[locale].lobby} className={`${BUTTON_QUIET} mt-3 w-full no-underline`}>
-          {CONTENT[locale].result.back}
-        </Link>
-      }
+      afterAnswers={<OtherDailies locale={locale} />}
     />
   );
 }
 
-/** What the height of the day leads to: sharing it, the free climb and the wait for tomorrow. */
+/** What the height of the day leads to: what it unlocked, sharing it, the free climb and the wait for tomorrow. */
 function DailyEnd({ locale, game: { day, round, toToday } }: { locale: Locale; game: DailyPath }) {
   const { path: t, result } = CONTENT[locale];
   const text = [
@@ -82,6 +80,7 @@ function DailyEnd({ locale, game: { day, round, toToday } }: { locale: Locale; g
   ].join("\n");
   return (
     <>
+      <UnlockNotice locale={locale} className="mt-3" />
       <div className="mt-3 flex flex-wrap gap-2 *:flex-1 *:px-4 *:whitespace-nowrap">
         <ShareButton text={text} label={t.share} copied={result.copied} />
         <Link href={ROUTES[locale].pathFree} className={`${BUTTON_QUIET} no-underline`}>

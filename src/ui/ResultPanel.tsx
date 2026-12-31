@@ -9,14 +9,15 @@ import { roundOutcome } from "@/engine/overtime";
 import { overtimeGuesses, type Round } from "@/engine/round";
 import { BoxClimb } from "@/ui/BoxClimb";
 import { Countdown } from "@/ui/Countdown";
+import { ClimbOrHome } from "@/ui/NextDaily";
 import { ShareButton } from "@/ui/ShareButton";
 import { Stamp } from "@/ui/Stamp";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 import { UnlockNotice } from "@/ui/UnlockNotice";
 import { SIDE_BY_SIDE } from "@/lib/use-keyboard-room";
 
-/** A daily round shares its squares and counts down to tomorrow. */
-type Daily = { kind: "daily"; shareText: string; lobbyHref: string };
+/** A daily round shares its squares, leads to the climb of the day and counts down to tomorrow. */
+type Daily = { kind: "daily"; shareText: string };
 /** A free round goes straight on to the next country; `tally` sums up the session, shown here on phones. */
 type Free = { kind: "free"; onNext: () => void; nextLabel: string; backHref: string; backLabel: string; tally: string };
 
@@ -76,9 +77,7 @@ export function ResultPanel({ locale, round, limit, score, play, practice, step 
           </pre>
           <div className="flex flex-wrap gap-2">
             <ShareButton text={play.shareText} label={t.share} copied={t.copied} />
-            <Link href={play.lobbyHref} className={BUTTON_QUIET}>
-              {t.back}
-            </Link>
+            <ClimbOrHome locale={locale} home={t.back} />
           </div>
           <Countdown label={t.next} />
         </>

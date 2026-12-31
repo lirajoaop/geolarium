@@ -7,6 +7,7 @@ import { levelRows, OVERTIME_MARK } from "@/engine/share";
 import type { Locale } from "@/engine/types";
 import { LEVEL_HEX } from "@/globe/palette";
 import { sharedHeadline } from "@/lib/shared-headline";
+import { ClimbOrHome } from "@/ui/NextDaily";
 import { Shell } from "@/ui/Shell";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE } from "@/ui/styles";
 
@@ -76,9 +77,15 @@ async function SharedResult({ locale, params }: { locale: Locale; params: Promis
           <Link href={result ? ROUTES[locale][result.mode] : ROUTES[locale].lobby} className={BUTTON_PRIMARY}>
             {t.shared.play}
           </Link>
-          <Link href={ROUTES[locale].lobby} className={BUTTON_QUIET}>
-            {t.shared.lobby}
-          </Link>
+          <Suspense
+            fallback={
+              <Link href={ROUTES[locale].lobby} className={BUTTON_QUIET}>
+                {t.shared.lobby}
+              </Link>
+            }
+          >
+            <ClimbOrHome locale={locale} home={t.shared.lobby} />
+          </Suspense>
         </div>
       </div>
     </Shell>

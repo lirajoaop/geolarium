@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { CONTENT, ROUTES } from "@/content";
+import { CONTENT, RESULT_ROUTE, ROUTES } from "@/content";
 import rarity from "@/data/rarity.json";
 import { challengeNumber, dateKey, dayIndex } from "@/engine/daily";
 import { dailyPrompts } from "@/engine/path-daily";
@@ -178,6 +178,53 @@ test("climbs from before any sign-in stay with the first account", async ({ page
   await signedInAs("bia");
   await expect(page.getByRole("main").getByText(t.path.start)).toBeVisible();
   await expect(height).toBeHidden();
+});
+
+test("the seventh day in a row earns its title, told once", async ({ page }) => {
+  const week = Object.fromEntries([1, 2, 3, 4, 5, 6].map((ago) => [DAY - ago, played(DAY - ago, [1, 1, 1, 1, null])]));
+  await store(page, { ...week, [DAY]: played(DAY, [5, 5, 5, 5, 5], 4) });
+  const [name] = t.titles.milestones.onTheRoad;
+  const notice = page.getByRole("status").filter({ hasText: name });
+  await page.goto(ROUTES.pt.path);
+  await expect(notice).toHaveCount(0);
+  await goOn(page, 5);
+  await expect(notice).toBeVisible();
+  await notice.scrollIntoViewIfNeeded();
+  await page.waitForFunction((id) => localStorage.getItem("geolarium:profile")?.includes(id), "onTheRoad");
+  for (const path of [ROUTES.pt.path, ROUTES.pt.lobby]) {
+    await page.goto(path);
+    await expect(page.getByText(t.path.metres("8.849")).filter({ visible: true }).first()).toBeVisible();
+    await expect(notice).toHaveCount(0);
+  }
+  await page.goto(ROUTES.pt.profile);
+  await expect(page.getByRole("img", { name }).or(page.getByText(name)).first()).toBeVisible();
+});
+
+test("the challenges of the day lead to each other", async ({ page }) => {
+  const others = page.getByRole("navigation", { name: t.path.alsoToday });
+  const toClimb = page.getByRole("main").getByRole("link", { name: t.path.toToday });
+  const setHotCold = (status: "playing" | "won") =>
+    page.evaluate(([day, round]) => localStorage.setItem("geolarium:progress", JSON.stringify({ version: 2, daily: { hotcold: { [day]: round }, flag: {} }, events: [] })), [
+      DAY,
+      { target: "BRA", guesses: ["BRA"], status, hints: 0 },
+    ] as const);
+  await page.goto(ROUTES.pt.lobby);
+  await setHotCold("won");
+  await page.goto(ROUTES.pt.hotcold);
+  await toClimb.click();
+  await expect(title(page)).toHaveText(titleOf(DAY));
+  await page.goto(`${RESULT_ROUTE.pt}/anything`);
+  await expect(toClimb).toBeVisible();
+
+  await page.evaluate((save) => localStorage.setItem("geolarium:climb-daily", save), JSON.stringify({ version: 1, days: { [DAY]: played(DAY, [1, 1, 1, 1, 1]) } }));
+  await page.goto(ROUTES.pt.hotcold);
+  await expect(page.getByRole("main").getByRole("link", { name: t.result.back })).toBeVisible();
+  await expect(toClimb).toHaveCount(0);
+  await page.goto(ROUTES.pt.path);
+  await expect(others.getByRole("link")).toHaveText([t.modes.flag.name]);
+  await setHotCold("playing");
+  await page.reload();
+  await expect(others.getByRole("link")).toHaveText([t.modes.hotcold.name, t.modes.flag.name]);
 });
 
 test("free climbs leave the climb of the day alone", async ({ page }) => {

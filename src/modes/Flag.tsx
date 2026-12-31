@@ -72,7 +72,6 @@ export default function Flag({ locale }: { locale: Locale }) {
           play={{
             kind: "daily",
             shareText: buildShareText(t, "flag", day, round, shareUrl(locale, "flag", day, round)),
-            lobbyHref: ROUTES[locale].lobby,
           }}
           practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
           step={step}

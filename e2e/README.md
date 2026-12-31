@@ -31,7 +31,8 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   phones and follows its two former addresses. Without a graphics card the game draws no 3D, so most tests see the drawn globe; one
   has the scene open anyway, in Chrome.
 - `path-daily.e2e.ts` plays the climb of the day, on a clock of its own: once a day with a reload on the way, shared with no
-  country name, into the next day and past midnight, in two tabs and beside a free climb. It also checks its first and last screens on phones.
+  country name, into the next day and past midnight, in two tabs and beside a free climb. The title of a week in a row is
+  told once, and the challenges of the day lead to each other. It also checks its first and last screens on phones.
 - `free-play.e2e.ts` plays free rounds on phones: the field is on the first screen, the unlock notice covers nothing and does
   not come back once seen, and the next country starts at the stage. Another account signing in starts it over.
   Once over, a long list of guesses folds to three. In overtime, the hints read in full above the field, the hint and giving up stay above the phone keyboard, and a double tap never costs more than one move.

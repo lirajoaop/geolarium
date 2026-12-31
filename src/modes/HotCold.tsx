@@ -77,7 +77,6 @@ export default function HotCold({ locale }: { locale: Locale }) {
           play={{
             kind: "daily",
             shareText: buildShareText(t, "hotcold", day, round, shareUrl(locale, "hotcold", day, round)),
-            lobbyHref: ROUTES[locale].lobby,
           }}
           practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
           step={step}
