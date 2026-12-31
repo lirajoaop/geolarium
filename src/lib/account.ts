@@ -13,7 +13,7 @@ import {
   type Profile,
   type ProfileRemote,
 } from "@/engine/profile";
-import { releasePathDays } from "@/engine/path-days";
+import { releasePathDays, type PathDays } from "@/engine/path-days";
 import { hasEveryClimb, markSynced, mergeClimbs, pendingClimbs, type PulledClimbs, type RemoteClimb } from "@/engine/path-sync";
 import {
   applySync,
@@ -31,9 +31,11 @@ import {
   type SyncResult,
 } from "@/engine/sync";
 import { claimDestination, forgetDestination } from "./after-sign-in";
+import { SERVER_DAILY } from "./daily-url";
 import { readPathDays, subscribePathDays, updatePathDays } from "./path-store";
 import { readProfile, subscribeProfile, updateProfile } from "./profile";
 import { readProgress, reloadProgress, subscribeProgress, updateProgress } from "./store";
+import { currentDay } from "./today";
 
 /**
  * Optional sign-in, and sync of the progress and the profile. Without the
@@ -87,16 +89,12 @@ function setAccount(next: Account) {
 /** The account as it is now, for code outside React. */
 export const currentAccount = (): Account => account;
 
-export function useAccount(): Account {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    currentAccount,
-    currentAccount,
-  );
+export function subscribeAccount(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
 }
+
+export const useAccount = (): Account => useSyncExternalStore(subscribeAccount, currentAccount, currentAccount);
 
 function readJson<T>(key: string): T | null {
   try {
@@ -370,6 +368,9 @@ function bringIn(result: SyncResult): boolean {
   return isComplete(readProgress(), result) && (!climbs || hasEveryClimb(days, climbs.total));
 }
 
+/** Finished climbs for this device to send: while a day is open, that is up to the daily server. */
+const climbsToSend = (days: PathDays) => pendingClimbs(days, SERVER_DAILY ? currentDay() : null);
+
 /**
  * Sends the finished climbs the account's history lacks, apart from the rest
  * of the progress, and only climbs of account `id`. `history` is what the sync
@@ -379,7 +380,7 @@ function bringIn(result: SyncResult): boolean {
 async function pushClimbs(remote: ClimbRemote, id: string, history: PulledClimbs | undefined): Promise<PushRefused | undefined> {
   const days = readPathDays();
   if (!history || days.owner !== id) return;
-  const pending = pendingClimbs(days);
+  const pending = climbsToSend(days);
   try {
     for (let i = 0; i < pending.length; i += ROUND_BATCH) {
       const batch = pending.slice(i, i + ROUND_BATCH);
@@ -423,7 +424,7 @@ function onProgressChange() {
 
 /** The same for the daily climbs. */
 function onClimbsChange() {
-  if (pendingClimbs(readPathDays()).length) syncIn(DEBOUNCE_MS);
+  if (climbsToSend(readPathDays()).length) syncIn(DEBOUNCE_MS);
 }
 
 /** The same for the profile. */

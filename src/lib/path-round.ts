@@ -5,10 +5,10 @@ import rarity from "@/data/rarity.json";
 import { dailyPrompts } from "@/engine/path-daily";
 import { answerPathDay, flyPathDay, restorePathDay, withoutPathDay } from "@/engine/path-days";
 import { answerPath, flyPath, newPathSave, restorePathRound, type PathSave } from "@/engine/path-save";
-import { adoptServerDay, type ServerClimb } from "@/engine/path-sync";
+import type { ServerClimb } from "@/engine/path-sync";
 import { buildPrompts, drawPrompts, newPathRound, type PathRound, type Prompt } from "@/engine/prompts";
 import { isSignedIn, useAccount } from "./account";
-import { followClimb } from "./climb-server";
+import { hearClimb } from "./climb-server";
 import { SERVER_DAILY } from "./daily-api";
 import { countries, countryIds } from "./game-data";
 import { updatePathDays, usePathDays, usePathSave, writePathSave } from "./path-store";
@@ -68,8 +68,8 @@ function questionsOf({ prompts, answers, bands }: ServerClimb): Prompt[] | null 
 }
 
 /**
- * A signed-in player's climb of a day, kept in step with the daily server (`followClimb`).
- * Gives the questions the server has for the day, null until it is heard.
+ * The questions the daily server has for a day, null until a signed-in player hears them.
+ * The player's climb there is brought in along (`climb-server.ts`), if this version of the game can play it.
  */
 function useServerClimb(day: number): Prompt[] | null {
   const account = useAccount();
@@ -80,12 +80,10 @@ function useServerClimb(day: number): Prompt[] | null {
 
   useEffect(() => {
     if (!SERVER_DAILY || player === null) return;
-    return followClimb(day, (server) => {
+    return hearClimb(day, (server) => {
       const asked = questionsOf(server);
-      if (!asked) return false;
-      setHeard((last) => (last?.key === key ? last : { key, asked }));
-      updatePathDays((now) => adoptServerDay(now, day, server));
-      return true;
+      if (asked) setHeard((last) => (last?.key === key ? last : { key, asked }));
+      return asked !== null;
     });
   }, [player, day, key]);
 

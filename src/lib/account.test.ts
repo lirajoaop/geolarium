@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PathDay } from "@/engine/path-days";
 
 const SIGNED_IN_KEY = "geolarium:signed-in";
 const AUTH_KEY = "geolarium:auth";
@@ -181,8 +182,8 @@ async function open(stored: Record<string, unknown> = {}) {
     hasWeekTitle: () =>
       titleStates(readProgress(), climbedDays(readPathDays()), [], () => false).some(({ title, earned }) => earned && title.id === "onTheRoad"),
     /** Finishes the climb of a day on this device, or leaves it after `answers`. */
-    climb: (day: number, answers = 5) =>
-      updatePathDays((saved) => ({ ...saved, days: { ...saved.days, [day]: { ...climb(answers), flown: answers } } })),
+    climb: (day: number, answers = 5, more: Partial<PathDay> = {}) =>
+      updatePathDays((saved) => ({ ...saved, days: { ...saved.days, [day]: { ...climb(answers), flown: answers, ...more } } })),
     /** Chooses a nickname, as the profile page does. */
     rename: (nickname: string | null) => updateProfile((p) => ({ ...p, nickname })),
     play: (times = 1) =>
@@ -1291,7 +1292,7 @@ describe("the daily climbs", () => {
     app.climb(7);
     await settle();
     await app.signOut();
-    // Signed out, the device still plays as the last account.
+    // Played signed in, and not sent.
     app.climb(8);
     await app.verifyCode("bob@example.com", "123456");
     await settle();
@@ -1305,6 +1306,25 @@ describe("the daily climbs", () => {
     await settle();
     expect(app.climbs()).toEqual([7]);
     expect(server.climbs!.bob).toHaveLength(1);
+  });
+
+  it("are left to the daily server while it takes their day", async () => {
+    vi.stubEnv("NEXT_PUBLIC_DAILY_API_URL", "http://daily.test");
+    vi.setSystemTime(new Date("2026-03-02T15:00:00Z"));
+    const app = await open(signedInAs("ana"));
+    const { currentDay } = await import("./today");
+    const today = currentDay();
+    for (const ago of [0, 1, 2]) app.climb(today - ago);
+    await settle();
+    expect(server.climbs).toEqual({ ana: [{ day: today - 2, round: climb() }] });
+    // The server said it takes no more of yesterday's.
+    app.climb(today - 1, 5, { closed: true });
+    await settle();
+    expect(server.climbs!.ana.map(({ day }) => day)).toEqual([today - 2, today - 1]);
+    await vi.advanceTimersByTimeAsync(2 * 24 * 60 * 60_000);
+    screen.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(server.climbs!.ana.map(({ day }) => day)).toEqual([today - 2, today - 1, today]);
   });
 
   it("keep the title they earned for their player, whoever signs in meanwhile", async () => {

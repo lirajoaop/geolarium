@@ -18,7 +18,8 @@ Optional sign-in (6-digit email code) and sync of the progress and the profile. 
 - `migrations/` also hold the daily challenge tables (`daily_answers`, `daily_plays`) and the
   `daily_server` role, used only by the Go service in `../server`; players cannot read them.
 - `daily_climb_days` and `daily_climbs` do the same for the daily climb: the five questions of each day, frozen,
-  and the climb of each signed-in player. A finished one also goes to `daily_rounds`, with `path` as its mode.
+  and the climb of each signed-in player. A finished one also goes to `daily_rounds`, with `path` as its mode: the
+  service puts it there, and the game only once the service takes no more answers of that day.
 - `pull_progress` gives the climbs under a key of their own, `climbs`, with a count of their own, so a version of
   the game that does not know them reads what it always did. A device that finds no such key keeps its climbs until
   the migration is there (`../src/engine/path-sync.ts`).

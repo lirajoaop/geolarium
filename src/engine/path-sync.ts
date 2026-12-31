@@ -4,8 +4,10 @@ import { PROMPTS_PER_ROUND, type PathAnswer } from "./prompts";
 /**
  * The daily climb of a signed-in player, on the daily server and in the
  * history of the account. The browser has the questions and the right answers,
- * so it judges each answer at once and the server confirms behind it. When the
- * two disagree, the server's climb is the one that stands on every device.
+ * so it judges each answer at once and the server confirms behind it. While the
+ * server takes a day, the climb it holds is the one that stands on every device,
+ * and it writes that climb in the history once finished. A climb that never got
+ * there goes to the history from the browser, once the day is closed.
  */
 
 type Bands = PathAnswer["band"][];
@@ -16,10 +18,13 @@ export type ServerClimb = { prompts: string[]; answers: string[]; bands: Bands; 
 const startsWith = <T>(list: readonly T[], start: readonly T[]) => start.every((v, i) => list[i] === v);
 const equal = <T>(a: readonly T[], b: readonly T[]) => a.length === b.length && startsWith(a, b);
 
+/** Whether the daily server may still take answers of a day: today's, and yesterday's of a climb it knows. */
+export const isTakenDay = (day: number, today: number) => day === today || day === today - 1;
+
 /**
  * The days once this device meets the server's climb of one. A climb the
  * server knows the start of goes on here, with the server's bands. Any other
- * gives way to the server's, unless it is over and the server's is not.
+ * gives way to the server's, even one finished here.
  */
 export function adoptServerDay(saved: PathDays, day: number, { prompts, answers, bands }: ServerClimb): PathDays {
   if (!answers.length) return saved;
@@ -28,20 +33,19 @@ export function adoptServerDay(saved: PathDays, day: number, { prompts, answers,
     if (startsWith(local.bands, bands)) return saved;
     return withDay(saved, day, { ...local, bands: [...bands, ...local.bands.slice(bands.length)] });
   }
-  if (local && isDayOver(local) && answers.length < PROMPTS_PER_ROUND) return saved;
   return withDay(saved, day, { prompts, answers, bands, flown: answers.length });
 }
 
 /**
  * The answers to send the server next, or null when it has them all or holds
- * another climb. They go one at a time, except the start of a climb that went
- * on without the server: sent whole, it stays out of the ranking.
+ * another climb. They go one at a time, however many are waiting: several new
+ * ones at once would leave the climb out of the ranking.
  */
 export function answersToSend(local: PathDay | undefined, server: ServerClimb): string[] | null {
   const known = server.answers.length;
   if (!local || local.answers.length <= known) return null;
   if (!equal(local.prompts, server.prompts) || !startsWith(local.answers, server.answers)) return null;
-  return known ? local.answers.slice(0, known + 1) : local.answers;
+  return local.answers.slice(0, known + 1);
 }
 
 /** A finished climb in the history of the account. */
@@ -54,10 +58,15 @@ export type PulledClimbs = {
   total: number;
 };
 
-/** Finished climbs the history is not known to have. */
-export function pendingClimbs({ days }: PathDays): RemoteClimb[] {
+/**
+ * Finished climbs for this device to send to the history, which is not known
+ * to have them: those of the days closed to the daily server, or of any day
+ * when `today` is null, on a site without one.
+ */
+export function pendingClimbs({ days }: PathDays, today: number | null): RemoteClimb[] {
+  const isLeft = (day: number) => today === null || day < today - 1;
   return Object.entries(days)
-    .filter(([, day]) => isDayOver(day) && !day.synced)
+    .filter(([key, day]) => isDayOver(day) && !day.synced && (day.closed || isLeft(Number(key))))
     .map(([day, { prompts, answers, bands }]) => ({ day: Number(day), round: { prompts, answers, bands } }));
 }
 

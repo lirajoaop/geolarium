@@ -3,6 +3,7 @@ import {
   answerPathDay,
   claimPathDays,
   climbedDays,
+  closePathDay,
   dayHeight,
   flyPathDay,
   isDayOver,
@@ -100,6 +101,15 @@ describe("a day read back", () => {
     // Signed out, the same player goes on.
     expect(claimPathDays(mine, undefined)).toBe(mine);
     expect(claimPathDays(mine, "bia")).toEqual({ ...NO_DAYS, owner: "bia" });
+  });
+
+  it("goes on closed to the daily server once it is", () => {
+    const begun = flyPathDay(answerPathDay(NO_DAYS, 7, fresh, "15"), 7);
+    const closed = closePathDay(begun, 7);
+    expect(closePathDay(closed, 7)).toBe(closed);
+    expect(closePathDay(begun, 8)).toBe(begun);
+    expect(answerPathDay(closed, 7, roundOf(closed, 7), "25").days[7]).toMatchObject({ answers: ["15", "25"], closed: true });
+    expect(parsePathDays(JSON.parse(JSON.stringify(closed)))).toEqual(closed);
   });
 
   it("is free for the next account once its own is erased", () => {

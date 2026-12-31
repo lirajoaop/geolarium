@@ -1,86 +1,162 @@
-import { answersToSend, type ServerClimb } from "@/engine/path-sync";
-import { isSignedIn, watchAccount } from "./account";
-import { DailyApiError, dailyApi, isOver } from "./daily-api";
-import { readPathDays, subscribePathDays } from "./path-store";
+import { answersToSend, adoptServerDay, isTakenDay, type ServerClimb } from "@/engine/path-sync";
+import { closePathDay } from "@/engine/path-days";
+import { PROMPTS_PER_ROUND } from "@/engine/prompts";
+import { currentAccount, isSignedIn, subscribeAccount, watchAccount } from "./account";
+import { DailyApiError, dailyApi, isOver, SERVER_DAILY } from "./daily-api";
+import { readPathDays, subscribePathDays, updatePathDays } from "./path-store";
 import { readUntilDone } from "./read-retry";
-import { currentDay } from "./today";
-
-/** The server holds another climb, or other questions, than the ones this device went by. */
-const isConflict = (error: unknown) =>
-  error instanceof DailyApiError && (error.code === "answered" || error.code === "repeated" || error.code === "other_questions");
-
-/** Asking again would bring the same: the day is over, or the service does not take what this page sends. */
-const isFinal = (error: unknown, day: number) =>
-  isOver(error, day, currentDay()) || (error instanceof DailyApiError && error.code === "bad_request");
+import { currentDay, subscribeDay } from "./today";
 
 /**
- * Keeps the climb of a day in step with the daily server, for a signed-in
- * player: reads the one it holds, then sends each answer given here, in order.
- * The game never waits for it, nor hears of a failure: it tries again later.
- * `adopt` brings a climb of the server into the game, false when this page
- * can't play it. Returns what stops it, once the answers given are sent.
+ * Keeps the climbs of a signed-in player in step with the daily server, for
+ * every page and one request at a time for each day: it reads the climb the
+ * server holds, brings it in, and sends the answers given here that it lacks.
+ * The game never waits for it, nor hears of a failure. It needs only what is
+ * saved, not the questions.
  */
-export function followClimb(day: number, adopt: (server: ServerClimb) => boolean): () => void {
-  /** The climb as the server last told it; null when that may have changed without this device hearing. */
-  let server: ServerClimb | null = null;
-  let settling = false;
-  let over = false;
-  let stopTrying = () => {};
-  const accountChanged = watchAccount();
 
-  /** False when the server is known to have every answer given here. */
-  const mayOwe = () => {
-    const climb = readPathDays().days[day];
-    return climb !== undefined && (!server || answersToSend(climb, server) !== null);
-  };
+type Sender = {
+  /** The climb as the server last told it; null when it is to be read again. */
+  server: ServerClimb | null;
+  /** A request is on its way. */
+  asking: boolean;
+  /** The last try failed, and `stop` cancels the next one. */
+  waiting: boolean;
+  /** How many answers the climb had here at the last try. */
+  tried: number;
+  /** Nothing more to ask until the site is opened again, or the account changes. */
+  over: boolean;
+  stop: () => void;
+};
 
-  async function settle() {
-    let conflicted = false;
-    while (isSignedIn()) {
-      server ??= await dailyApi.climb(day);
-      if (accountChanged()) return;
-      if (!adopt(server)) {
-        over = true;
-        return;
-      }
-      const climb = readPathDays().days[day];
-      const answers = answersToSend(climb, server);
-      if (!answers) return;
-      try {
-        server = await dailyApi.answerClimb({ day, prompts: climb.prompts, answers, unranked: climb.signedOut === true });
-      } catch (error) {
-        server = null;
-        // Another device got there first: its climb is read and brought in at once.
-        if (conflicted || !isConflict(error)) throw error;
-        conflicted = true;
-      }
-    }
-  }
+/** Hears the climb the server holds. False when this version of the game can't play it. */
+type Hear = (server: ServerClimb) => boolean;
 
-  async function attempt() {
-    settling = true;
+/** Of the days asked about in this sign-in. */
+const senders = new Map<number, Sender>();
+const listeners = new Map<number, Set<Hear>>();
+
+function senderOf(day: number): Sender {
+  let sender = senders.get(day);
+  if (!sender) senders.set(day, (sender = { server: null, asking: false, waiting: false, tried: 0, over: false, stop: () => {} }));
+  return sender;
+}
+
+const climbHere = (day: number) => readPathDays().days[day];
+
+/** Whether there is something to ask or to tell the server about a day. */
+function owes(day: number, { over, server }: Sender): boolean {
+  if (over || !isSignedIn() || !isTakenDay(day, currentDay())) return false;
+  const climb = climbHere(day);
+  if (climb?.synced || climb?.closed) return false;
+  return server ? answersToSend(climb, server) !== null : climb !== undefined || Boolean(listeners.get(day)?.size);
+}
+
+/** The server holds another climb than the one this device went by. */
+const isConflict = (error: unknown) => error instanceof DailyApiError && (error.code === "answered" || error.code === "repeated");
+
+/** A failure that may pass. The server refuses today too, while its clock is behind this device's. */
+const mayPass = (error: unknown) =>
+  !(error instanceof DailyApiError) || ["offline", "internal", "rate_limited", "closed"].includes(error.code);
+
+function takeIn(day: number, sender: Sender, server: ServerClimb) {
+  sender.server = server;
+  if ([...(listeners.get(day) ?? [])].every((hear) => hear(server))) updatePathDays((days) => adoptServerDay(days, day, server));
+  else sender.over = true;
+}
+
+async function settle(day: number, sender: Sender) {
+  let conflicts = 0;
+  while (owes(day, sender)) {
+    const climb = climbHere(day);
+    const answers = sender.server && answersToSend(climb, sender.server);
     try {
-      await settle();
+      const reply = await (answers
+        ? dailyApi.answerClimb({ day, prompts: climb.prompts, answers, unranked: climb.signedOut === true })
+        : dailyApi.climb(day));
+      takeIn(day, sender, reply);
     } catch (error) {
-      if (!isFinal(error, day)) throw error;
-      over = true;
-    } finally {
-      settling = false;
+      // Another device got there first, which it can do once for each question.
+      if (!isConflict(error) || ++conflicts > PROMPTS_PER_ROUND) throw error;
+      sender.server = null;
     }
   }
+}
 
-  function start() {
-    stopTrying();
-    stopTrying = readUntilDone(attempt);
+async function attempt(day: number, sender: Sender) {
+  const accountChanged = watchAccount();
+  Object.assign(sender, { asking: true, waiting: false, tried: climbHere(day)?.answers.length ?? 0 });
+  try {
+    await settle(day, sender);
+  } catch (error) {
+    // What was refused to one account says nothing of the next one's climb.
+    if (sender.over || accountChanged()) return;
+    if (isOver(error, day, currentDay())) updatePathDays((days) => closePathDay(days, day));
+    else if (mayPass(error)) {
+      sender.waiting = owes(day, sender);
+      if (sender.waiting) throw error;
+      return;
+    }
+    sender.over = true;
+  } finally {
+    sender.asking = false;
   }
+}
 
-  const unsubscribe = subscribePathDays(() => {
-    if (!settling && !over && mayOwe()) start();
-  });
-  start();
+/** Asks the server about a day if there is anything to. A try waiting its turn goes ahead for a new answer, or if `now`. */
+function check(day: number, now = false) {
+  const sender = senderOf(day);
+  if (sender.asking || !owes(day, sender)) return;
+  if (sender.waiting && !now && climbHere(day)?.answers.length === sender.tried) return;
+  sender.stop();
+  sender.stop = readUntilDone(() => attempt(day, sender));
+}
+
+function checkAll() {
+  const today = currentDay();
+  check(today - 1);
+  check(today);
+}
+
+/** The sign-in the senders work for. */
+let signIn: number | null = null;
+
+function followAccount() {
+  const account = currentAccount();
+  const now = account.status === "signed-in" ? account.signIn : null;
+  if (now === signIn) return;
+  signIn = now;
+  for (const sender of senders.values()) {
+    sender.over = true;
+    sender.stop();
+  }
+  senders.clear();
+  checkAll();
+}
+
+let started = false;
+
+/** Called by every page, after the account is resumed: sends what an earlier page left unsent, and what is answered from now on. */
+export function resumeClimbs() {
+  if (!SERVER_DAILY || started) return;
+  started = true;
+  subscribeAccount(followAccount);
+  subscribePathDays(checkAll);
+  subscribeDay(checkAll);
+  followAccount();
+}
+
+/** Asks for the climb of a day now, and calls `hear` with each one the server tells before it is brought in. Returns what stops it. */
+export function hearClimb(day: number, hear: Hear): () => void {
+  const hearing = listeners.get(day) ?? new Set();
+  listeners.set(day, hearing.add(hear));
+  senderOf(day).server = null;
+  check(day, true);
   return () => {
-    unsubscribe();
-    // The player may leave right after the last answer, which still counts in the ranking.
-    if (over || !mayOwe()) stopTrying();
+    hearing.delete(hear);
+    const sender = senderOf(day);
+    if (sender.asking || owes(day, sender)) return;
+    sender.stop();
+    sender.waiting = false;
   };
 }

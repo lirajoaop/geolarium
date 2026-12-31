@@ -42,15 +42,22 @@ behind it, and says how a climb goes on every device of a signed-in player. Anon
 - The five questions of a day are frozen in `daily_climb_days`, with their right answers, the first time a
   signed-in player asks. One question more or less in the data changes most of the calendar: without this,
   publishing new data would change the climb of a day in the middle of it. A device that drew others goes by these,
-  unless it had begun: then it plays on alone and hears `other_questions`.
+  unless it had begun: then it plays on alone, until another device begins the climb here. An answer to other
+  questions is refused with `other_questions`.
 - A stored answer never changes. The same request again answers the same, another answer to the same question is
   refused with `answered`, and a country already used with `repeated`. Two devices may send at once: a climb is saved
   only over the one the answer was judged on.
 - A climb whose answers arrive one at a time is ranked. Two or more new ones at once, or `unranked` in the request (part
-  of it was played signed out), leave it out of the ranking for good.
+  of it was played signed out), leave it out of the ranking for good. The game always sends one at a time, however many
+  are waiting, so a slow or dropped connection never costs the ranking: only playing signed out does.
+- While the service takes a day, the climb it holds is the player's: a device that went on with another, even to the end,
+  gives way to it.
 - The fifth answer sets the points: the height over the summit's, from 0 to 1000 in steps of ten. The finished
-  climb also goes to `daily_rounds`, ranked or not, for the player's other devices.
-- Only today can begin. Yesterday can go on if it was begun, here or on the device.
+  climb also goes to `daily_rounds`, ranked or not, for the player's other devices. The game sends there itself only the
+  climbs of days closed here, which have no points.
+- Only today can begin. Yesterday can go on if it was begun, here or on the device. The game reads a climb before sending
+  it, so one that never got here on its day is refused with `closed`, and goes to `daily_rounds` alone.
+- Any page of the game sends what is waiting, of today and of yesterday, once the site is open again.
 
 ## Groups
 

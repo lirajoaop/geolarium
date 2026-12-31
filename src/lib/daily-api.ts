@@ -3,14 +3,9 @@ import type { HintFact } from "@/engine/round";
 import type { GuessReply, ServerState } from "@/engine/server-round";
 import type { DailyMode } from "@/engine/types";
 import { accessToken, isSignedIn, refreshedAccessToken, SessionUnreachable, watchAccount } from "./account";
+import { DAILY_API_URL, SERVER_DAILY } from "./daily-url";
 
-/**
- * The daily server. With its address set, the daily challenge is played
- * through it: the answer never reaches the browser. Without it the game keeps
- * the local daily of before, so the site works until the server is deployed.
- */
-export const DAILY_API_URL = process.env.NEXT_PUBLIC_DAILY_API_URL?.replace(/\/$/, "");
-export const SERVER_DAILY = Boolean(DAILY_API_URL);
+export { DAILY_API_URL, SERVER_DAILY };
 
 export type DailyFailure =
   | "offline"
@@ -25,6 +20,8 @@ export type DailyFailure =
   | "rate_limited"
   | "unauthorized"
   | "bad_request"
+  /** A service from before this request. */
+  | "no_route"
   | "internal";
 
 /** Why a request about groups was refused (`server/internal/api/groups.go`). */
@@ -47,7 +44,7 @@ export function isOver(error: unknown, day: number, today: number): boolean {
   return error instanceof DailyApiError && error.code === "closed" && day < today;
 }
 
-const STATUS_CODES: Record<number, DailyFailure> = { 400: "bad_request", 401: "unauthorized", 403: "closed", 429: "rate_limited" };
+const STATUS_CODES: Record<number, DailyFailure> = { 400: "bad_request", 401: "unauthorized", 403: "closed", 404: "no_route", 429: "rate_limited" };
 
 /** How long a read goes without an answer before it counts as offline. A move has no limit: it may have been taken. */
 const READ_MS = 15_000;

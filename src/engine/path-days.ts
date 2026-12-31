@@ -12,6 +12,8 @@ export type PathDay = SavedPath & {
   signedOut?: true;
   /** The history of the account has it (see `path-sync.ts`). */
   synced?: true;
+  /** The daily server takes no answers of it: the day was over before it heard of the first one. */
+  closed?: true;
 };
 
 /** Every daily climb begun on this device, by day index. An untouched day has none. */
@@ -31,9 +33,9 @@ const isBand = (v: unknown): v is PathAnswer["band"] => v === null || (Number.is
 export function parsePathDay(raw: unknown): PathDay | null {
   const path = parseSavedPath(raw);
   if (!path) return null;
-  const { bands, signedOut, synced } = raw as Record<string, unknown>;
+  const { bands, signedOut, synced, closed } = raw as Record<string, unknown>;
   if (!Array.isArray(bands) || bands.length !== path.answers.length || !bands.every(isBand)) return null;
-  return { ...path, bands, ...(signedOut === true && { signedOut }), ...(synced === true && { synced }) };
+  return { ...path, bands, ...(signedOut === true && { signedOut }), ...(synced === true && { synced }), ...(closed === true && { closed }) };
 }
 
 /** Reads the days back, leaving out the malformed ones. */
@@ -63,9 +65,12 @@ export function claimPathDays(saved: PathDays, owner: string | undefined): PathD
   return { ...(saved.owner ? NO_DAYS : saved), owner };
 }
 
+/** Days with nothing of what an account's servers said of them. */
+const withoutAccount = (days: [string, PathDay][]) => Object.fromEntries(days.map(([key, day]) => [key, { ...day, synced: undefined, closed: undefined }]));
+
 /** The days of an erased account, free for the next one to adopt whole: there is no history of them any more. */
 export function releasePathDays({ days }: PathDays): PathDays {
-  return { version: 1, days: Object.fromEntries(Object.entries(days).map(([key, day]) => [key, { ...day, synced: undefined }])) };
+  return { version: 1, days: withoutAccount(Object.entries(days)) };
 }
 
 /** Whether the five questions of the day were answered. */
@@ -106,6 +111,7 @@ export function answerPathDay(saved: PathDays, day: number, round: PathRound, co
     bands: next.answers.map((a) => a.band),
     flown: round.answers.length,
     ...((signedOut || now?.signedOut) && { signedOut: true }),
+    ...(now?.closed && { closed: true }),
   });
 }
 
@@ -117,6 +123,12 @@ export function flyPathDay(saved: PathDays, day: number): PathDays {
 }
 
 export const withDay = (saved: PathDays, day: number, value: PathDay): PathDays => ({ ...saved, days: { ...saved.days, [day]: value } });
+
+/** Notes that the daily server takes no answers of a day. */
+export function closePathDay(saved: PathDays, day: number): PathDays {
+  const now = saved.days[day];
+  return !now || now.closed ? saved : withDay(saved, day, { ...now, closed: true });
+}
 
 /** Leaves a day out, to begin it again. */
 export function withoutPathDay(saved: PathDays, day: number): PathDays {

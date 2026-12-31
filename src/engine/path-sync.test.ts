@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { claimPathDays, NO_DAYS, type PathDay, type PathDays } from "./path-days";
-import { adoptServerDay, answersToSend, hasEveryClimb, markSynced, mergeClimbs, pendingClimbs, type RemoteClimb, type ServerClimb } from "./path-sync";
+import { claimPathDays, closePathDay, NO_DAYS, type PathDay, type PathDays } from "./path-days";
+import { adoptServerDay, answersToSend, hasEveryClimb, isTakenDay, markSynced, mergeClimbs, pendingClimbs, type RemoteClimb, type ServerClimb } from "./path-sync";
 import type { Band } from "./prompts";
 
 const PROMPTS = ["q1", "q2", "q3", "q4", "q5"];
@@ -42,23 +42,20 @@ describe("adopting the server's climb", () => {
     expect(adoptServerDay(holding(local(2)), 7, server(1, { prompts: OTHERS })).days[7]).toEqual(local(1, { prompts: OTHERS }));
   });
 
-  it("keeps a finished climb over one in play, and the server's when both ended", () => {
-    const saved = holding(local(5));
+  it("gives way even with the climb finished here, whether or not the server's is", () => {
     const theirs = ["DEU", "BRA", "CHN", "LBY", "CAN"];
-    expect(adoptServerDay(saved, 7, server(2, { answers: theirs.slice(0, 2) }))).toBe(saved);
-    expect(adoptServerDay(saved, 7, server(5, { answers: theirs })).days[7].answers).toEqual(theirs);
+    for (const n of [2, 5]) {
+      expect(adoptServerDay(holding(local(5)), 7, server(n, { answers: theirs.slice(0, n) })).days[7].answers).toEqual(theirs.slice(0, n));
+    }
   });
 });
 
 describe("the answers to send", () => {
-  it("go one at a time from what the server knows", () => {
+  it("go one at a time from what the server knows, if anything", () => {
+    expect(answersToSend(local(4), server(0))).toEqual(ALL.slice(0, 1));
     expect(answersToSend(local(1), server(0))).toEqual(ALL.slice(0, 1));
     expect(answersToSend(local(2), server(1))).toEqual(ALL.slice(0, 2));
     expect(answersToSend(local(5), server(2))).toEqual(ALL.slice(0, 3));
-  });
-
-  it("go whole when the climb went on without the server from the start", () => {
-    expect(answersToSend(local(4), server(0))).toEqual(ALL.slice(0, 4));
   });
 
   it("are none when the server has them, or holds another climb", () => {
@@ -75,9 +72,17 @@ describe("the climbs of the account's history", () => {
 
   it("lacks only the finished climbs it was not sent", () => {
     const saved = days({ 7: local(5), 8: local(5, { synced: true }), 9: local(4) });
-    expect(pendingClimbs(saved)).toEqual([remote(7)]);
-    expect(pendingClimbs(markSynced(saved, [remote(7)]))).toEqual([]);
+    expect(pendingClimbs(saved, null)).toEqual([remote(7)]);
+    expect(pendingClimbs(markSynced(saved, [remote(7)]), null)).toEqual([]);
     expect(markSynced(saved, [])).toBe(saved);
+  });
+
+  it("wait for their day to be closed to the daily server, which writes the others itself", () => {
+    const saved = days({ 7: local(5), 8: local(5) });
+    expect(pendingClimbs(saved, 8)).toEqual([]);
+    expect(pendingClimbs(saved, 9)).toEqual([remote(7)]);
+    expect(pendingClimbs(closePathDay(saved, 8), 8)).toEqual([remote(8)]);
+    expect([5, 6, 7, 8, 9].filter((day) => isTakenDay(day, 8))).toEqual([7, 8]);
   });
 
   it("come to a new device, and settle what each one lacks", () => {
@@ -108,7 +113,7 @@ describe("the climbs of the account's history", () => {
   it("are pending again when a whole read finds they are gone", () => {
     const saved = days({ 7: local(5, { synced: true }), 8: local(5, { synced: true }) });
     const merged = mergeClimbs(saved, { rounds: [remote(8)], total: 1 }, true);
-    expect(pendingClimbs(merged).map(({ day }) => day)).toEqual([7]);
+    expect(pendingClimbs(merged, null).map(({ day }) => day)).toEqual([7]);
     expect(hasEveryClimb(merged, 1)).toBe(true);
   });
 
