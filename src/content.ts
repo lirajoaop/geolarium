@@ -10,11 +10,11 @@ import { type DailyMode, type Facet, type Locale } from "@/engine/types";
 export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
 
 /** Every page with a fixed route, in both locales. */
-export type Page = "lobby" | PlayableMode | "path" | "atlas" | "practice" | "free" | "profile" | "groups" | "signin";
+export type Page = "lobby" | PlayableMode | "path" | "pathFree" | "atlas" | "practice" | "free" | "profile" | "groups" | "signin";
 
 export const ROUTES: Record<Locale, Record<Page, string>> = {
-  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", path: "/escalada", atlas: "/atlas", practice: "/treino", free: "/treino/livre", profile: "/perfil", groups: "/grupos", signin: "/entrar" },
-  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", path: "/en/climb", atlas: "/en/atlas", practice: "/en/practice", free: "/en/practice/free", profile: "/en/profile", groups: "/en/groups", signin: "/en/sign-in" },
+  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", path: "/escalada", pathFree: "/escalada/livre", atlas: "/atlas", practice: "/treino", free: "/treino/livre", profile: "/perfil", groups: "/grupos", signin: "/entrar" },
+  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", path: "/en/climb", pathFree: "/en/climb/free", atlas: "/en/atlas", practice: "/en/practice", free: "/en/practice/free", profile: "/en/profile", groups: "/en/groups", signin: "/en/sign-in" },
 };
 
 /** Base of the invites to a group: `${INVITE_ROUTE[locale]}/${code}`. */
@@ -71,12 +71,12 @@ const pt = {
     title: "Sequência",
     days: (n: number) => (n === 1 ? "1 dia" : `${n} dias`),
     best: (n: number) => `Recorde: ${n === 1 ? "1 dia" : `${n} dias`}`,
-    empty: "Vença um desafio para começar sua sequência.",
-    perfect: (n: number) => `Perfeita: ${n === 1 ? "1 dia" : `${n} dias`} dentro do limite`,
+    empty: "Vença um desafio ou termine a escalada do dia para começar sua sequência.",
+    perfect: (n: number) => `Perfeita: ${n === 1 ? "1 dia" : `${n} dias`} dentro do limite ou sem erro`,
   },
   stats: {
     title: "Estatísticas do diário",
-    hint: "Só os desafios diários contam; o jogo livre fica de fora.",
+    hint: "Só os desafios diários contam; o jogo livre e a escalada livre ficam de fora.",
     played: "Jogados",
     winRate: "Vitórias",
     current: "Sequência",
@@ -91,6 +91,12 @@ const pt = {
     gaveUp: "Desistiu",
     average: (n: number | null) => (n === null ? "Nenhuma vitória ainda" : `Média de ${String(n).replace(".", ",")} palpites por vitória`),
     empty: "Nenhum desafio terminado ainda.",
+    /** Of the climb. */
+    averageHeight: "Altitude média",
+    bestHeight: "Maior altitude",
+    rarity: "Respostas por raridade",
+    rarityLabel: (mode: string) => `Respostas por raridade na ${mode}`,
+    missed: "Erros",
   },
   guess: {
     label: "Seu palpite",
@@ -309,10 +315,12 @@ const pt = {
   },
   path: {
     name: "Escalada",
-    blurb: "Cinco perguntas com várias respostas certas. Quanto mais rara a sua, mais alto o balão sobe ao lado do Everest.",
+    blurb: "Cinco perguntas por dia, com várias respostas certas. Quanto mais rara a sua, mais alto o balão sobe ao lado do Everest.",
     blurbShort: "Quanto mais rara a resposta, mais alto o balão.",
     intro:
-      "Cada pergunta tem várias respostas certas e vale uma tentativa. Quanto mais rara a resposta, mais o balão sobe; cinco raríssimas levam ao cume do Everest. Um país só pode ser usado uma vez por escalada.",
+      "Todo dia, cinco perguntas iguais para todos. Cada uma tem várias respostas certas e vale uma tentativa. Quanto mais rara a resposta, mais o balão sobe; cinco raríssimas levam ao cume do Everest. Um país só pode ser usado uma vez por escalada.",
+    /** Beside the name of the mode. */
+    number: (n: number) => `nº ${n}`,
     start: "Começar a escalada",
     resume: (n: number, total: number) => `Continuar · ${n} de ${total}`,
     progress: (n: number, total: number) => `Pergunta ${n} de ${total}`,
@@ -412,6 +420,14 @@ const pt = {
     missing: (m: string) => `Faltaram ${m} m para o cume.`,
     couldBe: (name: string) => `Raríssima: ${name}`,
     again: "Subir de novo",
+    share: "Compartilhar",
+    toToday: "Ir para a escalada de hoje",
+    free: {
+      name: "Escalada livre",
+      intro:
+        "Perguntas novas a cada escalada, sem contar para a sequência. Cada uma tem várias respostas certas e vale uma tentativa. Quanto mais rara a resposta, mais o balão sobe; cinco raríssimas levam ao cume do Everest. Um país só pode ser usado uma vez por escalada.",
+      toDaily: "Escalada do dia",
+    },
   },
   profile: {
     name: "Perfil",
@@ -693,12 +709,12 @@ const en: Content = {
     title: "Streak",
     days: (n) => (n === 1 ? "1 day" : `${n} days`),
     best: (n) => `Best: ${n === 1 ? "1 day" : `${n} days`}`,
-    empty: "Win a challenge to start your streak.",
-    perfect: (n) => `Perfect: ${n === 1 ? "1 day" : `${n} days`} within the limit`,
+    empty: "Win a challenge or finish the climb of the day to start your streak.",
+    perfect: (n) => `Perfect: ${n === 1 ? "1 day" : `${n} days`} within the limit or with no miss`,
   },
   stats: {
     title: "Daily stats",
-    hint: "Only daily challenges count; free play is left out.",
+    hint: "Only daily challenges count; free play and the free climb are left out.",
     played: "Played",
     winRate: "Won",
     current: "Streak",
@@ -713,6 +729,11 @@ const en: Content = {
     gaveUp: "Gave up",
     average: (n) => (n === null ? "No wins yet" : `${n} guesses per win on average`),
     empty: "No challenge finished yet.",
+    averageHeight: "Average height",
+    bestHeight: "Best height",
+    rarity: "Answers by rarity",
+    rarityLabel: (mode) => `Answers by rarity in ${mode}`,
+    missed: "Misses",
   },
   guess: {
     label: "Your guess",
@@ -930,10 +951,11 @@ const en: Content = {
   },
   path: {
     name: "The Climb",
-    blurb: "Five questions with many right answers each. The rarer yours is, the higher the balloon climbs beside Everest.",
+    blurb: "Five questions a day, with many right answers each. The rarer yours is, the higher the balloon climbs beside Everest.",
     blurbShort: "The rarer the answer, the higher the balloon.",
     intro:
-      "Each question has many right answers and takes one try. The rarer the answer, the higher the balloon climbs; five of the rarest reach the summit of Everest. A country can be used only once per climb.",
+      "Every day, the same five questions for everyone. Each one has many right answers and takes one try. The rarer the answer, the higher the balloon climbs; five of the rarest reach the summit of Everest. A country can be used only once per climb.",
+    number: (n) => `#${n}`,
     start: "Start the climb",
     resume: (n, total) => `Continue · ${n} of ${total}`,
     progress: (n, total) => `Question ${n} of ${total}`,
@@ -1029,6 +1051,14 @@ const en: Content = {
     missing: (m) => `${m} m short of the summit.`,
     couldBe: (name) => `Rarest: ${name}`,
     again: "Climb again",
+    share: "Share",
+    toToday: "Go to today's climb",
+    free: {
+      name: "Free climb",
+      intro:
+        "New questions on every climb, with no effect on your streak. Each one has many right answers and takes one try. The rarer the answer, the higher the balloon climbs; five of the rarest reach the summit of Everest. A country can be used only once per climb.",
+      toDaily: "Climb of the day",
+    },
   },
   profile: {
     name: "Profile",

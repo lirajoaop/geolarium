@@ -3,22 +3,23 @@ import { CONTENT } from "@/content";
 import type { Locale } from "@/engine/types";
 import { Shell } from "@/ui/Shell";
 import { PAGE_TITLE } from "@/ui/styles";
-import PathMode from "./PathMode";
+import { DailyClimb, FreeClimb } from "./PathMode";
 
-/** The title is server-rendered, until the game with a title of its own opens in the browser. */
-export function PathPage({ locale }: { locale: Locale }) {
-  const t = CONTENT[locale];
+/** The climb of the day or the free one. The title is server-rendered, until the game with a title of its own opens in the browser. */
+export function PathPage({ locale, page }: { locale: Locale; page: "path" | "pathFree" }) {
+  const { path } = CONTENT[locale];
+  const { name, intro } = page === "path" ? path : path.free;
   return (
-    <Shell locale={locale} page="path">
+    <Shell locale={locale} page={page}>
       <Suspense
         fallback={
           <>
-            <h1 className={PAGE_TITLE}>{t.path.name}</h1>
-            <p className="max-w-[38rem]">{t.path.intro}</p>
+            <h1 className={PAGE_TITLE}>{name}</h1>
+            <p className="max-w-[38rem]">{intro}</p>
           </>
         }
       >
-        <PathMode locale={locale} />
+        {page === "path" ? <DailyClimb locale={locale} /> : <FreeClimb locale={locale} />}
       </Suspense>
     </Shell>
   );

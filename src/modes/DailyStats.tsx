@@ -1,8 +1,13 @@
 "use client";
 
 import { CONTENT, type Content, type PlayableMode } from "@/content";
+import { ALL_BANDS } from "@/climb/bands";
+import { climbedDays, pathStats, type PathDays } from "@/engine/path-days";
+import { runUpTo } from "@/engine/progress";
 import { dailyStats, type DailyStats as Stats } from "@/engine/stats";
 import type { Locale } from "@/engine/types";
+import { heightText } from "@/lib/metres";
+import { usePathDays } from "@/lib/path-store";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { PhoneFold } from "@/ui/PhoneFold";
@@ -66,12 +71,44 @@ function ModeStats({ mode, stats, t }: { mode: PlayableMode; stats: Stats; t: Co
   );
 }
 
-/** Played, wins, streaks and guess distribution of each daily mode. */
+function ClimbStats({ climbs, today, locale }: { climbs: PathDays; today: number; locale: Locale }) {
+  const { path, stats: t } = CONTENT[locale];
+  const stats = pathStats(climbs);
+  const max = Math.max(...Object.values(stats.bands), stats.missed);
+  const height = (m: number | null) => (m === null ? "–" : heightText(m, locale));
+  return (
+    <section className={`${GLASS} p-5 sm:col-span-2`} aria-label={path.name}>
+      <h3 className="mb-3 font-bold">{path.name}</h3>
+      <dl className="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-4">
+        <Figure value={stats.played} label={t.played} />
+        <Figure value={runUpTo(climbedDays(climbs), today)} label={t.current} />
+        <Figure value={height(stats.averageHeight)} label={t.averageHeight} />
+        <Figure value={height(stats.bestHeight)} label={t.bestHeight} />
+      </dl>
+      {stats.played === 0 ? (
+        <p className="mt-3 text-[0.875rem] text-muted">{t.empty}</p>
+      ) : (
+        <PhoneFold more={t.showDistribution} less={t.hideDistribution} about={path.name}>
+          <p className="mt-1 mb-1.5 text-[0.875rem] font-semibold md:mt-4">{t.rarity}</p>
+          <ol className="grid grid-cols-[max-content_1fr] gap-x-2 gap-y-1" aria-label={t.rarityLabel(path.name)}>
+            {ALL_BANDS.map((band) => (
+              <Row key={band} label={path.bands[band - 1]} count={stats.bands[band]} max={max} fill="bg-fill" name={`${path.bands[band - 1]}: ${stats.bands[band]}`} />
+            ))}
+            <Row label={t.missed} count={stats.missed} max={max} fill="bg-line-strong" name={`${t.missed}: ${stats.missed}`} />
+          </ol>
+        </PhoneFold>
+      )}
+    </section>
+  );
+}
+
+/** What each daily mode has summed up so far. */
 export default function DailyStats({ locale, titleClass }: { locale: Locale; titleClass: string }) {
   const t = CONTENT[locale];
   const today = useToday();
   const progress = useProgress();
-  if (!progress) return null;
+  const climbs = usePathDays();
+  if (!progress || !climbs) return null;
   return (
     <>
       <h2 className={titleClass}>{t.stats.title}</h2>
@@ -80,6 +117,7 @@ export default function DailyStats({ locale, titleClass }: { locale: Locale; tit
         {MODES.map((mode) => (
           <ModeStats key={mode} mode={mode} stats={dailyStats(progress, mode, today)} t={t} />
         ))}
+        <ClimbStats climbs={climbs} today={today} locale={locale} />
       </div>
     </>
   );
