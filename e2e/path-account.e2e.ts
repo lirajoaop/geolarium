@@ -137,6 +137,52 @@ test("with the server out of reach the climb is played to the end, and sent once
   expect(await (await last).json()).toMatchObject({ answers, bands: [5, 5, 5, 5, 5], unranked: false });
 });
 
+test("a last answer that did not get through goes up from the next page opened", async ({ browser, player }) => {
+  const answers = rarest();
+  const page = await deviceOf(player, browser);
+  await page.goto(ROUTES.pt.path);
+  await climb(page, answers.slice(0, 4));
+  await page.route(isClimb, (route) => route.abort());
+  await climb(page, answers.slice(4), 5);
+  await expect(page.getByRole("heading", { name: t.path.summit })).toBeVisible();
+
+  // The lobby knows nothing of the questions, and sends it all the same.
+  await page.unroute(isClimb);
+  const last = page.waitForResponse((response) => isClimb(new URL(response.url())) && response.request().method() === "POST");
+  await page.goto(ROUTES.pt.lobby);
+  expect(await (await last).json()).toMatchObject({ answers, bands: [5, 5, 5, 5, 5], unranked: false });
+  await historyHas(player, 1);
+});
+
+test("a climb finished out of reach gives way to the one another device went on with", async ({ browser, player }) => {
+  const answers = rarest();
+  const phone = await deviceOf(player, browser);
+  await phone.goto(ROUTES.pt.path);
+  await climb(phone, answers.slice(0, 3));
+  await phone.route(isClimb, (route) => route.abort());
+  await climb(phone, answers.slice(3), 4);
+  await expect(phone.getByRole("heading", { name: t.path.summit })).toBeVisible();
+
+  const laptop = await deviceOf(player, browser);
+  await laptop.goto(ROUTES.pt.path);
+  await expect(question(laptop, 4)).toBeVisible();
+  const other = wrongFor(3, answers);
+  await climb(laptop, [other], 4);
+
+  await phone.unroute(isClimb);
+  await phone.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(question(phone, 5)).toBeVisible();
+  await climb(phone, answers.slice(4), 5);
+  await historyHas(player, 1);
+  for (const page of [phone, laptop]) {
+    for (const path of [ROUTES.pt.lobby, ROUTES.pt.path]) {
+      await page.goto(path);
+      await expect(page.getByText(t.path.metres("7.079")).filter({ visible: true }).first()).toBeVisible();
+    }
+    expect((await climbOf(page))?.answers).toEqual([...answers.slice(0, 3), other, answers[4]]);
+  }
+});
+
 test("signed out, the climb asks the server for nothing, and says how to count", async ({ page, player }) => {
   const asked: string[] = [];
   page.on("request", (request) => isClimb(new URL(request.url())) && asked.push(request.method()));
@@ -202,8 +248,19 @@ test("the group sees how high each one climbed, once theirs is over", async ({ b
   await expect(bia.getByText(g.climbClosed)).toBeVisible();
   await expect(row(bia, "Ana Lima")).not.toContainText("1000");
   await bia.getByRole("link", { name: g.play(t.path.name) }).click();
-  await climb(bia, [wrongFor(0, answers), ...answers.slice(1)]);
+  const last = answers.length - 1;
+  await climb(bia, [wrongFor(0, answers), ...answers.slice(1, last)]);
+  await bia.route(isClimb, (route) => route.abort());
+  await climb(bia, answers.slice(last), last + 1);
   await bia.goto(ROUTES.pt.groups);
+  // Played signed in, but the last answer is still here.
+  await expect(bia.getByText(g.climbUnsent)).toBeVisible();
+  await expect(row(bia, "Bia Souza")).toContainText(`${t.path.name}: ${g.today.unsent}`);
+  await bia.unroute(isClimb);
+  await expect(async () => {
+    await bia.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(bia.getByText(g.climbUnsent)).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
   await expect(bia.getByText(g.climbClosed)).toHaveCount(0);
   await expect(row(bia, "Bia Souza")).toContainText(g.today.climbed(t.path.metres("7.079"), 800));
   await expect(row(bia, "Ana Lima")).toContainText(g.today.climbed(t.path.metres("8.849"), 1000));
