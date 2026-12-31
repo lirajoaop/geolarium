@@ -511,9 +511,11 @@ const pt = {
     play: (mode: string) => `Jogar ${mode}`,
     climbClosed: "Os pontos de hoje na Escalada aparecem quando você terminar esse desafio.",
     climbElsewhere: "Você terminou a Escalada de hoje fora da conta, então os pontos desse desafio não aparecem para você.",
+    climbUnsent: "Os pontos de hoje na Escalada aparecem quando todas as suas respostas chegarem ao servidor.",
     today: {
       waiting: "ainda não terminou",
       elsewhere: "fora da conta",
+      unsent: "ainda não enviada",
       played: "já jogou",
       lost: "não acertou",
       unranked: "não vale no ranking",
@@ -1146,9 +1148,11 @@ const en: Content = {
     play: (mode) => `Play ${mode}`,
     climbClosed: "Today's points in The Climb show once you finish that challenge.",
     climbElsewhere: "You finished today's climb outside your account, so the points of that challenge do not show for you.",
+    climbUnsent: "Today's points in The Climb show once all your answers reach the server.",
     today: {
       waiting: "not finished yet",
       elsewhere: "outside the account",
+      unsent: "not sent yet",
       played: "played",
       lost: "did not get it",
       unranked: "does not count",

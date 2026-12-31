@@ -27,8 +27,14 @@ const nameOfMode = (mode: Daily, t: Content) => (mode === "path" ? t.path.name :
 
 const nameOf = (row: BoardRow, t: Content) => row.nickname ?? t.groups.noNickname;
 
-/** A board, with the challenges of today that the player finished here before asking for it and the server does not know: played signed out. */
-type ReadBoard = Board & { elsewhere: Daily[] };
+/**
+ * Why the server lacks a challenge of today that the player finished here: it was played signed out, or is a climb
+ * whose answers did not all get there.
+ */
+type Missing = "elsewhere" | "unsent";
+
+/** A board, with what the player had finished here before asking for it and the server does not know. */
+type ReadBoard = Board & { missing: Partial<Record<Daily, Missing>> };
 
 /** What was played on this device. */
 type Played = { progress: Progress | null; climbs: PathDays | null };
@@ -48,7 +54,10 @@ const modesOf = (board: Board) => DAILIES.filter((mode) => board.open[mode] !== 
 async function readBoard(group: string, period: Period): Promise<ReadBoard> {
   const before = { progress: readProgress(), climbs: readPathDays() };
   const board = await groupsApi.board(group, period);
-  return { ...board, elsewhere: modesOf(board).filter((mode) => !board.open[mode] && finishedHere(before, mode, board.today)) };
+  const missing = modesOf(board)
+    .filter((mode) => !board.open[mode] && finishedHere(before, mode, board.today))
+    .map((mode) => [mode, mode === "path" && !before.climbs.days[board.today].signedOut ? "unsent" : "elsewhere"] as const);
+  return { ...board, missing: Object.fromEntries(missing) };
 }
 
 /** How a member did in today's challenge of a mode, as far as the player may know. */
@@ -56,7 +65,7 @@ function resultText(row: BoardRow, mode: Daily, board: ReadBoard, locale: Locale
   const t = CONTENT[locale];
   const s = t.groups.today;
   const round = row.rounds?.[mode];
-  if (!round) return row.you && board.elsewhere.includes(mode) ? s.elsewhere : s.waiting;
+  if (!round) return s[(row.you && board.missing[mode]) || "waiting"];
   if (!board.open[mode]) return s.played;
   if (round.points === null) return s.unranked;
   if (mode === "path") return s.climbed(heightText(round.height ?? 0, locale), round.points);
@@ -100,14 +109,16 @@ function Row({ row, board, ranked, locale }: { row: BoardRow; board: ReadBoard; 
 function ClosedModes({ board, locale, t }: { board: ReadBoard; locale: Locale; t: Content }) {
   const played = { progress: useProgress(), climbs: usePathDays() };
   // Finished here since the board was read: the next one, on its way, has the points.
-  const closed = modesOf(board).filter((mode) => !board.open[mode] && (board.elsewhere.includes(mode) || !finishedHere(played, mode, board.today)));
+  const closed = modesOf(board).filter((mode) => !board.open[mode] && (board.missing[mode] || !finishedHere(played, mode, board.today)));
   if (!closed.length) return null;
   return (
     <ul className="grid gap-2 px-4 pb-4 text-[0.9375rem] md:px-6">
       {closed.map((mode) => {
         const name = nameOfMode(mode, t);
         const climb = mode === "path";
-        if (board.elsewhere.includes(mode)) return <li key={mode}>{climb ? t.groups.climbElsewhere : t.groups.closedElsewhere(name)}</li>;
+        const missing = board.missing[mode];
+        if (missing === "unsent") return <li key={mode}>{t.groups.climbUnsent}</li>;
+        if (missing) return <li key={mode}>{climb ? t.groups.climbElsewhere : t.groups.closedElsewhere(name)}</li>;
         return (
           <li key={mode}>
             {climb ? t.groups.climbClosed : t.groups.closed(name)}{" "}
