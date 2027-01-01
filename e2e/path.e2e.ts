@@ -127,6 +127,29 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 360, heig
   });
 }
 
+for (const { width, height } of [{ width: 360, height: 660 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
+  test(`the drawn balloon stands clear of the question at ${width}x${height}`, async ({ page }) => {
+    await onCanvas(page, "off");
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openClimb(page);
+    const balloon = page.locator("[data-balloon]");
+    const bottom = async () => {
+      const box = (await balloon.boundingBox())!;
+      return box.y + box.height;
+    };
+    await expect(balloon).toBeVisible();
+    const card = page.locator("section", { has: field(page) });
+    expect(await bottom()).toBeLessThanOrEqual((await card.boundingBox())!.y);
+
+    // It rises with the height won.
+    const ground = await bottom();
+    await answer(page, "GUY");
+    await goOn(page.getByRole("button", { name: /^Subir/ }), question(page, 2));
+    expect(await bottom()).toBeLessThan(ground);
+  });
+}
+
 test("above the phone keyboard only the question stays", async ({ browser }) => {
   // The page as Android's keyboard leaves it: much shorter than the screen.
   const context = await browser.newContext({ viewport: { width: 412, height: 470 }, screen: { width: 412, height: 915 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });

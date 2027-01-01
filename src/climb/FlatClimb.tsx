@@ -82,7 +82,12 @@ export function FlatClimb({ state, sign, tipFor, onArrive, globe }: Props) {
             {sign(id).name} · {sign(id).height}
           </div>
         ))}
-        <div className="absolute right-[6%] w-16 translate-y-1/2 transition-[bottom] duration-1000 motion-reduce:transition-none md:w-24" style={{ bottom: share(state.altitude) }}>
+        {/* On the ground it stands on the foot of the scale, clear of the question under it, and at the top its middle is at the summit. */}
+        <div
+          data-balloon
+          className="absolute right-[6%] w-16 transition-[bottom,translate] duration-1000 motion-reduce:transition-none md:w-24"
+          style={{ bottom: share(state.altitude), translate: `0 ${(state.altitude / SUMMIT_M) * 50}%` }}
+        >
           <Balloon className="block w-full" />
         </div>
       </div>
