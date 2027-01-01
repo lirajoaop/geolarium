@@ -9,10 +9,10 @@ const QUESTIONS = ["border:BRA", "language:por", "region:Oceania", "landlocked",
 const name = (id: string) => countryById.get(id)!.name.pt;
 
 /** Opens the free climb on known questions, with the ones already answered. The save is written once, so a reload finds what the game left. */
-async function openClimb(page: Page, answers: string[] = [], flown = answers.length) {
+async function openClimb(page: Page, answers: string[] = [], flown = answers.length, prompts = QUESTIONS) {
   await page.addInitScript((save) => {
     if (!localStorage.getItem("geolarium:path")) localStorage.setItem("geolarium:path", save);
-  }, JSON.stringify({ prompts: QUESTIONS, answers, flown, recent: [] }));
+  }, JSON.stringify({ prompts, answers, flown, recent: [] }));
   await page.goto(ROUTES.pt.pathFree);
 }
 
@@ -267,6 +267,78 @@ test("above the phone keyboard only the question stays", async ({ browser }) => 
   await expect(header).toBeVisible();
   await expect(title).toBeVisible();
   await context.close();
+});
+
+for (const { width, height, screen } of [{ width: 320, height: 568, screen: 568 }, { width: 320, height: 300, screen: 568 }, { width: 320, height: 260, screen: 568 }, { width: 375, height: 330, screen: 667 }]) {
+  test(`the drawn balloon stays over the question with ${width}x${height} left of a phone`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, screen: { width, height: screen }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await onCanvas(page, "off");
+    // A question of two lines.
+    await openClimb(page, ["GNB"], 1, ["language:por", "currency:XAF", "region:Oceania", "landlocked", "currency:EUR"]);
+    await field(page).tap();
+    if (height < screen) await expect(page.getByRole("heading", { name: t.path.free.name })).toBeHidden();
+    const expectFits = async (step: string) => {
+      await expect(page.locator("[data-balloon]")).toBeInViewport({ ratio: 1 });
+      // With reduced motion, the smaller type of the question comes a frame after the rest.
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), step).toBeLessThanOrEqual(0);
+      const { names, balloon, card, parts } = await page.evaluate(() => {
+        const box = (element: Element) => {
+          const { top, bottom, width, height } = element.getBoundingClientRect();
+          return { top, bottom, shown: width > 0 && height > 0 };
+        };
+        const balloon = document.querySelector("[data-balloon]")!;
+        return {
+          // From the top down.
+          names: [...balloon.parentElement!.querySelectorAll(":scope > :not([data-balloon]) > :last-child")].map(box).filter((name) => name.shown).reverse(),
+          balloon: box(balloon),
+          card: box(document.querySelector("main section")!),
+          parts: [...document.querySelectorAll("main form input, main form [role=option], main form [role=alert]")].map(box).filter((part) => part.shown),
+        };
+      });
+      expect(balloon.bottom, step).toBeLessThanOrEqual(card.top);
+      for (const [i, name] of names.slice(1).entries()) expect(name.top, step).toBeGreaterThanOrEqual(names[i].bottom);
+      for (const part of parts) expect(part.bottom, step).toBeLessThanOrEqual(height);
+      return parts.length;
+    };
+    await expectFits("the question");
+    await field(page).fill("gui");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    expect(await expectFits("the suggestions")).toBeGreaterThan(1);
+    await field(page).fill("xx");
+    await page.getByRole("button", { name: t.path.answer.submit }).tap();
+    await expect(page.getByText(t.guess.unknown)).toBeVisible();
+    expect(await expectFits("a name not found")).toBe(2);
+    await context.close();
+  });
+}
+
+for (const { width, height } of [{ width: 320, height: 260 }, { width: 320, height: 351 }, { width: 375, height: 330 }, { width: 740, height: 190 }, { width: 915, height: 200 }]) {
+  test(`the drawn balloon is whole near the summit with ${width}x${height} left above the keyboard`, async ({ browser }) => {
+    const upright = width < 400;
+    const context = await browser.newContext({ viewport: { width, height }, screen: upright ? { width, height: 667 } : { width, height: 412 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await onCanvas(page, "off");
+    // As high as a question is still asked.
+    await openClimb(page, ["GUY", "STP", "MHL", "BWA"]);
+    await field(page).tap();
+    await expect(page.getByRole("heading", { name: t.path.free.name })).toBeHidden();
+    await expect(page.locator("[data-balloon]")).toBeInViewport({ ratio: 1 });
+    await context.close();
+  });
+}
+
+test("a wrong answer and the way on fit the smallest phone", async ({ browser }) => {
+  for (const [question, wrong] of [["populous:AFG", "CAF"], ["border:BRA", "CHN"], ["larger:COD", "VCT"]]) {
+    const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await onCanvas(page, "off");
+    await openClimb(page, [wrong], 0, [question, ...QUESTIONS.slice(1)]);
+    await expect(page.getByRole("heading", { name: t.path.wrong(name(wrong)) })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: t.path.goOn })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight), question).toBe(568);
+    await context.close();
+  }
 });
 
 test("the free climb leads to the one of the day, before the first answer and at the end", async ({ page }) => {

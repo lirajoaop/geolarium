@@ -16,6 +16,8 @@ const Globe = dynamic(loadGlobe, { loading: () => <div className={GLOBE_LOADING}
 
 const MAX_ZOOM = 5;
 const CLIMB_MS = 1500;
+/** The names that stay on a low scale, far enough apart. */
+const LANDMARKS: readonly PeakId[] = ["neblina", "kilimanjaro", "everest"];
 
 const share = (metres: number) => `${(metres / SUMMIT_M) * 100}%`;
 /** On the ground the balloon stands on the foot of the scale, clear of the question under it, and at the top its middle is at the summit. */
@@ -85,24 +87,26 @@ export function FlatClimb({ state, sign, tipFor, onArrive, globe }: Props) {
   }
   return (
     // In flight the stage goes down to where the card was: the scale keeps about the size it has over a question.
-    <div aria-hidden="true" data-flying={flight ? "" : undefined} className="absolute inset-0 mx-auto max-w-[26rem] pt-16 pb-3 [container-type:size] data-flying:max-h-[55dvh] sideways:data-flying:max-h-none">
-      {/* The names would run over each other in the room the keyboard leaves. */}
-      <div className="relative ml-6 h-full border-l-4 border-ink/40 [@container(max-height:9rem)]:hidden">
+    <div aria-hidden="true" data-flying={flight ? "" : undefined} className="absolute inset-0 mx-auto max-w-[26rem] pt-16 pb-3 [container-type:size] in-data-keyboard:pt-3 in-data-keyboard:pb-1.5 data-flying:max-h-[55dvh] sideways:data-flying:max-h-none">
+      <div className="relative ml-6 h-full border-l-4 border-ink/40 [@container(max-height:1.5rem)]:hidden">
         {PEAKS.map(({ id, height }) => (
           <div
             key={id}
             data-passed={from >= height || undefined}
-            className="absolute -left-3.5 flex translate-y-1/2 items-center gap-2 text-[0.8125rem] leading-none font-semibold data-passed:text-verdete"
+            className={`absolute -left-3.5 flex translate-y-1/2 items-center gap-2 text-[0.8125rem] leading-none font-semibold data-passed:text-verdete ${LANDMARKS.includes(id) ? "" : "[@container(max-height:9rem)]:hidden"}`}
             style={{ bottom: share(height) }}
           >
             <span className="h-1 w-6 rounded-full bg-current" />
-            {sign(id).name} · {sign(id).height}
+            <span className="[@container(max-height:2.5rem)]:hidden">
+              {sign(id).name} · {sign(id).height}
+            </span>
           </div>
         ))}
+        {/* Above the keyboard its size follows the scale's, so it stays in view from the ground to the last question. */}
         <div
           ref={balloon}
           data-balloon
-          className="absolute right-[6%] w-16 transition-[bottom,translate] duration-1000 motion-reduce:transition-none md:w-24"
+          className="absolute right-[6%] w-16 transition-[bottom,translate] duration-1000 motion-reduce:transition-none md:w-24 [@container(max-height:9rem)]:w-[min(69cqh,2rem)] in-data-keyboard:w-[min(0.75rem+20cqh,4rem)]!"
           style={place(altitude)}
         >
           <Balloon className="block w-full" />
