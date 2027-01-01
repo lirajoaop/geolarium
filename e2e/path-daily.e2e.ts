@@ -339,6 +339,34 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
   });
 }
 
+for (const { width, height } of [{ width: 1280, height: 720 }, { width: 1366, height: 630 }]) {
+  test(`the rules of the first question leave room to the drawn scale at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(ROUTES.pt.path);
+    await expect(page.getByText(t.path.intro).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole("combobox")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("[data-balloon]")).toBeInViewport({ ratio: 1 });
+    /** From the top down, the peaks of the scale, and what stands around them. */
+    const { peaks, above, card } = await page.evaluate(() => {
+      const box = (element: Element) => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        return { left, right, top, bottom };
+      };
+      const scale = document.querySelector("[data-balloon]")!.parentElement!;
+      const head = document.querySelector("main h1")!;
+      return {
+        peaks: [...scale.querySelectorAll(":scope > :not([data-balloon])")].map(box).reverse(),
+        above: [box(document.querySelector("header")!), box(head.parentElement!.parentElement!), box(document.querySelector("main p .tabular-nums")!.parentElement!)],
+        card: box(document.querySelector("main section")!),
+      };
+    });
+    expect(peaks).toHaveLength(6);
+    for (const [i, peak] of peaks.slice(1).entries()) expect(peak.top).toBeGreaterThanOrEqual(peaks[i].bottom);
+    expect(peaks.at(-1)!.bottom).toBeLessThan(card.top);
+    for (const panel of above) for (const peak of peaks) expect(peak.top >= panel.bottom || peak.left >= panel.right || peak.right <= panel.left).toBe(true);
+  });
+}
+
 test("coming back to the climb after midnight opens the new day's, whatever was left", async ({ page }) => {
   const seed = (key: string, value: unknown) => page.evaluate(([key, value]) => localStorage.setItem(key, value), [key, JSON.stringify(value)] as const);
   /** Goes to the lobby inside the game, so the climb is kept, and lets midnight pass there. */

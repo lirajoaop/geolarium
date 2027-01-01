@@ -35,6 +35,11 @@ const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5`;
 const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem]`;
 /** The question already answered, over its result. */
 const ASKED = "text-[0.875rem] leading-snug text-muted max-split:[@media(max-height:38rem)]:sr-only";
+/** Without the 3D, a low screen gives the scale the middle of the top row, between its two panels. */
+const FLAT_HEAD = "split:[@media(height<=50rem)]:absolute split:[@media(height<=50rem)]:inset-x-0 split:[@media(height<=50rem)]:top-0";
+const FLAT_STAGE = "split:[@media(height<=50rem)]:min-h-60";
+/** And in a flight the card leaves its room to the scale, as it does to the 3D. */
+const FLAT_CARD = "inert:absolute inert:inset-x-0 inert:bottom-0 inert:mx-auto";
 const ZOOM_STEP = 1.6;
 /** How long the news of a flight stays after it. */
 const NEWS_MS = 2600;
@@ -168,7 +173,7 @@ type GameProps = {
 function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHeight, afterAnswers }: GameProps) {
   const t: Content = CONTENT[locale];
   const { round, flown } = game;
-  const [flight, setFlight] = useState<SceneState["flight"]>(null);
+  const [launched, setFlight] = useState<SceneState["flight"]>(null);
   /** The band the player chose to read in this result, if any. */
   const [picked, setPicked] = useState<Band | null>(null);
   const [look, setLook] = useState<{ id: string } | null>(null);
@@ -183,6 +188,13 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
   const keyboard = useKeyboardRoom(root);
 
   const answered = round.answers.length;
+  // A round begun anew in another tab ends the flight of the old one.
+  const flight = answered ? launched : null;
+  if (flight !== launched) {
+    setFlight(null);
+    setPicked(null);
+    setLook(null);
+  }
   const view = flight ? "flying" : flown < answered ? "reveal" : flown === PROMPTS_PER_ROUND ? "over" : "ask";
   const revealing = view === "reveal";
   /** The question on screen, which stays there while its result flies away. */
@@ -238,7 +250,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       ref={root}
       data-keyboard={keyboard ? "" : undefined}
       style={keyboard ? ({ "--keyboard-covered": `${keyboard.covered}px` } as CSSProperties) : undefined}
-      className="flex flex-1 flex-col gap-3 data-keyboard:pb-(--keyboard-covered) sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(18.75rem,1.1fr)] sideways:grid-rows-[auto_1fr]"
+      className="relative flex flex-1 flex-col gap-3 data-keyboard:pb-(--keyboard-covered) sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(18.75rem,1.1fr)] sideways:grid-rows-[auto_1fr]"
     >
       {!flat && (
         <Climb
@@ -256,7 +268,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       )}
 
       {/* Above the keyboard only the question stays, and the balloon over it. */}
-      <div className="relative flex items-stretch justify-between gap-2 in-data-keyboard:hidden">
+      <div className={`relative flex items-stretch justify-between gap-2 in-data-keyboard:hidden ${flat ? FLAT_HEAD : ""}`}>
         <div className={`${PANEL} flex min-w-0 items-center gap-2 px-4 py-2 max-[22rem]:px-3`}>
           <div className="min-w-0">
             <h1 className="text-[1rem] leading-tight font-semibold md:text-[1.25rem]">{title}</h1>
@@ -276,9 +288,9 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       <div
         ref={stage}
         {...(revealing && !flat && { role: "application", "aria-label": `${globeLabel}. ${t.path.globeHint}`, tabIndex: 0 })}
-        className={`relative min-h-40 flex-1 max-split:[@media(max-height:38rem)]:min-h-28 rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+        className={`relative min-h-40 flex-1 max-split:[@media(max-height:38rem)]:min-h-28 rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
       >
-        <p role="status" className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
+        <p role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
           {news && answered > 0 && (
             <span key={news} className="animate-notice-in rounded-full bg-ink px-4 py-2 text-center text-[0.9375rem] font-semibold text-balance text-paper motion-reduce:animate-none">
               {news}
@@ -302,7 +314,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
 
       <section
         inert={flight !== null}
-        className={`${CARD} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.3,0.9,0.3,1)] inert:translate-y-[120%] inert:opacity-0 motion-reduce:transition-none sideways:col-start-2 sideways:row-start-2 sideways:self-end`}
+        className={`${CARD} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.3,0.9,0.3,1)] inert:translate-y-[120%] inert:opacity-0 motion-reduce:transition-none sideways:col-start-2 sideways:row-start-2 sideways:self-end ${flat ? FLAT_CARD : ""}`}
       >
         {view === "ask" && (
           <Ask key={prompt.id} locale={locale} round={round} prompt={prompt} intro={answered === 0 ? intro : null} hint={keyboard ? t.path.progress(asked + 1, PROMPTS_PER_ROUND) : t.path.blurbShort} moved={moved} onAnswer={game.answer} />
