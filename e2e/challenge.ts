@@ -8,6 +8,9 @@ import { DAILY_URL } from "./stack";
 export const today = () => dayIndex(dateKey(new Date()));
 export const nameOf = (id: string) => getCountry(id).name.pt;
 
+/** Phones on their side, from the smallest to a wide one. */
+export const SIDEWAYS = [[568, 320], [640, 360], [740, 360], [844, 390], [915, 412]];
+
 /** The day's answer, learned the way any anonymous player can: by giving up. */
 export async function answerOf(mode: DailyMode, day: number): Promise<string> {
   const response = await fetch(`${DAILY_URL}/v1/daily/giveup`, {

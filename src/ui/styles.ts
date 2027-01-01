@@ -51,8 +51,8 @@ export const HEADER_ACTION =
   "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-2 font-semibold min-[24rem]:px-3 text-ink hover:bg-paper-deep";
 
 /**
- * On a phone on its side, a board with `aside`, or the daily Flag once over, stands its stage beside the field, as on a computer. A page that
- * puts something over the field sets --over-field to its height; both go away while the keyboard is up.
+ * On a phone on its side, a board stands its stage beside the field, as on a computer. A page that puts something over the field
+ * sets --over-field to its height; both go away while the keyboard is up.
  * The stage stays in view as the column beside it scrolls, as far from the top as the page glides it (KEYBOARD_MARGIN).
  */
 export const ASIDE = {

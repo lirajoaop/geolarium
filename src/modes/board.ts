@@ -42,8 +42,6 @@ export function useMoveMessage(t: Parameters<typeof guessMessage>[1]) {
 
 /** What a mode's board needs to play one round, daily or free. */
 export type BoardProps = {
-  /** On a phone on its side, the stage goes beside the field. */
-  aside?: boolean;
   locale: Locale;
   round: Round;
   /** Guesses before overtime. */

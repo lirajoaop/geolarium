@@ -90,10 +90,9 @@ export default function Practice({ locale }: { locale: Locale }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const boardRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboardRoom(boardRef);
-  useKeyboardAlign(stageRef, keyboard !== null);
-  useMomentAlign(stageRef, answers.length * 2 - (feedback ? 1 : 0));
+  useKeyboardAlign(boardRef, keyboard !== null);
+  useMomentAlign(boardRef, answers.length * 2 - (feedback ? 1 : 0));
 
   const cards = progress?.cards ?? {};
   const queue = trainingQueue(cards, today, TRAINABLE_FACETS);
@@ -149,7 +148,7 @@ export default function Practice({ locale }: { locale: Locale }) {
   return (
     <div
       ref={boardRef}
-      className="grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start"
+      className="grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) wide:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] wide:items-start"
       data-keyboard={keyboard ? "" : undefined}
       style={
         {
@@ -159,10 +158,10 @@ export default function Practice({ locale }: { locale: Locale }) {
         } as React.CSSProperties
       }
     >
-      <div ref={stageRef} className="split:sticky split:top-4">
+      <div className="wide:sticky wide:top-4">
         {item.facet === "flag" ? (
           <figure
-            className={`${STAGE_MOTION} relative w-full max-w-[26rem] overflow-hidden rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass max-split:w-[min(100%,max(var(--stage-min),calc(var(--stage)*4/3)))]`}
+            className={`${STAGE_MOTION} relative w-full max-w-[26rem] overflow-hidden rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass max-wide:w-[min(100%,max(var(--stage-min),calc(var(--stage)*4/3)))]`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
             <img
@@ -173,7 +172,7 @@ export default function Practice({ locale }: { locale: Locale }) {
             />
           </figure>
         ) : (
-          <div className={`${STAGE_MOTION} max-split:w-[min(100%,max(var(--stage-min),var(--stage)))]`}>
+          <div className={`${STAGE_MOTION} max-wide:w-[min(100%,max(var(--stage-min),var(--stage)))]`}>
             <LocationQuestion item={item} feedback={feedback} locale={locale} t={t} />
           </div>
         )}

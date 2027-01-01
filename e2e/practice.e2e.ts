@@ -70,3 +70,23 @@ test("practice fits above the phone keyboard, from question to question", async 
   await expect(notice).toBeVisible();
   await context.close();
 });
+
+test("on a wide phone on its side the page rests with the next question in reach after a miss", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const cards = Object.fromEntries(["POL", "ARG"].map((id) => [`${id}:flag`, { box: 1, due: 0 }]));
+    localStorage.setItem("geolarium:progress", JSON.stringify({ version: 1, daily: {}, cards }));
+  });
+  await page.goto(ROUTES.pt.practice);
+  await page.getByRole("button", { name: t.practice.dontKnow }).tap();
+  const next = page.getByRole("button", { name: t.practice.next });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  // Longer than the page takes to check its place again.
+  await page.waitForTimeout(1500);
+  const before = await page.evaluate(() => window.scrollY);
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await context.close();
+});

@@ -84,9 +84,9 @@ export default function FreePlay({ locale }: { locale: Locale }) {
         {/* A new key per round resets the input, the globe and the flag veil. */}
         <div ref={boardRef} className="max-split:[--globe-cap:44dvh] sideways:[--over-field:4.25rem]">
           {mode === "hotcold" ? (
-            <HotColdBoard key={session.seed} {...board} aside />
+            <HotColdBoard key={session.seed} {...board} />
           ) : (
-            <FlagBoard key={session.seed} {...board} aside tileSeed={`free:${session.seed}`} />
+            <FlagBoard key={session.seed} {...board} tileSeed={`free:${session.seed}`} />
           )}
         </div>
       </div>

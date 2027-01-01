@@ -20,7 +20,7 @@ type Props = {
   under?: ReactNode;
   /** A line under the field that gives its place to the suggestions, in one row, and to the errors. */
   hint?: string;
-  /** Below the split breakpoint: actions that take turns with the suggestions under the field, and why the last one failed. */
+  /** Without two columns (`max-split`): actions that take turns with the suggestions under the field, and why the last one failed. */
   phone?: { actions: ReactNode; error: string | null } | null;
   /** The answer was right: the field keeps the focus, so the phone keyboard stays up, and submitting moves on. */
   done?: { answer: string; status: ReactNode; next: string; onNext: () => void } | null;
