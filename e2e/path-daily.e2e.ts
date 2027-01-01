@@ -129,6 +129,23 @@ test("the climb of the day is played once, shared, and waits for tomorrow", asyn
   await expect(page.getByText(t.path.over)).toBeVisible();
 });
 
+test("a climb begun with questions no longer drawn is played to the end", async ({ page }) => {
+  // The comparisons of the day give way to ones that are not drawn any more.
+  const asked = dailyPrompts(prompts, DAY).map((drawn) => prompts.find((p) => p.kind === drawn.kind && p.undrawn) ?? drawn);
+  expect(asked.filter((p) => p.undrawn)).toHaveLength(2);
+  const answers: string[] = [];
+  for (const q of asked) answers.push(q.answers.findLast((a) => !answers.includes(a.id))!.id);
+  await store(page, { [DAY]: { prompts: asked.map((p) => p.id), answers: answers.slice(0, 1), bands: [5], flown: 1 } });
+  await page.goto(ROUTES.pt.path);
+  for (let i = 1; i < asked.length; i++) {
+    await expect(page.getByText(questionText(asked[i], "pt"), { exact: true })).toBeVisible();
+    await answer(page, answers[i]);
+    await goOn(page, i + 1);
+  }
+  await expect(page.getByText(t.path.metres("8.849")).filter({ visible: true }).first()).toBeVisible();
+  expect((await saved(page))[DAY]).toMatchObject({ prompts: asked.map((p) => p.id), bands: [5, 5, 5, 5, 5] });
+});
+
 test("the next day asks other questions and the streak grows", async ({ page }) => {
   const streak = (days: number) => page.getByRole("region", { name: t.streak.title }).getByText(t.streak.days(days), { exact: true });
   await store(page, { [DAY - 1]: played(DAY - 1, [5, null, 3, 2, 1]), [DAY]: played(DAY, [5, 5, 5, 5, 5], 4) });

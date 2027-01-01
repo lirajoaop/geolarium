@@ -26,6 +26,8 @@ export type Prompt = {
   value: string;
   /** Every right answer, the commonest first. */
   answers: Answer[];
+  /** Never drawn, but still known: a round that already has it can be played on. */
+  undrawn?: true;
 };
 
 /** Fewer answers than this can't fill the bands; more make the question too easy. */
@@ -34,6 +36,12 @@ export const MAX_ANSWERS = 60;
 
 /** A longer list names the foreign notes a country accepts, not its own currency. */
 const MAX_CURRENCIES = 3;
+
+/**
+ * A comparison is drawn only if the next country up is at least this much above
+ * the one asked about: closer than that, another source could swap the two.
+ */
+export const MIN_GAP = 0.02;
 
 /** Sources disagree on how to divide these continents, so only the whole one is asked about. */
 const UNDIVIDED_REGIONS = new Set(["Europe"]);
@@ -64,14 +72,21 @@ export function gradeAnswers(ids: readonly string[], rarity: Rarity): Answer[] {
 
 /**
  * Every question the data can ask, in a stable order, except the ones with too
- * few or too many answers.
+ * few or too many answers. Comparisons too close to call come marked `undrawn`.
  */
 export function buildPrompts(countries: readonly Country[], rarity: Rarity): Prompt[] {
   const prompts: Prompt[] = [];
-  const add = (kind: PromptKind, value: string, isAnswer: (country: Country) => boolean) => {
+  const add = (kind: PromptKind, value: string, isAnswer: (country: Country) => boolean, undrawn = false) => {
     const ids = countries.filter(isAnswer).map((c) => c.id);
     if (ids.length < MIN_ANSWERS || ids.length > MAX_ANSWERS) return;
-    prompts.push({ id: value ? `${kind}:${value}` : kind, kind, value, answers: gradeAnswers(ids, rarity) });
+    prompts.push({ id: value ? `${kind}:${value}` : kind, kind, value, answers: gradeAnswers(ids, rarity), ...(undrawn && { undrawn }) });
+  };
+  const addComparisons = (kind: PromptKind, of: (country: Country) => number) => {
+    for (const country of countries) {
+      const mine = of(country);
+      const next = Math.min(...countries.map(of).filter((other) => other > mine));
+      add(kind, country.id, (c) => of(c) > mine, (next - mine) / mine < MIN_GAP);
+    }
   };
   const values = (of: (country: Country) => string[]) => [...new Set(countries.flatMap(of))].sort();
   const languagesOf = (c: Country) => c.languages.map((l) => l.code);
@@ -85,10 +100,13 @@ export function buildPrompts(countries: readonly Country[], rarity: Rarity): Pro
   for (const { id } of countries) add("border", id, (c) => c.borders.includes(id));
   add("landlocked", "", (c) => c.landlocked);
   add("island", "", (c) => c.borders.length === 0);
-  for (const { id, areaKm2 } of countries) add("larger", id, (c) => c.areaKm2 > areaKm2);
-  for (const { id, population } of countries) add("populous", id, (c) => c.population > population);
+  addComparisons("larger", (c) => c.areaKm2);
+  addComparisons("populous", (c) => c.population);
   return prompts;
 }
+
+/** The questions that may be drawn. */
+export const drawable = (prompts: readonly Prompt[]): Prompt[] => prompts.filter((p) => !p.undrawn);
 
 export const PROMPTS_PER_ROUND = 5;
 /** A question already asked stays out of the draw until this many others have come. */
@@ -98,7 +116,8 @@ export const RECENT_PROMPTS = 20;
  * Questions for a round, each of a different kind. Recent ones (oldest first)
  * stay out; if that leaves too few kinds, the oldest come back first.
  */
-export function drawPrompts(prompts: readonly Prompt[], recent: readonly string[], rng: () => number): Prompt[] {
+export function drawPrompts(all: readonly Prompt[], recent: readonly string[], rng: () => number): Prompt[] {
+  const prompts = drawable(all);
   const kinds = [...new Set(prompts.map((p) => p.kind))];
   if (kinds.length < PROMPTS_PER_ROUND) throw new Error(`Only ${kinds.length} kinds of question`);
   let out = recent.slice(-RECENT_PROMPTS);

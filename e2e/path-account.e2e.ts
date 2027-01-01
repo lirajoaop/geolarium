@@ -12,11 +12,15 @@ const t = CONTENT.pt;
 const g = t.groups;
 const prompts = buildPrompts(countries, rarity);
 
-/** The rarest answer to each question of today, no country twice. */
-function rarest(): string[] {
-  const used: string[] = [];
-  for (const { answers } of dailyPrompts(prompts, today())) used.push(answers.findLast((a) => !used.includes(a.id))!.id);
-  return used;
+/** Five of the rarest answers of today, no country twice: an earlier question leaves a later one the only one it has. */
+function rarest([asked, ...rest] = dailyPrompts(prompts, today()), used: string[] = []): string[] {
+  if (!asked) return used;
+  for (const { id, band } of [...asked.answers].reverse()) {
+    if (band < 5) break;
+    const all = used.includes(id) ? [] : rarest(rest, [...used, id]);
+    if (all.length) return all;
+  }
+  return [];
 }
 
 /** A country that is no answer to question `n` of today, nor one of `used`. */
