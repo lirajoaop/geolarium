@@ -26,6 +26,8 @@ type Sender = {
   tried: number;
   /** Nothing more to ask until the site is opened again, or the account changes. */
   over: boolean;
+  /** The climb the server holds, when this version of the game can't play it. */
+  unplayable: ServerClimb | null;
   stop: () => void;
 };
 
@@ -38,7 +40,7 @@ const listeners = new Map<number, Set<Hear>>();
 
 function senderOf(day: number): Sender {
   let sender = senders.get(day);
-  if (!sender) senders.set(day, (sender = { server: null, asking: false, waiting: false, tried: 0, over: false, stop: () => {} }));
+  if (!sender) senders.set(day, (sender = { server: null, asking: false, waiting: false, tried: 0, over: false, unplayable: null, stop: () => {} }));
   return sender;
 }
 
@@ -63,7 +65,7 @@ function takeIn(day: number, sender: Sender, server: ServerClimb) {
   sender.server = server;
   const hearing = [...(listeners.get(day) ?? [])];
   if (!hearing.every((hear) => hear(server))) {
-    sender.over = true;
+    Object.assign(sender, { over: true, unplayable: server });
     return;
   }
   const today = currentDay();
@@ -157,7 +159,9 @@ export function resumeClimbs() {
 export function hearClimb(day: number, hear: Hear): () => void {
   const hearing = listeners.get(day) ?? new Set();
   listeners.set(day, hearing.add(hear));
-  senderOf(day).server = null;
+  const { unplayable } = Object.assign(senderOf(day), { server: null });
+  // Not asked again, but told to each page that opens.
+  if (unplayable) hear(unplayable);
   check(day, true);
   return () => {
     hearing.delete(hear);

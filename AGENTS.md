@@ -32,7 +32,7 @@ Bilingual (PT-BR first, EN) geography game: The Climb (Escalada), the main mode,
 - UI copy lives in `src/content.ts` (PT and EN side by side). Routes: `/`, `/quente-frio`, `/bandeira`, `/escalada`, `/escalada/livre` and `/en`, `/en/hot-cold`, `/en/flag`, `/en/climb`, `/en/climb/free`, each locale with its own root layout.
 - `public/flags/` is copied from flag-icons by `npm run flags` (runs before dev and build) and is not committed.
 - Game screens read the date and localStorage, so they render only in the browser (`use(browser())` inside `<Suspense>`).
-- A climb of the day this version can't read is taken for one that a newer version, in another tab, went on with: the game asks for a reload instead of writing over it. So a question once asked must stay known to `buildPrompts`, drawn or not.
+- A climb this version can't read, of the day or free, saved here or held by the service, is taken for one that a newer version went on with: the game asks for a reload instead of writing over it. So a question once asked must stay known to `buildPrompts`, drawn or not.
 - Daily challenge days turn over at midnight America/Sao_Paulo (`src/engine/daily.ts`).
 - Visual identity is the game's own, not the portfolio's.
 - Styling is Tailwind only. `src/app/globals.css` holds the colour tokens, the `@theme`, the `dark` variant and the base layer; class lists shared by several components live in `src/ui/styles.ts` and `src/globe/styles.ts`. No new plain CSS classes.

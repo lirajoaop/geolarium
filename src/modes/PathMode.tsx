@@ -132,6 +132,7 @@ export function FreeClimb({ locale }: { locale: Locale }) {
   const game = useFreePath();
   const { free, again } = CONTENT[locale].path;
   if (!game) return null;
+  if (game.update) return <Outdated locale={locale} onReload={game.update} />;
   const daily = ROUTES[locale].path;
   return (
     <Game
