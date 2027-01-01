@@ -292,7 +292,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       <div
         ref={stage}
         {...(revealing && !flat && { role: "application", "aria-label": `${globeLabel}. ${t.path.globeHint}`, tabIndex: 0 })}
-        className={`relative min-h-40 flex-1 ${revealing ? "low:min-h-24" : "low:min-h-28"} rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${SIDE_STAGE} ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+        className={`relative min-h-40 flex-1 ${revealing || flight ? "low:min-h-24" : "low:min-h-28"} rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${SIDE_STAGE} ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
       >
         <p role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
           {news && answered > 0 && (
