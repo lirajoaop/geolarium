@@ -120,7 +120,8 @@ func canReachSummit(questions []geo.Question, used ...string) bool {
 }
 
 // standIns are what a list may ask on a day out of its turn, in the order to
-// try: nothing it asks less than returnDays before or after.
+// try: nothing whose turn comes less than returnDays before or after. Other
+// days' stand-ins are not looked at (see path-daily.ts).
 func standIns(items []string, name string, day int) []string {
 	var near []string
 	for d := max(0, day-returnDays+1); d < day+returnDays; d++ {

@@ -47,7 +47,11 @@ function listsOf(ids: readonly string[]): Map<string, string[]> {
   return lists;
 }
 
-/** What a list may ask on a day out of its turn, in the order to try: nothing it asks less than `RETURN_DAYS` before or after. */
+/**
+ * What a list may ask on a day out of its turn, in the order to try: nothing
+ * whose turn comes less than `RETURN_DAYS` before or after. Other days' stand-ins
+ * are not looked at: with the data as it is, the test finds none that close.
+ */
 function standIns(items: readonly string[], name: string, day: number): string[] {
   const near = new Set<string>();
   for (let d = Math.max(0, day - RETURN_DAYS + 1); d < day + RETURN_DAYS; d++) near.add(itemOfDay(items, name, d));
