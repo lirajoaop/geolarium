@@ -1,3 +1,5 @@
+import { PENNANT_LENGTH } from "./route";
+
 /**
  * The shaders of the climb, in GLSL ES 3.00. Everything in the scene comes
  * from here: no image is downloaded.
@@ -371,7 +373,9 @@ void main() {
     if (burn<.03) discard;
   }
   else {
-    al = uv.x>.5?vec3(.9, .5, .04):vec3(.75);
+    al = uv.x>1.5?vec3(.9, .5, .04):vec3(.75);
+    // The sun shines through the cloth.
+    if (uv.x>1.5)em = al*SC*(.12+.6*max(0., -dot(N, L))*shadow(p));
   }
   float sh = m<3.5?texture(sm, p.xz/(2.*HALF)+.5).x:0.;
   sh = m<3.5?smoothstep(-1., 1., p.y-sh):shadow(p+N*.2);
@@ -621,13 +625,14 @@ void main() {
   gl_Position = vp*vec4(p, 1);
 }
 `,
-  /** Solid objects; the flame and the flags also move here. */
+  /** Solid objects; the flame and the flags also move here. `up` is how high each flag is, from 0, where it can't be seen, to 1. */
   obj: `${HEAD}
 layout(location = 0)in vec3 a;
 layout(location = 1)in vec3 b;
 layout(location = 2)in vec2 c;
 layout(location = 3)in float d;
 uniform mat4 vp, mo;
+uniform float up[6];
 out vec3 p, n;
 out vec2 uv;
 flat out float m;
@@ -637,12 +642,17 @@ void main() {
     q.y = -.95+(q.y+.95)*(.55+burn*.9+.15*sin(T*40.));
     q.xz *= .8+.2*sin(T*53.);
   }
-  if (d>3.5&&c.x>.5)q.x += 0.;
+  if (d>3.5&&c.x>1.5) {
+    float k = up[int(d+.5)-4];
+    q.xz -= vec2(b.z, -b.x)*c.y*${PENNANT_LENGTH.toFixed(1)}*(1.-smoothstep(0., .6, k));
+    q.y -= (1.-k)*2.6;
+    q += b*sin(T*5.-c.y*4.)*.22*c.y;
+  }
   p = (mo*vec4(q, 1)).xyz;
   n = mat3(mo)*b;
   uv = c;
   m = d;
-  if (d>3.5&&c.x>.5)p.y += sin(T*4.+c.y*5.)*.12*c.y;
+  if (d>3.5&&c.x>1.5)p.y += sin(T*4.+c.y*10.)*.24*c.y;
   gl_Position = vp*vec4(p, 1);
 }
 `,

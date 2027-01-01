@@ -24,7 +24,7 @@ type Props = {
 };
 
 const SIGN =
-  "absolute top-0 left-0 rounded-xl bg-ink/85 px-2.5 py-1 text-center text-[0.8125rem] leading-tight font-semibold whitespace-nowrap text-paper opacity-0 transition-opacity duration-300 data-passed:bg-verdete data-passed:text-on-verdete";
+  "absolute top-0 left-0 rounded-xl bg-ink/85 px-2.5 py-1 text-center text-[0.8125rem] leading-tight font-semibold whitespace-nowrap text-paper opacity-0 origin-bottom transition-[opacity,background-color,color] duration-300 data-passed:bg-verdete data-passed:text-on-verdete";
 const TIP = "absolute top-0 left-0 rounded-full bg-ink px-3 py-1.5 text-[0.9375rem] font-bold whitespace-nowrap text-paper opacity-0 transition-opacity duration-200";
 
 /** The climb in 3D behind the page. The game goes on without it while it opens. */

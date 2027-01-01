@@ -64,7 +64,8 @@ export async function createGfx(canvas: HTMLCanvasElement, isClosed: () => boole
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, value as WebGLTexture);
         gl.uniform1i(location, unit++);
-      } else if (type === gl.FLOAT) gl.uniform1f(location, value as number);
+      } else if (type === gl.FLOAT && typeof value === "number") gl.uniform1f(location, value);
+      else if (type === gl.FLOAT) gl.uniform1fv(location, value as Float32Array);
       else if (type === gl.FLOAT_VEC2) gl.uniform2fv(location, value as number[]);
       else if (type === gl.FLOAT_VEC3) gl.uniform3fv(location, value as number[]);
       else if (type === gl.FLOAT_VEC4) gl.uniform4fv(location, value as number[]);
