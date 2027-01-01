@@ -424,6 +424,8 @@ const pt = {
     perfect: "Cinco respostas raríssimas. Escalada perfeita.",
     missing: (m: string) => `Faltaram ${m} m para o cume.`,
     couldBe: (name: string) => `Raríssima: ${name}`,
+    /** Over the scale, where the device can't draw the climb in 3D. */
+    flat: "Modo desempenho: sem 3D",
     again: "Subir de novo",
     share: "Compartilhar",
     toToday: "Ir para a escalada de hoje",
@@ -1071,6 +1073,7 @@ const en: Content = {
     perfect: "Five of the rarest answers. A perfect climb.",
     missing: (m) => `${m} m short of the summit.`,
     couldBe: (name) => `Rarest: ${name}`,
+    flat: "Performance mode: no 3D",
     again: "Climb again",
     share: "Share",
     toToday: "Go to today's climb",
