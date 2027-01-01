@@ -47,6 +47,8 @@ const TIGHT_ROOM = 352;
 const ZOOM_STEP = 1.6;
 /** How long the news of a flight stays after it. */
 const NEWS_MS = 2600;
+/** The least each peak passed stays in the news before the next one takes its place. */
+const READ_MS = 2000;
 
 const BROWSER_ONLY = "The round is saved in this browser.";
 
@@ -182,7 +184,8 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
   /** The band the player chose to read in this result, if any. */
   const [picked, setPicked] = useState<Band | null>(null);
   const [look, setLook] = useState<{ id: string } | null>(null);
-  const [news, setNews] = useState<string | null>(null);
+  /** The one on screen, then the one waiting for its time. */
+  const [[news, next], setNews] = useState<readonly { text: string; from: number }[]>([]);
   const [flat, setFlat] = useState(false);
   /** A flight has ended since the page opened, so the next question may take the focus. */
   const [moved, setMoved] = useState(wentOn);
@@ -190,6 +193,8 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
   const stage = useRef<HTMLDivElement>(null);
   const meter = useRef<HTMLSpanElement>(null);
   const climb = useRef<ClimbHandle>(null);
+  /** The peaks of this flight already in the news. */
+  const told = useRef(new Set<PeakId>());
   const keyboard = useKeyboardRoom(root);
 
   const answered = round.answers.length;
@@ -224,8 +229,21 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
 
   function fly() {
     setFlight(last.band ? "climb" : "gust");
-    setNews(last.band ? t.path.climbing : `${t.path.gust}. ${t.path.noGain}.`);
+    setNews([{ text: last.band ? t.path.climbing : `${t.path.gust}. ${t.path.noGain}.`, from: 0 }]);
+    told.current.clear();
     game.fly();
+  }
+
+  function pass(id: PeakId) {
+    if (told.current.has(id)) return;
+    const first = !told.current.size;
+    told.current.add(id);
+    const text = id === "everest" ? t.path.summit : t.path.passed(t.path.peaks[id]);
+    const now = performance.now();
+    setNews((queue) => {
+      const from = first ? now : Math.max(now, (queue.at(-1)?.from ?? 0) + READ_MS);
+      return from > now ? [...queue, { text, from }] : [{ text, from }];
+    });
   }
 
   function arrive() {
@@ -233,16 +251,18 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
     setMoved(true);
     setPicked(null);
     setLook(null);
-    const peak = highestPeak(altitude(round.answers));
-    const isNew = peak && peak !== highestPeak(altitude(round.answers.slice(0, -1)));
-    if (isNew) setNews(t.path.passed(t.path.peaks[peak.id]));
+    const [before, now] = [altitude(round.answers.slice(0, -1)), altitude(round.answers)];
+    // The title of the card says it on the summit, which comes into view where the news is.
+    if (now === SUMMIT_M) return setNews([]);
+    // The ones nobody saw it pass.
+    for (const { id, height } of PEAKS) if (height > before && height <= now) pass(id);
   }
 
   useEffect(() => {
-    if (flight || !news) return;
-    const timer = window.setTimeout(() => setNews(null), NEWS_MS);
+    if (!news || (flight && !next)) return;
+    const timer = window.setTimeout(() => setNews((queue) => queue.slice(1)), next ? next.from - performance.now() : NEWS_MS);
     return () => window.clearTimeout(timer);
-  }, [flight, news]);
+  }, [flight, news, next]);
 
   const metres = (m: number) => heightText(m, locale);
   const sign = (id: PeakId) => ({ name: t.path.peaks[id], height: metres(PEAKS.find((p) => p.id === id)!.height) });
@@ -266,7 +286,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
           metres={metres}
           sign={sign}
           tipFor={tipFor}
-          onPeak={(id) => setNews(t.path.passed(t.path.peaks[id]))}
+          onPeak={pass}
           onArrive={arrive}
           onFail={() => setFlat(true)}
         />
@@ -297,13 +317,13 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       >
         <p role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
           {news && answered > 0 && (
-            <span key={news} className="animate-notice-in rounded-full bg-ink px-4 py-2 text-center text-[0.9375rem] font-semibold text-balance text-paper motion-reduce:animate-none">
-              {news}
+            <span key={news.text} className="animate-notice-in rounded-full bg-ink px-4 py-2 text-center text-[0.9375rem] font-semibold text-balance text-paper motion-reduce:animate-none">
+              {news.text}
             </span>
           )}
         </p>
         {flat && (
-          <FlatClimb state={state} sign={sign} tipFor={tipFor} onArrive={arrive} note={news ? null : t.path.flat} globe={{ label: globeLabel, zoomInLabel: t.globe.zoomIn, zoomOutLabel: t.globe.zoomOut }} />
+          <FlatClimb state={state} sign={sign} tipFor={tipFor} onPeak={pass} onArrive={arrive} note={news ? null : t.path.flat} globe={{ label: globeLabel, zoomInLabel: t.globe.zoomIn, zoomOutLabel: t.globe.zoomOut }} />
         )}
         {revealing && !flat && (
           <div className="absolute right-0 bottom-0 flex flex-col gap-1.5">

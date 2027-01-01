@@ -13,16 +13,31 @@ const RAREST = ["GUY", "STP", "MHL", "BWA", "BTN"];
 const HEIGHTS = [0, 1770, 3540, 5309, 7079, SUMMIT_M];
 const heightOf = (id: PeakId) => PEAKS.find((peak) => peak.id === id)!.height;
 
-/** Opens the free climb on a right answer whose flight is still to come. */
+/** Opens the free climb on a right answer whose flight is still to come. A reload finds what the game left. */
 async function openBefore(page: Page, answers: number) {
   const save = { prompts: QUESTIONS, answers: RAREST.slice(0, answers), flown: answers - 1, recent: [] };
-  await page.addInitScript((save) => localStorage.setItem("geolarium:path", save), JSON.stringify(save));
+  await page.addInitScript((save) => {
+    if (!localStorage.getItem("geolarium:path")) localStorage.setItem("geolarium:path", save);
+  }, JSON.stringify(save));
   await page.goto(ROUTES.pt.pathFree);
   const gain = wholeMetres(HEIGHTS[answers] - HEIGHTS[answers - 1], "pt");
   await expect(page.getByRole("button", { name: t.path.fly(gain) })).toBeFocused();
   // The button rests for a moment after the result comes in.
   await page.waitForTimeout(1000);
 }
+
+/** Writes down each news as it comes and goes, with its time. */
+const recordNews = (page: Page) =>
+  page.evaluateHandle(() => {
+    const status = document.querySelector("main [role=status]")!;
+    const news: { text: string; at: number }[] = [];
+    new MutationObserver(() => {
+      const text = status.textContent!;
+      if (text !== (news.at(-1)?.text ?? "")) news.push({ text, at: performance.now() });
+    }).observe(status, { childList: true, characterData: true, subtree: true });
+    return news;
+  });
+const passed = (id: PeakId) => t.path.passed(t.path.peaks[id]);
 
 type Frame = { at: number; metres: number; passed: string[] };
 
@@ -70,6 +85,7 @@ test.describe("in 3D", () => {
   test("the balloon slows down beside each peak it passes, and its sign turns green there", async ({ page }) => {
     await openBefore(page, 3);
     await expect(page.locator("[data-ready]")).toBeAttached({ timeout: 60_000 });
+    const news = await recordNews(page);
     const frames = await watchFlight(page);
     expect(marked(frames[0])).toEqual(["neblina"]);
     for (const id of ["fuji", "montBlanc"] as const) {
@@ -82,17 +98,22 @@ test.describe("in 3D", () => {
     for (const [i, frame] of frames.slice(1).entries()) expect(frame.metres).toBeGreaterThanOrEqual(frames[i].metres);
     expect(frames.at(-1)!.metres).toBe(HEIGHTS[3]);
     expect(frames.at(-1)!.at - frames[0].at).toBeLessThan(7500);
+    await expect(page.getByRole("status").first()).toBeEmpty();
+    expect((await news.jsonValue()).map(({ text }) => text)).toEqual([t.path.climbing, passed("fuji"), passed("montBlanc"), ""]);
   });
 
   test("on Everest the balloon lands before the flag goes up, and the climb ends after it", async ({ page }) => {
     await openBefore(page, 5);
     await expect(page.locator("[data-ready]")).toBeAttached({ timeout: 60_000 });
+    const news = await recordNews(page);
     const frames = await watchFlight(page);
     const there = frames.findIndex(({ metres }) => metres === SUMMIT_M);
     const flag = firstWith(frames, "everest");
     expect(frames[flag].at - frames[there].at).toBeGreaterThan(1000);
     expect(frames.at(-1)!.at - frames[flag].at).toBeGreaterThan(1000);
     await expect(page.getByRole("heading", { name: t.path.summit })).toBeVisible();
+    // The title takes the place of the news, which would cover the summit.
+    expect((await news.jsonValue()).map(({ text }) => text)).toEqual([t.path.climbing, t.path.summit, ""]);
 
     // Opened again, it is where it ended, with nothing to arrive at.
     await page.reload();
@@ -107,17 +128,21 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 740, heig
     await onCanvas(page, "off");
     await page.setViewportSize({ width, height });
     await openBefore(page, 3);
+    const news = await recordNews(page);
     const passes = await page.evaluate(
       (summit) =>
         new Promise<{ name: string; metres: number; at: number }[]>((done) => {
           const card = document.querySelector<HTMLElement>("main section")!;
           const passes: { name: string; metres: number; at: number }[] = [];
-          const before = new Set(document.querySelectorAll("[data-passed]"));
+          const before = new Set<Element>();
           const start = performance.now();
           const read = () => {
-            for (const peak of document.querySelectorAll("[data-passed]")) {
-              if (before.has(peak)) continue;
+            const marked = [...document.querySelectorAll("[data-passed]")].filter((peak) => !before.has(peak));
+            const opening = !before.size;
+            for (const peak of marked) {
               before.add(peak);
+              // The scale comes in with the flight, and with the peaks of the ones before.
+              if (opening) continue;
               const box = document.querySelector("[data-balloon]")!.getBoundingClientRect();
               const scale = peak.parentElement!.getBoundingClientRect();
               passes.push({ name: peak.textContent!, metres: ((scale.bottom - box.bottom) / (scale.height - box.height / 2)) * summit, at: performance.now() - start });
@@ -140,5 +165,24 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 740, heig
     expect(montBlanc.at - fuji.at).toBeGreaterThan(700);
     expect(end.at).toBeGreaterThan(montBlanc.at + 400);
     expect(end.at).toBeLessThan(4000);
+
+    // The peaks come close to each other, and each one stays in the news for as long as it takes to read.
+    await expect(page.getByRole("status").first()).toBeEmpty();
+    const [, first, second, none, ...rest] = await news.jsonValue();
+    expect([first.text, second.text, none.text, rest]).toEqual([passed("fuji"), passed("montBlanc"), "", []]);
+    expect(second.at - first.at).toBeGreaterThan(1900);
+    expect(none.at - second.at).toBeGreaterThan(1900);
   });
 }
+
+test("with less motion nothing waits for the balloon, and every peak is still in the news", async ({ page }) => {
+  await onCanvas(page, "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openBefore(page, 3);
+  const news = await recordNews(page);
+  await page.getByRole("button", { name: /^Subir/ }).click();
+  await expect(page.getByText(t.path.progress(4, QUESTIONS.length))).toBeVisible({ timeout: 1000 });
+  await expect(page.getByRole("status").first()).toBeEmpty();
+  const told = (await news.jsonValue()).map(({ text }) => text).filter((text) => text !== t.path.climbing);
+  expect(told).toEqual([passed("fuji"), passed("montBlanc"), ""]);
+});

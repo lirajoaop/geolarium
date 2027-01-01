@@ -33,7 +33,7 @@ type Props = {
   sign: (id: PeakId) => { name: string; height: string };
   tipFor: (id: string, band: Band | null) => string;
   /** The balloon is at this peak. */
-  onPeak?: (id: PeakId) => void;
+  onPeak: (id: PeakId) => void;
   onArrive: () => void;
   /** Tells the player why there is no 3D; null while the place of it has other news. */
   note: string | null;
@@ -60,7 +60,7 @@ export function FlatClimb({ state, sign, tipFor, onPeak, onArrive, note, globe }
     const [line, label] = marks.current.get(id)?.children ?? [];
     line?.animate(RING, { duration: PULSE_MS, easing: "ease-out" });
     label?.animate(SWELL, { duration: PULSE_MS, easing: "ease-in-out" });
-    onPeak?.(id);
+    onPeak(id);
   });
   useEffect(() => {
     if (!flight) return;
