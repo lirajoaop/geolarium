@@ -6,9 +6,12 @@ import type { PathDay } from "@/engine/path-days";
 /** Three questions answered of today's climb. */
 const climbInPlay = (): PathDay => ({ prompts: ["landlocked", "island", "border:BRA", "border:FRA", "currency:EUR"], answers: ["BOL", "CUB", "ARG"], bands: [3, 3, 1], flown: 3 });
 
-/** Opens the lobby with rounds of this many guesses in play today, and with a climb of three answers beside them; none of it for a new player. */
-async function openLobby(page: Page, path: string, guesses: number) {
-  const round = { target: "BRA", guesses: Array(guesses).fill("ARG"), status: "playing", hints: 0 };
+/**
+ * Opens the lobby with rounds of this many guesses today, in play unless over, and with a climb of three answers beside them;
+ * none of it for a new player.
+ */
+async function openLobby(page: Page, path: string, guesses: number, status: "playing" | "lost" = "playing") {
+  const round = { target: "BRA", guesses: Array(guesses).fill("ARG"), status, hints: 0 };
   const day = dayIndex(dateKey(new Date()));
   const today = guesses ? { [day]: round } : {};
   await page.goto(path);
@@ -107,6 +110,43 @@ test("the cards of the modes keep their shape, with the button on one line", asy
         );
         expect(misplaced, `drawings at ${width} px`).toBe(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth), `page at ${width} px`).toBe(width);
+      }
+    }
+  }
+});
+
+test("the balloon leaves no extra room under the description of its card, and stays clear of the button", async ({ page }) => {
+  for (const [width, height] of [[320, 568], [384, 832], [568, 320], [915, 412], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    for (const locale of ["pt", "en"] as const) {
+      for (const [state, guesses, status] of [["new", 0, "playing"], ["in play", 12, "playing"], ["over", 3, "lost"]] as const) {
+        await openLobby(page, ROUTES[locale].lobby, guesses, status);
+        const cards = page.getByRole("main").getByRole("list").first().getByRole("link");
+        const size = `${state}, ${locale} at ${width}x${height}`;
+        // Drawn again once the browser reads the progress, so it may be gone while measured.
+        await expect(async () => {
+          const [balloon, flag] = await Promise.all([1, 2].map((i) =>
+            cards.nth(i).evaluate((card, over) => {
+              const [text, below] = card.children;
+              const blurb = [...text.children].filter((el) => getComputedStyle(el).display !== "none").at(-1)!;
+              const cta = below.firstElementChild!;
+              // A round that is over has a line of text in place of the button, in a box as wide as the card.
+              const lines = document.createRange();
+              lines.selectNodeContents(cta);
+              const boxes = over ? [...lines.getClientRects()] : [cta.getBoundingClientRect()];
+              const art = card.querySelector("svg")!.getBoundingClientRect();
+              return {
+                gap: cta.getBoundingClientRect().top - blurb.getBoundingClientRect().bottom,
+                clear: Math.min(...boxes.map((box) =>
+                  Math.hypot(Math.max(art.left - box.right, box.left - art.right, 0), Math.max(art.top - box.bottom, box.top - art.bottom, 0)))),
+              };
+            }, status === "lost"),
+          ));
+          expect(balloon.clear, `room between the balloon and the button, ${size}`).toBeGreaterThanOrEqual(8);
+          // Cards stacked each have their own height; side by side, one of the two sets it for both.
+          if (width < 768) expect(balloon.gap - flag.gap, `room over the button beside that of the flag, ${size}`).toBeLessThanOrEqual(8);
+          else expect(Math.min(balloon.gap, flag.gap), `room over the buttons, ${size}`).toBeLessThanOrEqual(16);
+        }).toPass();
       }
     }
   }

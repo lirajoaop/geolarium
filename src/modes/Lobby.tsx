@@ -17,7 +17,13 @@ const TODAY = "mt-1 min-h-[1.6em] text-muted first-letter:uppercase";
 const PERSONAL = ["atlas", "practice", "profile"] as const;
 const MODE_NAME = "font-display text-[1.75rem] leading-[1.05] font-semibold tracking-[-0.03em]";
 /** On the right of the card; on a wide screen, beside the button too. */
-const MODE_ART = "col-start-2 row-start-1 w-16 self-start min-[24rem]:w-20 xl:row-end-3";
+const MODE_ART = "col-start-2 row-start-1 self-start xl:row-end-3";
+/**
+ * The balloon is taller than it is wide. So that it leaves no gap under the description, it stands beside the button too
+ * where the card has room, and elsewhere is as tall as the flag: on a phone, and on a narrow card of a phone on its side.
+ */
+const BALLOON_ART = `${MODE_ART} h-20 w-auto md:row-end-3 md:h-auto md:w-28 md:max-lg:shallow:row-end-auto md:max-lg:shallow:h-24 md:max-lg:shallow:w-auto`;
+const FLAG_ART = `${MODE_ART} w-16 min-[24rem]:w-20 md:w-24`;
 
 /** What each mode is about at a glance: a balloon over the heat scale, and a flag in the wind. */
 function ModeArt({ mode }: { mode: PlayableMode }) {
@@ -25,12 +31,12 @@ function ModeArt({ mode }: { mode: PlayableMode }) {
     return (
       <>
         <span className="absolute inset-x-0 bottom-0 h-2" style={{ background: HEAT_GRADIENT }} aria-hidden="true" />
-        <Balloon className={`${MODE_ART} md:w-28`} />
+        <Balloon className={BALLOON_ART} />
       </>
     );
   }
   return (
-    <svg viewBox="0 0 60 60" className={`${MODE_ART} md:w-24`} aria-hidden="true">
+    <svg viewBox="0 0 60 60" className={FLAG_ART} aria-hidden="true">
       <path d="M8 6v52" stroke="var(--ink)" strokeWidth="4" strokeLinecap="round" />
       <path d="M10 8c14-6 24 7 42 0v28c-18 7-28-6-42 0z" fill="#ff7a3d" />
       <path d="M10 17c14-6 24 7 42 0v10c-18 7-28-6-42 0z" fill="#fffaf0" />
