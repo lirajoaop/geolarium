@@ -78,6 +78,7 @@ const firstWith = (frames: Frame[], id: PeakId) => frames.findIndex((frame) => m
 test.describe("in 3D", () => {
   test.beforeEach(async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Only Chrome draws it without a graphics card in the time of a test.");
+    test.slow();
     await page.setViewportSize({ width: 320, height: 568 });
     await onCanvas(page, "any", 100);
   });
@@ -113,7 +114,9 @@ test.describe("in 3D", () => {
     await expect(page.getByText(t.path.progress(4, QUESTIONS.length))).toBeVisible();
     await expect(page.getByText(t.path.metres(wholeMetres(HEIGHTS[3], "pt")), { exact: true })).toBeVisible();
     await expect(page.getByRole("status").first()).toBeEmpty();
-    expect((await news.jsonValue()).map(({ text }) => text)).toEqual([t.path.climbing, passed("fuji"), passed("montBlanc"), ""]);
+    const told = await news.jsonValue();
+    expect(told.map(({ text }) => text)).toEqual([t.path.climbing, passed("fuji"), passed("montBlanc"), ""]);
+    expect(told[2].at - told[1].at).toBeGreaterThan(1900);
   });
 
   test("on Everest the balloon lands before the flag goes up, and the climb ends after it", async ({ page }) => {
@@ -152,14 +155,16 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 740, heig
           const start = performance.now();
           const read = () => {
             const marked = [...document.querySelectorAll("[data-passed]")].filter((peak) => !before.has(peak));
-            const opening = !before.size;
             for (const peak of marked) {
               before.add(peak);
-              // The scale comes in with the flight, and with the peaks of the ones before.
-              if (opening) continue;
-              const box = document.querySelector("[data-balloon]")!.getBoundingClientRect();
-              const scale = peak.parentElement!.getBoundingClientRect();
-              passes.push({ name: peak.textContent!, metres: ((scale.bottom - box.bottom) / (scale.height - box.height / 2)) * summit, at: performance.now() - start });
+              const pass = { name: peak.textContent!, metres: 0, at: performance.now() - start };
+              passes.push(pass);
+              // In the middle of its stop, as the balloon and the names don't start on the same frame.
+              setTimeout(() => {
+                const box = document.querySelector("[data-balloon]")!.getBoundingClientRect();
+                const scale = peak.parentElement!.getBoundingClientRect();
+                pass.metres = ((scale.bottom - box.bottom) / (scale.height - box.height / 2)) * summit;
+              }, 250);
             }
             if (card.inert || performance.now() - start < 500) return requestAnimationFrame(read);
             passes.push({ name: "", metres: 0, at: performance.now() - start });
@@ -170,10 +175,11 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 740, heig
         }),
       SUMMIT_M,
     );
-    expect(passes).toHaveLength(3);
-    const [fuji, montBlanc, end] = passes;
+    // The scale comes in with the flight, and with the peak of the ones before.
+    expect(passes).toHaveLength(4);
+    const [neblina, fuji, montBlanc, end] = passes;
+    for (const [pass, id] of [[neblina, "neblina"], [fuji, "fuji"], [montBlanc, "montBlanc"]] as const) expect(pass.name).toContain(t.path.peaks[id]);
     for (const [pass, id] of [[fuji, "fuji"], [montBlanc, "montBlanc"]] as const) {
-      expect(pass.name).toContain(t.path.peaks[id]);
       expect(Math.abs(pass.metres - heightOf(id))).toBeLessThan(150);
     }
     expect(montBlanc.at - fuji.at).toBeGreaterThan(700);

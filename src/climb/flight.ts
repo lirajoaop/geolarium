@@ -90,9 +90,10 @@ function between(a: Stop, b: Stop, ms: number): number {
 export function planClimb(from: number, to: number, rhythm: Rhythm): Climbing {
   const passed = PEAKS.flatMap(({ height }, i) => (from < height && to >= height && i < EVEREST ? { height, i } : []));
   const atSummit = from < SUMMIT_M && to >= SUMMIT_M;
-  const { linger, limit } = rhythm;
   const after = atSummit ? rhythm.landing + rhythm.rest : 0;
-  const top = Math.min(rhythm.climb + passed.length * rhythm.pass, limit - after);
+  const top = Math.min(rhythm.climb + passed.length * rhythm.pass, rhythm.limit - after);
+  // With many peaks in one climb it lingers less, for the way between them to have at least half the time.
+  const linger = Math.min(rhythm.linger, top / 2 / passed.length);
 
   // The time out of the peaks goes to the stretches between them, the longest ones taking the most.
   const free = top - passed.length * linger;

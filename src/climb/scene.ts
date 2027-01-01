@@ -421,14 +421,7 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
       for (let i = 0; i < 3; i++) sparks.push([at[0] + around(0.7), at[1] - 3.2, at[2] + around(0.7), around(1.6), -1.5 - Math.random() * 3, around(1.6), 1]);
     }
     let count = 0;
-    sparks = sparks.filter((p) => {
-      for (let i = 0; i < 3; i++) p[i] += p[i + 3] * dt;
-      p[3] += Math.sin(seconds * 6 + p[1]) * dt * 3;
-      p[6] -= dt * 0.55;
-      if (p[6] <= 0 || count >= EMBERS) return false;
-      emberData.set([p[0], p[1], p[2], 0.13 * p[6] + 0.04, 7 * p[6], 2.6 * p[6], 0.5, p[6]], count++ * 8);
-      return true;
-    });
+    // The snow goes first: more embers than fit would leave it out.
     puffs = puffs.filter((p) => {
       for (let i = 0; i < 3; i++) {
         p[i] += p[i + 3] * dt;
@@ -438,6 +431,14 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
       p[6] -= dt * 0.75;
       if (p[6] <= 0 || count >= EMBERS) return false;
       emberData.set([p[0], p[1], p[2], 0.16 + 0.5 * (1 - p[6]), 0.6, 0.7, 0.85, p[6] * 0.8], count++ * 8);
+      return true;
+    });
+    sparks = sparks.filter((p) => {
+      for (let i = 0; i < 3; i++) p[i] += p[i + 3] * dt;
+      p[3] += Math.sin(seconds * 6 + p[1]) * dt * 3;
+      p[6] -= dt * 0.55;
+      if (p[6] <= 0 || count >= EMBERS) return false;
+      emberData.set([p[0], p[1], p[2], 0.13 * p[6] + 0.04, 7 * p[6], 2.6 * p[6], 0.5, p[6]], count++ * 8);
       return true;
     });
     if (state?.over) {

@@ -135,6 +135,16 @@ describe.each<[string, Rhythm]>([["in 3D", SCENE_RHYTHM], ["beside the scale", S
     }
   });
 
+  it("stops at every peak in order, were the whole way up one climb", () => {
+    const climb = planClimb(0, SUMMIT_M, rhythm);
+    expect(climb.arrivals.map(({ i }) => i)).toEqual(PEAKS.map((_, i) => i));
+    expect(climb.ms).toBeLessThanOrEqual(rhythm.limit);
+    for (const [i, { ms, metres }] of climb.stops.slice(1).entries()) {
+      expect(ms).toBeGreaterThan(climb.stops[i].ms);
+      expect(metres).toBeGreaterThanOrEqual(climb.stops[i].metres);
+    }
+  });
+
   it("changes speed with no jolt", () => {
     for (const [from, to] of CLIMBS) {
       const climb = planClimb(from, to, rhythm);
