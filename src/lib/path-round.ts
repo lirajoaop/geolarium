@@ -64,16 +64,23 @@ export type DailyPath = PathGame & {
   update: (() => void) | null;
 };
 
-/** The climb this tab last loaded the page again for, by its questions. */
 const RELOADED_KEY = "geolarium:climb-reloaded";
 const questionsKey = (day: PathDay) => day.prompts.join();
 
-/** Whether the page was already loaded again for a climb, so it is as new as it gets. */
-function wasReloadedFor(day: PathDay): boolean {
+/**
+ * The climb this page was loaded again for, by its questions: the page is then as
+ * new as it gets. Taken at once, as the older pages the Back button brings back
+ * share the storage of the tab.
+ */
+const reloadedFor = takeReloaded();
+
+function takeReloaded(): string | null {
   try {
-    return sessionStorage.getItem(RELOADED_KEY) === questionsKey(day);
+    const key = sessionStorage.getItem(RELOADED_KEY);
+    sessionStorage.removeItem(RELOADED_KEY);
+    return key;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -125,7 +132,7 @@ export function useDailyPath(): DailyPath {
   const saved = days?.[day];
   const restored = useMemo(() => (saved ? restorePathDay(saved, promptById, known) : null), [saved]);
   /** A save that can't be played on, from a version of the game newer than this tab. */
-  const newer = useMemo(() => (saved && !restored && !wasReloadedFor(saved) ? saved : null), [saved, restored]);
+  const newer = useMemo(() => (saved && !restored && questionsKey(saved) !== reloadedFor ? saved : null), [saved, restored]);
   const drawn = useMemo(() => dailyPrompts(prompts, day), [day]);
   // The day keeps the questions it began with for everyone, even if a new version of the game draws others.
   const asked = useServerClimb(day);

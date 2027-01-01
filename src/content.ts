@@ -430,7 +430,7 @@ const pt = {
     /** The climb saved here has questions this version of the game lacks. */
     outdated: {
       title: "O jogo foi atualizado",
-      text: "Esta escalada já está numa versão mais nova do jogo. Recarregue a página para seguir de onde parou.",
+      text: "Esta escalada já está numa versão mais nova do jogo. Recarregue a página para continuar.",
       reload: "Recarregar",
     },
     /** Over the other daily challenges, at the end of the climb. */
@@ -1076,7 +1076,7 @@ const en: Content = {
     toToday: "Go to today's climb",
     outdated: {
       title: "The game was updated",
-      text: "This climb is already in a newer version of the game. Reload the page to pick up where you left off.",
+      text: "This climb is already in a newer version of the game. Reload the page to go on.",
       reload: "Reload",
     },
     alsoToday: "Still to play today",

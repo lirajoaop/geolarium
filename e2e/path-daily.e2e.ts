@@ -305,6 +305,10 @@ test("a tab left open on an older version does not write over a climb it can't r
   await write(unknown);
   await reload.click();
   await expect(progress(page, 1)).toBeVisible();
+  // That goes for this page alone: an older one the Back button brings back still asks for it.
+  await page.reload();
+  await reload.click();
+  await expect(progress(page, 1)).toBeVisible();
   expect((await saved(page))[DAY]).toEqual(unknown);
   const [first] = rarestOf(DAY);
   await answer(page, first);
