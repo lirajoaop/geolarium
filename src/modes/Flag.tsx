@@ -180,17 +180,18 @@ export function FlagBoard({
   // and glide to it once. 13.5rem is the count of chances, the gap, the panel's edge, the field, and the error line
   // and the suggestions under it, besides the hints: with less room than that, Chrome scrolls the page as the player types.
   const boardRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboardRoom(boardRef);
-  useKeyboardAlign(stageRef, keyboard !== null);
+  useKeyboardAlign(boardRef, keyboard !== null);
   const [hintsRef, hintsHeight] = useHeight();
-  // The end of the round shows from the top of the stage; one that ended before, or on another device, leaves the page alone.
-  useMomentAlign(stageRef, finished && played ? 1 : 0);
+  // The end of the round shows from the top of the board; one that ended before, or on another device, leaves the page alone.
+  useMomentAlign(boardRef, finished && played ? 1 : 0);
+  // Once the round is over, the flag always stands beside the result.
+  const beside = aside || finished;
 
   return (
     <div
       ref={boardRef}
-      className={`grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start ${aside ? ASIDE.board : ""}`}
+      className={`grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start ${beside ? ASIDE.board : ""}`}
       data-keyboard={keyboard ? "" : undefined}
       style={
         {
@@ -199,7 +200,7 @@ export function FlagBoard({
         } as React.CSSProperties
       }
     >
-      <div ref={stageRef} className={`split:sticky split:top-4 ${aside ? ASIDE.stage : CHANCES_BESIDE}`}>
+      <div className={`split:sticky split:top-4 ${beside ? ASIDE.stage : CHANCES_BESIDE}`}>
         <figure className="relative mx-auto max-split:landscape:not-in-data-keyboard:shrink-0 aspect-[4/3] w-full max-w-[30rem] overflow-hidden max-split:landscape:not-in-data-keyboard:max-w-[52svh] rounded-[1.625rem] border-[5px] border-stamp-paper shadow-glass transition-[width] duration-320 ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:w-[min(100%,max(7rem,calc((var(--keyboard-visible)-var(--below-flag,13.5rem)-var(--hints))*4/3)))]">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG flags */}
           <img
@@ -246,7 +247,7 @@ export function FlagBoard({
         )}
       </div>
 
-      <div className={`grid min-w-0 grid-cols-1 gap-4 ${aside ? ASIDE.field : ""}`}>
+      <div className={`grid min-w-0 grid-cols-1 gap-4 ${beside ? ASIDE.field : ""}`}>
         {finished && (
           <>
             {result}

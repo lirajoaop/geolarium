@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
 import { GUESS_LIMIT } from "@/engine/overtime";
 import type { DailyMode } from "@/engine/types";
-import { answerOf, misses, nameOf, send, today, touch } from "./challenge";
+import { answerOf, expectPictureFollows, expectScaleInView, misses, nameOf, send, today, touch } from "./challenge";
 
 const t = CONTENT.pt;
 
@@ -138,6 +138,7 @@ test("on a phone on its side Hot/Cold stands the globe beside the whole field, b
     await field.blur();
     await page.evaluate(() => window.scrollTo(0, 0));
     await expectBeside();
+    await expectScaleInView(page);
     // The line under the globe holds the country and the distance.
     const line = page.locator("main p[aria-hidden=true]").filter({ hasText: nameOf(first) });
     await expect(line).toBeVisible();
@@ -146,6 +147,26 @@ test("on a phone on its side Hot/Cold stands the globe beside the whole field, b
     await context.close();
   }
 });
+
+for (const mode of ["hotcold", "flag"] satisfies DailyMode[]) {
+  test(`on a phone on its side the ${mode} picture stays beside the end of the round`, async ({ browser }) => {
+    const answer = await answerOf(mode, today());
+    const wrong = misses(answer, 3);
+    for (const [width, height] of [[568, 320], [640, 360], [740, 360], [844, 390]]) {
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await page.goto(ROUTES.pt[mode]);
+      for (const id of wrong) {
+        await send(page, id);
+        await expect(page.getByRole("listitem").filter({ hasText: nameOf(id), hasNotText: t.guess.waiting })).toBeVisible();
+      }
+      if (mode === "hotcold") await page.getByRole("button", { name: t.hotcold.giveUp }).tap();
+      else await send(page, answer);
+      await expectPictureFollows(page, mode === "hotcold" ? t.result.lost : t.result.won, nameOf(answer));
+      await context.close();
+    }
+  });
+}
 
 test("with the keyboard up on a phone on its side, the Hot/Cold globe stays beside the field and the suggestions", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 844, height: 200 }, screen: { width: 844, height: 390 }, isMobile: true, hasTouch: true });

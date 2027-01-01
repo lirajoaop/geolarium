@@ -60,7 +60,7 @@ export function ResultPanel({ locale, round, limit, score, play, practice, step 
       aria-live="polite"
     >
       {won && (
-        <div className="absolute -top-8 right-3 w-28 animate-stamp rounded-full bg-stamp-paper p-1 motion-reduce:animate-none">
+        <div className="absolute -top-8 right-3 w-28 sideways:-top-2 sideways:w-20 animate-stamp rounded-full bg-stamp-paper p-1 motion-reduce:animate-none">
           <Stamp lines={t.stamp} look={7} ink="var(--stamp-green)" />
         </div>
       )}

@@ -3,7 +3,7 @@ import { CONTENT, ROUTES } from "@/content";
 import { FREE_MODES } from "@/engine/free-play";
 import { GUESS_LIMIT } from "@/engine/overtime";
 import { HINT_COST } from "@/engine/scoring";
-import { misses, nameOf, send, touch } from "./challenge";
+import { expectPictureFollows, expectScaleInView, misses, nameOf, send, touch } from "./challenge";
 import { signedIn, store, stored, test } from "./player";
 
 const t = CONTENT.pt;
@@ -87,6 +87,31 @@ test("on a phone on its side the stage stands beside the modes and the whole fie
     await context.close();
   }
 });
+
+for (const mode of FREE_MODES) {
+  test(`on a phone on its side free ${mode} keeps the stage in view after a guess and beside the end of the round`, async ({ browser }) => {
+    for (const [width, height] of [[568, 320], [640, 360], [740, 360], [844, 390]]) {
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await page.goto(ROUTES.pt.free);
+      await page.getByRole("button", { name: t.modes[mode].name, exact: true }).tap();
+      const stage = page.locator("main canvas, main figure");
+      await expect(stage).toBeVisible();
+      const target = await page.evaluate(() => JSON.parse(sessionStorage.getItem("geolarium:free")!).round.target as string);
+      const wrong = misses(target, 3);
+      for (const id of wrong) {
+        await send(page, id);
+        await expect(page.getByRole("listitem").filter({ hasText: nameOf(id) })).toBeVisible();
+      }
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(stage).toBeInViewport({ ratio: 1 });
+      if (mode === "hotcold") await expectScaleInView(page);
+      await send(page, target);
+      await expectPictureFollows(page, t.result.won, nameOf(target));
+      await context.close();
+    }
+  });
+}
 
 test("with the keyboard up on a phone on its side, the stage stays beside the field and the suggestions", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 844, height: 200 }, screen: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
