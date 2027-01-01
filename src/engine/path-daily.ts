@@ -1,4 +1,4 @@
-import { PROMPTS_PER_ROUND, type Prompt } from "./prompts";
+import { drawable, PROMPTS_PER_ROUND, type Prompt } from "./prompts";
 import { createRng, hashString, shuffle } from "./random";
 
 /** A question comes back this many days later at the soonest. */
@@ -26,7 +26,7 @@ const SHARED = "shared";
 const kindOf = (id: string) => id.split(":")[0];
 
 /**
- * Ids of the day's questions, the same for everyone: five kinds, none asked in
+ * Ids of the day's questions, drawn from `ids`, the same for everyone: five kinds, none asked in
  * the last days. A kind with enough questions has a list of its own, and the
  * others share one; each of the day's questions comes from a different list.
  * The order of `ids` doesn't matter, and any day costs the same. The Go service draws the
@@ -52,8 +52,8 @@ export function dailyPromptIds(ids: readonly string[], day: number): string[] {
     .map((name) => itemOfDay(lists.get(name)!, name, day));
 }
 
-/** The day's questions. */
+/** The day's questions, drawn from the ones that may be. */
 export function dailyPrompts(prompts: readonly Prompt[], day: number): Prompt[] {
-  const byId = new Map(prompts.map((p) => [p.id, p]));
+  const byId = new Map(drawable(prompts).map((p) => [p.id, p]));
   return dailyPromptIds([...byId.keys()], day).map((id) => byId.get(id)!);
 }

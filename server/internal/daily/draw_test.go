@@ -42,10 +42,10 @@ func TestClimbOfDayMatchesTheGame(t *testing.T) {
 	}
 	fixture(t, "climb-days.json", &want)
 	questions := allQuestions(t)
-	ids := QuestionIDs(questions)
+	ids := QuestionIDs(drawable(questions))
 	slices.Sort(ids)
 	if !slices.Equal(ids, want.Questions) {
-		t.Fatal("the questions of climb.json are not the ones the days were drawn from")
+		t.Fatal("the questions to draw in climb.json are not the ones the days were drawn from")
 	}
 	if len(want.Days) < 30 {
 		t.Fatalf("only %d days to check", len(want.Days))
@@ -77,8 +77,8 @@ func TestClimbOfDayAlwaysHasFiveKinds(t *testing.T) {
 	for day := range 3 * 365 {
 		kinds := map[string]bool{}
 		for _, q := range ClimbOfDay(questions, day) {
-			if q.ID == "" {
-				t.Fatalf("day %d has an empty question", day)
+			if q.ID == "" || q.Undrawn {
+				t.Fatalf("day %d has %+v, which is not to be drawn", day, q)
 			}
 			kinds[kindOf(q.ID)] = true
 		}

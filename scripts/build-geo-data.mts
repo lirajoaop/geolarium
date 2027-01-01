@@ -431,8 +431,8 @@ writeFileSync(
 );
 
 // The right answers of each question by band, from the commonest to the rarest. One question a line, so a change is easy to read.
-const questions = buildPrompts(countries, rarity).map(({ id, answers }) =>
-  JSON.stringify({ id, bands: Array.from({ length: BANDS }, (_, i) => answers.filter((a) => a.band === i + 1).map((a) => a.id)) }),
+const questions = buildPrompts(countries, rarity).map(({ id, undrawn, answers }) =>
+  JSON.stringify({ id, undrawn, bands: Array.from({ length: BANDS }, (_, i) => answers.filter((a) => a.band === i + 1).map((a) => a.id)) }),
 );
 writeFileSync(join(serverDir, "climb.json"), `[\n${questions.join(",\n")}\n]\n`);
 

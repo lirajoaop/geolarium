@@ -83,6 +83,15 @@ describe("a day read back", () => {
     expect(dayHeight(day)).toBe(8849);
   });
 
+  it("goes on with a question no longer drawn, and keeps its answers for the end", () => {
+    const now = new Map(prompts.map((p) => [p.id, p === prompts[1] ? { ...p, undrawn: true as const } : p]));
+    const begun = play(NO_DAYS, 3, ["15"]);
+    const round = restorePathDay(begun.days[3], now, countries)!;
+    const next = answerPathDay(begun, 3, round, "25").days[3];
+    expect(next.bands).toEqual([5, 5]);
+    expect(restorePathDay(next, now, countries)!.prompts[1].answers).toEqual(prompts[1].answers);
+  });
+
   it("still shows a finished round whose question is gone, but not one to go on with", () => {
     const fewer = new Map([...byId].slice(1));
     const round: PathRound = restorePathDay(play(NO_DAYS, 3, BEST).days[3], fewer, countries)!;

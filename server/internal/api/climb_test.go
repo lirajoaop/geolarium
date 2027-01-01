@@ -230,6 +230,30 @@ func TestTheQuestionsOfADayOutliveAChangeOfTheData(t *testing.T) {
 	}
 }
 
+// The day was frozen while the question could still be drawn.
+func TestAClimbGoesOnWithAQuestionNoLongerDrawn(t *testing.T) {
+	e := withClimbs(t)
+	undrawn := slices.IndexFunc(e.questions, func(q geo.Question) bool { return q.Undrawn })
+	if undrawn < 0 {
+		t.Fatal("every question may be drawn")
+	}
+	frozen := slices.Clone(daily.ClimbOfDay(e.questions, today))
+	frozen[0] = e.questions[undrawn]
+	e.climbs.days[today] = frozen
+	var ids []string
+	for _, q := range frozen {
+		i := slices.IndexFunc(q.Bands[4], func(id string) bool { return !slices.Contains(ids, id) })
+		ids = append(ids, q.Bands[4][i])
+		body := map[string]any{"day": today, "prompts": daily.QuestionIDs(frozen), "answers": ids}
+		if r := e.call("POST", "/v1/daily/climb", "tok-ana", body); r.code != 200 {
+			t.Fatalf("answer %d: %d %s", len(ids), r.code, r.raw)
+		}
+	}
+	if st := e.state("tok-ana", today); !strings.Contains(st.raw, `"bands":[5,5,5,5,5],"unranked":false`) {
+		t.Errorf("the climb ended as %s", st.raw)
+	}
+}
+
 func TestClimbFailures(t *testing.T) {
 	e := withClimbs(t)
 	ids := e.rarest(today)

@@ -34,7 +34,7 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   phones and follows its two former addresses. Without a graphics card the game draws no 3D, so most tests see the drawn globe; one
   has the scene open anyway, in Chrome. Beside the drawn scale, the balloon on the ground stays off the question, from phones to desktops.
 - `path-daily.e2e.ts` plays the climb of the day, on a date of its own: once a day with a reload on the way, shared with no
-  country name, into the next day and past midnight, in two tabs and beside a free climb. The title of a week in a row is
+  country name, with questions no longer drawn, into the next day and past midnight, in two tabs and beside a free climb. The title of a week in a row is
   told once, and the challenges of the day lead to each other. A climb left on a kept page gives way to the new day's. It also checks its first and last screens on phones.
 - `path-account.e2e.ts` plays the climb of the day signed in, on today's date: from one device to another, on two at once, with
   the server out of reach, with the last answer left for the next page to send, begun signed out, in the ranking of a group, for a title told

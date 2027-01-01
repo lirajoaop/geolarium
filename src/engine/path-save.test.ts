@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import countriesJson from "@/data/countries.json";
 import rarityJson from "@/data/rarity.json";
 import { answerPath, claimPathSave, flyPath, newPathSave, parsePathSave, restorePathRound, type PathSave } from "./path-save";
-import { altitude, buildPrompts, drawPrompts, type Prompt, type Rarity } from "./prompts";
+import { altitude, buildPrompts, drawPrompts, SUMMIT_M, type Prompt, type Rarity } from "./prompts";
 import { createRng } from "./random";
 import type { Country } from "./types";
 
@@ -66,6 +66,17 @@ describe("path save", () => {
     const after = altitude(restorePathRound(save, cheaper, ids)!.answers);
     expect(before).toBe(1770);
     expect(after).toBe(354);
+  });
+
+  it("goes on with a question no longer drawn", () => {
+    const asked = [...all.filter((p) => p.undrawn).slice(0, 1), ...drawn.slice(1)];
+    expect(asked[0].undrawn).toBe(true);
+    const save = play(newPathSave(asked, []), asked, 5);
+    for (const answers of [[], save.answers]) {
+      const round = restorePathRound({ ...save, answers }, byId, ids)!;
+      expect(round.prompts).toEqual(asked);
+      expect(altitude(round.answers)).toBe(answers.length ? SUMMIT_M : 0);
+    }
   });
 
   it("drops a round whose question or country is gone", () => {

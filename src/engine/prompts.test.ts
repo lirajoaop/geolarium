@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 import countriesJson from "@/data/countries.json";
 import rarityJson from "@/data/rarity.json";
+import { RETURN_DAYS } from "./path-daily";
 import {
   altitude,
   answerPrompt,
   buildPrompts,
   currentPrompt,
+  drawable,
   drawPrompts,
   gradeAnswers,
   isPathOver,
   MAX_ANSWERS,
   MIN_ANSWERS,
+  MIN_GAP,
   newPathRound,
   PROMPTS_PER_ROUND,
   rarestAnswer,
@@ -154,6 +157,48 @@ describe("buildPrompts", () => {
   });
 });
 
+describe("the comparisons too close to call", () => {
+  const isUndrawn = (id: string) => prompt(id).undrawn === true;
+
+  it("are marked below the gap, not at it", () => {
+    // Each of the first four is asked about; the other countries only answer.
+    const areas = [100, 102, 103, 206, 300, 400, 500, 600, 700];
+    const some = countries.slice(0, areas.length).map((c, i) => ({ ...c, areaKm2: areas[i], population: areas[i] * 1000 }));
+    for (const kind of ["larger", "populous"]) {
+      const asked = buildPrompts(some, rarity).filter((p) => p.kind === kind);
+      expect(asked.map((p) => [p.value, p.undrawn])).toEqual([
+        [some[0].id, undefined], // 2% below the next
+        [some[1].id, true], // less than 1%
+        [some[2].id, undefined],
+        [some[3].id, undefined],
+      ]);
+    }
+  });
+
+  it("depend on the next country up, not on the one below", () => {
+    expect(isUndrawn("larger:TCD")).toBe(true);
+    expect(isUndrawn("larger:PER")).toBe(false);
+    expect(isUndrawn("populous:SDN")).toBe(true);
+    expect(isUndrawn("populous:KOR")).toBe(false);
+  });
+
+  it("are every one in the data, and no other question", () => {
+    const close = prompts.filter(({ kind, value, answers }) => {
+      if (kind !== "larger" && kind !== "populous") return false;
+      const of = (id: string) => countries.find((c) => c.id === id)![kind === "larger" ? "areaKm2" : "population"];
+      return answers.some(({ id }) => (of(id) - of(value)) / of(value) < MIN_GAP);
+    });
+    expect(prompts.filter((p) => p.undrawn)).toEqual(close);
+    expect(drawable(prompts)).toEqual(prompts.filter((p) => !close.includes(p)));
+  });
+
+  it("leave enough of each kind for a daily list of its own", () => {
+    for (const kind of ["larger", "populous"]) {
+      expect(drawable(prompts).filter((p) => p.kind === kind).length, kind).toBeGreaterThanOrEqual(RETURN_DAYS);
+    }
+  });
+});
+
 describe("drawPrompts", () => {
   it("draws five kinds, new questions every time, over many rounds in a row", () => {
     const rng = createRng(7);
@@ -162,6 +207,7 @@ describe("drawPrompts", () => {
       const round = drawPrompts(prompts, recent, rng);
       expect(new Set(round.map((p) => p.kind)).size).toBe(PROMPTS_PER_ROUND);
       expect(round.filter((p) => recent.includes(p.id))).toEqual([]);
+      expect(round.filter((p) => p.undrawn)).toEqual([]);
       recent = withRecent(recent, round);
       expect(recent.length).toBeLessThanOrEqual(RECENT_PROMPTS);
     }
@@ -178,6 +224,11 @@ describe("drawPrompts", () => {
 
   it("brings recent questions back when there is nothing else to ask", () => {
     expect(drawPrompts(few, kinds, createRng(1)).map((p) => p.id).sort()).toEqual([...kinds].sort());
+  });
+
+  it("never draws an undrawn question, not even to fill a round", () => {
+    const four = few.map((p, i): Prompt => (i ? p : { ...p, undrawn: true }));
+    expect(() => drawPrompts(four, [], createRng(1))).toThrow("4 kinds");
   });
 
   it("refuses to draw from too few kinds", () => {

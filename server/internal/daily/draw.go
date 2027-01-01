@@ -74,9 +74,16 @@ func kindOf(id string) string {
 	return kind
 }
 
-// ClimbOfDay draws the questions of a day, from day 0 on. It panics if the
-// data has too few questions to fill a climb, which its test rules out.
+// drawable are the questions that may be drawn.
+func drawable(questions []geo.Question) []geo.Question {
+	return slices.DeleteFunc(slices.Clone(questions), func(q geo.Question) bool { return q.Undrawn })
+}
+
+// ClimbOfDay draws the questions of a day, from day 0 on, among the ones that
+// may be drawn. It panics if the data has too few to fill a climb, which its
+// test rules out.
 func ClimbOfDay(questions []geo.Question, day int) []geo.Question {
+	questions = drawable(questions)
 	ids := make([]string, len(questions))
 	byID := make(map[string]geo.Question, len(questions))
 	for i, q := range questions {
