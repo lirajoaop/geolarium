@@ -134,19 +134,20 @@ for (const { width, height } of [{ width: 360, height: 660 }, { width: 1024, hei
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openClimb(page);
     const balloon = page.locator("[data-balloon]");
-    const bottom = async () => {
+    const card = page.locator("section", { has: field(page) });
+    /** From the foot of the balloon to the card under it, which changes height with the question. */
+    const gap = async () => {
       const box = (await balloon.boundingBox())!;
-      return box.y + box.height;
+      return (await card.boundingBox())!.y - box.y - box.height;
     };
     await expect(balloon).toBeVisible();
-    const card = page.locator("section", { has: field(page) });
-    expect(await bottom()).toBeLessThanOrEqual((await card.boundingBox())!.y);
+    const ground = await gap();
+    expect(ground).toBeGreaterThanOrEqual(0);
 
     // It rises with the height won.
-    const ground = await bottom();
     await answer(page, "GUY");
     await goOn(page.getByRole("button", { name: /^Subir/ }), question(page, 2));
-    expect(await bottom()).toBeLessThan(ground);
+    await expect.poll(gap).toBeGreaterThan(ground);
   });
 }
 
