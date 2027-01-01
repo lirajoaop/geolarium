@@ -34,7 +34,7 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   phones and follows its two former addresses. Without a graphics card the game draws no 3D, so most tests see the drawn globe; one
   has the scene open anyway, in Chrome. Beside the drawn scale, the balloon on the ground stays off the question, from phones to desktops,
   and climbs from the height it had before the next question comes, which a wrong answer or a screen that changes size don't hold back.
-  It stays in view above the phone keyboard too, and on the smallest phone a wrong answer fits the screen with the way on, whatever the country,
+  It stays in view above the phone keyboard too, and on phones of every height a wrong answer fits the screen with the way on, whatever the country,
   in both languages. On a phone on its side, the question, the field and the balloon share what the keyboard leaves. A note over the scale says there is no 3D.
 - `path-daily.e2e.ts` plays the climb of the day, on a date of its own: once a day with a reload on the way, shared with no
   country name, into the next day and past midnight, in two tabs, also of different versions, and beside a free climb. The title of a week in a row is

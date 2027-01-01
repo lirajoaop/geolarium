@@ -278,7 +278,7 @@
 @custom-variant split (@media (width >= 64rem) or ((width >= 56rem) and (height > 30rem)));
 @custom-variant sideways (@media (orientation: landscape) and (35rem <= width < 64rem) and (height <= 30rem));
 @custom-variant stacked (@media (orientation: landscape) and ((width < 35rem) or ((width < 56rem) and (height > 30rem))));
-@custom-variant low (@media ((width < 56rem) or ((width < 64rem) and (height <= 30rem))) and (height <= 38rem));
+@custom-variant low (@media ((width < 56rem) or ((width < 64rem) and (height <= 30rem))) and (height <= 48rem));
 
 /* Little height and room for two columns, such as a phone on its side: the lobby stands its main card beside the title. */
 @custom-variant shallow (@media (orientation: landscape) and (width >= 35rem) and (height <= 36rem));
