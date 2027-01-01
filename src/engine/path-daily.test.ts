@@ -44,7 +44,7 @@ describe("the questions of the day", () => {
   });
 
   it("refuse a list with too few kinds", () => {
-    expect(() => dailyPromptIds(ids.filter((id) => kindOf(id) !== "currency"), 0)).toThrow("4 kinds");
+    expect(() => dailyPromptIds(ids.filter((id) => !["currency", "language"].includes(kindOf(id))), 0)).toThrow("4 kinds");
   });
 
   // The Go service is checked against the same file. After a change of the questions, `npx vitest run -u` writes it again.

@@ -13,7 +13,7 @@ export type Rarity = { order: string[]; shifts: Record<string, number> };
 export type Band = 1 | 2 | 3 | 4 | 5;
 export const BANDS = 5;
 
-export type PromptKind = "language" | "currency" | "border" | "region" | "landlocked" | "island" | "larger";
+export type PromptKind = "language" | "currency" | "border" | "region" | "landlocked" | "island" | "larger" | "populous";
 
 /** A right answer and its band in this question. */
 export type Answer = { id: string; band: Band };
@@ -86,6 +86,7 @@ export function buildPrompts(countries: readonly Country[], rarity: Rarity): Pro
   add("landlocked", "", (c) => c.landlocked);
   add("island", "", (c) => c.borders.length === 0);
   for (const { id, areaKm2 } of countries) add("larger", id, (c) => c.areaKm2 > areaKm2);
+  for (const { id, population } of countries) add("populous", id, (c) => c.population > population);
   return prompts;
 }
 
