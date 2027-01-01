@@ -271,6 +271,26 @@ func TestAHintAskedForAgainIsNotChargedAgain(t *testing.T) {
 	}
 }
 
+// On a round begun signed out the count rises to the device's, and a hint asked for again is still charged once.
+func TestAHintAskedForAgainOnAnUnrankedRound(t *testing.T) {
+	p := Play{Hints: 1, Status: Playing, Unranked: true}
+	for _, c := range []struct{ claimed, want int }{
+		{3, 3}, // The device took another one signed out.
+		{3, 3},
+		{1, 3}, // The count never falls.
+		{MaxHints, MaxHints},
+		{MaxHints, MaxHints},
+	} {
+		var err error
+		if p, err = TakeHint(p, Flag, Limit(Flag), c.claimed); err != nil || p.Hints != c.want {
+			t.Fatalf("asking for number %d: %v, %d hints, want %d", c.claimed, err, p.Hints, c.want)
+		}
+	}
+	if _, err := TakeHint(p, Flag, Limit(Flag), MaxHints+1); !errors.Is(err, ErrNoHint) {
+		t.Errorf("a hint past the last: %v", err)
+	}
+}
+
 func TestWeekRunsFromMondayToSunday(t *testing.T) {
 	for day := range 400 {
 		first, last := Week(day)

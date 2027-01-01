@@ -10,6 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/lirajoaop/geolarium/server/internal/daily"
@@ -160,6 +161,128 @@ func TestConcurrentGuessesFromTwoProcessesLoseNothing(t *testing.T) {
 	admin.QueryRow(ctx, "select count(*) from public.daily_rounds where user_id = $1", user).Scan(&rounds)
 	if rounds != 1 {
 		t.Errorf("%d rounds synced, want 1", rounds)
+	}
+}
+
+// hinting is the rule of a request for hint number claimed, from a device past the guess limit.
+func hinting(claimed int) func(daily.Play) (daily.Play, error) {
+	return func(p daily.Play) (daily.Play, error) {
+		prior := daily.Limit(daily.Flag)
+		return daily.TakeHint(daily.Align(p, prior), daily.Flag, prior, claimed)
+	}
+}
+
+// overtime stores a round with one hint taken, of which the server saw the first seen guesses.
+// Seeing fewer than the limit makes the round unranked on its next hint.
+func overtime(t *testing.T, s *Postgres, user string, day, seen int) {
+	t.Helper()
+	guesses := []string{"ARG", "CHL", "PER", "COL", "ECU", "URY"}[:seen]
+	if _, err := s.Update(context.Background(), user, daily.Flag, day, "BRA", func(p daily.Play) (daily.Play, error) {
+		p.Guesses, p.Hints, p.Status = guesses, 1, daily.Playing
+		return p, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Both requests are judged on the remembered round, and the one judged first is saved last.
+func TestAHintOvertakenByAnotherIsJudgedAgain(t *testing.T) {
+	s, _, user := open(t)
+	ctx := context.Background()
+	day := 90040
+	for _, c := range []struct {
+		name                string
+		seen                int
+		early, late         int // The hint each asks for, in the order they are saved.
+		earlyGets, lateGets int
+	}{
+		{"the same hint", 6, 2, 2, 2, 2},
+		{"the next one saved last", 6, 2, 3, 2, 3},
+		{"the next one saved first", 6, 3, 2, 2, 2}, // A ranked round charges one at a time.
+		{"unranked, the same hint", 1, 2, 2, 2, 2},
+		{"unranked, the next one saved last", 1, 2, 3, 2, 3},
+		{"unranked, the next one saved first", 1, 3, 2, 3, 3},
+	} {
+		// One process, then two.
+		for _, other := range []*Postgres{s, NewPostgres(s.pool)} {
+			day++
+			overtime(t, s, user, day, c.seen)
+			if _, _, err := other.Play(ctx, user, daily.Flag, day); err != nil {
+				t.Fatal(err)
+			}
+			var early daily.Play
+			var earlyErr error
+			var once sync.Once
+			late, lateErr := s.Update(ctx, user, daily.Flag, day, "BRA", func(p daily.Play) (daily.Play, error) {
+				next, err := hinting(c.late)(p)
+				once.Do(func() {
+					// A limit, in case this one already holds the round.
+					limited, cancel := context.WithTimeout(ctx, 10*time.Second)
+					defer cancel()
+					early, earlyErr = other.Update(limited, user, daily.Flag, day, "BRA", hinting(c.early))
+				})
+				return next, err
+			})
+			if earlyErr != nil || lateErr != nil {
+				t.Fatalf("%s: %v, %v", c.name, earlyErr, lateErr)
+			}
+			stored, _, err := s.Play(ctx, user, daily.Flag, day)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if early.Hints != c.earlyGets || late.Hints != c.lateGets || stored.Hints != c.lateGets {
+				t.Errorf("%s: got %d and %d hints, %d stored; want %d, %d, %d",
+					c.name, early.Hints, late.Hints, stored.Hints, c.earlyGets, c.lateGets, c.lateGets)
+			}
+		}
+	}
+}
+
+// Two processes that remember nothing ask at once: they take the round in turns, in either order.
+// Each case is played on several days, since two requests may not meet on one.
+func TestHintsAskedAtOnce(t *testing.T) {
+	s, _, user := open(t)
+	ctx := context.Background()
+	day := 90200
+	for _, c := range []struct {
+		name        string
+		seen        int
+		claimed     [2]int
+		least, most int // The hints the round ends with.
+	}{
+		{"the same hint", 6, [2]int{2, 2}, 2, 2},
+		{"two hints", 6, [2]int{2, 3}, 2, 3},
+		{"unranked, the same hint", 1, [2]int{2, 2}, 2, 2},
+		{"unranked, two hints", 1, [2]int{2, 3}, 3, 3},
+	} {
+		for range 8 {
+			day++
+			overtime(t, s, user, day, c.seen)
+			var got [2]daily.Play
+			var errs [2]error
+			var wg sync.WaitGroup
+			for j, claimed := range c.claimed {
+				store := NewPostgres(s.pool)
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					got[j], errs[j] = store.Update(ctx, user, daily.Flag, day, "BRA", hinting(claimed))
+				}()
+			}
+			wg.Wait()
+			if errs[0] != nil || errs[1] != nil {
+				t.Fatalf("%s: %v", c.name, errs)
+			}
+			stored, _, err := s.Play(ctx, user, daily.Flag, day)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// The first request asks for the lower hint, the second for the higher.
+			if stored.Hints < c.least || stored.Hints > c.most ||
+				got[0].Hints < 2 || got[0].Hints > stored.Hints || got[1].Hints != stored.Hints {
+				t.Errorf("%s: got %d and %d hints, %d stored", c.name, got[0].Hints, got[1].Hints, stored.Hints)
+			}
+		}
 	}
 }
 
