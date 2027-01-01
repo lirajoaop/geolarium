@@ -52,6 +52,7 @@ export function DailyClimb({ locale }: { locale: Locale }) {
     setWentOn(true);
     game.toToday?.();
   });
+  if (game.update) return <Outdated locale={locale} onReload={game.update} />;
   return (
     <Game
       // Another day starts with nothing of the last one on screen.
@@ -69,6 +70,22 @@ export function DailyClimb({ locale }: { locale: Locale }) {
       afterHeight={<DailyEnd locale={locale} game={{ ...game, toToday }} />}
       afterAnswers={<OtherDailies locale={locale} />}
     />
+  );
+}
+
+/** In place of a climb that went on in a newer version of the game: answering here would write over it. */
+function Outdated({ locale, onReload }: { locale: Locale; onReload: () => void }) {
+  const t = CONTENT[locale].path.outdated;
+  return (
+    <section className={`${CARD} my-auto`}>
+      <div role="alert">
+        <h1 className={QUESTION}>{t.title}</h1>
+        <p className="mt-2 text-muted">{t.text}</p>
+      </div>
+      <button type="button" className={`${BUTTON_PRIMARY} mt-4`} onClick={onReload}>
+        {t.reload}
+      </button>
+    </section>
   );
 }
 

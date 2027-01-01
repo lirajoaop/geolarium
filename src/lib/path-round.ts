@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import rarity from "@/data/rarity.json";
 import { dailyPrompts } from "@/engine/path-daily";
-import { answerPathDay, flyPathDay, restorePathDay, withoutPathDay } from "@/engine/path-days";
+import { answerPathDay, flyPathDay, restorePathDay, withoutPathDay, type PathDay } from "@/engine/path-days";
 import { answerPath, flyPath, newPathSave, restorePathRound, type PathSave } from "@/engine/path-save";
 import type { ServerClimb } from "@/engine/path-sync";
 import { buildPrompts, drawPrompts, newPathRound, type PathRound, type Prompt } from "@/engine/prompts";
@@ -60,7 +60,31 @@ export type DailyPath = PathGame & {
   toToday: (() => void) | null;
   /** Whether the server told a signed-in player that this climb is still to begin, or how it goes. */
   serverChecked: boolean;
+  /** Loads the page again, when a newer version of the game went on with this climb; null when this one can play it. */
+  update: (() => void) | null;
 };
+
+/** The climb this tab last loaded the page again for, by its questions. */
+const RELOADED_KEY = "geolarium:climb-reloaded";
+const questionsKey = (day: PathDay) => day.prompts.join();
+
+/** Whether the page was already loaded again for a climb, so it is as new as it gets. */
+function wasReloadedFor(day: PathDay): boolean {
+  try {
+    return sessionStorage.getItem(RELOADED_KEY) === questionsKey(day);
+  } catch {
+    return false;
+  }
+}
+
+function reloadFor(day: PathDay) {
+  try {
+    sessionStorage.setItem(RELOADED_KEY, questionsKey(day));
+  } catch {
+    // Without it the notice may show once more.
+  }
+  window.location.reload();
+}
 
 /** The questions of a server's climb, or null when this version of the game can't play it. */
 function questionsOf({ prompts, answers, bands }: ServerClimb): Prompt[] | null {
@@ -100,6 +124,8 @@ export function useDailyPath(): DailyPath {
   const [day, toToday] = useHeldDay((day) => days?.[day] !== undefined);
   const saved = days?.[day];
   const restored = useMemo(() => (saved ? restorePathDay(saved, promptById, known) : null), [saved]);
+  /** A save that can't be played on, from a version of the game newer than this tab. */
+  const newer = useMemo(() => (saved && !restored && !wasReloadedFor(saved) ? saved : null), [saved, restored]);
   const drawn = useMemo(() => dailyPrompts(prompts, day), [day]);
   // The day keeps the questions it began with for everyone, even if a new version of the game draws others.
   const asked = useServerClimb(day);
@@ -111,9 +137,10 @@ export function useDailyPath(): DailyPath {
     toToday,
     round,
     flown: restored && saved ? saved.flown : 0,
-    // A save that can't be played on gives way to the day begun again.
+    // A save that even the newest version can't play on gives way to the day begun again.
     answer: (id) => updatePathDays((now) => answerPathDay(saved && !restored ? withoutPathDay(now, day) : now, day, round, id, !isSignedIn())),
     fly: () => updatePathDays((now) => flyPathDay(now, day)),
     serverChecked: asked !== null,
+    update: newer && (() => reloadFor(newer)),
   };
 }
