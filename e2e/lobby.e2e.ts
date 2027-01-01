@@ -45,6 +45,34 @@ test("the climb of the day comes first and can be started from the first screen 
   }
 });
 
+test("the climb of the day can be started from the first screen of a phone on its side and of a computer", async ({ page }) => {
+  for (const locale of ["pt", "en"] as const) {
+    const { start, resume } = CONTENT[locale].path;
+    for (const [guesses, label] of [[0, start], [12, resume(3, 5)]] as const) {
+      await openLobby(page, ROUTES[locale].lobby, guesses);
+      const main = page.getByRole("main");
+      const first = main.getByRole("link").first();
+      await expect(first).toHaveAttribute("href", ROUTES[locale].path);
+      const button = first.getByText(label, { exact: true });
+      for (const [width, height] of [[568, 320], [640, 360], [740, 360], [844, 390], [932, 430], [800, 600], [1024, 768], [1280, 720], [1366, 768]]) {
+        await page.setViewportSize({ width, height });
+        const size = `${label} at ${width}x${height}`;
+        // Drawn again once the browser reads the progress, so it may be gone while measured.
+        await expect(async () => {
+          // The floating menu covers the bottom of the narrower ones.
+          const menu = await page.locator("nav").last().boundingBox();
+          const box = (await button.boundingBox())!;
+          expect((menu?.y ?? height) - box.y - box.height, `room under ${size}`).toBeGreaterThanOrEqual(12);
+          expect(box.height, `height of ${size}`).toBeGreaterThanOrEqual(44);
+          const [title, card] = [(await main.getByRole("heading", { level: 1 }).boundingBox())!, (await first.boundingBox())!];
+          expect(title.x + title.width <= card.x || title.y + title.height <= card.y, `title clear of the card, ${size}`).toBe(true);
+        }).toPass();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `page at ${width} px`).toBe(width);
+      }
+    }
+  }
+});
+
 test("the cards of the modes keep their shape, with the button on one line", async ({ page }) => {
   for (const width of [320, 375, 412, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });

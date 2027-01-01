@@ -270,6 +270,9 @@
 /* A phone on its side, wide enough for two columns. The height leaves out an upright tablet with its keyboard up. */
 @custom-variant sideways (@media (orientation: landscape) and (35rem <= width < 56rem) and (height <= 30rem));
 
+/* Little height and room for two columns, such as a phone on its side: the lobby stands its main card beside the title. */
+@custom-variant shallow (@media (orientation: landscape) and (width >= 35rem) and (height <= 36rem));
+
 /* The theme picked in the header, or the system one when none was picked. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
