@@ -226,6 +226,23 @@ test("the next question comes after a wrong answer, and after a flight the scree
   await expect(page.getByText(ground!, { exact: true })).toBeVisible();
 });
 
+test("a climb begun anew in another tab takes the place of one in flight", async ({ page, context }) => {
+  await onCanvas(page, "off");
+  await openClimb(page, ["ARG"], 0);
+  const other = await context.newPage();
+  await other.goto(ROUTES.pt.atlas);
+  const fly = page.getByRole("button", { name: /^Subir/ });
+  await expect(fly).toBeFocused();
+  await page.waitForTimeout(1000);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main section")).toHaveJSProperty("inert", true);
+  await other.evaluate((save) => localStorage.setItem("geolarium:path", save), JSON.stringify({ prompts: [...QUESTIONS].reverse(), answers: [], flown: 0, recent: [] }));
+  await expect(question(page, 1)).toBeVisible();
+  await expect(field(page)).toBeVisible();
+  await answer(page, "DEU");
+  await expect(fly).toBeVisible();
+});
+
 test("above the phone keyboard only the question stays", async ({ browser }) => {
   // The page as Android's keyboard leaves it: much shorter than the screen.
   const context = await browser.newContext({ viewport: { width: 412, height: 470 }, screen: { width: 412, height: 915 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });

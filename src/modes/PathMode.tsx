@@ -156,7 +156,7 @@ type GameProps = {
 function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHeight, afterAnswers }: GameProps) {
   const t: Content = CONTENT[locale];
   const { round, flown } = game;
-  const [flight, setFlight] = useState<SceneState["flight"]>(null);
+  const [launched, setFlight] = useState<SceneState["flight"]>(null);
   /** The band the player chose to read in this result, if any. */
   const [picked, setPicked] = useState<Band | null>(null);
   const [look, setLook] = useState<{ id: string } | null>(null);
@@ -171,6 +171,13 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
   const keyboard = useKeyboardRoom(root);
 
   const answered = round.answers.length;
+  // A round begun anew in another tab ends the flight of the old one.
+  const flight = answered ? launched : null;
+  if (flight !== launched) {
+    setFlight(null);
+    setPicked(null);
+    setLook(null);
+  }
   const view = flight ? "flying" : flown < answered ? "reveal" : flown === PROMPTS_PER_ROUND ? "over" : "ask";
   const revealing = view === "reveal";
   /** The question on screen, which stays there while its result flies away. */
@@ -266,7 +273,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
         {...(revealing && !flat && { role: "application", "aria-label": `${globeLabel}. ${t.path.globeHint}`, tabIndex: 0 })}
         className={`relative min-h-40 flex-1 max-split:[@media(max-height:38rem)]:min-h-28 rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
       >
-        <p role="status" className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
+        <p role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
           {news && answered > 0 && (
             <span key={news} className="animate-notice-in rounded-full bg-ink px-4 py-2 text-center text-[0.9375rem] font-semibold text-balance text-paper motion-reduce:animate-none">
               {news}
