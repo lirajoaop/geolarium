@@ -72,11 +72,15 @@ func TestClimbOfDayRefusesDataThatCannotFillADay(t *testing.T) {
 	ClimbOfDay(few, 0)
 }
 
-func TestClimbOfDayAlwaysHasFiveKinds(t *testing.T) {
+func TestClimbOfDayAlwaysHasFiveKindsAndASummit(t *testing.T) {
 	questions := allQuestions(t)
-	for day := range 3 * 365 {
+	for day := range 20 * 365 {
 		kinds := map[string]bool{}
-		for _, q := range ClimbOfDay(questions, day) {
+		round := ClimbOfDay(questions, day)
+		if !canReachSummit(round) {
+			t.Fatalf("day %d has no perfect climb: %v", day, QuestionIDs(round))
+		}
+		for _, q := range round {
 			if q.ID == "" || q.Undrawn {
 				t.Fatalf("day %d has %+v, which is not to be drawn", day, q)
 			}

@@ -1,4 +1,4 @@
-import { drawable, PROMPTS_PER_ROUND, type Prompt } from "./prompts";
+import { canReachSummit, drawable, PROMPTS_PER_ROUND, type Prompt } from "./prompts";
 import { createRng, hashString, shuffle } from "./random";
 
 /** A question comes back this many days later at the soonest. */
@@ -26,14 +26,11 @@ const SHARED = "shared";
 const kindOf = (id: string) => id.split(":")[0];
 
 /**
- * Ids of the day's questions, drawn from `ids`, the same for everyone: five kinds, none asked in
- * the last days. A kind with enough questions has a list of its own, and the
- * others share one; each of the day's questions comes from a different list.
- * The order of `ids` doesn't matter, and any day costs the same. The Go service draws the
- * same ones: both sides are tested against
- * `server/internal/daily/testdata/climb-days.json`.
+ * The lists the day's questions come from, by name: a kind with enough
+ * questions has one of its own, and the others share one. The order of `ids`
+ * doesn't matter.
  */
-export function dailyPromptIds(ids: readonly string[], day: number): string[] {
+function listsOf(ids: readonly string[]): Map<string, string[]> {
   const byKind = new Map<string, string[]>();
   // Compared by code unit, never by the rules of a language.
   for (const id of [...ids].sort()) byKind.set(kindOf(id), [...(byKind.get(kindOf(id)) ?? []), id]);
@@ -43,17 +40,38 @@ export function dailyPromptIds(ids: readonly string[], day: number): string[] {
     [SHARED, kinds.filter((kind) => !hasOwnList(kind)).flatMap((kind) => byKind.get(kind)!)],
     ...kinds.filter(hasOwnList).map((kind) => [kind, byKind.get(kind)!] as const),
   ]);
-  const names = [...lists.keys()].filter((name) => lists.get(name)!.length >= RETURN_DAYS);
-  if (names.length < PROMPTS_PER_ROUND) {
-    throw new Error(`Only ${names.length} lists of ${RETURN_DAYS} questions or more, for ${PROMPTS_PER_ROUND} a day`);
+  for (const [name, items] of lists) if (items.length < RETURN_DAYS) lists.delete(name);
+  if (lists.size < PROMPTS_PER_ROUND) {
+    throw new Error(`Only ${lists.size} lists of ${RETURN_DAYS} questions or more, for ${PROMPTS_PER_ROUND} a day`);
   }
-  return shuffle(names, createRng(hashString(`climb:${day}`)))
-    .slice(0, PROMPTS_PER_ROUND)
-    .map((name) => itemOfDay(lists.get(name)!, name, day));
+  return lists;
 }
 
-/** The day's questions, drawn from the ones that may be. */
+/** What a list may ask on a day out of its turn, in the order to try: nothing it asks less than `RETURN_DAYS` before or after. */
+function standIns(items: readonly string[], name: string, day: number): string[] {
+  const near = new Set<string>();
+  for (let d = Math.max(0, day - RETURN_DAYS + 1); d < day + RETURN_DAYS; d++) near.add(itemOfDay(items, name, d));
+  return shuffle(items, createRng(hashString(`climb:${name}:${day}:instead`))).filter((id) => !near.has(id));
+}
+
+/**
+ * The day's questions, drawn from the ones that may be, the same for everyone:
+ * five kinds, each from a different list, none asked in the last days. When no
+ * five answers reach the summit, one question gives its place to another of its
+ * list. Any day costs about the same. The Go service draws the same ones: both
+ * sides are tested against `server/internal/daily/testdata/climb-days.json`.
+ */
 export function dailyPrompts(prompts: readonly Prompt[], day: number): Prompt[] {
   const byId = new Map(drawable(prompts).map((p) => [p.id, p]));
-  return dailyPromptIds([...byId.keys()], day).map((id) => byId.get(id)!);
+  const lists = listsOf([...byId.keys()]);
+  const names = shuffle([...lists.keys()], createRng(hashString(`climb:${day}`))).slice(0, PROMPTS_PER_ROUND);
+  const round = names.map((name) => byId.get(itemOfDay(lists.get(name)!, name, day))!);
+  if (canReachSummit(round)) return round;
+  for (const [place, name] of names.entries()) {
+    for (const id of standIns(lists.get(name)!, name, day)) {
+      const changed = round.map((prompt, i) => (i === place ? byId.get(id)! : prompt));
+      if (canReachSummit(changed)) return changed;
+    }
+  }
+  return round;
 }
