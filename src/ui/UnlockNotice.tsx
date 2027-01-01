@@ -5,8 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { CONTENT, ROUTES } from "@/content";
 import type { Locale } from "@/engine/types";
 import { updateProfile, useProfile } from "@/lib/profile";
-import { standingOf, titleName } from "@/lib/standing";
-import { useProgress } from "@/lib/store";
+import { titleName, useStanding } from "@/lib/standing";
 import { Stamp, stampLines, stampLook } from "./Stamp";
 import { TEXT_LINK } from "./styles";
 
@@ -19,10 +18,10 @@ const NAMED = 3;
 
 /** Titles unlocked and levels reached since the player last saw them, or null when there are none. */
 function useUnlocked() {
-  const progress = useProgress();
+  const standing = useStanding();
   const profile = useProfile();
-  if (!progress || !profile) return null;
-  const { level, titles } = standingOf(progress);
+  if (!standing || !profile) return null;
+  const { level, titles } = standing;
   const seenTitles = new Set(profile.seen?.titles ?? []);
   const earned = titles.filter((s) => s.earned).map((s) => s.title);
   const fresh = earned.filter((title) => !seenTitles.has(title.id));

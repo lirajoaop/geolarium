@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RESULT_ROUTE, type Content, type PlayableMode } from "@/content";
 import { challengeNumber, dailyCountryId } from "@/engine/daily";
 import { boxStep, dailyEventId } from "@/engine/events";
@@ -28,21 +28,20 @@ import { countryIds } from "./game-data";
 import { moveLine } from "./move-line";
 import { readUntilDone } from "./read-retry";
 import { readProgress, updateProgress, useProgress } from "./store";
-import { currentDay, useToday } from "./today";
+import { currentDay, useHeldDay } from "./today";
 
 const NONE: readonly string[] = [];
 
-/**
- * The day of a daily mode's round. It turns over at midnight only while the
- * round is untouched; a round already begun keeps its day, so it can be
- * finished after midnight.
- */
-function useRoundDay(mode: PlayableMode): number {
-  const today = useToday();
+/** A guess on its way to the server, and the day of the round it belongs to. */
+type Sent = { day: number; id: string };
+
+/** The day of a daily mode's round (`useHeldDay`), begun with its first move or with a guess on its way to the server. */
+function useRoundDay(mode: PlayableMode, sending: readonly Sent[] = []): number {
   const progress = useProgress();
-  const [day, setDay] = useState(today);
-  const round = progress?.daily[mode][day];
-  if (day !== today && (!round || isUntouched(round))) setDay(today);
+  const [day] = useHeldDay((day) => {
+    const round = progress?.daily[mode][day];
+    return (round !== undefined && !isUntouched(round)) || sending.some((guess) => guess.day === day);
+  });
   return day;
 }
 
@@ -101,7 +100,9 @@ function failure(error: unknown): GuessResult {
  */
 function useServerDailyRound(mode: PlayableMode) {
   const limit = GUESS_LIMIT[mode];
-  const day = useRoundDay(mode);
+  /** Guesses on their way to the server, in order; those of a day the player has left still count for it. */
+  const [sent, setSent] = useState<readonly Sent[]>([]);
+  const day = useRoundDay(mode, sent);
   const progress = useProgress();
   const account = useAccount();
   /** Who is signed in: another tab may change the account without signing out. */
@@ -111,11 +112,10 @@ function useServerDailyRound(mode: PlayableMode) {
   const roundKey = `${player} ${mode} ${day}`;
   /** The key of the round last read from the server; dropped when it changes, and when Next.js hides the page. */
   const [checkedKey, setCheckedKey] = useState<string | null>(null);
-  /** Guesses on their way to the server, in order. */
-  const [sending, setSending] = useState(NONE);
   /** The same guesses, for a second tap that comes before the next render. */
   const onTheWay = useRef(new Set<string>());
-  const [line] = useState(() => moveLine<GuessResult>());
+  /** The moves of each day wait only for those of the same one. */
+  const lines = useRef(new Map<number, ReturnType<typeof moveLine<GuessResult>>>());
 
   // The first move after a pause finds the connection open.
   const playing = progress !== null && round.status === "playing";
@@ -182,6 +182,8 @@ function useServerDailyRound(mode: PlayableMode) {
   /** Makes a move once those before it are answered. One that fails takes those waiting behind it along. */
   function inTurn(move: () => Promise<GuessResult>): Promise<GuessResult> {
     const accountChanged = watchAccount();
+    const line = lines.current.get(day) ?? moveLine<GuessResult>();
+    lines.current.set(day, line);
     return line(
       async () => (signedIn && accountChanged() ? "offline" : move()),
       (result) => result !== null && result !== "repeated" && result !== "finished",
@@ -189,14 +191,15 @@ function useServerDailyRound(mode: PlayableMode) {
   }
 
   async function guess(id: string): Promise<GuessResult> {
-    if (onTheWay.current.has(id)) return "repeated";
-    onTheWay.current.add(id);
-    setSending((ids) => [...ids, id]);
+    const key = `${day} ${id}`;
+    if (onTheWay.current.has(key)) return "repeated";
+    onTheWay.current.add(key);
+    setSent((all) => [...all, { day, id }]);
     try {
       return await inTurn(() => sendGuess(id));
     } finally {
-      onTheWay.current.delete(id);
-      setSending((ids) => ids.filter((other) => other !== id));
+      onTheWay.current.delete(key);
+      setSent((all) => all.filter((other) => other.day !== day || other.id !== id));
     }
   }
 
@@ -248,6 +251,11 @@ function useServerDailyRound(mode: PlayableMode) {
   const step = progress && known ? boxStep(progress.events, round.target, MODE_FACET[mode], dailyEventId(mode, day)) : null;
 
   const flagUrl = dailyApi.flagUrl(day) as string | undefined;
+  const sending = useMemo(() => {
+    // One already in the round leaves the list a moment later.
+    const waiting = sent.filter((guess) => guess.day === day && !round.guesses.includes(guess.id));
+    return waiting.length ? waiting.map(({ id }) => id) : NONE;
+  }, [sent, day, round.guesses]);
   const serverChecked = checkedKey === roundKey;
   return {
     day,
@@ -257,8 +265,7 @@ function useServerDailyRound(mode: PlayableMode) {
     step,
     flagUrl,
     serverChecked,
-    // One already in the round leaves this list a moment later.
-    sending: sending.some((id) => round.guesses.includes(id)) ? sending.filter((id) => !round.guesses.includes(id)) : sending,
+    sending,
     onTyping: () => warmUp(),
     guess,
     surrender: () => inTurn(sendSurrender),

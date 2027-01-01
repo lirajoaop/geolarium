@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import climbCases from "../../server/internal/daily/testdata/climb-points.json";
 import sharedCases from "../../server/internal/daily/testdata/points.json";
 import { FLAG_GUESS_LIMIT } from "./flag";
 import { HOTCOLD_GUESS_LIMIT } from "./hotcold";
+import { altitude, type Band } from "./prompts";
 import { giveUp, newRound, type Round } from "./round";
-import { AT_LIMIT_SCORE, FIRST_GUESS_SCORE, MIN_WIN_SCORE, OVERTIME_SCORE, roundScore } from "./scoring";
+import { AT_LIMIT_SCORE, climbScore, FIRST_GUESS_SCORE, MIN_WIN_SCORE, OVERTIME_SCORE, roundScore } from "./scoring";
 import type { DailyMode } from "./types";
 
 /** A round won on guess `n` after `hints` hints. */
@@ -59,5 +61,15 @@ describe("roundScore", () => {
       return { ...c, points: roundScore(round, c.mode as DailyMode) };
     });
     expect(scored).toEqual(sharedCases);
+  });
+});
+
+describe("climbScore", () => {
+  it("agrees with the daily server on every shared case", () => {
+    const scored = climbCases.map(({ bands }) => {
+      const height = altitude((bands as (Band | null)[]).map((band) => ({ band })));
+      return { bands, height, points: climbScore(height) };
+    });
+    expect(scored).toEqual(climbCases);
   });
 });

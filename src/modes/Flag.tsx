@@ -7,7 +7,7 @@ import { CONTENT, reviewWhen, ROUTES } from "@/content";
 import { heat } from "@/engine/distance";
 import { FLAG_COLUMNS, FLAG_TILES, revealOrder, visibleTiles } from "@/engine/flag";
 import { isHidden } from "@/engine/server-round";
-import { inOvertime } from "@/engine/round";
+import { inOvertime, isUntouched } from "@/engine/round";
 import { roundScore } from "@/engine/scoring";
 import type { Locale } from "@/engine/types";
 import type { GlobeDot, GlobePin } from "@/globe/Globe";
@@ -52,6 +52,8 @@ export default function Flag({ locale }: { locale: Locale }) {
   const { day, round, limit, card, step, flagUrl, serverChecked, sending, onTyping, guess, surrender, hint } = useDailyRound("flag");
   return (
     <FlagBoard
+      // Another day starts with nothing of the last one on screen.
+      key={day}
       locale={locale}
       round={round}
       limit={limit}
@@ -62,7 +64,7 @@ export default function Flag({ locale }: { locale: Locale }) {
       onTyping={onTyping}
       onHint={hint}
       onGiveUp={surrender}
-      notice={<RankedNotice locale={locale} mode="flag" round={round} serverChecked={serverChecked} />}
+      notice={<RankedNotice locale={locale} mode="flag" untouched={isUntouched(round)} serverChecked={serverChecked} />}
       result={
         <ResultPanel
           locale={locale}
@@ -72,7 +74,6 @@ export default function Flag({ locale }: { locale: Locale }) {
           play={{
             kind: "daily",
             shareText: buildShareText(t, "flag", day, round, shareUrl(locale, "flag", day, round)),
-            lobbyHref: ROUTES[locale].lobby,
           }}
           practice={card && card.due > day ? { when: reviewWhen(t, card.due - day), href: ROUTES[locale].practice } : undefined}
           step={step}

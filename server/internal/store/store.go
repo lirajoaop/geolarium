@@ -37,6 +37,8 @@ type Postgres struct {
 	pool *pgxpool.Pool
 	// answers holds the stored answers already read, by round. They never change.
 	answers sync.Map
+	// questions holds the stored questions of the climbs already read, by day. They never change either.
+	questions sync.Map
 	// plays holds the rounds last seen, so a move can be judged without reading its round first.
 	plays memory
 }

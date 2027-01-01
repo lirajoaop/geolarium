@@ -14,9 +14,11 @@ export const FIELD =
 export const TEXT_LINK =
   "relative font-semibold text-verdete underline-offset-3 after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']";
 
-/** Call to action of a lobby card, which is a link itself. */
-export const CARD_CTA =
-  "mt-3 mb-2.5 inline-flex min-h-12 w-fit items-center rounded-full bg-act px-6 font-bold max-[22rem]:px-4 max-[22rem]:text-[0.9375rem] text-on-act shadow-lip group-hover:brightness-110 group-active:translate-y-[3px] group-active:shadow-lip-pressed";
+const CARD_BUTTON = "mt-3 mb-2.5 inline-flex min-h-12 w-fit items-center rounded-full px-6 font-bold max-[22rem]:px-4 max-[22rem]:text-[0.9375rem]";
+/** Call to action of the main card of the lobby, which is a link itself. */
+export const CARD_CTA = `${CARD_BUTTON} bg-act text-on-act shadow-lip group-hover:brightness-110 group-active:translate-y-[3px] group-active:shadow-lip-pressed`;
+/** The same on the cards beside the main one. */
+export const CARD_CTA_QUIET = `${CARD_BUTTON} border-[1.5px] border-line-strong group-hover:border-ink`;
 /** What a lobby card has to tell; the quiet one when there is nothing to do. */
 export const CARD_FACT = "mt-2 font-semibold text-verdete";
 export const CARD_FACT_QUIET = "mt-2 font-semibold text-muted";

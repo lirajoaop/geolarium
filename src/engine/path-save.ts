@@ -1,21 +1,25 @@
 import { answerPrompt, newPathRound, PROMPTS_PER_ROUND, RECENT_PROMPTS, withRecent, type PathRound, type Prompt } from "./prompts";
 
 /**
- * A round of Off the beaten path as the browser keeps it: ids only. The right
+ * A free round of The Climb as the browser keeps it: ids only. The right
  * answers and the bands come from the data each time, so a new rarity table
  * never leaves a saved round with the old heights.
  */
-export type PathSave = {
+export type PathSave = SavedPath & {
+  /** Questions asked lately, latest last. */
+  recent: string[];
+  /** The account it belongs to; absent while no account has signed in on this device. */
+  owner?: string;
+};
+
+/** What every saved round has, daily or free. */
+export type SavedPath = {
   /** Ids of the questions, in order. */
   prompts: string[];
   /** Country answered to each question so far. */
   answers: string[];
   /** Answers the balloon has already flown for; one behind while the last result is on screen. */
   flown: number;
-  /** Questions asked lately, latest last. */
-  recent: string[];
-  /** The account it belongs to; absent while no account has signed in on this device. */
-  owner?: string;
 };
 
 /** A new round on these questions, which join the recent ones. */
@@ -31,32 +35,34 @@ export function newPathSave(prompts: readonly Prompt[], recent: readonly string[
 
 const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.every((id) => typeof id === "string");
 
-/** Reads a save back, or null if it is missing or malformed. */
-export function parsePathSave(raw: unknown): PathSave | null {
+/** Reads the part every saved round has, or null if it is missing or malformed. */
+export function parseSavedPath(raw: unknown): SavedPath | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const s = raw as Record<string, unknown>;
+  const { prompts, answers, flown } = raw as Record<string, unknown>;
   if (
-    !isIds(s.prompts) ||
-    s.prompts.length !== PROMPTS_PER_ROUND ||
-    !isIds(s.answers) ||
-    s.answers.length > PROMPTS_PER_ROUND ||
-    new Set(s.answers).size !== s.answers.length ||
-    !Number.isInteger(s.flown) ||
+    !isIds(prompts) ||
+    prompts.length !== PROMPTS_PER_ROUND ||
+    !isIds(answers) ||
+    answers.length > PROMPTS_PER_ROUND ||
+    new Set(answers).size !== answers.length ||
+    typeof flown !== "number" ||
+    !Number.isInteger(flown) ||
     // The balloon is at most one flight behind the answers.
-    (s.flown as number) > s.answers.length ||
-    (s.flown as number) < s.answers.length - 1 ||
-    !isIds(s.recent) ||
-    (s.owner !== undefined && typeof s.owner !== "string")
+    flown > answers.length ||
+    flown < answers.length - 1
   ) {
     return null;
   }
-  return {
-    prompts: s.prompts,
-    answers: s.answers,
-    flown: Math.max(0, s.flown as number),
-    recent: s.recent.slice(-RECENT_PROMPTS),
-    ...(s.owner !== undefined && { owner: s.owner as string }),
-  };
+  return { prompts, answers, flown: Math.max(0, flown) };
+}
+
+/** Reads a save back, or null if it is missing or malformed. */
+export function parsePathSave(raw: unknown): PathSave | null {
+  const path = parseSavedPath(raw);
+  if (!path) return null;
+  const { recent, owner } = raw as Record<string, unknown>;
+  if (!isIds(recent) || (owner !== undefined && typeof owner !== "string")) return null;
+  return { ...path, recent: recent.slice(-RECENT_PROMPTS), ...(owner !== undefined && { owner }) };
 }
 
 /**
@@ -82,11 +88,6 @@ export function answerPath(save: PathSave, countryId: string): PathSave {
 }
 
 /** The player has seen the last result: the balloon flies for it. */
-export function flyPath(save: PathSave): PathSave {
+export function flyPath<T extends SavedPath>(save: T): T {
   return save.flown === save.answers.length ? save : { ...save, flown: save.answers.length };
-}
-
-/** Whether the player is in the middle of a round, with a question answered and something left to do. */
-export function isPathUnderWay(save: PathSave): boolean {
-  return save.answers.length > 0 && save.flown < PROMPTS_PER_ROUND;
 }

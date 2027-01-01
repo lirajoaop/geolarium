@@ -2,7 +2,7 @@ import { defineConfig, type Project } from "@playwright/test";
 import { DAILY_PORT, DAILY_URL, SITE_PORT, SITE_URL, supabase, TURNSTILE_SITE_KEY } from "./e2e/stack";
 
 /** The game on phones, also played in Safari's engine. */
-const PHONE_TESTS = ["atlas.e2e.ts", "daily-phone.e2e.ts", "free-play.e2e.ts", "lobby.e2e.ts", "path.e2e.ts", "practice.e2e.ts"];
+const PHONE_TESTS = ["atlas.e2e.ts", "daily-phone.e2e.ts", "free-play.e2e.ts", "lobby.e2e.ts", "path.e2e.ts", "path-daily.e2e.ts", "practice.e2e.ts"];
 
 /** What depends on the engine: the content policy and the phone layouts. Needs `npx playwright install firefox webkit`. */
 const otherBrowsers: Project[] = [
@@ -18,6 +18,8 @@ export default defineConfig({
   // One player at a time: every request comes from the same address.
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
+  // The time of each test, in CI too.
+  reporter: "list",
   // On a busy machine the local Supabase can take several seconds to sign a player in or send an email.
   timeout: 120_000,
   expect: { timeout: 30_000 },

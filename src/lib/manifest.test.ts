@@ -7,7 +7,7 @@ describe("appManifest", () => {
     const [pt, en] = [appManifest("pt"), appManifest("en")];
     expect(pt.id).not.toBe(en.id);
     expect([pt.start_url, en.start_url]).toEqual([ROUTES.pt.lobby, ROUTES.en.lobby]);
-    expect(en.shortcuts!.map(({ url }) => url)).toEqual([ROUTES.en.hotcold, ROUTES.en.flag]);
+    expect(en.shortcuts!.map(({ url }) => url)).toEqual([ROUTES.en.path, ROUTES.en.hotcold, ROUTES.en.flag]);
   });
 
   it("has the icons Chrome asks for, and one Android can cut", () => {

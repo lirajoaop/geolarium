@@ -10,11 +10,11 @@ import { type DailyMode, type Facet, type Locale } from "@/engine/types";
 export type PlayableMode = Extract<DailyMode, "hotcold" | "flag">;
 
 /** Every page with a fixed route, in both locales. */
-export type Page = "lobby" | PlayableMode | "path" | "atlas" | "practice" | "free" | "profile" | "groups" | "signin";
+export type Page = "lobby" | PlayableMode | "path" | "pathFree" | "atlas" | "practice" | "free" | "profile" | "groups" | "signin";
 
 export const ROUTES: Record<Locale, Record<Page, string>> = {
-  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", path: "/fora-da-rota", atlas: "/atlas", practice: "/treino", free: "/treino/livre", profile: "/perfil", groups: "/grupos", signin: "/entrar" },
-  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", path: "/en/off-the-beaten-path", atlas: "/en/atlas", practice: "/en/practice", free: "/en/practice/free", profile: "/en/profile", groups: "/en/groups", signin: "/en/sign-in" },
+  pt: { lobby: "/", hotcold: "/quente-frio", flag: "/bandeira", path: "/escalada", pathFree: "/escalada/livre", atlas: "/atlas", practice: "/treino", free: "/treino/livre", profile: "/perfil", groups: "/grupos", signin: "/entrar" },
+  en: { lobby: "/en", hotcold: "/en/hot-cold", flag: "/en/flag", path: "/en/climb", pathFree: "/en/climb/free", atlas: "/en/atlas", practice: "/en/practice", free: "/en/practice/free", profile: "/en/profile", groups: "/en/groups", signin: "/en/sign-in" },
 };
 
 /** Base of the invites to a group: `${INVITE_ROUTE[locale]}/${code}`. */
@@ -27,7 +27,7 @@ const pt = {
   htmlLang: "pt-BR",
   tagline: "Um jogo de geografia que lembra do que você não sabe.",
   description:
-    "Desafios diários de geografia por localização e bandeira, em português e inglês. Cada rodada termina com a ficha do país.",
+    "Todo dia, cinco perguntas sobre países: quanto mais rara a resposta, mais alto o balão sobe ao lado do Everest. E mais dois desafios, por localização e por bandeira.",
   otherLocale: "English",
   otherLocaleLabel: "Read in English",
   theme: { toDark: "Usar tema escuro", toLight: "Usar tema claro" },
@@ -43,7 +43,7 @@ const pt = {
     retry: "Tentar de novo",
   },
   menu: { label: "Menu principal", lobby: "Início", atlas: "Atlas", practice: "Treino", profile: "Perfil" },
-  hero: "Ache o país escondido",
+  hero: "Chegue ao topo do mundo",
   today: (n: number, date: string) => `Desafio nº ${n} · ${date}`,
   dayTurns: "O desafio muda à meia-noite de Brasília.",
   modes: {
@@ -71,12 +71,12 @@ const pt = {
     title: "Sequência",
     days: (n: number) => (n === 1 ? "1 dia" : `${n} dias`),
     best: (n: number) => `Recorde: ${n === 1 ? "1 dia" : `${n} dias`}`,
-    empty: "Vença um desafio para começar sua sequência.",
-    perfect: (n: number) => `Perfeita: ${n === 1 ? "1 dia" : `${n} dias`} dentro do limite`,
+    empty: "Vença um desafio ou termine a escalada do dia para começar sua sequência.",
+    perfect: (n: number) => `Perfeita: ${n === 1 ? "1 dia" : `${n} dias`} dentro do limite ou sem erro`,
   },
   stats: {
     title: "Estatísticas do diário",
-    hint: "Só os desafios diários contam; o jogo livre fica de fora.",
+    hint: "Só os desafios diários contam; o jogo livre e a escalada livre ficam de fora.",
     played: "Jogados",
     winRate: "Vitórias",
     current: "Sequência",
@@ -91,6 +91,12 @@ const pt = {
     gaveUp: "Desistiu",
     average: (n: number | null) => (n === null ? "Nenhuma vitória ainda" : `Média de ${String(n).replace(".", ",")} palpites por vitória`),
     empty: "Nenhum desafio terminado ainda.",
+    /** Of the climb. */
+    averageHeight: "Altitude média",
+    bestHeight: "Maior altitude",
+    rarity: "Respostas por raridade",
+    rarityLabel: (mode: string) => `Respostas por raridade na ${mode}`,
+    missed: "Erros",
   },
   guess: {
     label: "Seu palpite",
@@ -308,15 +314,17 @@ const pt = {
     back: "Voltar ao treino",
   },
   path: {
-    name: "Fora da rota",
-    blurb: "Cinco perguntas com várias respostas certas. Quanto mais rara a sua, mais alto o balão sobe ao lado do Everest.",
+    name: "Escalada",
+    blurb: "Cinco perguntas por dia, com várias respostas certas. Quanto mais rara a sua, mais alto o balão sobe ao lado do Everest.",
     blurbShort: "Quanto mais rara a resposta, mais alto o balão.",
     intro:
-      "Cada pergunta tem várias respostas certas e vale uma tentativa. Respostas raras sobem mais; cinco raríssimas levam ao cume do Everest. Um país só pode ser usado uma vez por subida.",
-    start: "Começar a subida",
+      "Todo dia, cinco perguntas iguais para todos. Cada uma tem várias respostas certas e vale uma tentativa. Quanto mais rara a resposta, mais o balão sobe; cinco raríssimas levam ao cume do Everest. Um país só pode ser usado uma vez por escalada.",
+    /** Beside the name of the mode. */
+    number: (n: number) => `nº ${n}`,
+    start: "Começar a escalada",
     resume: (n: number, total: number) => `Continuar · ${n} de ${total}`,
     progress: (n: number, total: number) => `Pergunta ${n} de ${total}`,
-    over: "Fim da subida",
+    over: "Fim da escalada",
     altitude: "Altitude",
     metres: (m: string) => `${m} m`,
     /** The question, by kind; `name` already carries its article. */
@@ -381,7 +389,7 @@ const pt = {
       label: "Sua resposta",
       placeholder: "Digite um país",
       submit: "Responder",
-      used: (name: string) => `${name} já foi usado nesta subida.`,
+      used: (name: string) => `${name} já foi usado nesta escalada.`,
     },
     bands: ["Comum", "Incomum", "Rara", "Muito rara", "Raríssima"],
     right: (name: string, band: string) => `${name}: ${band.toLowerCase()}`,
@@ -408,10 +416,20 @@ const pt = {
     } as Record<PeakId, string>,
     summit: "Você chegou ao cume do Everest!",
     low: "Você ficou abaixo do Pico da Neblina",
-    perfect: "Cinco respostas raríssimas. Subida perfeita.",
+    perfect: "Cinco respostas raríssimas. Escalada perfeita.",
     missing: (m: string) => `Faltaram ${m} m para o cume.`,
     couldBe: (name: string) => `Raríssima: ${name}`,
     again: "Subir de novo",
+    share: "Compartilhar",
+    toToday: "Ir para a escalada de hoje",
+    /** Over the other daily challenges, at the end of the climb. */
+    alsoToday: "Ainda hoje",
+    free: {
+      name: "Escalada livre",
+      intro:
+        "Perguntas novas a cada escalada, sem contar para a sequência. Cada uma tem várias respostas certas e vale uma tentativa. Quanto mais rara a resposta, mais o balão sobe; cinco raríssimas levam ao cume do Everest. Um país só pode ser usado uma vez por escalada.",
+      toDaily: "Escalada do dia",
+    },
   },
   profile: {
     name: "Perfil",
@@ -469,7 +487,7 @@ const pt = {
     empty: "Crie um grupo e envie o convite, ou use o código que você recebeu.",
     nicknameTitle: "Como o grupo vai chamar você?",
     nicknameText: "Escolha um apelido antes de entrar num grupo.",
-    seen: "Quem está no grupo vê seu apelido, seu título em uso, seus pontos e quantos palpites você usou no diário. Seu e-mail nunca aparece.",
+    seen: "Quem está no grupo vê seu apelido, seu título em uso, seus pontos, quantos palpites você usou no diário e a altura da sua escalada. Seu e-mail nunca aparece.",
     create: "Criar grupo",
     creating: "Criando…",
     groupName: "Nome do grupo",
@@ -491,13 +509,18 @@ const pt = {
     closed: (mode: string) => `Os pontos de hoje no ${mode} aparecem quando você terminar esse desafio.`,
     closedElsewhere: (mode: string) => `Você terminou o ${mode} de hoje fora da conta, então os pontos desse desafio não aparecem para você.`,
     play: (mode: string) => `Jogar ${mode}`,
+    climbClosed: "Os pontos de hoje na Escalada aparecem quando você terminar esse desafio.",
+    climbElsewhere: "Você terminou a Escalada de hoje fora da conta, então os pontos desse desafio não aparecem para você.",
+    climbUnsent: "Os pontos de hoje na Escalada aparecem quando todas as suas respostas chegarem ao servidor.",
     today: {
       waiting: "ainda não terminou",
       elsewhere: "fora da conta",
+      unsent: "ainda não enviada",
       played: "já jogou",
       lost: "não acertou",
       unranked: "não vale no ranking",
       won: (guesses: number, points: number) => `${guesses} ${guesses === 1 ? "palpite" : "palpites"}, ${points} pontos`,
+      climbed: (height: string, points: number) => `${height}, ${points} pontos`,
     },
     alone: "Só você está neste grupo por enquanto. Envie o convite para começar a disputa.",
     invite: "Enviar convite",
@@ -628,8 +651,8 @@ const pt = {
       halfTheWorld: ["Meio mundo", "Descubra metade dos países do mundo."],
       flagEye: ["Olho de bandeira", "Domine 25 bandeiras."],
       innerCompass: ["Bússola interna", "Domine 25 localizações."],
-      onTheRoad: ["Pé na estrada", "Acerte desafios diários 7 dias seguidos."],
-      atlasHabit: ["Hábito de atlas", "Acerte desafios diários 30 dias seguidos."],
+      onTheRoad: ["Pé na estrada", "Por 7 dias seguidos, acerte um desafio diário ou termine a escalada do dia."],
+      atlasHabit: ["Hábito de atlas", "Por 30 dias seguidos, acerte um desafio diário ou termine a escalada do dia."],
       bullseye: ["Na mosca", "Acerte o Quente ou frio diário em até 3 palpites."],
       flagFirst: ["Bandeira de primeira", "Acerte a Bandeira diária no 1º palpite 10 vezes."],
       archipelago: ["Arquipélago", "Descubra todos os países do Caribe, da Melanésia, da Micronésia e da Polinésia."],
@@ -650,7 +673,7 @@ const en: Content = {
   htmlLang: "en",
   tagline: "A geography game that remembers what you don't know.",
   description:
-    "Daily geography challenges by location and flag, in English and Portuguese. Every round ends with a country fact sheet.",
+    "Five questions a day about countries: the rarer the answer, the higher the balloon climbs beside Everest. Plus two more daily challenges, by location and by flag.",
   otherLocale: "Português",
   otherLocaleLabel: "Ler em português",
   theme: { toDark: "Use dark theme", toLight: "Use light theme" },
@@ -666,7 +689,7 @@ const en: Content = {
     retry: "Try again",
   },
   menu: { label: "Main menu", lobby: "Home", atlas: "Atlas", practice: "Practice", profile: "Profile" },
-  hero: "Find the hidden country",
+  hero: "Reach the top of the world",
   today: (n, date) => `Challenge #${n} · ${date}`,
   dayTurns: "The challenge changes at midnight, Brasília time.",
   modes: {
@@ -693,12 +716,12 @@ const en: Content = {
     title: "Streak",
     days: (n) => (n === 1 ? "1 day" : `${n} days`),
     best: (n) => `Best: ${n === 1 ? "1 day" : `${n} days`}`,
-    empty: "Win a challenge to start your streak.",
-    perfect: (n) => `Perfect: ${n === 1 ? "1 day" : `${n} days`} within the limit`,
+    empty: "Win a challenge or finish the climb of the day to start your streak.",
+    perfect: (n) => `Perfect: ${n === 1 ? "1 day" : `${n} days`} within the limit or with no miss`,
   },
   stats: {
     title: "Daily stats",
-    hint: "Only daily challenges count; free play is left out.",
+    hint: "Only daily challenges count; free play and the free climb are left out.",
     played: "Played",
     winRate: "Won",
     current: "Streak",
@@ -713,6 +736,11 @@ const en: Content = {
     gaveUp: "Gave up",
     average: (n) => (n === null ? "No wins yet" : `${n} guesses per win on average`),
     empty: "No challenge finished yet.",
+    averageHeight: "Average height",
+    bestHeight: "Best height",
+    rarity: "Answers by rarity",
+    rarityLabel: (mode) => `Answers by rarity in ${mode}`,
+    missed: "Misses",
   },
   guess: {
     label: "Your guess",
@@ -929,11 +957,12 @@ const en: Content = {
     back: "Back to practice",
   },
   path: {
-    name: "Off the beaten path",
-    blurb: "Five questions with many right answers each. The rarer yours is, the higher the balloon climbs beside Everest.",
+    name: "The Climb",
+    blurb: "Five questions a day, with many right answers each. The rarer yours is, the higher the balloon climbs beside Everest.",
     blurbShort: "The rarer the answer, the higher the balloon.",
     intro:
-      "Each question has many right answers and takes one try. Rare answers climb higher; five of the rarest reach the summit of Everest. A country can be used only once per climb.",
+      "Every day, the same five questions for everyone. Each one has many right answers and takes one try. The rarer the answer, the higher the balloon climbs; five of the rarest reach the summit of Everest. A country can be used only once per climb.",
+    number: (n) => `#${n}`,
     start: "Start the climb",
     resume: (n, total) => `Continue · ${n} of ${total}`,
     progress: (n, total) => `Question ${n} of ${total}`,
@@ -1029,6 +1058,15 @@ const en: Content = {
     missing: (m) => `${m} m short of the summit.`,
     couldBe: (name) => `Rarest: ${name}`,
     again: "Climb again",
+    share: "Share",
+    toToday: "Go to today's climb",
+    alsoToday: "Still to play today",
+    free: {
+      name: "Free climb",
+      intro:
+        "New questions on every climb, with no effect on your streak. Each one has many right answers and takes one try. The rarer the answer, the higher the balloon climbs; five of the rarest reach the summit of Everest. A country can be used only once per climb.",
+      toDaily: "Climb of the day",
+    },
   },
   profile: {
     name: "Profile",
@@ -1086,7 +1124,7 @@ const en: Content = {
     empty: "Create a group and send the invite, or use the code you received.",
     nicknameTitle: "What should the group call you?",
     nicknameText: "Choose a nickname before joining a group.",
-    seen: "People in the group see your nickname, the title you use, your points and how many guesses you took in the daily challenge. Your email never shows.",
+    seen: "People in the group see your nickname, the title you use, your points, how many guesses you took in the daily challenge and how high you climbed. Your email never shows.",
     create: "Create group",
     creating: "Creating…",
     groupName: "Group name",
@@ -1108,13 +1146,18 @@ const en: Content = {
     closed: (mode) => `Today's ${mode} points show once you finish that challenge.`,
     closedElsewhere: (mode) => `You finished today's ${mode} outside your account, so the points of that challenge do not show for you.`,
     play: (mode) => `Play ${mode}`,
+    climbClosed: "Today's points in The Climb show once you finish that challenge.",
+    climbElsewhere: "You finished today's climb outside your account, so the points of that challenge do not show for you.",
+    climbUnsent: "Today's points in The Climb show once all your answers reach the server.",
     today: {
       waiting: "not finished yet",
       elsewhere: "outside the account",
+      unsent: "not sent yet",
       played: "played",
       lost: "did not get it",
       unranked: "does not count",
       won: (guesses, points) => `${guesses} ${guesses === 1 ? "guess" : "guesses"}, ${points} points`,
+      climbed: (height, points) => `${height}, ${points} points`,
     },
     alone: "You are the only one in this group for now. Send the invite to start the contest.",
     invite: "Send invite",
@@ -1246,8 +1289,8 @@ const en: Content = {
       halfTheWorld: ["Half the World", "Discover half the countries of the world."],
       flagEye: ["Flag Eye", "Master 25 flags."],
       innerCompass: ["Inner Compass", "Master 25 locations."],
-      onTheRoad: ["On the Road", "Win daily challenges 7 days in a row."],
-      atlasHabit: ["Atlas Habit", "Win daily challenges 30 days in a row."],
+      onTheRoad: ["On the Road", "For 7 days in a row, win a daily challenge or finish the climb of the day."],
+      atlasHabit: ["Atlas Habit", "For 30 days in a row, win a daily challenge or finish the climb of the day."],
       bullseye: ["Bullseye", "Win the daily Hot or cold in 3 guesses or fewer."],
       flagFirst: ["Flag at First Sight", "Win the daily Flag on the first guess 10 times."],
       archipelago: ["Archipelago", "Discover every country of the Caribbean, Melanesia, Micronesia and Polynesia."],

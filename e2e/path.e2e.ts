@@ -1,17 +1,18 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
 import { countryById } from "@/lib/game-data";
+import { onCanvas } from "./canvas";
 
 const t = CONTENT.pt;
 const QUESTIONS = ["border:BRA", "language:por", "region:Oceania", "landlocked", "currency:EUR"];
 const name = (id: string) => countryById.get(id)!.name.pt;
 
-/** Opens the climb on known questions, with the ones already answered. The save is written once, so a reload finds what the game left. */
+/** Opens the free climb on known questions, with the ones already answered. The save is written once, so a reload finds what the game left. */
 async function openClimb(page: Page, answers: string[] = [], flown = answers.length) {
   await page.addInitScript((save) => {
     if (!localStorage.getItem("geolarium:path")) localStorage.setItem("geolarium:path", save);
   }, JSON.stringify({ prompts: QUESTIONS, answers, flown, recent: [] }));
-  await page.goto(ROUTES.pt.path);
+  await page.goto(ROUTES.pt.pathFree);
 }
 
 const field = (page: Page) => page.getByRole("combobox", { name: t.path.answer.label });
@@ -85,26 +86,6 @@ test("the scene opens in 3D, shows the result and says where the balloon is", as
   expect(errors).toEqual([]);
 });
 
-/** Takes the 3D away, or has it on a machine without a graphics card, with its frames counted as if they came on time. */
-async function onCanvas(page: Page, webgl: "off" | "any") {
-  await page.addInitScript((webgl) => {
-    const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, options?: object) => unknown;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) {
-      if (kind !== "webgl2") return original.call(this, kind, options);
-      return webgl === "off" ? null : original.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false });
-    } as typeof HTMLCanvasElement.prototype.getContext;
-    if (webgl === "off") return;
-    const parameter = WebGL2RenderingContext.prototype.getParameter;
-    WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, name: number) {
-      const value = parameter.call(this, name);
-      return typeof value === "string" ? "a graphics card" : value;
-    };
-    const next = window.requestAnimationFrame.bind(window);
-    let now = performance.now();
-    window.requestAnimationFrame = (draw) => next(() => draw((now += 16)));
-  }, webgl);
-}
-
 test("a result opens on the band of the answer", async ({ page }) => {
   const band = (i: number) => page.getByRole("group", { name: t.path.bandsLabel }).getByRole("button", { name: new RegExp(`^${t.path.bands[i]}:`) });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -152,7 +133,7 @@ test("above the phone keyboard only the question stays", async ({ browser }) => 
   const page = await context.newPage();
   await openClimb(page);
   const header = page.getByRole("banner");
-  const title = page.getByRole("heading", { name: t.path.name });
+  const title = page.getByRole("heading", { name: t.path.free.name });
   await expect(title).toBeVisible();
   await expect(page.getByText(t.path.blurbShort)).toBeVisible();
 
@@ -172,10 +153,24 @@ test("above the phone keyboard only the question stays", async ({ browser }) => 
   await context.close();
 });
 
-test("the lobby takes the player back to the climb left halfway", async ({ page }) => {
-  await openClimb(page, ["GUY"]);
-  await expect(question(page, 2)).toBeVisible();
-  await page.goto(ROUTES.pt.lobby);
-  await page.getByRole("main").getByText(t.path.resume(1, QUESTIONS.length)).click();
-  await expect(question(page, 2)).toBeVisible();
+test("the free climb leads to the one of the day, before the first answer and at the end", async ({ page }) => {
+  await openClimb(page);
+  await page.getByRole("link", { name: t.path.free.toDaily }).click();
+  await expect(page).toHaveURL(ROUTES.pt.path);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(t.path.name);
+  await page.goBack();
+  await page.evaluate((save) => localStorage.setItem("geolarium:path", save), JSON.stringify({ prompts: QUESTIONS, answers: ["GUY", "GNB", "TUV", "CHL", "BRA"], flown: 5, recent: [] }));
+  await page.reload();
+  await expect(page.getByRole("button", { name: t.path.again })).toBeVisible();
+  await page.getByRole("link", { name: t.path.free.toDaily }).click();
+  await expect(page).toHaveURL(ROUTES.pt.path);
 });
+
+for (const [locale, old] of [["pt", "/fora-da-rota"], ["en", "/en/off-the-beaten-path"]] as const) {
+  test(`${old} leads for good to the new address, with its query`, async ({ page, request }) => {
+    expect((await request.get(old, { maxRedirects: 0 })).status()).toBe(308);
+    await page.goto(`${old}?from=link`);
+    await expect(page).toHaveURL(`${ROUTES[locale].path}?from=link`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(CONTENT[locale].path.name);
+  });
+}

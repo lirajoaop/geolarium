@@ -1,15 +1,11 @@
+import type { ServerClimb } from "@/engine/path-sync";
 import type { HintFact } from "@/engine/round";
 import type { GuessReply, ServerState } from "@/engine/server-round";
 import type { DailyMode } from "@/engine/types";
 import { accessToken, isSignedIn, refreshedAccessToken, SessionUnreachable, watchAccount } from "./account";
+import { DAILY_API_URL, SERVER_DAILY } from "./daily-url";
 
-/**
- * The daily server. With its address set, the daily challenge is played
- * through it: the answer never reaches the browser. Without it the game keeps
- * the local daily of before, so the site works until the server is deployed.
- */
-export const DAILY_API_URL = process.env.NEXT_PUBLIC_DAILY_API_URL?.replace(/\/$/, "");
-export const SERVER_DAILY = Boolean(DAILY_API_URL);
+export { DAILY_API_URL, SERVER_DAILY };
 
 export type DailyFailure =
   | "offline"
@@ -17,9 +13,15 @@ export type DailyFailure =
   | "repeated"
   | "finished"
   | "no_hint"
+  /** An answer of a climb the server already has another for. */
+  | "answered"
+  /** A climb with other questions than the ones the server has for the day. */
+  | "other_questions"
   | "rate_limited"
   | "unauthorized"
   | "bad_request"
+  /** A service from before this request. */
+  | "no_route"
   | "internal";
 
 /** Why a request about groups was refused (`server/internal/api/groups.go`). */
@@ -42,7 +44,7 @@ export function isOver(error: unknown, day: number, today: number): boolean {
   return error instanceof DailyApiError && error.code === "closed" && day < today;
 }
 
-const STATUS_CODES: Record<number, DailyFailure> = { 400: "bad_request", 401: "unauthorized", 403: "closed", 429: "rate_limited" };
+const STATUS_CODES: Record<number, DailyFailure> = { 400: "bad_request", 401: "unauthorized", 403: "closed", 404: "no_route", 429: "rate_limited" };
 
 /** How long a read goes without an answer before it counts as offline. A move has no limit: it may have been taken. */
 const READ_MS = 15_000;
@@ -169,6 +171,11 @@ export const dailyApi = {
     call<{ hints: HintFact[] }>("POST", "/v1/daily/hint", { mode, day, hints, prior }).then((r) => r.hints),
   giveUp: (mode: DailyMode, day: number, prior: number) =>
     call<{ status: "lost"; target: string }>("POST", "/v1/daily/giveup", { mode, day, prior }),
+  /** A signed-in player's climb of a day; a signed-out one has none on the server. */
+  climb: (day: number) => call<ServerClimb>("GET", `/v1/daily/climb?day=${day}`),
+  /** Sends the climb as it is after a new answer. The same one again changes nothing. */
+  answerClimb: (climb: { day: number; prompts: string[]; answers: string[]; unranked: boolean }) =>
+    call<ServerClimb>("POST", "/v1/daily/climb", climb),
   state: (mode: DailyMode, day: number) => call<ServerState>("GET", `/v1/daily/state?mode=${mode}&day=${day}`),
   /** The picture of the day's flag; it names no country. */
   flagUrl: (day: number) => `${DAILY_API_URL}/v1/daily/flag?day=${day}`,

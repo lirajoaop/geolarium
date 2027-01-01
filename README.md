@@ -1,6 +1,6 @@
 # Geolarium
 
-A bilingual geography game that remembers what you don't know: daily challenges by location and flag, a climb beside Everest where rare answers fly higher, and a personal atlas that fills in as you master each country.
+A bilingual geography game that remembers what you don't know: a daily climb beside Everest where rare answers fly higher, two more daily challenges by location and flag, and a personal atlas that fills in as you master each country.
 
 **Play:** https://geolarium.vercel.app
 

@@ -1,4 +1,5 @@
 import { heat } from "./distance";
+import type { Band, PathAnswer } from "./prompts";
 import { overtimeGuesses, type Round } from "./round";
 
 /** Heat of a guess as one of five squares: 0 cold to 4 touching. */
@@ -73,4 +74,13 @@ export function shareScore(round: Round, limit: number): string {
   if (round.status !== "won") return `X/${limit}`;
   const extra = overtimeGuesses(round, limit);
   return extra > 0 ? `${limit}/${limit} +${extra}` : `${round.guesses.length}/${limit}`;
+}
+
+/** An answer of the climb by how rare it was, in the colours games give to rarity: white, green, blue, purple and gold. */
+const BAND_EMOJI: Record<Band, string> = { 1: "⬜", 2: "🟩", 3: "🟦", 4: "🟪", 5: "🟨" };
+const MISS_EMOJI = "❌";
+
+/** The answers of a climb in play order, one emoji each, with no country names. */
+export function climbGrid(answers: readonly Pick<PathAnswer, "band">[]): string {
+  return answers.map(({ band }) => (band ? BAND_EMOJI[band] : MISS_EMOJI)).join("");
 }

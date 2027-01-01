@@ -28,8 +28,15 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   whole field show, the cold to hot scale stays under the globe after a guess, and the picture stays beside the end of the round.
 - `practice.e2e.ts` plays practice on a phone with the keyboard up: every step fits the screen, the field keeps the focus and
   the unlock notice waits for the end.
-- `path.e2e.ts` plays Off the beaten path from the first question to the end, with a reload on the way, and checks its three screens on
-  phones. Without a graphics card the game draws no 3D, so most tests see the drawn globe; one has the scene open anyway, in Chrome.
+- `path.e2e.ts` plays the free climb of The Climb from the first question to the end, with a reload on the way, checks its three screens on
+  phones and follows its two former addresses. Without a graphics card the game draws no 3D, so most tests see the drawn globe; one
+  has the scene open anyway, in Chrome.
+- `path-daily.e2e.ts` plays the climb of the day, on a date of its own: once a day with a reload on the way, shared with no
+  country name, into the next day and past midnight, in two tabs and beside a free climb. The title of a week in a row is
+  told once, and the challenges of the day lead to each other. A climb left on a kept page gives way to the new day's. It also checks its first and last screens on phones.
+- `path-account.e2e.ts` plays the climb of the day signed in, on today's date: from one device to another, on two at once, with
+  the server out of reach, with the last answer left for the next page to send, begun signed out, in the ranking of a group, for a title told
+  once on each device and with the account erased halfway.
 - `free-play.e2e.ts` plays free rounds on phones: the field is on the first screen, the unlock notice covers nothing and does
   not come back once seen, and the next country starts at the stage. Another account signing in starts it over.
   On a phone on its side, the stage stays beside the field and the end of the round.

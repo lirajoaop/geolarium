@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { CONTENT, ROUTES } from "@/content";
+import { DAILIES } from "@/engine/dailies";
 import type { Locale } from "@/engine/types";
 
 /** The icons of the installed game. Android cuts the maskable one to its own shape, so its globe keeps clear of the edges. */
@@ -24,7 +25,7 @@ export function appManifest(locale: Locale): MetadataRoute.Manifest {
     background_color: "#4cc0e6",
     theme_color: "#4cc0e6",
     icons: APP_ICONS.map(({ file, size, purpose }) => ({ src: `/icons/${file}`, sizes: `${size}x${size}`, type: "image/png", purpose })),
-    shortcuts: (["hotcold", "flag"] as const).map((mode) => ({ name: t.modes[mode].name, url: ROUTES[locale][mode] })),
+    shortcuts: DAILIES.map((daily) => ({ name: daily === "path" ? t.path.name : t.modes[daily].name, url: ROUTES[locale][daily] })),
   };
 }
 

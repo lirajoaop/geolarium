@@ -1,28 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { Content } from "@/content";
 import type { BoxStep } from "@/engine/events";
 import type { Locale } from "@/engine/types";
-import { msUntilNextDay } from "@/engine/daily";
 import { roundOutcome } from "@/engine/overtime";
 import { overtimeGuesses, type Round } from "@/engine/round";
 import { BoxClimb } from "@/ui/BoxClimb";
+import { Countdown } from "@/ui/Countdown";
+import { ClimbOrHome } from "@/ui/NextDaily";
 import { ShareButton } from "@/ui/ShareButton";
 import { Stamp } from "@/ui/Stamp";
 import { BUTTON_PRIMARY, BUTTON_QUIET, GLASS, HEADLINE, TEXT_LINK } from "@/ui/styles";
 import { UnlockNotice } from "@/ui/UnlockNotice";
 import { SIDE_BY_SIDE } from "@/lib/use-keyboard-room";
 
-function formatCountdown(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
-}
-
-/** A daily round shares its squares and counts down to tomorrow. */
-type Daily = { kind: "daily"; shareText: string; lobbyHref: string };
+/** A daily round shares its squares, leads to the climb of the day and counts down to tomorrow. */
+type Daily = { kind: "daily"; shareText: string };
 /** A free round goes straight on to the next country; `tally` sums up the session, shown here on phones. */
 type Free = { kind: "free"; onNext: () => void; nextLabel: string; backHref: string; backLabel: string; tally: string };
 
@@ -40,22 +35,6 @@ type Props = {
   t: Content["result"];
   climb: Content["climb"];
 };
-
-function Countdown({ t }: { t: Content["result"] }) {
-  const [left, setLeft] = useState(() => msUntilNextDay(new Date()));
-  useEffect(() => {
-    const timer = setInterval(() => setLeft(msUntilNextDay(new Date())), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <p className="mt-3 text-[0.9375rem] text-muted">
-      {t.next}{" "}
-      <time suppressHydrationWarning className="font-bold text-ink tabular-nums">
-        {formatCountdown(left)}
-      </time>
-    </p>
-  );
-}
 
 /** End of round: outcome and score, then sharing and the wait for tomorrow, or the next free round. */
 export function ResultPanel({ locale, round, limit, score, play, practice, step = null, t, climb }: Props) {
@@ -98,11 +77,9 @@ export function ResultPanel({ locale, round, limit, score, play, practice, step 
           </pre>
           <div className="flex flex-wrap gap-2">
             <ShareButton text={play.shareText} label={t.share} copied={t.copied} />
-            <Link href={play.lobbyHref} className={BUTTON_QUIET}>
-              {t.back}
-            </Link>
+            <ClimbOrHome locale={locale} home={t.back} />
           </div>
-          <Countdown t={t} />
+          <Countdown label={t.next} />
         </>
       ) : (
         <>

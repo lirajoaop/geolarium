@@ -6,7 +6,7 @@ import { sharedHeadline } from "@/lib/shared-headline";
 import type { Locale } from "@/engine/types";
 import { levelRows } from "@/engine/share";
 import { LEVEL_HEX } from "@/globe/palette";
-import { GREEN, INK, LOGO } from "./logo";
+import { CLIMB_ART, GREEN, INK, LOGO } from "./logo";
 import { OG_SIZE } from "./size";
 
 /** Light-theme tokens from globals.css: the image has no CSS variables. */
@@ -41,7 +41,7 @@ const loadDisplayFont = (weight: number, text: string) => fetchDisplayFont(weigh
 
 /**
  * The preview image of a shared result: outcome and coloured squares, never
- * the country. Without a result, the invitation to the game.
+ * the country. Without a result, the invitation to the game, beside The Climb.
  */
 export async function renderResultImage(locale: Locale, code = ""): Promise<ImageResponse> {
   const t = CONTENT[locale];
@@ -82,10 +82,14 @@ export async function renderResultImage(locale: Locale, code = ""): Promise<Imag
           padding: 64,
           background: SKY,
           color: INK,
-          fontFamily: fonts ? "Host Grotesk" : undefined,
+          ...(fonts && { fontFamily: "Host Grotesk" }),
           fontWeight: 600,
         }}
       >
+        {!result && (
+          // eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser
+          <img src={CLIMB_ART} width={660} height={440} alt="" style={{ position: "absolute", right: -60, bottom: 0 }} />
+        )}
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- rendered by Satori, not the browser */}
           <img src={LOGO} width={64} height={64} alt="" />
@@ -93,7 +97,7 @@ export async function renderResultImage(locale: Locale, code = ""): Promise<Imag
         </div>
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 48 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16, ...(result ? { flex: 1 } : { width: 600 }) }}>
             {kicker && <span style={{ fontSize: 34, color: MUTED }}>{kicker}</span>}
             <span style={{ fontSize: result ? 68 : 104, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2.5 }}>{headline}</span>
           </div>
@@ -135,7 +139,7 @@ export async function renderResultImage(locale: Locale, code = ""): Promise<Imag
           )}
         </div>
 
-        <span style={{ fontSize: 30, color: MUTED }}>{t.tagline}</span>
+        <span style={{ fontSize: 30, color: MUTED, ...(!result && { maxWidth: 500 }) }}>{t.tagline}</span>
       </div>
     ),
     {

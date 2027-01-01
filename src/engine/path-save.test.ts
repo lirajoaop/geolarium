@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import countriesJson from "@/data/countries.json";
 import rarityJson from "@/data/rarity.json";
-import { answerPath, claimPathSave, flyPath, isPathUnderWay, newPathSave, parsePathSave, restorePathRound, type PathSave } from "./path-save";
+import { answerPath, claimPathSave, flyPath, newPathSave, parsePathSave, restorePathRound, type PathSave } from "./path-save";
 import { altitude, buildPrompts, drawPrompts, type Prompt, type Rarity } from "./prompts";
 import { createRng } from "./random";
 import type { Country } from "./types";
@@ -84,15 +84,6 @@ describe("path save", () => {
     expect(claimPathSave(mine, undefined)).toBe(mine);
     expect(claimPathSave(mine, "bia")).toBeNull();
     expect(claimPathSave(null, "ana")).toBeNull();
-  });
-
-  it("is under way from the first answer to the last flight", () => {
-    expect(isPathUnderWay(fresh())).toBe(false);
-    expect(isPathUnderWay(answerPath(fresh(), "BRA"))).toBe(true);
-    const last = play(fresh(), drawn, 4);
-    const id = drawn[4].answers.findLast((a) => !last.answers.includes(a.id))!.id;
-    expect(isPathUnderWay(answerPath(last, id))).toBe(true);
-    expect(isPathUnderWay(flyPath(answerPath(last, id)))).toBe(false);
   });
 
   it("keeps the questions just drawn as recent", () => {

@@ -11,10 +11,11 @@ import { GroupsCard } from "./GroupsCard";
 import { ModeStatus, PathStatus, PersonalStatus, PlayButton, ProfileStatus, StreakBox, TodayLine } from "./LobbyStatus";
 import { PlayerOrb } from "./PlayerOrb";
 
+/** The other two challenges of the day, under The Climb. */
 const MODES: PlayableMode[] = ["hotcold", "flag"];
 const TODAY = "mt-1 min-h-[1.6em] text-muted first-letter:uppercase";
 const PERSONAL = ["atlas", "practice", "profile"] as const;
-const MODE_NAME = "font-display text-[1.75rem] leading-[1.05] font-semibold tracking-[-0.03em] md:text-[2.25rem]";
+const MODE_NAME = "font-display text-[1.75rem] leading-[1.05] font-semibold tracking-[-0.03em]";
 /** On the right of the card; on a wide screen, beside the button too. */
 const MODE_ART = "col-start-2 row-start-1 w-16 self-start min-[24rem]:w-20 xl:row-end-3";
 
@@ -37,14 +38,26 @@ function ModeArt({ mode }: { mode: PlayableMode }) {
   );
 }
 
-/** The balloon beside the summit, for Off the beaten path. */
+/**
+ * The balloon beside the summit, for The Climb: only the peak in the corner of
+ * the card on a phone, the whole range over its right half on a wide screen.
+ */
 function PathArt() {
   return (
-    <svg viewBox="0 0 60 60" className={`${MODE_ART} md:w-24`} aria-hidden="true">
-      <path d="M2 58 27 14l8 11 5-5 18 38z" fill="var(--verdete)" />
-      <path d="M27 14 18 30l6-3 4 5 5-5 5 1-3-5z" fill="#fffaf0" />
-      <path d="M27 14V4l9 3.5-9 3.5" fill="#ff7a3d" stroke="var(--ink)" strokeWidth="1.5" strokeLinejoin="round" />
-      <Balloon x={42} y={2} width={15} height={22} />
+    <svg
+      viewBox="0 0 200 60"
+      preserveAspectRatio="xMidYMid slice"
+      className="absolute top-4 right-4 size-16 min-[24rem]:size-20 md:inset-y-0 md:right-0 md:h-full md:w-1/2"
+      aria-hidden="true"
+    >
+      <g className="max-md:hidden" fill="var(--verdete)" opacity="0.4">
+        <path d="M46 60 61 42l5 5 12-17 20 30z" className="max-lg:hidden" />
+        <path d="M112 60l24-30 7 7 9-11 30 34z" />
+      </g>
+      <path d="M71 60 97 15l8 11 5-5 19 39z" fill="var(--verdete)" />
+      <path d="M97 15 88 31l6-3 4 5 5-5 5 1-3-5z" fill="#fffaf0" />
+      <path d="M97 15V5l9 3.5-9 3.5" fill="#ff7a3d" stroke="var(--ink)" strokeWidth="1.5" strokeLinejoin="round" />
+      <Balloon x={113} y={3} width={15} height={22} />
     </svg>
   );
 }
@@ -117,11 +130,26 @@ export function Lobby({ locale }: { locale: Locale }) {
       </section>
 
       <ul className="grid gap-3 md:grid-cols-[1.35fr_1fr] md:gap-4">
+        <li className="md:col-span-2">
+          <Link href={ROUTES[locale].path} className={`${CARD} block p-4 pb-5 md:px-9 md:pt-8 md:pb-7`}>
+            <PathArt />
+            <span className={`${CARD_TEXT} max-md:pr-20 max-md:min-[24rem]:pr-24 md:w-[min(48%,27rem)]`}>
+              <span className={`${MODE_NAME} md:text-[3rem]`}>{t.path.name}</span>
+              <span className={`${CARD_BLURB} text-[0.9375rem] leading-snug md:hidden`}>{t.path.blurbShort}</span>
+              <span className={`${CARD_BLURB} text-[1.125rem] max-md:hidden`}>{t.path.blurb}</span>
+            </span>
+            <span className="relative flex flex-col md:mt-1 md:text-[1.125rem]">
+              <Suspense fallback={<span className={CARD_CTA}>{t.path.start}</span>}>
+                <PathStatus locale={locale} />
+              </Suspense>
+            </span>
+          </Link>
+        </li>
         {MODES.map((mode) => (
           <li key={mode}>
             <Link href={ROUTES[locale][mode]} className={`${CARD} grid grid-cols-[1fr_auto] grid-rows-[1fr_auto] gap-x-3 p-4 pb-5 md:p-7`}>
               <span className={CARD_TEXT}>
-                <span className={MODE_NAME}>{t.modes[mode].name}</span>
+                <span className={`${MODE_NAME} md:text-[2rem]`}>{t.modes[mode].name}</span>
                 <span className={`${CARD_BLURB} text-[0.9375rem] leading-snug md:hidden`}>{t.modes[mode].blurbShort}</span>
                 <span className={`${CARD_BLURB} max-md:hidden`}>{t.modes[mode].blurb}</span>
               </span>
@@ -135,21 +163,6 @@ export function Lobby({ locale }: { locale: Locale }) {
             </Link>
           </li>
         ))}
-        <li className="md:col-span-2">
-          <Link href={ROUTES[locale].path} className={`${CARD} grid grid-cols-[1fr_auto] grid-rows-[1fr_auto] gap-x-3 p-4 pb-5 md:p-7`}>
-            <span className={CARD_TEXT}>
-              <span className={MODE_NAME}>{t.path.name}</span>
-              <span className={`${CARD_BLURB} text-[0.9375rem] leading-snug md:hidden`}>{t.path.blurbShort}</span>
-              <span className={`${CARD_BLURB} max-md:hidden`}>{t.path.blurb}</span>
-            </span>
-            <span className="col-start-1 -col-end-1 row-start-2 flex flex-col xl:col-end-2">
-              <Suspense fallback={<span className={CARD_CTA}>{t.path.start}</span>}>
-                <PathStatus locale={locale} />
-              </Suspense>
-            </span>
-            <PathArt />
-          </Link>
-        </li>
       </ul>
 
       <UnlockNotice locale={locale} className="mt-3 max-w-[26rem] md:mt-4" />

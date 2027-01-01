@@ -46,15 +46,19 @@ type Play struct {
 	Guesses int
 	// Points is nil for a round in play or unranked.
 	Points *int
+	// Height is how high a climb got, in metres; nil in the other modes, which have guesses.
+	Height *int
 }
 
 func (p Play) finished() bool { return p.Status == daily.Won || p.Status == daily.Lost }
 
-// Round is what the day's table tells of a member's round. Points and Guesses
-// are nil while the mode is closed to the viewer, and for an unranked round.
+// Round is what the day's table tells of a member's round: its points, and the
+// guesses it took or, for a climb, the height. All nil while the mode is closed
+// to the viewer, and for an unranked round.
 type Round struct {
 	Points  *int `json:"points"`
 	Guesses *int `json:"guesses"`
+	Height  *int `json:"height,omitempty"`
 }
 
 // Row is a member's line in the table.
@@ -117,7 +121,10 @@ func Build(period Period, members []Member, plays []Play, viewer string, today i
 		}
 		shown := Round{}
 		if p.Points != nil && open(round{p.Mode, p.Day}) {
-			shown = Round{Points: p.Points, Guesses: &p.Guesses}
+			shown = Round{Points: p.Points, Height: p.Height}
+			if p.Mode != daily.Path {
+				shown.Guesses = &p.Guesses
+			}
 			row.Points += *p.Points
 		}
 		if period == Day {
@@ -134,6 +141,7 @@ func Build(period Period, members []Member, plays []Play, viewer string, today i
 	}
 	return Table{
 		Open: map[daily.Mode]bool{
+			daily.Path:    open(round{daily.Path, today}),
 			daily.HotCold: open(round{daily.HotCold, today}),
 			daily.Flag:    open(round{daily.Flag, today}),
 		},

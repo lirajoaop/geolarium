@@ -1,5 +1,5 @@
 import type { Gender } from "@/engine/profile";
-import type { DailyMode } from "@/engine/types";
+import type { Daily } from "@/engine/dailies";
 import { syncNow } from "./account";
 import { call, DAILY_API_URL, DailyApiError, type ApiFailure } from "./daily-api";
 
@@ -25,8 +25,11 @@ export type Invite = { name: string; members: number; joined: boolean };
 
 export type Period = "day" | "week";
 
-/** A finished round of today. Both null while the mode is closed to the player asking, and for a round left out of the ranking. */
-export type TodayRound = { points: number | null; guesses: number | null };
+/**
+ * A finished round of today: its points and the guesses it took or, for a climb, how high it got, in metres.
+ * All null while the mode is closed to the player asking, and for a round left out of the ranking.
+ */
+export type TodayRound = { points: number | null; guesses: number | null; height?: number | null };
 
 export type BoardRow = {
   id: string;
@@ -39,14 +42,14 @@ export type BoardRow = {
   position: number;
   points: number;
   /** The rounds the member finished today, in the board of the day only; missing when there are none. */
-  rounds?: Partial<Record<DailyMode, TodayRound>>;
+  rounds?: Partial<Record<Daily, TodayRound>>;
 };
 
 export type Board = {
   period: Period;
   today: number;
-  /** Whether the player asking has finished each of today's challenges: until then its points are left out. */
-  open: Record<DailyMode, boolean>;
+  /** Whether the player asking has finished each of today's challenges: until then its points are left out. A service from before the climb does not list it. */
+  open: Partial<Record<Daily, boolean>>;
   members: BoardRow[];
 };
 
