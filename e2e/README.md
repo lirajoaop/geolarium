@@ -13,8 +13,9 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
 - `daily.e2e.ts` learns each day's answer from the service, by giving up as an anonymous player.
 - `account.e2e.ts` signs in on the profile with the code emailed to the local mail server, and ends
   sessions from other tabs and devices. It also follows the progress and the nickname between devices.
-- Asking for a code runs the real Cloudflare Turnstile with its public test keys, so the tests need the
-  internet. A local Supabase started before its captcha was turned on needs a restart.
+- Asking for a code runs the real Cloudflare Turnstile with its public test keys, so the tests that do it (in
+  `account.e2e.ts` and `csp.e2e.ts`) need `challenges.cloudflare.com`. A local Supabase started before its captcha was
+  turned on needs a restart.
 - `profile.e2e.ts` reaches the profile from the header and the lobby and chooses a nickname.
 - `lobby.e2e.ts` checks that the climb of the day can be started from the first screen, on phones upright and on their side
   and on computers, and the cards of the modes from phones to desktops: the button on one line, the drawing in its place.
@@ -48,7 +49,8 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   On a phone on its side, the stage stays beside the field and the end of the round.
   Once over, a long list of guesses folds to three. In overtime, the hints read in full above the field, the hint and giving up stay above the phone keyboard, and a double tap never costs more than one move.
 - `theme.e2e.ts` checks that the browser's bar takes the colour of the theme chosen in the game, else the system's.
-- Each signed-in test creates a player (`player.ts`) and erases it at the end.
+- Each signed-in test creates a player (`player.ts`) and erases it at the end. Its sessions come from sign-in links made
+  with the admin key, which need neither the captcha nor an email.
 - The run leaves `.next` built for these addresses: run `npm run build` again before `npm start`.
 - `csp.e2e.ts` opens every page under the Content-Security-Policy (`../src/lib/csp.ts`) and checks that
   requests, images and forms cannot reach any other address.
