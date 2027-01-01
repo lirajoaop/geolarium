@@ -1,6 +1,6 @@
 import type { Gfx, Mesh } from "./gl";
 import { cross, lerp, normalize, sub, type Vec3 } from "./matrix";
-import { MOUNTAINS } from "./route";
+import { FLAGS, MOUNTAINS, PENNANT_LENGTH } from "./route";
 
 /** Vertices as the `obj` shader takes them: place, direction it faces, spot on the surface and material. */
 type Shape = { vertices: number[]; indices: number[] };
@@ -11,11 +11,18 @@ const CLOTH = 0;
 const WICKER = 1;
 const ROPE = 2;
 const FLAME = 3;
+/** And one for each peak from here on. */
 const FLAG = 4;
 
 /** Size of the balloon in the scene. */
 const R = 2.6;
 const BASKET_TOP = -1.64;
+/** Height of the poles over their peaks, and how deep they stand: the ground drawn is coarser than the real one. */
+const POLE = 3.8;
+const POLE_DEPTH = 3;
+const PENNANT_HEIGHT = 1.8;
+/** Tells a pennant from its pole, in the place of the spot across the surface. */
+const CLOTH_OF_FLAG = 2;
 
 /** A surface given by a function of two numbers from 0 to 1. */
 function surface({ vertices, indices }: Shape, across: number, up: number, at: (u: number, v: number) => Vec3, material: number) {
@@ -114,23 +121,27 @@ export function balloonMesh(gfx: Gfx): Mesh {
   return gfx.mesh(shape.vertices, shape.indices, SIZES);
 }
 
-/** A pole with a pennant on top of every mountain. */
-export function flagsMesh(gfx: Gfx): Mesh {
+/** A pole on every mountain, with a pennant that the shader hoists: the material says whose it is. */
+export function flagsMesh(gfx: Gfx, ground: (x: number, z: number) => number): Mesh {
   const shape: Shape = { vertices: [], indices: [] };
   const folds = 8;
-  for (const [x, z, top] of MOUNTAINS) {
-    box(shape, [x, top + 1.6, z], [0.07, 2.2, 0.07], FLAG);
+  FLAGS.forEach(({ foot: [x, z], flies: [dx, dz] }, i) => {
+    const low = ground(x, z) - POLE_DEPTH;
+    const high = MOUNTAINS[i][2] + POLE;
+    box(shape, [x, (low + high) / 2, z], [0.07, (high - low) / 2, 0.07], FLAG + i);
     const first = shape.vertices.length / 9;
-    for (let i = 0; i <= folds; i++) {
+    for (let fold = 0; fold <= folds; fold++) {
+      const along = fold / folds;
       for (const side of [1, -1]) {
-        shape.vertices.push(x + i * 0.3, top + 3.05 + side * 0.62 * (1 - i / folds), z, 0, 0, 1, 0.75, i / 4, FLAG);
+        const y = high - 0.1 - (PENNANT_HEIGHT / 2) * (1 - side * (1 - along));
+        shape.vertices.push(x + dx * along * PENNANT_LENGTH, y, z + dz * along * PENNANT_LENGTH, -dz, 0, dx, CLOTH_OF_FLAG, along, FLAG + i);
       }
     }
-    for (let i = 0; i < folds; i++) {
-      const k = first + i * 2;
+    for (let fold = 0; fold < folds; fold++) {
+      const k = first + fold * 2;
       shape.indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
     }
-  }
+  });
   return gfx.mesh(shape.vertices, shape.indices, SIZES);
 }
 

@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 
-/** Takes the 3D away, or has it on a machine without a graphics card, with its frames counted as if they came on time. */
-export async function onCanvas(page: Page, webgl: "off" | "any") {
-  await page.addInitScript((webgl) => {
+/** Takes the 3D away, or has it on a machine without a graphics card, with its frames counted as if they came on time, one each `frameMs`. */
+export async function onCanvas(page: Page, webgl: "off" | "any", frameMs = 16) {
+  await page.addInitScript(({ webgl, frameMs }) => {
     const original = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, options?: object) => unknown;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) {
       if (kind !== "webgl2") return original.call(this, kind, options);
@@ -16,6 +16,6 @@ export async function onCanvas(page: Page, webgl: "off" | "any") {
     };
     const next = window.requestAnimationFrame.bind(window);
     let now = performance.now();
-    window.requestAnimationFrame = (draw) => next(() => draw((now += 16)));
-  }, webgl);
+    window.requestAnimationFrame = (draw) => next(() => draw((now += frameMs)));
+  }, { webgl, frameMs });
 }

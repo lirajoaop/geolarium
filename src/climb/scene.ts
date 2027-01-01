@@ -1,12 +1,14 @@
 import { PEAKS, type PeakId } from "@/engine/peaks";
 import { SUMMIT_M, type Band, type Prompt } from "@/engine/prompts";
+import { flagOf, planClimb, SCENE_RHYTHM, viewOf, type Climbing } from "./flight";
 import { closeGfx, createGfx, type Target, type Uniforms } from "./gl";
 import { createGlobeView, type Area } from "./globe-view";
 import { clamp, dot, IDENTITY, invert, lerp, lookAt, mix, MIRROR, multiply, normalize, perspective, project, sub, type Mat4, type Vec3 } from "./matrix";
 import { balloonMesh, flagsMesh, gridMesh } from "./models";
 import { createPace } from "./pace";
 import { directionOf, placeByNumeric, placeOf, PLACES, RAD, type Place } from "./places";
-import { angleAt, MOUNTAINS, mountainUniform, placeAt } from "./route";
+import { angleAt, EVEREST, landing, MOUNTAINS, mountainUniform, placeAt, signPlace, towardsPeak } from "./route";
+import { arrivalShot, type Reach } from "./shots";
 import { loadWorldMap, type Bands, type WorldMap } from "./world-map";
 
 /**
@@ -60,14 +62,17 @@ export type Scene = {
   dispose: () => void;
 };
 
-const CLIMB_MS = 4600;
 const GUST_MS = 2000;
-/** The burner stops before the balloon does. */
-const BURN_UNTIL = 0.72;
 const SUN = normalize([-0.75, 0.44, 0.65]);
 /** Half the side of the ground, as in the shaders. */
 const HALF = 160;
-const EMBERS = 500;
+const EMBERS = 640;
+/** Specks of snow blown from a peak as its flag goes up. */
+const PUFF = 110;
+/** A peak reached longer ago than this was reached out of sight: nothing blows there. */
+const FRESH_MS = 400;
+/** How long a sign takes to swell and settle as its peak is reached. */
+const SWELL_MS = 500;
 const TRAIL = 110;
 /** Lets the page settle on a new question before its map is painted. */
 const PREPARE_MS = 350;
@@ -79,6 +84,13 @@ const BAND_RISE = 0.0124;
 const SIGN = { width: 96, height: 44 };
 /** A country this far from the middle of the globe is out of view (cosine). */
 const IN_VIEW = 0.75;
+
+/** The places of `PEAKS`, and of their signs, from the highest down. */
+const FROM_THE_TOP = PEAKS.map((_, i) => EVEREST - i);
+/** Place, speed and life left of an ember or of a speck of snow. */
+type Speck = [number, number, number, number, number, number, number];
+/** A peak the view is given to: its place in `PEAKS`, how much of the view it has and the time since its flag went up. */
+type View = { i: number; part: number; since: number };
 
 const sunColor = (climbed: number): Vec3 =>
   mix(mix([4.4, 3.9, 3.2], [3.6, 2.75, 2.0], clamp(climbed * 1.7)), [2.7, 1.65, 1.5], clamp(climbed * 2 - 1));
@@ -99,7 +111,7 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
   const land = gridMesh(gfx, quality.grid);
   const landInWater = gridMesh(gfx, 130);
   const balloon = balloonMesh(gfx);
-  const flags = flagsMesh(gfx);
+  const flags = flagsMesh(gfx, ground);
   const emberData = new Float32Array(EMBERS * 8);
   const embers = gfx.attributes(emberData, [4, 4], gl.DYNAMIC_DRAW);
   const snow = gfx.attributes(
@@ -169,9 +181,13 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
   // --- The balloon.
   let state: SceneState | null = null;
   let altitude = 0;
-  let from = 0;
-  let goal = 0;
   let startedAt = 0;
+  /** The last climb, which goes on counting after its end, and how many of its peaks were told. */
+  let climb: Climbing | null = null;
+  let told = 0;
+  /** How high each flag is, in the order of `PEAKS`. */
+  const hoisted = new Float32Array(PEAKS.length);
+  let views: View[] = [];
   /** Heights gone through, for the trail at the end. */
   let trail: number[] = [0];
   let burn = 0;
@@ -179,8 +195,8 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
   let kick = 0;
   let zoomedOut = 0;
   let orbit = 0;
-  /** place, speed and life left of each ember. */
-  let sparks: [number, number, number, number, number, number, number][] = [];
+  let sparks: Speck[] = [];
+  let puffs: Speck[] = [];
   let frames = 0;
   let last = performance.now();
   let frameRequest = 0;
@@ -188,23 +204,47 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
   /** The free part of the screen, which moves smoothly as the panels change. */
   let free: Area | null = null;
 
+  /** Time since the climb began; without motion, it is over at once. */
+  const sinceStart = (now: number) => (calm ? Infinity : now - startedAt);
+
   function moveBalloon(now: number, dt: number, seconds: number) {
-    if (state?.flight === "climb") {
-      const t = clamp((now - startedAt) / (calm ? 1 : CLIMB_MS));
-      const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+    if (state?.flight && climb) {
+      const ms = sinceStart(now);
       const before = altitude;
-      altitude = t >= 1 ? goal : lerp(from, goal, eased);
+      altitude = climb.heightAt(ms);
       trail.push(altitude);
       events.onAltitude(altitude);
-      for (const peak of PEAKS) if (before < peak.height && altitude >= peak.height) events.onPeak(peak.id);
-      burn += ((t < BURN_UNTIL ? 0.85 + 0.15 * Math.sin(seconds * 31) : 0) - burn) * 0.12;
-      const speed = (altitude - before) / Math.max(dt, 0.001);
-      if (t >= 1) arrive();
-      return speed;
+      for (; told < climb.arrivals.length && ms >= climb.arrivals[told].at; told++) {
+        const { i, at } = climb.arrivals[told];
+        if (ms - at < FRESH_MS) blowSnow(i);
+        events.onPeak(PEAKS[i].id);
+      }
+      burn += ((climb.burnsAt(ms) ? 0.85 + 0.15 * Math.sin(seconds * 31) : 0) - burn) * 0.12;
+      if (ms >= climb.ms) arrive();
+      return (altitude - before) / Math.max(dt, 0.001);
     }
     burn *= 0.93;
-    if (state?.flight === "gust" && now - startedAt > (calm ? 0 : GUST_MS)) arrive();
+    if (state?.flight && now - startedAt > (calm ? 0 : GUST_MS)) arrive();
     return 0;
+  }
+
+  /** Brings the flags and the views to this moment of the climb. */
+  function greetPeaks(now: number) {
+    const ms = sinceStart(now);
+    PEAKS.forEach(({ height }, i) => {
+      const arrival = climb?.arrivals.find((a) => a.i === i);
+      hoisted[i] = arrival ? flagOf(arrival, ms) : Number(altitude >= height);
+    });
+    views = calm || !climb ? [] : climb.arrivals.map((a) => ({ i: a.i, part: viewOf(a, ms), since: ms - a.at })).filter(({ part }) => part > 0);
+  }
+
+  function blowSnow(i: number) {
+    const [x, z, top] = MOUNTAINS[i];
+    for (let k = 0; k < PUFF; k++) {
+      const angle = Math.random() * 2 * Math.PI;
+      const speed = 1 + Math.random() * 8;
+      puffs.push([x, top - 1 + Math.random(), z, Math.cos(angle) * speed, 1 + Math.random() * 4, Math.sin(angle) * speed, 1]);
+    }
   }
 
   function arrive() {
@@ -235,7 +275,7 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
     gfx.drawMesh(inWater ? landInWater : land);
     gfx.select("obj", { vp: view, clip, mo: shared.mo });
     gfx.drawMesh(balloon);
-    gfx.select("obj", { vp: view, clip, mo: IDENTITY });
+    gfx.select("obj", { vp: view, clip, mo: IDENTITY, up: hoisted });
     gfx.drawMesh(flags);
   }
 
@@ -266,14 +306,18 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
     }
 
     const speed = moveBalloon(now, dt, seconds);
+    greetPeaks(now);
     kick += (clamp(speed / 900) - kick) * 0.05;
     gust *= 0.975;
     const climbed = altitude / SUMMIT_M;
-    const path = placeAt(altitude);
+    const landed = climb ? climb.landedAt(sinceStart(now)) : Number(altitude >= SUMMIT_M);
+    let path = placeAt(altitude);
     const ahead = placeAt(altitude + 30);
     const onward = normalize([ahead[0] - path[0], 0, ahead[2] - path[2]]);
     const outward = normalize([path[0], 0, path[2]]);
-    const bob = calm ? 0 : Math.sin(seconds * 0.9) * 0.16;
+    for (const { i, part } of views) if (i !== EVEREST) path = towardsPeak(path, i, part);
+    path = landing(path, landed);
+    const bob = calm ? 0 : Math.sin(seconds * 0.9) * 0.16 * (1 - landed);
     const shake = Math.sin(seconds * 5) * gust * 1.6;
     const at: Vec3 = [
       path[0] + onward[0] * shake + outward[0] * gust * 3.2,
@@ -296,15 +340,25 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
     ];
     const farAngle = angleAt(climbed) - 0.35 + orbit;
     const farAway = narrow ? 330 : 205;
-    const camera = mix(near, [Math.cos(farAngle) * farAway, 58, Math.sin(farAngle) * farAway], away);
+    const fov = (narrow ? 0.98 : 0.86) + kick * 0.12;
+    const reach: Reach = { x: (Math.tan(fov / 2) * aspect * (free.right - free.left)) / w, y: (Math.tan(fov / 2) * (free.bottom - free.top)) / h };
+    let camera = near;
+    let target: Vec3 = [at[0] + onward[0] * 5 - outward[0] * 1.5, at[1] - 0.6 + kick * 1.5, at[2] + onward[2] * 5 - outward[2] * 1.5];
+    for (const { i, part } of views) {
+      const shot = arrivalShot(i, at, reach);
+      camera = mix(camera, shot.camera, part);
+      // The eye stays with the balloon while it is far from the peak.
+      target = mix(target, shot.target, part * part);
+    }
+    camera = mix(camera, [Math.cos(farAngle) * farAway, 58, Math.sin(farAngle) * farAway], away);
     camera[1] = Math.max(camera[1], ground(camera[0], camera[2]) + 2.2, 1.3);
-    const target = mix([at[0] + onward[0] * 5 - outward[0] * 1.5, at[1] - 0.6 + kick * 1.5, at[2] + onward[2] * 5 - outward[2] * 1.5], [0, 46, 0], away);
+    target = mix(target, [0, 46, 0], away);
     const centre: [number, number] = [(free.left + free.right) / w - 1, 1 - (free.top + free.bottom) / h];
     const eye = lookAt(camera, target);
-    const view = multiply(perspective((narrow ? 0.98 : 0.86) + kick * 0.12, aspect, 0.5, 3500, centre), eye);
+    const view = multiply(perspective(fov, aspect, 0.5, 3500, centre), eye);
     const iv = invert(view);
 
-    const swing = calm ? 0 : Math.sin(seconds * 1.1) * 0.035 + Math.sin(seconds * 9) * gust * 0.22;
+    const swing = calm ? 0 : Math.sin(seconds * 1.1) * 0.035 * (1 - landed) + Math.sin(seconds * 9) * gust * 0.22;
     const [c, s, cy, sy] = [Math.cos(swing), Math.sin(swing), Math.cos(seconds * 0.05), Math.sin(seconds * 0.05)];
     const model = multiply(
       new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, ...at, 1]),
@@ -362,10 +416,23 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
 
   function drawPoints(view: Mat4, at: Vec3, cameraHeight: number, dt: number, seconds: number) {
     const around = (size: number) => (Math.random() - 0.5) * size;
-    if (state?.flight === "climb" && !calm) {
+    // Beside a peak the burner is off.
+    if (state?.flight === "climb" && !calm && (burn > 0.4 || !climb?.arrivals.length)) {
       for (let i = 0; i < 3; i++) sparks.push([at[0] + around(0.7), at[1] - 3.2, at[2] + around(0.7), around(1.6), -1.5 - Math.random() * 3, around(1.6), 1]);
     }
     let count = 0;
+    // The snow goes first: more embers than fit would leave it out.
+    puffs = puffs.filter((p) => {
+      for (let i = 0; i < 3; i++) {
+        p[i] += p[i + 3] * dt;
+        p[i + 3] *= 1 - dt * 1.6;
+      }
+      p[4] -= dt * 2.2;
+      p[6] -= dt * 0.75;
+      if (p[6] <= 0 || count >= EMBERS) return false;
+      emberData.set([p[0], p[1], p[2], 0.16 + 0.5 * (1 - p[6]), 0.6, 0.7, 0.85, p[6] * 0.8], count++ * 8);
+      return true;
+    });
     sparks = sparks.filter((p) => {
       for (let i = 0; i < 3; i++) p[i] += p[i + 3] * dt;
       p[3] += Math.sin(seconds * 6 + p[1]) * dt * 3;
@@ -402,9 +469,10 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
   /** Puts each sign over its mountain, unless the ground or another sign hides it or it is out of the free part. */
   function placeSigns(view: Mat4, camera: Vec3, area: Area, w: number, h: number) {
     const placed: [number, number][] = [];
-    for (let i = MOUNTAINS.length - 1; i >= 0; i--) {
-      const [x, z, top] = MOUNTAINS[i];
-      const spot: Vec3 = [x, top + 4.4, z];
+    // The peak being reached goes first, then the highest.
+    const first = views.filter(({ part }) => part > 0.5).map(({ i }) => i);
+    for (const i of [...first, ...FROM_THE_TOP.filter((i) => !first.includes(i))]) {
+      const spot = signPlace(i);
       const on = project(view, spot);
       const [px, py] = [(on.x * 0.5 + 0.5) * w, (0.5 - on.y * 0.5) * h];
       let visible =
@@ -424,9 +492,10 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
       sign.style.opacity = visible ? "1" : "0";
       if (visible) {
         placed.push([px, py]);
-        sign.style.transform = `translate(${px}px,${py}px) translate(-50%,-100%)`;
+        const swelling = views.find((v) => v.i === i)?.since ?? 0;
+        sign.style.transform = `translate(${px}px,${py}px) translate(-50%,-100%) scale(${1 + 0.25 * Math.sin(Math.PI * clamp(swelling / SWELL_MS))})`;
       }
-      sign.toggleAttribute("data-passed", altitude >= PEAKS[i].height);
+      sign.toggleAttribute("data-passed", hoisted[i] > 0);
     }
   }
 
@@ -606,14 +675,17 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
       const before = state;
       state = next;
       if (next.flight && next.flight !== before?.flight) {
-        startedAt = performance.now();
-        [from, goal] = [altitude, next.altitude];
+        // It counts from the last frame. Opened in the middle of a flight, that one is over and its peaks are no news.
+        startedAt = before ? last : -Infinity;
+        climb = before && next.flight === "climb" ? planClimb(altitude, next.altitude, SCENE_RHYTHM) : null;
+        told = 0;
         if (next.flight === "gust" && !calm) gust = 1;
-        // Opened in the middle of a flight: it is over.
-        if (!before) startedAt = -Infinity;
       }
-      if (!next.flight && altitude !== next.altitude) {
+      // Put there at once: on opening, in another round, or as a flight is called off.
+      const moved = altitude !== next.altitude || Boolean(before?.flight);
+      if ((!next.flight || !before) && moved) {
         altitude = next.altitude;
+        climb = null;
         trail = Array.from({ length: TRAIL }, (_, i) => (altitude * i) / (TRAIL - 1));
       }
       if (!before || (!next.flight && before.altitude !== next.altitude)) events.onAltitude(altitude);
