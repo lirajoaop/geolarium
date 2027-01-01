@@ -4,6 +4,7 @@ import rarity from "@/data/rarity.json";
 import { challengeNumber, dateKey, dayIndex } from "@/engine/daily";
 import { dailyPrompts } from "@/engine/path-daily";
 import type { PathDay } from "@/engine/path-days";
+import type { PathSave } from "@/engine/path-save";
 import { emptyProgress, serializeProgress } from "@/engine/progress";
 import { buildPrompts } from "@/engine/prompts";
 import { startSync } from "@/engine/sync";
@@ -331,6 +332,41 @@ test("a tab left open on an older version does not write over a climb it can't r
   await answer(page, first);
   await expect(page.getByRole("heading", { name: name(first) })).toBeVisible();
   expect((await saved(page))[DAY]).toMatchObject({ prompts: dailyPrompts(prompts, DAY).map((p) => p.id), answers: [first] });
+});
+
+test("a finished climb with a question only a newer version knows asks for the reload too", async ({ page }) => {
+  const over = played(DAY, [5, 4, 3, 2, 1]);
+  await store(page, { [DAY]: { ...over, prompts: ["language:tlh", ...over.prompts.slice(1)] } });
+  await page.goto(ROUTES.pt.path);
+  await expect(page.getByRole("button", { name: t.path.outdated.reload })).toBeVisible();
+});
+
+test("a tab left open on an older version does not write over a free climb it can't read", async ({ page, context }) => {
+  const freeClimb = (tab: Page) => tab.evaluate(() => JSON.parse(localStorage.getItem("geolarium:path")!) as PathSave);
+  await page.goto(ROUTES.pt.pathFree);
+  await expect(progress(page, 1)).toBeVisible();
+  const newer = await context.newPage();
+  await newer.goto(ROUTES.pt.atlas);
+  const write = (save: PathSave) => newer.evaluate((save) => localStorage.setItem("geolarium:path", save), JSON.stringify(save));
+
+  const first = await freeClimb(page);
+  const known = { ...first, answers: ["BRA", "FRA"], flown: 2 };
+  const unknown = { ...known, prompts: ["relief:BRA", ...known.prompts.slice(1)] };
+  await write(unknown);
+  const reload = page.getByRole("button", { name: t.path.outdated.reload });
+  await expect(reload).toBeVisible();
+  await expect(page.getByRole("combobox")).toHaveCount(0);
+  expect(await freeClimb(page)).toEqual(unknown);
+
+  await write(known);
+  await expect(progress(page, 3)).toBeVisible();
+
+  // Not even the page just loaded can read it: another climb begins, with the questions asked lately kept out.
+  await write(unknown);
+  await reload.click();
+  await expect(progress(page, 1)).toBeVisible();
+  const begun = await freeClimb(page);
+  expect(begun).toMatchObject({ answers: [], recent: [...unknown.recent, ...begun.prompts] });
 });
 
 async function onPhone(browser: Browser, width: number, height: number, bands: PathDay["bands"]) {
