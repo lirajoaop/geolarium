@@ -32,7 +32,7 @@ import { RankedNotice } from "./RankedNotice";
 /** Solid: frosted glass over a scene that never stops costs the phone too much. */
 const PANEL = "rounded-[1.625rem] border border-glass-edge bg-panel shadow-glass";
 const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5 low:p-3`;
-const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem]`;
+const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem] in-data-[keyboard=tight]:text-[1.125rem]`;
 /** The question already answered, over its result. */
 const ASKED = "text-[0.875rem] leading-snug text-muted low:sr-only";
 /** Without the 3D, a low screen gives the scale the middle of the top row, between its two panels. */
@@ -40,6 +40,8 @@ const FLAT_HEAD = "split:[@media(height<=50rem)]:absolute split:[@media(height<=
 const FLAT_STAGE = "split:[@media(height<=50rem)]:min-h-60";
 /** And in a flight the card leaves its room to the scale, as it does to the 3D. */
 const FLAT_CARD = "inert:absolute inert:inset-x-0 inert:bottom-0 inert:mx-auto";
+/** With less than this left above the keyboard, in CSS pixels, the question is set smaller to leave room to the balloon. */
+const TIGHT_ROOM = 352;
 const ZOOM_STEP = 1.6;
 /** How long the news of a flight stays after it. */
 const NEWS_MS = 2600;
@@ -231,9 +233,9 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
   return (
     <div
       ref={root}
-      data-keyboard={keyboard ? "" : undefined}
+      data-keyboard={keyboard ? (keyboard.visible < TIGHT_ROOM ? "tight" : "") : undefined}
       style={keyboard ? ({ "--keyboard-covered": `${keyboard.covered}px` } as CSSProperties) : undefined}
-      className="relative flex flex-1 flex-col gap-3 data-keyboard:pb-(--keyboard-covered) sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(18.75rem,1.1fr)] sideways:grid-rows-[auto_1fr]"
+      className="relative flex flex-1 flex-col gap-3 data-keyboard:pb-(--keyboard-covered) data-[keyboard=tight]:-my-2 data-[keyboard=tight]:gap-1.5 sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(18.75rem,1.1fr)] sideways:grid-rows-[auto_1fr]"
     >
       {!flat && (
         <Climb

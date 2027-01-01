@@ -269,6 +269,50 @@ test("above the phone keyboard only the question stays", async ({ browser }) => 
   await context.close();
 });
 
+for (const { width, height, screen } of [{ width: 320, height: 568, screen: 568 }, { width: 320, height: 300, screen: 568 }, { width: 320, height: 260, screen: 568 }, { width: 375, height: 330, screen: 667 }]) {
+  test(`the drawn balloon stays over the question with ${width}x${height} left of a phone`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, screen: { width, height: screen }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await onCanvas(page, "off");
+    // A question of two lines.
+    await openClimb(page, ["GNB"], 1, ["language:por", "currency:XAF", "region:Oceania", "landlocked", "currency:EUR"]);
+    await field(page).tap();
+    if (height < screen) await expect(page.getByRole("heading", { name: t.path.free.name })).toBeHidden();
+    const expectFits = async (step: string) => {
+      await expect(page.locator("[data-balloon]")).toBeInViewport({ ratio: 1 });
+      const { scroll, names, balloon, card, parts } = await page.evaluate(() => {
+        const box = (element: Element) => {
+          const { top, bottom, width, height } = element.getBoundingClientRect();
+          return { top, bottom, shown: width > 0 && height > 0 };
+        };
+        const balloon = document.querySelector("[data-balloon]")!;
+        return {
+          scroll: document.documentElement.scrollHeight - window.innerHeight,
+          // From the top down.
+          names: [...balloon.parentElement!.querySelectorAll(":scope > :not([data-balloon]) > :last-child")].map(box).filter((name) => name.shown).reverse(),
+          balloon: box(balloon),
+          card: box(document.querySelector("main section")!),
+          parts: [...document.querySelectorAll("main form input, main form [role=option], main form [role=alert]")].map(box).filter((part) => part.shown),
+        };
+      });
+      expect(scroll, step).toBeLessThanOrEqual(0);
+      expect(balloon.bottom, step).toBeLessThanOrEqual(card.top);
+      for (const [i, name] of names.slice(1).entries()) expect(name.top, step).toBeGreaterThanOrEqual(names[i].bottom);
+      for (const part of parts) expect(part.bottom, step).toBeLessThanOrEqual(height);
+      return parts.length;
+    };
+    await expectFits("the question");
+    await field(page).fill("gui");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    expect(await expectFits("the suggestions")).toBeGreaterThan(1);
+    await field(page).fill("xx");
+    await page.getByRole("button", { name: t.path.answer.submit }).tap();
+    await expect(page.getByText(t.guess.unknown)).toBeVisible();
+    expect(await expectFits("a name not found")).toBe(2);
+    await context.close();
+  });
+}
+
 test("a wrong answer and the way on fit the smallest phone", async ({ browser }) => {
   for (const [question, wrong] of [["populous:AFG", "CAF"], ["border:BRA", "CHN"], ["larger:COD", "VCT"]]) {
     const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
