@@ -35,7 +35,10 @@ const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5`;
 const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem]`;
 /** The question already answered, over its result. */
 const ASKED = "text-[0.875rem] leading-snug text-muted max-split:[@media(max-height:38rem)]:sr-only";
-/** Without the 3D, the card leaves its room to the scale in a flight, as it does to the 3D. */
+/** Without the 3D, a low screen gives the scale the middle of the top row, between its two panels. */
+const FLAT_HEAD = "split:[@media(height<=50rem)]:absolute split:[@media(height<=50rem)]:inset-x-0 split:[@media(height<=50rem)]:top-0";
+const FLAT_STAGE = "split:[@media(height<=50rem)]:min-h-60";
+/** And in a flight the card leaves its room to the scale, as it does to the 3D. */
 const FLAT_CARD = "inert:absolute inert:inset-x-0 inert:bottom-0 inert:mx-auto";
 const ZOOM_STEP = 1.6;
 /** How long the news of a flight stays after it. */
@@ -241,7 +244,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       )}
 
       {/* Above the keyboard only the question stays, and the balloon over it. */}
-      <div className="relative flex items-stretch justify-between gap-2 in-data-keyboard:hidden">
+      <div className={`relative flex items-stretch justify-between gap-2 in-data-keyboard:hidden ${flat ? FLAT_HEAD : ""}`}>
         <div className={`${PANEL} flex min-w-0 items-center gap-2 px-4 py-2 max-[22rem]:px-3`}>
           <div className="min-w-0">
             <h1 className="text-[1rem] leading-tight font-semibold md:text-[1.25rem]">{title}</h1>
@@ -261,7 +264,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       <div
         ref={stage}
         {...(revealing && !flat && { role: "application", "aria-label": `${globeLabel}. ${t.path.globeHint}`, tabIndex: 0 })}
-        className={`relative min-h-40 flex-1 max-split:[@media(max-height:38rem)]:min-h-28 rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+        className={`relative min-h-40 flex-1 max-split:[@media(max-height:38rem)]:min-h-28 rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
       >
         <p role="status" className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
           {news && answered > 0 && (
