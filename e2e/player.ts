@@ -1,6 +1,6 @@
 import { test as base, type Browser, type Page } from "@playwright/test";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
-import { SITE_URL, supabase, TURNSTILE_TOKEN } from "./stack";
+import { SITE_URL, supabase } from "./stack";
 
 const auth = { persistSession: false, autoRefreshToken: false };
 export const admin = createClient(supabase.API_URL, supabase.SECRET_KEY, { auth });
@@ -10,19 +10,16 @@ export class Player {
   constructor(
     readonly id: string,
     readonly email: string,
-    private readonly password: string,
   ) {}
 
-  /** A new session of the player, outside the site. */
+  /** A new session of the player, outside the site, from a link of the admin: no captcha and no email. */
   async signIn(): Promise<{ client: SupabaseClient; session: Session }> {
     const client = createClient(supabase.API_URL, supabase.PUBLISHABLE_KEY, { auth });
-    const { data, error } = await client.auth.signInWithPassword({
-      email: this.email,
-      password: this.password,
-      options: { captchaToken: TURNSTILE_TOKEN },
-    });
+    const link = await admin.auth.admin.generateLink({ type: "magiclink", email: this.email });
+    if (link.error) throw link.error;
+    const { data, error } = await client.auth.verifyOtp({ type: "magiclink", token_hash: link.data.properties.hashed_token });
     if (error) throw error;
-    return { client, session: data.session };
+    return { client, session: data.session! };
   }
 
   /** A browser of its own, signed in as the player, with whatever else it has stored. */
@@ -53,10 +50,9 @@ export const stored = (page: Page, key: string) =>
 /** A new account for the test, erased with its rows when it ends (`on delete cascade`). */
 async function withPlayer(provide: (player: Player) => Promise<void>) {
   const email = `e2e-${crypto.randomUUID()}@example.com`;
-  const password = crypto.randomUUID();
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
   if (error) throw error;
-  await provide(new Player(data.user.id, email, password));
+  await provide(new Player(data.user.id, email));
   await admin.auth.admin.deleteUser(data.user.id);
 }
 
