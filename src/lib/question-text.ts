@@ -55,11 +55,18 @@ function populations(mine: number, theirs: number, locale: Locale): [string, str
   }
 }
 
-/** Why a country was not right: what the data says of it on the question's subject. */
-export function whyNot({ kind, value }: Prompt, country: Country, locale: Locale): string {
+/** Over this many languages or currencies, a brief list names only the first ones and counts the rest. */
+const LONG_LIST = 5;
+const NAMED = 3;
+
+/** Why a country was not right: what the data says of it on the question's subject. `brief` cuts a long list short. */
+export function whyNot({ kind, value }: Prompt, country: Country, locale: Locale, brief = false): string {
   const { path } = CONTENT[locale];
   const t: Content["path"]["fact"] = path.fact;
-  const list = (names: string[]) => new Intl.ListFormat(CONTENT[locale].htmlLang).format(names);
+  const list = (names: string[]) => {
+    const told = brief && names.length > LONG_LIST ? [...names.slice(0, NAMED), t.more(names.length - NAMED)] : names;
+    return new Intl.ListFormat(CONTENT[locale].htmlLang).format(told);
+  };
   const area = (c: Country) => Math.round(c.areaKm2).toLocaleString(CONTENT[locale].htmlLang);
   switch (kind) {
     case "language":

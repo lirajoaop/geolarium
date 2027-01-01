@@ -374,6 +374,8 @@ const pt = {
     fact: {
       language: (names: string) => `Idiomas: ${names}.`,
       currency: (names: string) => `Moeda: ${names}.`,
+      /** Ends a list of languages or currencies cut short: "africâner, inglês, ndebele do sul e mais 8". */
+      more: (n: number) => `mais ${n}`,
       foreignCurrencies: "Aceita moedas de outros países, mas aqui só vale a moeda própria.",
       region: (name: string) => `Região: ${name}.`,
       border: "Os dois não fazem fronteira.",
@@ -1026,6 +1028,7 @@ const en: Content = {
     fact: {
       language: (names) => `Languages: ${names}.`,
       currency: (names) => `Currency: ${names}.`,
+      more: (n) => `${n} more`,
       foreignCurrencies: "It accepts other countries' currencies, but only its own counts here.",
       region: (name) => `Region: ${name}.`,
       border: "The two share no border.",
