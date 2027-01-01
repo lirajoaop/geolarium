@@ -272,7 +272,7 @@
  * `max-split` everywhere else. A phone on its side, however wide, is too short and gets two columns of its own (`sideways`).
  * The height leaves out an upright tablet with its keyboard up, and the width a large one on its side.
  * `stacked` is the rest of the landscape screens, where the stage stands over the panel.
- * `low` is a phone too short for the whole card of a result at its usual size, or any phone with its keyboard up.
+ * `low` is a phone too short for the whole card of a result at its usual size, or one whose keyboard shrinks the page.
  */
 @custom-variant max-split (@media (width < 56rem) or ((width < 64rem) and (height <= 30rem)));
 @custom-variant split (@media (width >= 64rem) or ((width >= 56rem) and (height > 30rem)));

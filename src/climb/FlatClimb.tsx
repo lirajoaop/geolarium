@@ -102,10 +102,11 @@ export function FlatClimb({ state, sign, tipFor, onArrive, globe }: Props) {
             </span>
           </div>
         ))}
+        {/* Above the keyboard its size follows the scale's, so it stays in view from the ground to the last question. */}
         <div
           ref={balloon}
           data-balloon
-          className="absolute right-[6%] w-16 transition-[bottom,translate] duration-1000 motion-reduce:transition-none md:w-24 [@container(max-height:9rem)]:w-[min(69cqh,2rem)]"
+          className="absolute right-[6%] w-16 transition-[bottom,translate] duration-1000 motion-reduce:transition-none md:w-24 [@container(max-height:9rem)]:w-[min(69cqh,2rem)] in-data-keyboard:w-[min(0.75rem+20cqh,4rem)]!"
           style={place(altitude)}
         >
           <Balloon className="block w-full" />

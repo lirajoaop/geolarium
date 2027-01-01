@@ -32,7 +32,7 @@ import { RankedNotice } from "./RankedNotice";
 /** Solid: frosted glass over a scene that never stops costs the phone too much. */
 const PANEL = "rounded-[1.625rem] border border-glass-edge bg-panel shadow-glass";
 const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5 low:p-3`;
-const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem] in-data-[keyboard=tight]:text-[1.125rem]`;
+const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem] in-data-[keyboard=tight]:text-[1.125rem]!`;
 /** The question already answered, over its result. */
 const ASKED = "text-[0.875rem] leading-snug text-muted low:sr-only";
 /** Without the 3D, a low screen gives the scale the middle of the top row, between its two panels. */

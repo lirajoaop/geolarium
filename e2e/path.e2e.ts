@@ -313,6 +313,21 @@ for (const { width, height, screen } of [{ width: 320, height: 568, screen: 568 
   });
 }
 
+for (const { width, height } of [{ width: 320, height: 260 }, { width: 320, height: 351 }, { width: 375, height: 330 }, { width: 740, height: 190 }, { width: 915, height: 200 }]) {
+  test(`the drawn balloon is whole near the summit with ${width}x${height} left above the keyboard`, async ({ browser }) => {
+    const upright = width < 400;
+    const context = await browser.newContext({ viewport: { width, height }, screen: upright ? { width, height: 667 } : { width, height: 412 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await onCanvas(page, "off");
+    // As high as a question is still asked.
+    await openClimb(page, ["GUY", "STP", "MHL", "BWA"]);
+    await field(page).tap();
+    await expect(page.getByRole("heading", { name: t.path.free.name })).toBeHidden();
+    await expect(page.locator("[data-balloon]")).toBeInViewport({ ratio: 1 });
+    await context.close();
+  });
+}
+
 test("a wrong answer and the way on fit the smallest phone", async ({ browser }) => {
   for (const [question, wrong] of [["populous:AFG", "CAF"], ["border:BRA", "CHN"], ["larger:COD", "VCT"]]) {
     const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
