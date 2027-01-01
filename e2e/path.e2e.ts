@@ -314,14 +314,15 @@ for (const { width, height, screen } of [{ width: 320, height: 568, screen: 568 
     if (height < screen) await expect(page.getByRole("heading", { name: t.path.free.name })).toBeHidden();
     const expectFits = async (step: string) => {
       await expect(page.locator("[data-balloon]")).toBeInViewport({ ratio: 1 });
-      const { scroll, names, balloon, card, parts } = await page.evaluate(() => {
+      // With reduced motion, the smaller type of the question comes a frame after the rest.
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), step).toBeLessThanOrEqual(0);
+      const { names, balloon, card, parts } = await page.evaluate(() => {
         const box = (element: Element) => {
           const { top, bottom, width, height } = element.getBoundingClientRect();
           return { top, bottom, shown: width > 0 && height > 0 };
         };
         const balloon = document.querySelector("[data-balloon]")!;
         return {
-          scroll: document.documentElement.scrollHeight - window.innerHeight,
           // From the top down.
           names: [...balloon.parentElement!.querySelectorAll(":scope > :not([data-balloon]) > :last-child")].map(box).filter((name) => name.shown).reverse(),
           balloon: box(balloon),
@@ -329,7 +330,6 @@ for (const { width, height, screen } of [{ width: 320, height: 568, screen: 568 
           parts: [...document.querySelectorAll("main form input, main form [role=option], main form [role=alert]")].map(box).filter((part) => part.shown),
         };
       });
-      expect(scroll, step).toBeLessThanOrEqual(0);
       expect(balloon.bottom, step).toBeLessThanOrEqual(card.top);
       for (const [i, name] of names.slice(1).entries()) expect(name.top, step).toBeGreaterThanOrEqual(names[i].bottom);
       for (const part of parts) expect(part.bottom, step).toBeLessThanOrEqual(height);
