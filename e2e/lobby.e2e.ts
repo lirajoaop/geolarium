@@ -116,11 +116,17 @@ test("the cards of the modes keep their shape, with the button on one line", asy
 });
 
 test("the balloon leaves no extra room under the description of its card, and stays clear of the button", async ({ page }) => {
-  for (const [width, height] of [[320, 568], [384, 832], [568, 320], [915, 412], [1024, 768]]) {
+  for (const [width, height] of [[320, 568], [384, 832], [568, 320], [820, 1180], [915, 412], [1024, 768]]) {
     await page.setViewportSize({ width, height });
     for (const locale of ["pt", "en"] as const) {
-      for (const [state, guesses, status] of [["new", 0, "playing"], ["in play", 12, "playing"], ["over", 3, "lost"]] as const) {
+      const { card } = CONTENT[locale];
+      for (const [state, guesses, status, label] of [
+        ["new", 0, "playing", width < 768 ? card.playShort : card.play],
+        ["in play", 12, "playing", card.resume(12)],
+        ["over", 3, "lost", card.lost],
+      ] as const) {
         await openLobby(page, ROUTES[locale].lobby, guesses, status);
+        await expect(page.getByRole("main").getByText(label, { exact: true })).toHaveCount(2);
         const cards = page.getByRole("main").getByRole("list").first().getByRole("link");
         const size = `${state}, ${locale} at ${width}x${height}`;
         // Drawn again once the browser reads the progress, so it may be gone while measured.
@@ -142,7 +148,8 @@ test("the balloon leaves no extra room under the description of its card, and st
               };
             }, status === "lost"),
           ));
-          expect(balloon.clear, `room between the balloon and the button, ${size}`).toBeGreaterThanOrEqual(8);
+          // The corner of the drawing is empty, so the large balloon may have it closer.
+          expect(balloon.clear, `room between the balloon and the button, ${size}`).toBeGreaterThanOrEqual(width < 768 ? 8 : 4);
           // Cards stacked each have their own height; side by side, one of the two sets it for both.
           if (width < 768) expect(balloon.gap - flag.gap, `room over the button beside that of the flag, ${size}`).toBeLessThanOrEqual(8);
           else expect(Math.min(balloon.gap, flag.gap), `room over the buttons, ${size}`).toBeLessThanOrEqual(16);

@@ -20,7 +20,7 @@ const MODE_NAME = "font-display text-[1.75rem] leading-[1.05] font-semibold trac
 const MODE_ART = "col-start-2 row-start-1 self-start xl:row-end-3";
 /**
  * The balloon is taller than it is wide. So that it leaves no gap under the description, it stands beside the button too
- * where the card has room, and elsewhere is as tall as the flag: on a phone, and on a narrow card of a phone on its side.
+ * where the card has room, and elsewhere is about as tall as the flag: on a phone, and on a narrow card of a phone on its side.
  */
 const BALLOON_ART = `${MODE_ART} h-20 w-auto md:row-end-3 md:h-auto md:w-28 md:max-lg:shallow:row-end-auto md:max-lg:shallow:h-24 md:max-lg:shallow:w-auto`;
 const FLAG_ART = `${MODE_ART} w-16 min-[24rem]:w-20 md:w-24`;
