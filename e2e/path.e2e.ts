@@ -402,18 +402,22 @@ test("a wrong answer and the way on fit the smallest phone", async ({ browser })
   }
 });
 
-test("the longest reasons of a wrong answer fit the smallest phone, in both languages", async ({ browser }) => {
-  // The longest lists of languages and currencies, and long names over long numbers.
-  for (const [question, wrong] of [["language:fra", "ZWE"], ["language:fra", "ZAF"], ["currency:XOF", "ZWE"], ["populous:BRA", "VCT"], ["populous:BRA", "MHL"]]) {
+test("the longest reasons of a wrong answer fit phones of every height, in both languages", async ({ browser }) => {
+  // The longest lists of languages and currencies, long names over long numbers, and questions and names of more than one line.
+  for (const [question, wrong] of [["language:fra", "ZWE"], ["language:fra", "ZAF"], ["currency:XOF", "ZWE"], ["populous:BRA", "VCT"], ["populous:BRA", "MHL"], ["currency:XAF", "ARE"], ["border:FRA", "ARE"]]) {
     for (const locale of ["pt", "en"] as const) {
       const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
       const page = await context.newPage();
       await onCanvas(page, "off");
       await openClimb(page, [wrong], 0, [question, ...QUESTIONS.slice(1)], locale);
       const { path } = CONTENT[locale];
-      await expect(page.getByRole("heading", { name: path.wrong(countryById.get(wrong)!.name[locale]) })).toBeInViewport({ ratio: 1 });
-      await expect(page.getByRole("button", { name: path.goOn })).toBeInViewport({ ratio: 1 });
-      expect(await page.evaluate(() => document.documentElement.scrollHeight), `${wrong} in ${question}, ${locale}`).toBe(568);
+      // The smallest, each side of where the question comes into view, two common ones, and the first with room for the whole card, on a phone and on wider screens.
+      for (const [width, height] of [[320, 568], [320, 608], [320, 609], [360, 640], [375, 667], [320, 769], [560, 705], [768, 705]]) {
+        await page.setViewportSize({ width, height });
+        await expect(page.getByRole("heading", { name: path.wrong(countryById.get(wrong)!.name[locale]) })).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole("button", { name: path.goOn })).toBeInViewport({ ratio: 1 });
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight), `${wrong} in ${question}, ${locale}, ${width}x${height}`).toBe(height);
+      }
       await context.close();
     }
   }
@@ -424,14 +428,25 @@ test("a long list of languages is cut short only to the eye, and only on a low p
   await openClimb(page, ["ZAF"], 0, ["language:fra", ...QUESTIONS.slice(1)]);
   const whole = page.getByText(t.path.fact.language("africâner, inglês, ndebele do sul, soto setentrional, soto do sul, suázi, tswana, tsonga, venda, xhosa e zulu"));
   const brief = page.getByText(t.path.fact.language("africâner, inglês, ndebele do sul e mais 8"));
+  const asked = page.getByText(t.path.ask.language(t.path.languages.fra));
   await expect(brief).toBeInViewport({ ratio: 1 });
   await expect(brief).toHaveAttribute("aria-hidden", "true");
   await expect(whole).toHaveCSS("position", "absolute");
   await expect(whole).not.toHaveAttribute("aria-hidden");
+  await expect(asked).toHaveCSS("position", "absolute");
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(brief).toBeHidden();
-  await expect(whole).toBeInViewport({ ratio: 1 });
+  // With a little more height, the question comes back over its result.
+  await page.setViewportSize({ width: 360, height: 640 });
+  await expect(asked).toHaveCSS("position", "static");
+  await expect(asked).toBeInViewport({ ratio: 1 });
+  await expect(brief).toBeInViewport({ ratio: 1 });
+
+  // Room for the whole list.
+  for (const [width, height] of [[768, 720], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect(brief).toBeHidden();
+    await expect(whole).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test("the free climb leads to the one of the day, before the first answer and at the end", async ({ page }) => {

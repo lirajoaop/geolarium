@@ -33,8 +33,8 @@ import { RankedNotice } from "./RankedNotice";
 const PANEL = "rounded-[1.625rem] border border-glass-edge bg-panel shadow-glass";
 const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5 low:p-3 sideways:in-data-[keyboard=tight]:py-1.5!`;
 const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem] in-data-[keyboard=tight]:text-[1.125rem]! sideways:in-data-[keyboard=tight]:leading-[1.1]`;
-/** The question already answered, over its result. */
-const ASKED = "text-[0.875rem] leading-snug text-muted low:sr-only";
+/** The question already answered, over its result: only read aloud on the shortest phones. */
+const ASKED = "text-[0.875rem] leading-snug text-muted low:[@media(height<=38rem)]:sr-only";
 /** Without the 3D, a low screen gives the scale the middle of the top row, between its two panels. */
 const FLAT_HEAD = "split:[@media(height<=50rem)]:absolute split:[@media(height<=50rem)]:inset-x-0 split:[@media(height<=50rem)]:top-0";
 const FLAT_STAGE = "split:[@media(height<=50rem)]:min-h-60";
@@ -293,7 +293,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       <div
         ref={stage}
         {...(revealing && !flat && { role: "application", "aria-label": `${globeLabel}. ${t.path.globeHint}`, tabIndex: 0 })}
-        className={`relative min-h-40 flex-1 ${revealing || flight ? "low:min-h-24" : "low:min-h-28"} rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${SIDE_STAGE} ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+        className={`relative min-h-40 flex-1 ${revealing || flight ? "low:min-h-24" : "low:[@media(height<=38rem)]:min-h-28"} rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${SIDE_STAGE} ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
       >
         <p role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
           {news && answered > 0 && (
@@ -445,7 +445,7 @@ function Reveal({
             </>
           ))}{" "}
         {t.path.valid(prompt.answers.length)}
-        {territory && <span className="low:sr-only"> {territory}</span>}
+        {territory && <span className="low:[@media(height<=38rem)]:sr-only"> {territory}</span>}
       </p>
       <div role="group" aria-label={t.path.bandsLabel} className="mt-3 grid grid-cols-5 gap-1.5 low:mt-2">
         {ALL_BANDS.map((b) => {
