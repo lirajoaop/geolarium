@@ -427,6 +427,12 @@ const pt = {
     again: "Subir de novo",
     share: "Compartilhar",
     toToday: "Ir para a escalada de hoje",
+    /** The climb saved here has questions this version of the game lacks. */
+    outdated: {
+      title: "O jogo foi atualizado",
+      text: "Esta escalada já está numa versão mais nova do jogo. Recarregue a página para continuar.",
+      reload: "Recarregar",
+    },
     /** Over the other daily challenges, at the end of the climb. */
     alsoToday: "Ainda hoje",
     free: {
@@ -1068,6 +1074,11 @@ const en: Content = {
     again: "Climb again",
     share: "Share",
     toToday: "Go to today's climb",
+    outdated: {
+      title: "The game was updated",
+      text: "This climb is already in a newer version of the game. Reload the page to go on.",
+      reload: "Reload",
+    },
     alsoToday: "Still to play today",
     free: {
       name: "Free climb",

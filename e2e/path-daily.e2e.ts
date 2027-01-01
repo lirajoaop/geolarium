@@ -281,6 +281,41 @@ test("two tabs play the same climb", async ({ page, context }) => {
   expect((await saved(page))[DAY].answers).toEqual([first, second]);
 });
 
+test("a tab left open on an older version does not write over a climb it can't read", async ({ page, context }) => {
+  const newer = await context.newPage();
+  await newer.goto(ROUTES.pt.atlas);
+  const write = (day: PathDay) => newer.evaluate((save) => localStorage.setItem("geolarium:climb-daily", save), JSON.stringify({ version: 1, days: { [DAY]: day } }));
+  await page.goto(ROUTES.pt.path);
+  await expect(progress(page, 1)).toBeVisible();
+
+  // A newer version of the game, in the other tab, asks a question this one lacks.
+  const known = played(DAY, [5, 4]);
+  const unknown = { ...known, prompts: ["relief:BRA", ...known.prompts.slice(1)] };
+  await write(unknown);
+  const reload = page.getByRole("button", { name: t.path.outdated.reload });
+  await expect(reload).toBeVisible();
+  await expect(page.getByRole("combobox")).toHaveCount(0);
+  expect((await saved(page))[DAY]).toEqual(unknown);
+
+  // One it can read takes the notice away.
+  await write(known);
+  await expect(progress(page, 3)).toBeVisible();
+
+  // The page just loaded is as new as there is: the day begins again rather than staying closed.
+  await write(unknown);
+  await reload.click();
+  await expect(progress(page, 1)).toBeVisible();
+  // That goes for this page alone: an older one the Back button brings back still asks for it.
+  await page.reload();
+  await reload.click();
+  await expect(progress(page, 1)).toBeVisible();
+  expect((await saved(page))[DAY]).toEqual(unknown);
+  const [first] = rarestOf(DAY);
+  await answer(page, first);
+  await expect(page.getByRole("heading", { name: name(first) })).toBeVisible();
+  expect((await saved(page))[DAY]).toMatchObject({ prompts: dailyPrompts(prompts, DAY).map((p) => p.id), answers: [first] });
+});
+
 async function onPhone(browser: Browser, width: number, height: number, bands: PathDay["bands"]) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
   const page = await context.newPage();
