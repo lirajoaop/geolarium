@@ -411,8 +411,8 @@ test("the longest reasons of a wrong answer fit phones of every height, in both 
       await onCanvas(page, "off");
       await openClimb(page, [wrong], 0, [question, ...QUESTIONS.slice(1)], locale);
       const { path } = CONTENT[locale];
-      // The smallest, each side of where the question comes into view, two common ones and the first with room for the whole card.
-      for (const [width, height] of [[320, 568], [320, 608], [320, 609], [360, 640], [375, 667], [320, 769]]) {
+      // The smallest, each side of where the question comes into view, two common ones, and the first with room for the whole card, on a phone and on wider screens.
+      for (const [width, height] of [[320, 568], [320, 608], [320, 609], [360, 640], [375, 667], [320, 769], [560, 705], [768, 705]]) {
         await page.setViewportSize({ width, height });
         await expect(page.getByRole("heading", { name: path.wrong(countryById.get(wrong)!.name[locale]) })).toBeInViewport({ ratio: 1 });
         await expect(page.getByRole("button", { name: path.goOn })).toBeInViewport({ ratio: 1 });
@@ -441,9 +441,12 @@ test("a long list of languages is cut short only to the eye, and only on a low p
   await expect(asked).toBeInViewport({ ratio: 1 });
   await expect(brief).toBeInViewport({ ratio: 1 });
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(brief).toBeHidden();
-  await expect(whole).toBeInViewport({ ratio: 1 });
+  // Room for the whole list.
+  for (const [width, height] of [[768, 720], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect(brief).toBeHidden();
+    await expect(whole).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test("the free climb leads to the one of the day, before the first answer and at the end", async ({ page }) => {
