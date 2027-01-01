@@ -43,10 +43,14 @@ for (const mode of FREE_MODES) {
       // The title just unlocked sits between the outcome and the buttons, over nothing.
       const notice = page.getByRole("status").filter({ hasText: t.profile.unlocked(1) });
       await expect(notice).toBeVisible();
-      const outcome = (await page.getByRole("heading", { name: t.result.won }).boundingBox())!;
-      const box = (await notice.boundingBox())!;
-      expect(box.y).toBeGreaterThanOrEqual(outcome.y + outcome.height);
-      expect(box.y + box.height).toBeLessThanOrEqual((await next.boundingBox())!.y);
+      // Read at once, as the page can still be gliding.
+      const parts = [page.getByRole("heading", { name: t.result.won }), notice, next];
+      const [outcome, box, button] = await page.evaluate(
+        (elements) => elements.map((element) => element!.getBoundingClientRect().toJSON() as DOMRect),
+        await Promise.all(parts.map((part) => part.elementHandle())),
+      );
+      expect(box.top).toBeGreaterThanOrEqual(outcome.bottom);
+      expect(box.bottom).toBeLessThanOrEqual(button.top);
       // The stamp of the win does not widen the page.
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
