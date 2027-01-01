@@ -512,3 +512,33 @@ func TestHintOnARoundBegunSignedOut(t *testing.T) {
 		t.Errorf("state does not say the round is partial: %s", st.raw)
 	}
 }
+
+// Six guesses and two hints signed out, then sign in: the server saw none of them.
+func TestAHintAskedForAgainOnARoundBegunSignedOut(t *testing.T) {
+	e := setup(t)
+	ask := func(hints int) resp {
+		return e.call("POST", "/v1/daily/hint", "tok-ana",
+			map[string]any{"mode": "flag", "day": today, "hints": hints, "prior": daily.Limit(daily.Flag)})
+	}
+	replies := map[int]string{}
+	// The third and the fourth are each asked for twice.
+	for _, n := range []int{3, 3, 4, 4} {
+		r := ask(n)
+		if h, _ := r.body["hints"].([]any); r.code != 200 || len(h) != n {
+			t.Fatalf("hint %d: %d %s", n, r.code, r.raw)
+		}
+		if first, asked := replies[n]; asked && r.raw != first {
+			t.Errorf("hint %d again: %s, want %s", n, r.raw, first)
+		}
+		replies[n] = r.raw
+		if p := e.store.plays[key("ana", daily.Flag, today)]; p.Hints != n || !p.Unranked {
+			t.Errorf("after hint %d: %+v", n, p)
+		}
+	}
+	if r := ask(daily.MaxHints + 1); r.code != 409 || r.body["error"] != "no_hint" {
+		t.Errorf("a hint past the last: %d %s", r.code, r.raw)
+	}
+	if p := e.store.plays[key("ana", daily.Flag, today)]; p.Hints != daily.MaxHints {
+		t.Errorf("%d hints, want %d", p.Hints, daily.MaxHints)
+	}
+}
