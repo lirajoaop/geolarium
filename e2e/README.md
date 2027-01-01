@@ -38,7 +38,7 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   in both languages. On a phone on its side, the question, the field and the balloon share what the keyboard leaves. A note over the scale says there is no 3D.
 - `path-peaks.e2e.ts` follows the free climb past the peaks: in 3D, in Chrome, the balloon slows down beside each one, its sign turns
   green there and on Everest it lands before the end; beside the drawn scale, it stops at each name as that turns green. Two peaks in a row
-  both stay in the news for as long as they take to read, once each, also with less motion.
+  both stay in the news for as long as they take to read, once each, also with less motion or when the 3D gives up halfway.
 - `path-daily.e2e.ts` plays the climb of the day, on a date of its own: once a day with a reload on the way, shared with no
   country name, into the next day and past midnight, in two tabs, also of different versions, and beside a free climb. The title of a week in a row is
   told once, and the challenges of the day lead to each other. A climb left on a kept page gives way to the new day's. It also checks its first and last screens on phones,

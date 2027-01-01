@@ -102,6 +102,20 @@ test.describe("in 3D", () => {
     expect((await news.jsonValue()).map(({ text }) => text)).toEqual([t.path.climbing, passed("fuji"), passed("montBlanc"), ""]);
   });
 
+  test("when the 3D gives up halfway the climb goes on, and the peak still ahead is in the news once", async ({ page }) => {
+    await openBefore(page, 3);
+    await expect(page.locator("[data-ready]")).toBeAttached({ timeout: 60_000 });
+    const news = await recordNews(page);
+    await page.getByRole("button", { name: /^Subir/ }).click();
+    await expect(page.locator("[data-passed]", { hasText: t.path.peaks.fuji })).toBeAttached();
+    await page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
+    await expect(page.locator("[data-balloon]")).toBeVisible();
+    await expect(page.getByText(t.path.progress(4, QUESTIONS.length))).toBeVisible();
+    await expect(page.getByText(t.path.metres(wholeMetres(HEIGHTS[3], "pt")), { exact: true })).toBeVisible();
+    await expect(page.getByRole("status").first()).toBeEmpty();
+    expect((await news.jsonValue()).map(({ text }) => text)).toEqual([t.path.climbing, passed("fuji"), passed("montBlanc"), ""]);
+  });
+
   test("on Everest the balloon lands before the flag goes up, and the climb ends after it", async ({ page }) => {
     await openBefore(page, 5);
     await expect(page.locator("[data-ready]")).toBeAttached({ timeout: 60_000 });
