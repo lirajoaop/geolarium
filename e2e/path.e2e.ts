@@ -9,10 +9,10 @@ const QUESTIONS = ["border:BRA", "language:por", "region:Oceania", "landlocked",
 const name = (id: string) => countryById.get(id)!.name.pt;
 
 /** Opens the free climb on known questions, with the ones already answered. The save is written once, so a reload finds what the game left. */
-async function openClimb(page: Page, answers: string[] = [], flown = answers.length) {
+async function openClimb(page: Page, answers: string[] = [], flown = answers.length, prompts = QUESTIONS) {
   await page.addInitScript((save) => {
     if (!localStorage.getItem("geolarium:path")) localStorage.setItem("geolarium:path", save);
-  }, JSON.stringify({ prompts: QUESTIONS, answers, flown, recent: [] }));
+  }, JSON.stringify({ prompts, answers, flown, recent: [] }));
   await page.goto(ROUTES.pt.pathFree);
 }
 
@@ -267,6 +267,19 @@ test("above the phone keyboard only the question stays", async ({ browser }) => 
   await expect(header).toBeVisible();
   await expect(title).toBeVisible();
   await context.close();
+});
+
+test("a wrong answer and the way on fit the smallest phone", async ({ browser }) => {
+  for (const [question, wrong] of [["populous:AFG", "CAF"], ["border:BRA", "CHN"], ["larger:COD", "VCT"]]) {
+    const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await onCanvas(page, "off");
+    await openClimb(page, [wrong], 0, [question, ...QUESTIONS.slice(1)]);
+    await expect(page.getByRole("heading", { name: t.path.wrong(name(wrong)) })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: t.path.goOn })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight), question).toBe(568);
+    await context.close();
+  }
 });
 
 test("the free climb leads to the one of the day, before the first answer and at the end", async ({ page }) => {

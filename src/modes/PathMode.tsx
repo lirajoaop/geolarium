@@ -31,10 +31,10 @@ import { RankedNotice } from "./RankedNotice";
 
 /** Solid: frosted glass over a scene that never stops costs the phone too much. */
 const PANEL = "rounded-[1.625rem] border border-glass-edge bg-panel shadow-glass";
-const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5`;
+const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5 low:p-3`;
 const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem]`;
 /** The question already answered, over its result. */
-const ASKED = "text-[0.875rem] leading-snug text-muted max-split:[@media(max-height:38rem)]:sr-only";
+const ASKED = "text-[0.875rem] leading-snug text-muted low:sr-only";
 /** Without the 3D, a low screen gives the scale the middle of the top row, between its two panels. */
 const FLAT_HEAD = "split:[@media(height<=50rem)]:absolute split:[@media(height<=50rem)]:inset-x-0 split:[@media(height<=50rem)]:top-0";
 const FLAT_STAGE = "split:[@media(height<=50rem)]:min-h-60";
@@ -271,7 +271,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       <div
         ref={stage}
         {...(revealing && !flat && { role: "application", "aria-label": `${globeLabel}. ${t.path.globeHint}`, tabIndex: 0 })}
-        className={`relative min-h-40 flex-1 max-split:[@media(max-height:38rem)]:min-h-28 rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+        className={`relative min-h-40 flex-1 low:min-h-28 rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
       >
         <p role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
           {news && answered > 0 && (
@@ -403,16 +403,16 @@ function Reveal({
   return (
     <>
       <p className={ASKED}>{questionText(prompt, locale)}</p>
-      <h2 id={result} className={`${HEADLINE} mt-0.5 flex items-center gap-2 text-[1.375rem] leading-[1.15] md:text-[1.75rem]`}>
+      <h2 id={result} className={`${HEADLINE} mt-0.5 flex items-center gap-2 text-[1.375rem] leading-[1.15] md:text-[1.75rem] low:text-[1.25rem]`}>
         <span className={`${SWATCH} size-4`} style={{ background: last.band ? BAND_COLORS[last.band] : WRONG_COLOR }} aria-hidden="true" />
         <span className="min-w-0">{last.band ? t.path.right(name, t.path.bands[last.band - 1]) : t.path.wrong(name)}</span>
       </h2>
-      <p className="mt-1 text-[0.9375rem] leading-snug text-muted">
+      <p className="mt-1 text-[0.9375rem] leading-snug text-muted low:text-[0.875rem]">
         {!last.band && `${whyNot(prompt, country, locale)} `}
         {t.path.valid(prompt.answers.length)}
-        {territory && <span className="max-split:[@media(max-height:38rem)]:sr-only"> {territory}</span>}
+        {territory && <span className="low:sr-only"> {territory}</span>}
       </p>
-      <div role="group" aria-label={t.path.bandsLabel} className="mt-3 grid grid-cols-5 gap-1.5">
+      <div role="group" aria-label={t.path.bandsLabel} className="mt-3 grid grid-cols-5 gap-1.5 low:mt-2">
         {ALL_BANDS.map((b) => {
           const count = prompt.answers.filter((a) => a.band === b).length;
           const label = t.path.bands[b - 1];
@@ -434,27 +434,29 @@ function Reveal({
           );
         })}
       </div>
-      {/* The name of the band, for the phones whose buttons have no room for it. */}
-      <p className="mt-2 text-[0.8125rem] font-semibold text-muted min-[35rem]:hidden">{t.path.bands[band - 1]}</p>
-      <ul key={band} aria-label={t.path.bands[band - 1]} className="mt-1 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin] min-[35rem]:mt-2">
-        {inBand.map(({ id }) => (
-          <li key={id} className="flex-none">
-            <button
-              type="button"
-              onClick={() => onLook(id)}
-              className="min-h-11 cursor-pointer rounded-full border-[1.5px] border-line px-3.5 text-[0.9375rem] font-semibold whitespace-nowrap hover:border-ink"
-            >
-              {getCountry(id).name[locale]}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {/* The name of the band, for the phones whose buttons have no room for it; on a low one, beside its countries. */}
+      <div className="mt-2 low:flex low:items-center low:gap-2">
+        <p className="flex-none text-[0.8125rem] font-semibold text-muted min-[35rem]:hidden">{t.path.bands[band - 1]}</p>
+        <ul key={band} aria-label={t.path.bands[band - 1]} className="mt-1 flex min-w-0 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin] min-[35rem]:mt-0 low:mt-0">
+          {inBand.map(({ id }) => (
+            <li key={id} className="flex-none">
+              <button
+                type="button"
+                onClick={() => onLook(id)}
+                className="min-h-11 cursor-pointer rounded-full border-[1.5px] border-line px-3.5 text-[0.9375rem] font-semibold whitespace-nowrap hover:border-ink"
+              >
+                {getCountry(id).name[locale]}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
       <button
         ref={next}
         type="button"
         // It takes the focus, so the result is read with it.
         aria-describedby={result}
-        className={`${BUTTON_PRIMARY} mt-3 w-full`}
+        className={`${BUTTON_PRIMARY} mt-3 w-full low:mt-2`}
         // Enter held down since the answer would skip the result.
         onKeyDown={(e) => e.repeat && e.preventDefault()}
         onClick={(e) => !rest.on(e.timeStamp) && onFly()}
