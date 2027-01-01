@@ -28,7 +28,7 @@ const TITLES: Record<string, Partial<Record<Wiki, string>>> = {
   NLD: { fr: "Pays-Bas" },
   DNK: { fr: "Danemark" },
 };
-/** Not in the World Bank series. Approximate, by hand: only the order between countries counts. */
+/** Not in the World Bank series. Approximate, by hand. */
 const POPULATION: Record<string, number> = { TWN: 23_400_000, VAT: 800 };
 const WORLD_BANK_IDS: Record<string, string> = { UNK: "XKX" };
 

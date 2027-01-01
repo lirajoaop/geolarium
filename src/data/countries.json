@@ -28,6 +28,7 @@
       65
     ],
     "areaKm2": 652230,
+    "population": 43844111,
     "landlocked": true,
     "borders": [
       "IRN",
@@ -101,6 +102,7 @@
       18.5
     ],
     "areaKm2": 1246700,
+    "population": 39040039,
     "landlocked": false,
     "borders": [
       "COG",
@@ -160,6 +162,7 @@
       20
     ],
     "areaKm2": 28748,
+    "population": 2349622,
     "landlocked": false,
     "borders": [
       "MNE",
@@ -217,6 +220,7 @@
       1.5
     ],
     "areaKm2": 468,
+    "population": 82904,
     "landlocked": true,
     "borders": [
       "FRA",
@@ -273,6 +277,7 @@
       54
     ],
     "areaKm2": 83600,
+    "population": 11513149,
     "landlocked": false,
     "borders": [
       "OMN",
@@ -327,6 +332,7 @@
       -64
     ],
     "areaKm2": 2780400,
+    "population": 45851378,
     "landlocked": false,
     "borders": [
       "BOL",
@@ -393,6 +399,7 @@
       45
     ],
     "areaKm2": 29743,
+    "population": 3086600,
     "landlocked": true,
     "borders": [
       "AZE",
@@ -449,6 +456,7 @@
       -61.8
     ],
     "areaKm2": 442,
+    "population": 94209,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -500,6 +508,7 @@
       133
     ],
     "areaKm2": 7692024,
+    "population": 27611026,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -553,6 +562,7 @@
       13.33333333
     ],
     "areaKm2": 83871,
+    "population": 9206585,
     "landlocked": true,
     "borders": [
       "CZE",
@@ -615,6 +625,7 @@
       47.5
     ],
     "areaKm2": 86600,
+    "population": 10243620,
     "landlocked": true,
     "borders": [
       "ARM",
@@ -681,6 +692,7 @@
       30
     ],
     "areaKm2": 27834,
+    "population": 14390003,
     "landlocked": true,
     "borders": [
       "COD",
@@ -750,6 +762,7 @@
       4
     ],
     "areaKm2": 30528,
+    "population": 11919402,
     "landlocked": false,
     "borders": [
       "FRA",
@@ -821,6 +834,7 @@
       2.25
     ],
     "areaKm2": 112622,
+    "population": 14814460,
     "landlocked": false,
     "borders": [
       "BFA",
@@ -876,6 +890,7 @@
       -2
     ],
     "areaKm2": 272967,
+    "population": 24074580,
     "landlocked": true,
     "borders": [
       "BEN",
@@ -935,6 +950,7 @@
       90
     ],
     "areaKm2": 147570,
+    "population": 175686899,
     "landlocked": false,
     "borders": [
       "MMR",
@@ -989,6 +1005,7 @@
       25
     ],
     "areaKm2": 110879,
+    "population": 6430284,
     "landlocked": false,
     "borders": [
       "GRC",
@@ -1048,6 +1065,7 @@
       50.55
     ],
     "areaKm2": 765,
+    "population": 1603260,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -1099,6 +1117,7 @@
       -76
     ],
     "areaKm2": 13943,
+    "population": 403033,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -1159,6 +1178,7 @@
       18
     ],
     "areaKm2": 51209,
+    "population": 3140095,
     "landlocked": false,
     "borders": [
       "HRV",
@@ -1230,6 +1250,7 @@
       28
     ],
     "areaKm2": 207600,
+    "population": 9082690,
     "landlocked": true,
     "borders": [
       "LVA",
@@ -1293,6 +1314,7 @@
       -88.75
     ],
     "areaKm2": 22966,
+    "population": 422924,
     "landlocked": false,
     "borders": [
       "GTM",
@@ -1368,6 +1390,7 @@
       -65
     ],
     "areaKm2": 1098581,
+    "population": 12581843,
     "landlocked": true,
     "borders": [
       "ARG",
@@ -1447,6 +1470,7 @@
       -55
     ],
     "areaKm2": 8515767,
+    "population": 212812405,
     "landlocked": false,
     "borders": [
       "ARG",
@@ -1508,6 +1532,7 @@
       -59.53333333
     ],
     "areaKm2": 430,
+    "population": 282623,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -1562,6 +1587,7 @@
       114.66666666
     ],
     "areaKm2": 5765,
+    "population": 466330,
     "landlocked": false,
     "borders": [
       "MYS"
@@ -1623,6 +1649,7 @@
       90.5
     ],
     "areaKm2": 38394,
+    "population": 796682,
     "landlocked": true,
     "borders": [
       "CHN",
@@ -1687,6 +1714,7 @@
       24
     ],
     "areaKm2": 582000,
+    "population": 2562122,
     "landlocked": true,
     "borders": [
       "NAM",
@@ -1751,6 +1779,7 @@
       21
     ],
     "areaKm2": 622984,
+    "population": 5513282,
     "landlocked": true,
     "borders": [
       "CMR",
@@ -1816,6 +1845,7 @@
       -95
     ],
     "areaKm2": 9984670,
+    "population": 41651653,
     "landlocked": false,
     "borders": [
       "USA"
@@ -1880,6 +1910,7 @@
       8
     ],
     "areaKm2": 41284,
+    "population": 9087659,
     "landlocked": true,
     "borders": [
       "AUT",
@@ -1959,6 +1990,7 @@
       -71
     ],
     "areaKm2": 756102,
+    "population": 19859921,
     "landlocked": false,
     "borders": [
       "ARG",
@@ -2018,6 +2050,7 @@
       105
     ],
     "areaKm2": 9706961,
+    "population": 1406585000,
     "landlocked": false,
     "borders": [
       "AFG",
@@ -2088,6 +2121,7 @@
       -5
     ],
     "areaKm2": 322463,
+    "population": 32711547,
     "landlocked": false,
     "borders": [
       "BFA",
@@ -2146,6 +2180,7 @@
       12
     ],
     "areaKm2": 475442,
+    "population": 29879337,
     "landlocked": false,
     "borders": [
       "CAF",
@@ -2216,6 +2251,7 @@
       25
     ],
     "areaKm2": 2344858,
+    "population": 112832473,
     "landlocked": false,
     "borders": [
       "AGO",
@@ -2307,6 +2343,7 @@
       15
     ],
     "areaKm2": 342000,
+    "population": 6484437,
     "landlocked": false,
     "borders": [
       "AGO",
@@ -2379,6 +2416,7 @@
       -72
     ],
     "areaKm2": 1141748,
+    "population": 53425635,
     "landlocked": false,
     "borders": [
       "BRA",
@@ -2439,6 +2477,7 @@
       44.25
     ],
     "areaKm2": 1862,
+    "population": 882847,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -2505,6 +2544,7 @@
       -24
     ],
     "areaKm2": 4033,
+    "population": 527326,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -2557,6 +2597,7 @@
       -84
     ],
     "areaKm2": 51100,
+    "population": 5152950,
     "landlocked": false,
     "borders": [
       "NIC",
@@ -2611,6 +2652,7 @@
       -80
     ],
     "areaKm2": 109884,
+    "population": 10937203,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -2665,6 +2707,7 @@
       33
     ],
     "areaKm2": 9251,
+    "population": 1370754,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -2726,6 +2769,7 @@
       15.5
     ],
     "areaKm2": 78865,
+    "population": 10912670,
     "landlocked": true,
     "borders": [
       "AUT",
@@ -2790,6 +2834,7 @@
       9
     ],
     "areaKm2": 357114,
+    "population": 83522129,
     "landlocked": false,
     "borders": [
       "AUT",
@@ -2857,6 +2902,7 @@
       43
     ],
     "areaKm2": 23200,
+    "population": 1184076,
     "landlocked": false,
     "borders": [
       "ERI",
@@ -2920,6 +2966,7 @@
       -61.33333333
     ],
     "areaKm2": 751,
+    "population": 65871,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -2973,6 +3020,7 @@
       10
     ],
     "areaKm2": 43094,
+    "population": 6009169,
     "landlocked": false,
     "borders": [
       "DEU"
@@ -3026,6 +3074,7 @@
       -70.66666666
     ],
     "areaKm2": 48671,
+    "population": 11520487,
     "landlocked": false,
     "borders": [
       "HTI"
@@ -3081,6 +3130,7 @@
       3
     ],
     "areaKm2": 2381741,
+    "population": 47435312,
     "landlocked": false,
     "borders": [
       "TUN",
@@ -3140,6 +3190,7 @@
       -77.5
     ],
     "areaKm2": 276841,
+    "population": 18289896,
     "landlocked": false,
     "borders": [
       "COL",
@@ -3194,6 +3245,7 @@
       30
     ],
     "areaKm2": 1002450,
+    "population": 118365995,
     "landlocked": false,
     "borders": [
       "ISR",
@@ -3252,6 +3304,7 @@
       39
     ],
     "areaKm2": 117600,
+    "population": 3607003,
     "landlocked": false,
     "borders": [
       "DJI",
@@ -3322,6 +3375,7 @@
       -4
     ],
     "areaKm2": 505992,
+    "population": 49359198,
     "landlocked": false,
     "borders": [
       "AND",
@@ -3381,6 +3435,7 @@
       26
     ],
     "areaKm2": 45227,
+    "population": 1365370,
     "landlocked": false,
     "borders": [
       "LVA",
@@ -3435,6 +3490,7 @@
       38
     ],
     "areaKm2": 1104300,
+    "population": 135472051,
     "landlocked": true,
     "borders": [
       "DJI",
@@ -3496,6 +3552,7 @@
       26
     ],
     "areaKm2": 338424,
+    "population": 5644426,
     "landlocked": false,
     "borders": [
       "NOR",
@@ -3561,6 +3618,7 @@
       175
     ],
     "areaKm2": 18272,
+    "population": 933154,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -3627,6 +3685,7 @@
       2
     ],
     "areaKm2": 551695,
+    "population": 68997455,
     "landlocked": false,
     "borders": [
       "AND",
@@ -3690,6 +3749,7 @@
       158.25
     ],
     "areaKm2": 702,
+    "population": 113683,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -3742,6 +3802,7 @@
       11.75
     ],
     "areaKm2": 267668,
+    "population": 2593130,
     "landlocked": false,
     "borders": [
       "CMR",
@@ -3799,6 +3860,7 @@
       -2
     ],
     "areaKm2": 242900,
+    "population": 69502000,
     "landlocked": false,
     "borders": [
       "IRL"
@@ -3852,6 +3914,7 @@
       43.5
     ],
     "areaKm2": 69700,
+    "population": 3935766,
     "landlocked": false,
     "borders": [
       "ARM",
@@ -3908,6 +3971,7 @@
       -2
     ],
     "areaKm2": 238533,
+    "population": 35064272,
     "landlocked": false,
     "borders": [
       "BFA",
@@ -3964,6 +4028,7 @@
       -10
     ],
     "areaKm2": 245857,
+    "population": 15099727,
     "landlocked": false,
     "borders": [
       "CIV",
@@ -4022,6 +4087,7 @@
       -16.56666666
     ],
     "areaKm2": 10689,
+    "population": 2822093,
     "landlocked": false,
     "borders": [
       "SEN"
@@ -4075,6 +4141,7 @@
       -15
     ],
     "areaKm2": 36125,
+    "population": 2249515,
     "landlocked": false,
     "borders": [
       "GIN",
@@ -4138,6 +4205,7 @@
       10
     ],
     "areaKm2": 28051,
+    "population": 1938431,
     "landlocked": false,
     "borders": [
       "CMR",
@@ -4207,6 +4275,7 @@
       22
     ],
     "areaKm2": 131990,
+    "population": 10369461,
     "landlocked": false,
     "borders": [
       "ALB",
@@ -4262,6 +4331,7 @@
       -61.66666666
     ],
     "areaKm2": 344,
+    "population": 117303,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -4313,6 +4383,7 @@
       -90.25
     ],
     "areaKm2": 108889,
+    "population": 18687881,
     "landlocked": false,
     "borders": [
       "BLZ",
@@ -4369,6 +4440,7 @@
       -59
     ],
     "areaKm2": 214969,
+    "population": 835986,
     "landlocked": false,
     "borders": [
       "BRA",
@@ -4424,6 +4496,7 @@
       -86.5
     ],
     "areaKm2": 112492,
+    "population": 11005850,
     "landlocked": false,
     "borders": [
       "GTM",
@@ -4481,6 +4554,7 @@
       15.5
     ],
     "areaKm2": 56594,
+    "population": 3874993,
     "landlocked": false,
     "borders": [
       "BIH",
@@ -4540,6 +4614,7 @@
       -72.41666666
     ],
     "areaKm2": 27750,
+    "population": 11906095,
     "landlocked": false,
     "borders": [
       "DOM"
@@ -4600,6 +4675,7 @@
       20
     ],
     "areaKm2": 93028,
+    "population": 9513965,
     "landlocked": true,
     "borders": [
       "AUT",
@@ -4660,6 +4736,7 @@
       120
     ],
     "areaKm2": 1904569,
+    "population": 285721236,
     "landlocked": false,
     "borders": [
       "TLS",
@@ -4717,6 +4794,7 @@
       77
     ],
     "areaKm2": 3287590,
+    "population": 1463865525,
     "landlocked": false,
     "borders": [
       "BGD",
@@ -4791,6 +4869,7 @@
       -8
     ],
     "areaKm2": 70273,
+    "population": 5475422,
     "landlocked": false,
     "borders": [
       "GBR"
@@ -4854,6 +4933,7 @@
       53
     ],
     "areaKm2": 1648195,
+    "population": 92417681,
     "landlocked": false,
     "borders": [
       "AFG",
@@ -4913,6 +4993,7 @@
       44
     ],
     "areaKm2": 438317,
+    "population": 47020774,
     "landlocked": false,
     "borders": [
       "IRN",
@@ -4988,6 +5069,7 @@
       -18
     ],
     "areaKm2": 103000,
+    "population": 391884,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -5040,6 +5122,7 @@
       35.13
     ],
     "areaKm2": 20770,
+    "population": 10122800,
     "landlocked": false,
     "borders": [
       "EGY",
@@ -5105,6 +5188,7 @@
       12.83333333
     ],
     "areaKm2": 301336,
+    "population": 58943146,
     "landlocked": false,
     "borders": [
       "AUT",
@@ -5162,6 +5246,7 @@
       -77.5
     ],
     "areaKm2": 10991,
+    "population": 2837077,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -5221,6 +5306,7 @@
       36
     ],
     "areaKm2": 89342,
+    "population": 11520684,
     "landlocked": false,
     "borders": [
       "IRQ",
@@ -5280,6 +5366,7 @@
       138
     ],
     "areaKm2": 377930,
+    "population": 123366734,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -5334,6 +5421,7 @@
       68
     ],
     "areaKm2": 2724900,
+    "population": 20843754,
     "landlocked": true,
     "borders": [
       "CHN",
@@ -5400,6 +5488,7 @@
       38
     ],
     "areaKm2": 580367,
+    "population": 57532493,
     "landlocked": false,
     "borders": [
       "ETH",
@@ -5465,6 +5554,7 @@
       75
     ],
     "areaKm2": 199951,
+    "population": 7343064,
     "landlocked": true,
     "borders": [
       "CHN",
@@ -5528,6 +5618,7 @@
       105
     ],
     "areaKm2": 181035,
+    "population": 17847982,
     "landlocked": false,
     "borders": [
       "LAO",
@@ -5593,6 +5684,7 @@
       173
     ],
     "areaKm2": 811,
+    "population": 136488,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -5659,6 +5751,7 @@
       -62.75
     ],
     "areaKm2": 261,
+    "population": 46922,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -5711,6 +5804,7 @@
       127.5
     ],
     "areaKm2": 100210,
+    "population": 51684564,
     "landlocked": false,
     "borders": [
       "PRK"
@@ -5765,6 +5859,7 @@
       45.75
     ],
     "areaKm2": 17818,
+    "population": 4865298,
     "landlocked": false,
     "borders": [
       "IRQ",
@@ -5821,6 +5916,7 @@
       105
     ],
     "areaKm2": 236800,
+    "population": 7873046,
     "landlocked": true,
     "borders": [
       "MMR",
@@ -5879,6 +5975,7 @@
       35.83333333
     ],
     "areaKm2": 10452,
+    "population": 5849421,
     "landlocked": false,
     "borders": [
       "ISR",
@@ -5940,6 +6037,7 @@
       -9.5
     ],
     "areaKm2": 111369,
+    "population": 5731206,
     "landlocked": false,
     "borders": [
       "GIN",
@@ -5996,6 +6094,7 @@
       17
     ],
     "areaKm2": 1759540,
+    "population": 7458555,
     "landlocked": false,
     "borders": [
       "DZA",
@@ -6054,6 +6153,7 @@
       -60.96666666
     ],
     "areaKm2": 616,
+    "population": 180149,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -6106,6 +6206,7 @@
       9.53333333
     ],
     "areaKm2": 160,
+    "population": 41057,
     "landlocked": true,
     "borders": [
       "AUT",
@@ -6161,6 +6262,7 @@
       81
     ],
     "areaKm2": 65610,
+    "population": 21756000,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -6220,6 +6322,7 @@
       28.5
     ],
     "areaKm2": 30355,
+    "population": 2363325,
     "landlocked": true,
     "borders": [
       "ZAF"
@@ -6289,6 +6392,7 @@
       24
     ],
     "areaKm2": 65300,
+    "population": 2889128,
     "landlocked": false,
     "borders": [
       "BLR",
@@ -6348,6 +6452,7 @@
       6.16666666
     ],
     "areaKm2": 2586,
+    "population": 686466,
     "landlocked": true,
     "borders": [
       "BEL",
@@ -6419,6 +6524,7 @@
       25
     ],
     "areaKm2": 64559,
+    "population": 1852831,
     "landlocked": false,
     "borders": [
       "BLR",
@@ -6476,6 +6582,7 @@
       -5
     ],
     "areaKm2": 446550,
+    "population": 38430770,
     "landlocked": false,
     "borders": [
       "DZA",
@@ -6539,6 +6646,7 @@
       7.4
     ],
     "areaKm2": 2.02,
+    "population": 38341,
     "landlocked": false,
     "borders": [
       "FRA"
@@ -6594,6 +6702,7 @@
       29
     ],
     "areaKm2": 33846,
+    "population": 2377108,
     "landlocked": true,
     "borders": [
       "ROU",
@@ -6651,6 +6760,7 @@
       47
     ],
     "areaKm2": 587041,
+    "population": 32740678,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -6711,6 +6821,7 @@
       73
     ],
     "areaKm2": 300,
+    "population": 529676,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -6763,6 +6874,7 @@
       -102
     ],
     "areaKm2": 1964375,
+    "population": 131946900,
     "landlocked": false,
     "borders": [
       "BLZ",
@@ -6818,6 +6930,7 @@
       168
     ],
     "areaKm2": 181,
+    "population": 36282,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -6880,6 +6993,7 @@
       22
     ],
     "areaKm2": 25713,
+    "population": 1820509,
     "landlocked": true,
     "borders": [
       "ALB",
@@ -6938,6 +7052,7 @@
       -4
     ],
     "areaKm2": 1240192,
+    "population": 25198821,
     "landlocked": true,
     "borders": [
       "DZA",
@@ -6998,6 +7113,7 @@
       14.58333333
     ],
     "areaKm2": 316,
+    "population": 581252,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -7058,6 +7174,7 @@
       98
     ],
     "areaKm2": 676578,
+    "population": 54850648,
     "landlocked": false,
     "borders": [
       "BGD",
@@ -7115,6 +7232,7 @@
       19.3
     ],
     "areaKm2": 13812,
+    "population": 623115,
     "landlocked": false,
     "borders": [
       "ALB",
@@ -7172,6 +7290,7 @@
       105
     ],
     "areaKm2": 1564110,
+    "population": 3572835,
     "landlocked": true,
     "borders": [
       "CHN",
@@ -7226,6 +7345,7 @@
       35
     ],
     "areaKm2": 801590,
+    "population": 35631653,
     "landlocked": false,
     "borders": [
       "MWI",
@@ -7284,6 +7404,7 @@
       -12
     ],
     "areaKm2": 1030700,
+    "population": 5315065,
     "landlocked": false,
     "borders": [
       "DZA",
@@ -7340,6 +7461,7 @@
       57.55
     ],
     "areaKm2": 2040,
+    "population": 1243741,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -7406,6 +7528,7 @@
       34
     ],
     "areaKm2": 118484,
+    "population": 22216120,
     "landlocked": true,
     "borders": [
       "MOZ",
@@ -7468,6 +7591,7 @@
       112.5
     ],
     "areaKm2": 330803,
+    "population": 35977838,
     "landlocked": false,
     "borders": [
       "BRN",
@@ -7531,6 +7655,7 @@
       17
     ],
     "areaKm2": 825615,
+    "population": 3092816,
     "landlocked": false,
     "borders": [
       "AGO",
@@ -7652,6 +7777,7 @@
       8
     ],
     "areaKm2": 1267000,
+    "population": 27917831,
     "landlocked": true,
     "borders": [
       "DZA",
@@ -7713,6 +7839,7 @@
       8
     ],
     "areaKm2": 923768,
+    "population": 237527782,
     "landlocked": false,
     "borders": [
       "BEN",
@@ -7770,6 +7897,7 @@
       -85
     ],
     "areaKm2": 130373,
+    "population": 7007502,
     "landlocked": false,
     "borders": [
       "CRI",
@@ -7827,6 +7955,7 @@
       5.75
     ],
     "areaKm2": 41850,
+    "population": 18087118,
     "landlocked": false,
     "borders": [
       "BEL",
@@ -7885,6 +8014,7 @@
       10
     ],
     "areaKm2": 323802,
+    "population": 5610870,
     "landlocked": false,
     "borders": [
       "FIN",
@@ -7955,6 +8085,7 @@
       84
     ],
     "areaKm2": 147181,
+    "population": 29618118,
     "landlocked": true,
     "borders": [
       "CHN",
@@ -8012,6 +8143,7 @@
       166.91666666
     ],
     "areaKm2": 21,
+    "population": 12025,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -8071,6 +8203,7 @@
       174
     ],
     "areaKm2": 270467,
+    "population": 5324700,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -8136,6 +8269,7 @@
       57
     ],
     "areaKm2": 309500,
+    "population": 5494691,
     "landlocked": false,
     "borders": [
       "SAU",
@@ -8193,6 +8327,7 @@
       70
     ],
     "areaKm2": 881912,
+    "population": 255219554,
     "landlocked": false,
     "borders": [
       "AFG",
@@ -8257,6 +8392,7 @@
       -80
     ],
     "areaKm2": 75417,
+    "population": 4571189,
     "landlocked": false,
     "borders": [
       "COL",
@@ -8321,6 +8457,7 @@
       -76
     ],
     "areaKm2": 1285216,
+    "population": 34576665,
     "landlocked": false,
     "borders": [
       "BOL",
@@ -8393,6 +8530,7 @@
       122
     ],
     "areaKm2": 342353,
+    "population": 116786962,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -8452,6 +8590,7 @@
       134.5
     ],
     "areaKm2": 459,
+    "population": 17663,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -8512,6 +8651,7 @@
       147
     ],
     "areaKm2": 462840,
+    "population": 10762817,
     "landlocked": false,
     "borders": [
       "IDN"
@@ -8581,6 +8721,7 @@
       20
     ],
     "areaKm2": 312679,
+    "population": 36415130,
     "landlocked": false,
     "borders": [
       "BLR",
@@ -8643,6 +8784,7 @@
       127
     ],
     "areaKm2": 120538,
+    "population": 26571036,
     "landlocked": false,
     "borders": [
       "CHN",
@@ -8700,6 +8842,7 @@
       -8
     ],
     "areaKm2": 92090,
+    "population": 11405627,
     "landlocked": false,
     "borders": [
       "ESP"
@@ -8755,6 +8898,7 @@
       -58
     ],
     "areaKm2": 406752,
+    "population": 7013078,
     "landlocked": true,
     "borders": [
       "ARG",
@@ -8819,6 +8963,7 @@
       35.2
     ],
     "areaKm2": 6220,
+    "population": 5413596,
     "landlocked": false,
     "borders": [
       "ISR",
@@ -8891,6 +9036,7 @@
       51.25
     ],
     "areaKm2": 11586,
+    "population": 2873401,
     "landlocked": false,
     "borders": [
       "SAU"
@@ -8948,6 +9094,7 @@
       25
     ],
     "areaKm2": 238391,
+    "population": 19042237,
     "landlocked": false,
     "borders": [
       "BGR",
@@ -9005,6 +9152,7 @@
       100
     ],
     "areaKm2": 17098242,
+    "population": 143513328,
     "landlocked": false,
     "borders": [
       "AZE",
@@ -9073,6 +9221,7 @@
       30
     ],
     "areaKm2": 26338,
+    "population": 14569341,
     "landlocked": true,
     "borders": [
       "BDI",
@@ -9144,6 +9293,7 @@
       45
     ],
     "areaKm2": 2149690,
+    "population": 36973555,
     "landlocked": false,
     "borders": [
       "IRQ",
@@ -9204,6 +9354,7 @@
       30
     ],
     "areaKm2": 1886068,
+    "population": 51662147,
     "landlocked": false,
     "borders": [
       "CAF",
@@ -9271,6 +9422,7 @@
       -14
     ],
     "areaKm2": 196722,
+    "population": 18931966,
     "landlocked": false,
     "borders": [
       "GMB",
@@ -9330,6 +9482,7 @@
       103.8
     ],
     "areaKm2": 710,
+    "population": 6111175,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -9402,6 +9555,7 @@
       159
     ],
     "areaKm2": 28896,
+    "population": 838645,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -9453,6 +9607,7 @@
       -11.5
     ],
     "areaKm2": 71740,
+    "population": 8819794,
     "landlocked": false,
     "borders": [
       "GIN",
@@ -9507,6 +9662,7 @@
       -88.91666666
     ],
     "areaKm2": 21041,
+    "population": 6365503,
     "landlocked": false,
     "borders": [
       "GTM",
@@ -9563,6 +9719,7 @@
       12.41666666
     ],
     "areaKm2": 61,
+    "population": 34109,
     "landlocked": true,
     "borders": [
       "ITA"
@@ -9619,6 +9776,7 @@
       49
     ],
     "areaKm2": 637657,
+    "population": 19654739,
     "landlocked": false,
     "borders": [
       "DJI",
@@ -9683,6 +9841,7 @@
       21
     ],
     "areaKm2": 88361,
+    "population": 6549901,
     "landlocked": true,
     "borders": [
       "BIH",
@@ -9743,6 +9902,7 @@
       30
     ],
     "areaKm2": 619745,
+    "population": 12188788,
     "landlocked": true,
     "borders": [
       "CAF",
@@ -9802,6 +9962,7 @@
       7
     ],
     "areaKm2": 964,
+    "population": 240254,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -9856,6 +10017,7 @@
       -56
     ],
     "areaKm2": 163820,
+    "population": 639850,
     "landlocked": false,
     "borders": [
       "BRA",
@@ -9912,6 +10074,7 @@
       19.5
     ],
     "areaKm2": 49037,
+    "population": 5414429,
     "landlocked": true,
     "borders": [
       "AUT",
@@ -9971,6 +10134,7 @@
       14.81666666
     ],
     "areaKm2": 20273,
+    "population": 2132979,
     "landlocked": false,
     "borders": [
       "AUT",
@@ -10028,6 +10192,7 @@
       15
     ],
     "areaKm2": 450295,
+    "population": 10596620,
     "landlocked": false,
     "borders": [
       "FIN",
@@ -10088,6 +10253,7 @@
       31.5
     ],
     "areaKm2": 17364,
+    "population": 1256174,
     "landlocked": true,
     "borders": [
       "MOZ",
@@ -10159,6 +10325,7 @@
       55.66666666
     ],
     "areaKm2": 452,
+    "population": 122730,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -10224,6 +10391,7 @@
       38
     ],
     "areaKm2": 185180,
+    "population": 25731836,
     "landlocked": false,
     "borders": [
       "IRQ",
@@ -10283,6 +10451,7 @@
       19
     ],
     "areaKm2": 1284000,
+    "population": 21003705,
     "landlocked": true,
     "borders": [
       "CMR",
@@ -10350,6 +10519,7 @@
       1.16666666
     ],
     "areaKm2": 56785,
+    "population": 8591626,
     "landlocked": false,
     "borders": [
       "BEN",
@@ -10408,6 +10578,7 @@
       100
     ],
     "areaKm2": 513120,
+    "population": 71619863,
     "landlocked": false,
     "borders": [
       "MMR",
@@ -10466,6 +10637,7 @@
       71
     ],
     "areaKm2": 143100,
+    "population": 10786734,
     "landlocked": true,
     "borders": [
       "AFG",
@@ -10530,6 +10702,7 @@
       60
     ],
     "areaKm2": 488100,
+    "population": 7618847,
     "landlocked": true,
     "borders": [
       "AFG",
@@ -10598,6 +10771,7 @@
       125.91666666
     ],
     "areaKm2": 14874,
+    "population": 1418517,
     "landlocked": false,
     "borders": [
       "IDN"
@@ -10658,6 +10832,7 @@
       -175
     ],
     "areaKm2": 747,
+    "population": 103742,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -10717,6 +10892,7 @@
       -61
     ],
     "areaKm2": 5130,
+    "population": 1367764,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -10770,6 +10946,7 @@
       9
     ],
     "areaKm2": 163610,
+    "population": 12348573,
     "landlocked": false,
     "borders": [
       "DZA",
@@ -10827,6 +11004,7 @@
       35
     ],
     "areaKm2": 783562,
+    "population": 85878556,
     "landlocked": false,
     "borders": [
       "ARM",
@@ -10886,6 +11064,7 @@
       178
     ],
     "areaKm2": 26,
+    "population": 9492,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -10957,6 +11136,7 @@
       121
     ],
     "areaKm2": 36193,
+    "population": 23400000,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -11010,6 +11190,7 @@
       35
     ],
     "areaKm2": 945087,
+    "population": 70545865,
     "landlocked": false,
     "borders": [
       "BDI",
@@ -11078,6 +11259,7 @@
       32
     ],
     "areaKm2": 241550,
+    "population": 51384894,
     "landlocked": true,
     "borders": [
       "COD",
@@ -11143,6 +11325,7 @@
       32
     ],
     "areaKm2": 603500,
+    "population": 38980376,
     "landlocked": false,
     "borders": [
       "BLR",
@@ -11202,6 +11385,7 @@
       21.166667
     ],
     "areaKm2": 10908,
+    "population": 1583956,
     "landlocked": true,
     "borders": [
       "ALB",
@@ -11266,6 +11450,7 @@
       -56
     ],
     "areaKm2": 181034,
+    "population": 3384688,
     "landlocked": false,
     "borders": [
       "ARG",
@@ -11321,6 +11506,7 @@
       -97
     ],
     "areaKm2": 9372610,
+    "population": 341784857,
     "landlocked": false,
     "borders": [
       "CAN",
@@ -11375,6 +11561,7 @@
       64
     ],
     "areaKm2": 447400,
+    "population": 37053428,
     "landlocked": true,
     "borders": [
       "AFG",
@@ -11442,6 +11629,7 @@
       12.45
     ],
     "areaKm2": 0.44,
+    "population": 800,
     "landlocked": true,
     "borders": [
       "ITA"
@@ -11503,6 +11691,7 @@
       -61.2
     ],
     "areaKm2": 389,
+    "population": 99924,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -11556,6 +11745,7 @@
       -66
     ],
     "areaKm2": 916445,
+    "population": 28516896,
     "landlocked": false,
     "borders": [
       "BRA",
@@ -11614,6 +11804,7 @@
       107.83333333
     ],
     "areaKm2": 331212,
+    "population": 101598527,
     "landlocked": false,
     "borders": [
       "KHM",
@@ -11671,6 +11862,7 @@
       167
     ],
     "areaKm2": 12189,
+    "population": 335169,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -11736,6 +11928,7 @@
       -172.33333333
     ],
     "areaKm2": 2842,
+    "population": 219306,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -11797,6 +11990,7 @@
       48
     ],
     "areaKm2": 527968,
+    "population": 41773878,
     "landlocked": false,
     "borders": [
       "OMN",
@@ -11857,6 +12051,7 @@
       24
     ],
     "areaKm2": 1221037,
+    "population": 64747319,
     "landlocked": false,
     "borders": [
       "BWA",
@@ -11985,6 +12180,7 @@
       30
     ],
     "areaKm2": 752612,
+    "population": 21913874,
     "landlocked": true,
     "borders": [
       "AGO",
@@ -12046,6 +12242,7 @@
       30
     ],
     "areaKm2": 390757,
+    "population": 16950795,
     "landlocked": true,
     "borders": [
       "BWA",
