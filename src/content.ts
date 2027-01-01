@@ -336,6 +336,7 @@ const pt = {
       landlocked: "Um país sem saída para o mar",
       island: "Um país sem fronteira terrestre",
       larger: (name: string) => `Um país com mais área que ${name}`,
+      populous: (name: string) => `Um país com mais habitantes que ${name}`,
     },
     languages: { ara: "árabe", deu: "alemão", eng: "inglês", fra: "francês", por: "português", rus: "russo", spa: "espanhol" } as Record<string, string>,
     currencies: {
@@ -379,7 +380,11 @@ const pt = {
       landlocked: "Tem saída para o mar.",
       island: (name: string) => `Faz fronteira com ${name}.`,
       larger: (mine: string, theirs: string) => `Tem ${mine} km², contra ${theirs} km².`,
+      /** The numbers come in words from a thousand up: "82,9 mil habitantes", "3,4 milhões de habitantes". */
+      populous: (mine: string, theirs: string) => `Tem ${mine}${/ilh/.test(mine) ? " de" : ""} habitantes, contra ${theirs}.`,
     },
+    /** Units, thousands, millions and billions, for less than two and from two up; phone browsers can lack these words. */
+    scales: [["", ""], ["mil", "mil"], ["milhão", "milhões"], ["bilhão", "bilhões"]],
     /** Borders through a territory that is part of the country, by question. */
     territories: {
       "border:BRA": "A França vale pela Guiana Francesa, que faz parte dela.",
@@ -977,6 +982,7 @@ const en: Content = {
       landlocked: "A country with no coast",
       island: "A country with no land border",
       larger: (name) => `A country larger than ${name}`,
+      populous: (name) => `A country with more inhabitants than ${name}`,
     },
     languages: { ara: "Arabic", deu: "German", eng: "English", fra: "French", por: "Portuguese", rus: "Russian", spa: "Spanish" },
     currencies: {
@@ -1018,7 +1024,9 @@ const en: Content = {
       landlocked: "It has a coast.",
       island: (name) => `It borders ${name}.`,
       larger: (mine, theirs) => `It has ${mine} km², against ${theirs} km².`,
+      populous: (mine, theirs) => `It has ${mine} inhabitants, against ${theirs}.`,
     },
+    scales: [["", ""], ["thousand", "thousand"], ["million", "million"], ["billion", "billion"]],
     territories: {
       "border:BRA": "France counts because of French Guiana, which is part of it.",
       "border:FRA": "Brazil and Suriname count because of French Guiana, which is part of France.",

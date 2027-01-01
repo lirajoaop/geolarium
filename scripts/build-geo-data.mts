@@ -252,6 +252,15 @@ for (let i = 0; i < n; i++) {
   }
 }
 
+// --- Population and readers of each country, collected by scripts/fetch-rarity.mts.
+type RaritySource = { population: number; views: Record<string, number> };
+const raritySources: Record<string, RaritySource> = JSON.parse(
+  readFileSync(join(root, "scripts", "rarity-sources.json"), "utf8"),
+).countries;
+const rarityIds = playable.map((c) => c.cca3);
+const unsourced = rarityIds.filter((id) => !raritySources[id]);
+if (unsourced.length) throw new Error(`Run scripts/fetch-rarity.mts, no rarity sources for: ${unsourced.join(", ")}`);
+
 // --- Country records.
 // Language and currency names are resolved here, with Node's full ICU data,
 // because phone browsers ship trimmed locale data and fall back to raw codes.
@@ -319,6 +328,7 @@ const countries = playable.map((c) => {
     subregion: c.subregion,
     latlng: c.latlng,
     areaKm2: c.area,
+    population: raritySources[c.cca3].population,
     landlocked: c.landlocked,
     borders: bordersOf(c),
     languages: Object.keys(c.languages).map((code) => ({
@@ -342,13 +352,6 @@ if (unnamed.size) throw new Error(`Add to scripts/fact-names.mts: ${[...unnamed]
 
 // --- Rarity: two parts the median place among readers in each Wikipedia, one
 // part the place in population. The lower the score, the commoner the answer.
-type RaritySource = { population: number; views: Record<string, number> };
-const raritySources: Record<string, RaritySource> = JSON.parse(
-  readFileSync(join(root, "scripts", "rarity-sources.json"), "utf8"),
-).countries;
-const rarityIds = playable.map((c) => c.cca3);
-const unsourced = rarityIds.filter((id) => !raritySources[id]);
-if (unsourced.length) throw new Error(`Run scripts/fetch-rarity.mts, no rarity sources for: ${unsourced.join(", ")}`);
 const unknownCorrections = Object.keys(RARITY_CORRECTIONS).filter((id) => !playableIds.has(id));
 if (unknownCorrections.length) throw new Error(`Rarity corrections for unknown countries: ${unknownCorrections.join(", ")}`);
 /** Each country's place, 1 for the largest value. */

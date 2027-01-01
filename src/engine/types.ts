@@ -15,6 +15,7 @@ export type Country = {
   subregion: string;
   latlng: [number, number];
   areaKm2: number;
+  population: number;
   landlocked: boolean;
   borders: string[];
   /** ISO 639-3 code, named at build time (phone browsers can't name many codes). */

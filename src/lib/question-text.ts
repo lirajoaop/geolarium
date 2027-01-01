@@ -29,10 +29,29 @@ export function questionText({ kind, value }: Prompt, locale: Locale): string {
       return t.ask.region(wording(t.regions, value));
     case "border":
     case "larger":
+    case "populous":
       return t.ask[kind](inSentence(getCountry(value), locale));
     case "landlocked":
     case "island":
       return t.ask[kind];
+  }
+}
+
+/** A population in short words: "3.4 million". */
+function inWords(population: number, decimals: number, locale: Locale): string {
+  const { htmlLang, path } = CONTENT[locale];
+  let scale = 0;
+  const short = () => Number((population / 1000 ** scale).toFixed(decimals));
+  while (short() >= 1000) scale++;
+  const word = path.scales[scale][short() < 2 ? 0 : 1];
+  return `${short().toLocaleString(htmlLang, { maximumFractionDigits: decimals })}${word && ` ${word}`}`;
+}
+
+/** Two populations in short words, with as many decimals, up to three, as it takes to tell them apart. */
+function populations(mine: number, theirs: number, locale: Locale): [string, string] {
+  for (let decimals = 1; ; decimals++) {
+    const told: [string, string] = [inWords(mine, decimals, locale), inWords(theirs, decimals, locale)];
+    if (told[0] !== told[1] || mine === theirs || decimals === 3) return told;
   }
 }
 
@@ -60,5 +79,7 @@ export function whyNot({ kind, value }: Prompt, country: Country, locale: Locale
       return t.island(inSentence(getCountry(country.borders[0]), locale));
     case "larger":
       return t.larger(area(country), area(getCountry(value)));
+    case "populous":
+      return t.populous(...populations(country.population, getCountry(value).population, locale));
   }
 }

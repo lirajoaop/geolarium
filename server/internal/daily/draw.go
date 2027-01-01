@@ -1,6 +1,7 @@
 package daily
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,9 +17,9 @@ const (
 	// ClimbQuestions is how many questions a climb has, each of a kind of its own.
 	ClimbQuestions = 5
 	// returnDays is the soonest a question comes back.
-	returnDays = 5
-	// seldomTurn is how many days the questions of the small kinds take turns in.
-	seldomTurn = 6
+	returnDays = 10
+	// shared is the list of the kinds with fewer than returnDays questions.
+	shared = "shared"
 )
 
 // hashString is FNV-1a over the UTF-16 units of a string, as JavaScript reads it.
@@ -74,7 +75,7 @@ func kindOf(id string) string {
 }
 
 // ClimbOfDay draws the questions of a day, from day 0 on. It panics if the
-// data has too few kinds of question to fill a climb, which its test rules out.
+// data has too few questions to fill a climb, which its test rules out.
 func ClimbOfDay(questions []geo.Question, day int) []geo.Question {
 	ids := make([]string, len(questions))
 	byID := make(map[string]geo.Question, len(questions))
@@ -91,25 +92,22 @@ func ClimbOfDay(questions []geo.Question, day int) []geo.Question {
 		}
 		byKind[kind] = append(byKind[kind], id)
 	}
-	var usual, seldom []string
+	names, lists := []string{shared}, map[string][]string{}
 	for _, kind := range kinds {
 		if len(byKind[kind]) >= returnDays {
-			usual = append(usual, kind)
+			names, lists[kind] = append(names, kind), byKind[kind]
 		} else {
-			seldom = append(seldom, byKind[kind]...)
+			lists[shared] = append(lists[shared], byKind[kind]...)
 		}
 	}
-	for len(seldom) < seldomTurn {
-		seldom = append(seldom, "")
+	names = slices.DeleteFunc(names, func(name string) bool { return len(lists[name]) < returnDays })
+	if len(names) < ClimbQuestions {
+		panic(fmt.Sprintf("only %d lists of %d questions or more, for %d a day", len(names), returnDays, ClimbQuestions))
 	}
 
-	rng := seeded(strconv.Itoa(day))
 	round := make([]geo.Question, ClimbQuestions)
-	for i, kind := range shuffled(usual, rng)[:ClimbQuestions] {
-		round[i] = byID[itemOfDay(byKind[kind], kind, day)]
-	}
-	if guest := itemOfDay(seldom, "seldom", day); guest != "" {
-		round[rng.below(ClimbQuestions)] = byID[guest]
+	for i, name := range shuffled(names, seeded(strconv.Itoa(day)))[:ClimbQuestions] {
+		round[i] = byID[itemOfDay(lists[name], name, day)]
 	}
 	return round
 }
