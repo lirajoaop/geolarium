@@ -77,20 +77,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Chrome's tests in groups that take about the same time. A new file runs in the last one.
+        # Groups that take about the same time. A new file runs in "chrome" and "other browsers".
         include:
-          - name: chrome, free play and groups
+          # Apart from the others: phone tests are several times slower in a browser that signed in through the challenge.
+          - name: chrome, sign-in
             projects: --project=chrome
-            files: /e2e/(free-play|groups|lobby)
-          - name: chrome, daily climb
+            files: /e2e/(account|csp)
+          - name: chrome, climb
             projects: --project=chrome
-            files: /e2e/path-
-          - name: chrome, everything else
+            files: /e2e/path
+          - name: chrome
             projects: --project=chrome
-            files: /e2e/(?!free-play|groups|lobby|path-)
+            files: /e2e/(?!account|csp|path)
+          # The 3D of the climb is drawn without a graphics card.
+          - name: webkit, climb in 3D
+            projects: --project=webkit
+            files: /e2e/path.e2e
+            install: webkit
           - name: other browsers
             projects: --project=firefox --project=webkit
-            files: /e2e/
+            files: /e2e/(?!path.e2e)
             install: firefox webkit
     steps:
       - uses: actions/checkout@v4
