@@ -56,8 +56,8 @@ export function useKeyboardRoom(root: RefObject<HTMLElement | null>): KeyboardRo
   return room;
 }
 
-/** Where the stage and the panel sit side by side (the `split` breakpoint), the page does not need to move. */
-export const SIDE_BY_SIDE = "(min-width: 56rem)";
+/** Where the stage and the panel sit side by side (the `split` variant of globals.css), the page does not need to move. */
+export const SIDE_BY_SIDE = "(width >= 64rem) or ((width >= 56rem) and (height > 30rem))";
 
 /** Gap kept above the stage when it is scrolled to the top, in CSS pixels. */
 const KEYBOARD_MARGIN = 8;

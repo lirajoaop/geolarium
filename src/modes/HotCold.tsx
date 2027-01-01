@@ -68,7 +68,6 @@ export default function HotCold({ locale }: { locale: Locale }) {
       onTyping={onTyping}
       onHint={hint}
       onGiveUp={surrender}
-      aside
       notice={<RankedNotice locale={locale} mode="hotcold" untouched={isUntouched(round)} serverChecked={serverChecked} />}
       result={
         <ResultPanel
@@ -91,7 +90,7 @@ export default function HotCold({ locale }: { locale: Locale }) {
 }
 
 /** One Hot/Cold round: the globe of guesses coloured by distance, the input and the ranked list. */
-export function HotColdBoard({ locale, round, limit, onGuess, sending = NONE, onTyping, onHint, onGiveUp, notice, result, aside }: BoardProps) {
+export function HotColdBoard({ locale, round, limit, onGuess, sending = NONE, onTyping, onHint, onGiveUp, notice, result }: BoardProps) {
   const t = CONTENT[locale];
   const [moveMessage, runMove, waiting] = useMoveMessage(t.guess);
   /** Whether the player has made a move since the page opened. */
@@ -192,7 +191,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, sending = NONE, on
   return (
     <div
       ref={boardRef}
-      className={`grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start ${aside ? ASIDE.board : ""}`}
+      className={`grid grid-cols-1 gap-5 max-split:data-keyboard:gap-3 max-split:data-keyboard:pb-(--keyboard-covered) split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:items-start ${ASIDE.board}`}
       data-keyboard={keyboard ? "" : undefined}
       style={
         {
@@ -205,7 +204,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, sending = NONE, on
         } as React.CSSProperties
       }
     >
-      <div className={`split:sticky split:top-4 ${aside ? ASIDE.stage : ""}`}>
+      <div className={`split:sticky split:top-4 ${ASIDE.stage}`}>
         <Globe
           fills={fills}
           dots={NO_DOTS}
@@ -252,7 +251,7 @@ export function HotColdBoard({ locale, round, limit, onGuess, sending = NONE, on
         <p className="mt-2 text-center text-[0.8125rem] text-muted pointer-coarse:hidden">{t.hotcold.globeHint}</p>
       </div>
 
-      <div className={`grid min-w-0 grid-cols-1 gap-4 ${aside ? ASIDE.field : ""}`}>
+      <div className={`grid min-w-0 grid-cols-1 gap-4 ${ASIDE.field}`}>
         {finished && result}
         {finished && target && <CountryCard country={target} locale={locale} t={t} />}
         <div className={`${GLASS} p-4 md:p-5`}>

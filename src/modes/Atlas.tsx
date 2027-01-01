@@ -366,9 +366,9 @@ export default function Atlas({ locale }: { locale: Locale }) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-5 split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:grid-rows-[auto_1fr] split:items-start">
+    <div className="grid grid-cols-1 gap-5 wide:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] wide:grid-rows-[auto_1fr] wide:items-start">
       {/* On a phone the globe, the actions or the question, and the legend follow each other: the wrapper gives way to the grid. */}
-      <div className="max-split:contents split:sticky split:top-4 split:row-span-2">
+      <div className="max-wide:contents wide:sticky wide:top-4 wide:row-span-2">
         <div ref={globeRef} className="scroll-mt-2">
           <Globe
             fills={findGlobe?.fills ?? fills}
@@ -399,7 +399,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
         </div>
         {/* While finding, the globe is blank: there is nothing to explain. */}
         {!finding && (
-          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted *:inline-flex *:items-center *:gap-1.5 max-split:order-2 split:mt-3" aria-label={viewName}>
+          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted *:inline-flex *:items-center *:gap-1.5 max-wide:order-2 wide:mt-3" aria-label={viewName}>
             <li>
               <span className={BLANK_SWATCH} aria-hidden="true" />
               {t.atlas.legendBlank}
@@ -438,11 +438,11 @@ export default function Atlas({ locale }: { locale: Locale }) {
             )}
           </ul>
         )}
-        <p className="mt-2 text-center text-[0.8125rem] text-muted max-split:order-2 pointer-coarse:hidden">{t.globe.hint}</p>
+        <p className="mt-2 text-center text-[0.8125rem] text-muted max-wide:order-2 pointer-coarse:hidden">{t.globe.hint}</p>
       </div>
 
       {/* Right under the globe on a phone: what to play, or the question in its place. */}
-      <div className="grid min-w-0 grid-cols-1 gap-4 max-split:order-1">
+      <div className="grid min-w-0 grid-cols-1 gap-4 max-wide:order-1">
         {play && progress ? (
           play.kind === "flag" ? (
             <FlagPanel
@@ -481,7 +481,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
         {(!play || play.answer) && <UnlockNotice locale={locale} />}
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 max-split:order-3">
+      <div className="grid min-w-0 grid-cols-1 gap-4 max-wide:order-3">
         <div className={`${GLASS} p-4 md:p-5`}>
           <p className="mb-3 text-muted max-split:hidden">
             {t.atlas.intro} {t.atlasPlay.tapHint}

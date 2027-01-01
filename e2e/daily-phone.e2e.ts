@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
 import { GUESS_LIMIT } from "@/engine/overtime";
 import type { DailyMode } from "@/engine/types";
-import { answerOf, expectPictureFollows, expectScaleInView, misses, nameOf, send, today, touch } from "./challenge";
+import { answerOf, expectPictureFollows, expectScaleInView, misses, nameOf, send, SIDEWAYS, today, touch } from "./challenge";
 
 const t = CONTENT.pt;
 
@@ -101,22 +101,41 @@ test("on a wide touch screen the page does not move by itself with the keyboard 
   await context.close();
 });
 
-test("the flag and the whole field show on a phone on its side", async ({ browser }) => {
-  for (const [width, height] of [[640, 360], [740, 360], [844, 390]]) {
+test("on a phone on its side the flag stands beside the whole field", async ({ browser }) => {
+  for (const [width, height] of SIDEWAYS) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     await page.goto(ROUTES.pt.flag);
-    await expect(page.locator("main figure")).toBeInViewport({ ratio: 1 });
+    const flag = page.locator("main figure");
+    const field = page.getByRole("combobox", { name: t.guess.label });
+    await expect(flag).toBeInViewport({ ratio: 1 });
     await expect(page.getByText(t.flag.left(GUESS_LIMIT.flag), { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("link", { name: t.groups.signInToCount })).toBeInViewport({ ratio: 1 });
+    await expect(field).toBeInViewport({ ratio: 1 });
+    const [flagBox, fieldBox] = [(await flag.boundingBox())!, (await field.boundingBox())!];
+    expect(fieldBox.x).toBeGreaterThan(flagBox.x + flagBox.width);
+    // Big enough to recognise.
+    expect(flagBox.width).toBeGreaterThanOrEqual(160);
+    await context.close();
+  }
+});
+
+test("on a small landscape tablet the daily flag keeps the chances beside it, and the whole field", async ({ browser }) => {
+  for (const [width, height] of [[640, 481], [800, 600], [895, 481]]) {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await page.goto(ROUTES.pt.flag);
+    const chances = page.getByText(t.flag.left(GUESS_LIMIT.flag), { exact: true });
     await expect(page.getByRole("combobox", { name: t.guess.label })).toBeInViewport({ ratio: 1 });
+    const [flagBox, chancesBox] = [(await page.locator("main figure").boundingBox())!, (await chances.boundingBox())!];
+    expect(chancesBox.x).toBeGreaterThan(flagBox.x + flagBox.width);
     await context.close();
   }
 });
 
 test("on a phone on its side Hot/Cold stands the globe beside the whole field, before and after a guess", async ({ browser }) => {
   const [first] = misses(await answerOf("hotcold", today()), 1);
-  for (const [width, height] of [[568, 320], [640, 360], [740, 360], [844, 390]]) {
+  for (const [width, height] of SIDEWAYS) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     await page.goto(ROUTES.pt.hotcold);
@@ -152,7 +171,7 @@ for (const mode of ["hotcold", "flag"] satisfies DailyMode[]) {
   test(`on a phone on its side the ${mode} picture stays beside the end of the round`, async ({ browser }) => {
     const answer = await answerOf(mode, today());
     const wrong = misses(answer, 3);
-    for (const [width, height] of [[568, 320], [640, 360], [740, 360], [844, 390]]) {
+    for (const [width, height] of SIDEWAYS) {
       const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
       const page = await context.newPage();
       await page.goto(ROUTES.pt[mode]);
@@ -168,18 +187,22 @@ for (const mode of ["hotcold", "flag"] satisfies DailyMode[]) {
   });
 }
 
-test("with the keyboard up on a phone on its side, the Hot/Cold globe stays beside the field and the suggestions", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 844, height: 200 }, screen: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
-  const page = await context.newPage();
-  await page.goto(ROUTES.pt.hotcold);
-  const globe = page.locator("main canvas").first();
-  const field = page.getByRole("combobox", { name: t.guess.label });
-  await field.tap();
-  await page.keyboard.type("Bra");
-  await expect(page.getByRole("option").first()).toBeInViewport({ ratio: 1 });
-  await expect(field).toBeInViewport({ ratio: 1 });
-  await expect(globe).toBeInViewport({ ratio: 1 });
-  const [globeBox, fieldBox] = [(await globe.boundingBox())!, (await field.boundingBox())!];
-  expect(fieldBox.x).toBeGreaterThan(globeBox.x + globeBox.width);
-  await context.close();
-});
+for (const mode of ["hotcold", "flag"] satisfies DailyMode[]) {
+  test(`with the keyboard up on a phone on its side, the ${mode} picture stays beside the field and the suggestions`, async ({ browser }) => {
+    for (const [width, height] of [[844, 390], [915, 412]]) {
+      const context = await browser.newContext({ viewport: { width, height: 200 }, screen: { width, height }, isMobile: true, hasTouch: true });
+      const page = await context.newPage();
+      await page.goto(ROUTES.pt[mode]);
+      const picture = page.locator("main canvas, main figure").first();
+      const field = page.getByRole("combobox", { name: t.guess.label });
+      await field.tap();
+      await page.keyboard.type("Bra");
+      await expect(page.getByRole("option").first()).toBeInViewport({ ratio: 1 });
+      await expect(field).toBeInViewport({ ratio: 1 });
+      await expect(picture).toBeInViewport({ ratio: 1 });
+      const [pictureBox, fieldBox] = [(await picture.boundingBox())!, (await field.boundingBox())!];
+      expect(fieldBox.x).toBeGreaterThan(pictureBox.x + pictureBox.width);
+      await context.close();
+    }
+  });
+}

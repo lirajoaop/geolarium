@@ -3,7 +3,7 @@ import { CONTENT, ROUTES } from "@/content";
 import { FREE_MODES } from "@/engine/free-play";
 import { GUESS_LIMIT } from "@/engine/overtime";
 import { HINT_COST } from "@/engine/scoring";
-import { expectPictureFollows, expectScaleInView, misses, nameOf, send, touch } from "./challenge";
+import { expectPictureFollows, expectScaleInView, misses, nameOf, send, SIDEWAYS, touch } from "./challenge";
 import { signedIn, store, stored, test } from "./player";
 
 const t = CONTENT.pt;
@@ -61,7 +61,7 @@ for (const mode of FREE_MODES) {
 }
 
 test("on a phone on its side the stage stands beside the modes and the whole field", async ({ browser }) => {
-  for (const [width, height] of [[568, 320], [640, 360], [750, 340], [844, 390]]) {
+  for (const [width, height] of [...SIDEWAYS, [750, 340]]) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     await page.goto(ROUTES.pt.free);
@@ -90,7 +90,7 @@ test("on a phone on its side the stage stands beside the modes and the whole fie
 
 for (const mode of FREE_MODES) {
   test(`on a phone on its side free ${mode} keeps the stage in view after a guess and beside the end of the round`, async ({ browser }) => {
-    for (const [width, height] of [[568, 320], [640, 360], [740, 360], [844, 390]]) {
+    for (const [width, height] of SIDEWAYS) {
       const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
       const page = await context.newPage();
       await page.goto(ROUTES.pt.free);

@@ -227,8 +227,8 @@
   --shadow-glass: 0 18px 44px -18px var(--glass-shade), inset 0 1px 0 var(--glass-edge);
   --shadow-lip: 0 4px 0 var(--act-lip);
   --shadow-lip-pressed: 0 1px 0 var(--act-lip);
-  /* Two-column mode pages (stage and panel side by side) start here. */
-  --breakpoint-split: 56rem;
+  /* From here on two columns fit, whatever the height: see `split` below for pages that need that too. */
+  --breakpoint-wide: 56rem;
 
   /* Hot/Cold balloon, positioned every frame by the globe: these only move it in place. */
   --animate-balloon-bob: balloon-bob 3.2s ease-in-out infinite;
@@ -267,8 +267,16 @@
   @keyframes cloud-drift { from { translate: 100cqw; } to { translate: -100%; } }
 }
 
-/* A phone on its side, wide enough for two columns. The height leaves out an upright tablet with its keyboard up. */
-@custom-variant sideways (@media (orientation: landscape) and (35rem <= width < 56rem) and (height <= 30rem));
+/*
+ * Mode pages with the stage and the panel side by side: `split` where the screen has the width and the height for it,
+ * `max-split` everywhere else. A phone on its side, however wide, is too short and gets two columns of its own (`sideways`).
+ * The height leaves out an upright tablet with its keyboard up, and the width a large one on its side.
+ * `stacked` is the rest of the landscape screens, where the stage stands over the panel.
+ */
+@custom-variant max-split (@media (width < 56rem) or ((width < 64rem) and (height <= 30rem)));
+@custom-variant split (@media (width >= 64rem) or ((width >= 56rem) and (height > 30rem)));
+@custom-variant sideways (@media (orientation: landscape) and (35rem <= width < 64rem) and (height <= 30rem));
+@custom-variant stacked (@media (orientation: landscape) and ((width < 35rem) or ((width < 56rem) and (height > 30rem))));
 
 /* Little height and room for two columns, such as a phone on its side: the lobby stands its main card beside the title. */
 @custom-variant shallow (@media (orientation: landscape) and (width >= 35rem) and (height <= 36rem));

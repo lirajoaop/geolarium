@@ -13,10 +13,9 @@ export const GLOBE_LOADING = `${GLOBE} max-w-[70dvh] rounded-full bg-[radial-gra
  * Hot/Cold's horizon view. With the phone keyboard up (data-keyboard on the
  * board), the globe shrinks so the legend and the field fit in what is left of
  * the screen: --below-globe is the height of what comes between it and the keyboard, besides the hints.
- * max-h-none needs "!" to beat the touch-screen cap, which comes later in the CSS.
  */
 export const HORIZON_GLOBE =
-  "isolate max-split:transition-[width] max-split:duration-320 max-split:ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:max-h-none! max-split:in-data-keyboard:w-[min(100%,max(4.75rem,calc(var(--keyboard-visible)-var(--below-globe)-var(--hints,0px))))]";
+  "isolate max-split:transition-[width] max-split:duration-320 max-split:ease-[cubic-bezier(0.2,0,0,1)] max-split:in-data-keyboard:max-h-none max-split:in-data-keyboard:w-[min(100%,max(4.75rem,calc(var(--keyboard-visible)-var(--below-globe)-var(--hints,0px))))]";
 
 /**
  * The sky behind the horizon view: stars in the ::before (seen only in the dark

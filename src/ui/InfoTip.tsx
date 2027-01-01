@@ -24,7 +24,7 @@ export function InfoTip({ label, text, className = "mb-2" }: { label: string; te
     };
   }, [open]);
 
-  // Side by side there is room for the intro itself, so the tip hides from the split breakpoint up.
+  // Side by side there is room for the intro itself, so the tip hides where the page is `split`.
   return (
     <span ref={root} className={`inline-flex self-center split:hidden ${className}`}>
       <button
