@@ -184,8 +184,10 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
   /** The band the player chose to read in this result, if any. */
   const [picked, setPicked] = useState<Band | null>(null);
   const [look, setLook] = useState<{ id: string } | null>(null);
-  /** The one on screen, then the one waiting for its time. */
-  const [[news, next], setNews] = useState<readonly { text: string; from: number }[]>([]);
+  /** The one on screen, then the ones waiting for their time. */
+  const [[news, next], setNews] = useState<readonly string[]>([]);
+  /** When the one on screen came in. */
+  const shownAt = useRef(0);
   const [flat, setFlat] = useState(false);
   /** A flight has ended since the page opened, so the next question may take the focus. */
   const [moved, setMoved] = useState(wentOn);
@@ -229,7 +231,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
 
   function fly() {
     setFlight(last.band ? "climb" : "gust");
-    setNews([{ text: last.band ? t.path.climbing : `${t.path.gust}. ${t.path.noGain}.`, from: 0 }]);
+    setNews([last.band ? t.path.climbing : `${t.path.gust}. ${t.path.noGain}.`]);
     told.current.clear();
     game.fly();
   }
@@ -239,11 +241,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
     const first = !told.current.size;
     told.current.add(id);
     const text = id === "everest" ? t.path.summit : t.path.passed(t.path.peaks[id]);
-    const now = performance.now();
-    setNews((queue) => {
-      const from = first ? now : Math.max(now, (queue.at(-1)?.from ?? 0) + READ_MS);
-      return from > now ? [...queue, { text, from }] : [{ text, from }];
-    });
+    setNews((queue) => (first ? [text] : [...queue, text]));
   }
 
   function arrive() {
@@ -259,8 +257,11 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
   }
 
   useEffect(() => {
+    shownAt.current = performance.now();
+  }, [news]);
+  useEffect(() => {
     if (!news || (flight && !next)) return;
-    const timer = window.setTimeout(() => setNews((queue) => queue.slice(1)), next ? next.from - performance.now() : NEWS_MS);
+    const timer = window.setTimeout(() => setNews((queue) => queue.slice(1)), next ? shownAt.current + READ_MS - performance.now() : NEWS_MS);
     return () => window.clearTimeout(timer);
   }, [flight, news, next]);
 
@@ -317,8 +318,8 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       >
         <p role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
           {news && answered > 0 && (
-            <span key={news.text} className="animate-notice-in rounded-full bg-ink px-4 py-2 text-center text-[0.9375rem] font-semibold text-balance text-paper motion-reduce:animate-none">
-              {news.text}
+            <span key={news} className="animate-notice-in rounded-full bg-ink px-4 py-2 text-center text-[0.9375rem] font-semibold text-balance text-paper motion-reduce:animate-none">
+              {news}
             </span>
           )}
         </p>
