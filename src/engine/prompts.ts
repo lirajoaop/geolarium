@@ -186,3 +186,9 @@ export function altitude(answers: readonly Pick<PathAnswer, "band">[]): number {
 export function rarestAnswer(prompt: Prompt, round: PathRound): Answer | null {
   return prompt.answers.findLast((a) => !isUsed(round, a.id)) ?? null;
 }
+
+/** Whether the questions have five different countries among their rarest answers, one for each: a perfect climb. */
+export function canReachSummit(prompts: readonly Prompt[], used: readonly string[] = []): boolean {
+  const [prompt, ...rest] = prompts;
+  return !prompt || prompt.answers.some(({ id, band }) => band === BANDS && !used.includes(id) && canReachSummit(rest, [...used, id]));
+}

@@ -6,6 +6,7 @@ import {
   altitude,
   answerPrompt,
   buildPrompts,
+  canReachSummit,
   currentPrompt,
   drawable,
   drawPrompts,
@@ -265,6 +266,21 @@ describe("a round", () => {
   it("points to the rarest answer not used yet", () => {
     expect(rarestAnswer(asked(1), start)?.id).toBe("R5");
     expect(rarestAnswer(asked(1), answerPrompt(start, "R5"))?.id).toBe("R4");
+  });
+});
+
+describe("canReachSummit", () => {
+  const prompt = (id: string, ...rarest: string[]): Prompt => ({
+    id,
+    kind: "border",
+    value: id,
+    answers: [{ id: "COMMON", band: 1 }, ...rarest.map((country) => ({ id: country, band: 5 as const }))],
+  });
+
+  it("needs a different country of the rarest for each question", () => {
+    expect(canReachSummit([prompt("a", "X", "Y"), prompt("b", "X")])).toBe(true);
+    expect(canReachSummit([prompt("a", "X"), prompt("b", "X")])).toBe(false);
+    expect(canReachSummit([prompt("a", "X", "Y"), prompt("b", "X", "Y"), prompt("c", "Y", "X")])).toBe(false);
   });
 });
 

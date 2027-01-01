@@ -37,6 +37,8 @@
     {"day":364,"ids":["larger:CAF","border:SSD","region:Asia","populous:THA","currency:XOF"]},
     {"day":365,"ids":["larger:MNG","populous:JPN","currency:USD","border:SAU","region:Northern Africa"]},
     {"day":366,"ids":["larger:PNG","region:Caribbean","populous:ETH","border:IRN","currency:XAF"]},
+    {"day":669,"ids":["populous:ESP","larger:PER","border:ZAF","region:Central Asia","language:rus"]},
+    {"day":750,"ids":["region:Central Asia","larger:CAF","border:CHN","populous:MMR","language:fra"]},
     {"day":10000,"ids":["region:South America","border:ROU","larger:MNG","populous:UZB","language:eng"]},
     {"day":10001,"ids":["larger:ETH","populous:BGD","language:deu","region:Americas","border:MNE"]}
   ]
