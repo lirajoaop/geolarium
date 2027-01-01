@@ -43,7 +43,11 @@ export async function expectPictureFollows(page: Page, outcome: string, country:
   await expect(heading).toBeInViewport({ ratio: 1 });
   await expect.poll(async () => Math.abs((await picture.boundingBox())!.y - 8)).toBeLessThanOrEqual(2);
   for (const part of [heading, page.getByRole("heading", { name: country }).last(), page.getByRole("link", { name: CONTENT.pt.fact.more })]) {
-    await part.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    await part.evaluate((element) => {
+      // The player's finger, which ends the gliding: the page would check its place again and go back.
+      window.dispatchEvent(new Event("touchmove"));
+      element.scrollIntoView({ block: "center", behavior: "instant" });
+    });
     await expect(part).toBeInViewport({ ratio: 1 });
     await expect(picture).toBeInViewport({ ratio: 1 });
     const [pictureBox, partBox] = [(await picture.boundingBox())!, (await part.boundingBox())!];
