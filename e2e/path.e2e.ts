@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
+import { SUMMIT_M } from "@/engine/prompts";
 import { countryById } from "@/lib/game-data";
 import { onCanvas } from "./canvas";
 
@@ -150,6 +151,80 @@ for (const { width, height } of [{ width: 360, height: 660 }, { width: 1024, hei
     await expect.poll(gap).toBeGreaterThan(ground);
   });
 }
+
+/** Takes the result in and follows the drawn balloon, frame by frame, until the next question is in. Each frame is read at once. */
+function watchFlight(page: Page) {
+  return page.evaluate(
+    (summit) =>
+      new Promise<{ visible: boolean; flying: boolean; metres: number; meter: string }[]>((done) => {
+        const card = document.querySelector<HTMLElement>("main section")!;
+        const meter = document.querySelector("main p .tabular-nums")!;
+        const frames: { visible: boolean; flying: boolean; metres: number; meter: string }[] = [];
+        const read = () => {
+          const balloon = document.querySelector("[data-balloon]")!;
+          const box = balloon.getBoundingClientRect();
+          const scale = balloon.parentElement!.getBoundingClientRect();
+          // The foot of the scale is the ground; at the summit the middle of the balloon is at its top.
+          const metres = ((scale.bottom - box.bottom) / (scale.height - box.height / 2)) * summit;
+          const visible = box.height > 0 && box.top >= 0 && box.bottom <= window.innerHeight;
+          frames.push({ visible, flying: card.inert, metres, meter: meter.textContent! });
+          if (card.inert) requestAnimationFrame(read);
+          else done(frames);
+        };
+        card.querySelector<HTMLElement>("button[aria-describedby]")!.click();
+        requestAnimationFrame(read);
+      }),
+    SUMMIT_M,
+  );
+}
+
+for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 740, height: 360 }, { width: 1280, height: 720 }]) {
+  test(`the drawn balloon climbs from the height it had at ${width}x${height}`, async ({ page }) => {
+    await onCanvas(page, "off");
+    await page.setViewportSize({ width, height });
+    await openClimb(page, ["GUY", "GNB"], 1);
+    await expect(page.getByRole("button", { name: t.path.fly("1.770") })).toBeVisible();
+    // The button rests for a moment after the result comes in.
+    await page.waitForTimeout(1000);
+    const frames = await watchFlight(page);
+    const flight = frames.filter((frame) => frame.flying);
+    expect(flight).not.toHaveLength(0);
+    const [before, after] = [1770, 3540];
+    expect(flight.every((frame) => frame.visible)).toBe(true);
+    expect(flight[0].metres).toBeLessThan(before + 100);
+    expect(flight[0].metres).toBeGreaterThan(before - 100);
+    expect(flight.filter((frame) => frame.metres > before + 200 && frame.metres < after - 200).length).toBeGreaterThan(2);
+    for (const [i, frame] of flight.slice(1).entries()) expect(frame.metres).toBeGreaterThanOrEqual(flight[i].metres - 20);
+    expect(flight.at(-1)!.metres).toBeGreaterThan(after - 200);
+
+    // The height is the old one until the balloon is there.
+    expect(new Set(flight.map((frame) => frame.meter))).toEqual(new Set([t.path.metres("1.770")]));
+    await expect(question(page, 3)).toBeVisible();
+    await expect(page.getByText(t.path.metres("3.540"), { exact: true })).toBeVisible();
+  });
+}
+
+test("the next question comes after a wrong answer, and after a flight the screen changed in", async ({ page }) => {
+  await onCanvas(page, "off");
+  await page.setViewportSize({ width: 375, height: 667 });
+  await openClimb(page, ["ARG"], 0);
+  const fly = page.getByRole("button", { name: /^Subir/ });
+  await expect(fly).toBeFocused();
+  await page.waitForTimeout(1000);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main section")).toHaveJSProperty("inert", true);
+  // Too low for the scale.
+  await page.setViewportSize({ width: 375, height: 240 });
+  await expect(question(page, 2)).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 667 });
+  const ground = await page.getByText(/^\d+ m$/).textContent();
+  await answer(page, "ARG");
+  await expect(page.getByText(t.path.answer.used(name("ARG")))).toBeVisible();
+  await answer(page, "PER");
+  await goOn(page.getByRole("button", { name: t.path.goOn }), question(page, 3));
+  await expect(page.getByText(ground!, { exact: true })).toBeVisible();
+});
 
 test("above the phone keyboard only the question stays", async ({ browser }) => {
   // The page as Android's keyboard leaves it: much shorter than the screen.

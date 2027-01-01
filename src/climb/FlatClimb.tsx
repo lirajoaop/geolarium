@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useEffectEvent, useMemo } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { PEAKS, type PeakId } from "@/engine/peaks";
 import { SUMMIT_M, type Band } from "@/engine/prompts";
 import type { GlobeDot } from "@/globe/Globe";
@@ -15,6 +15,11 @@ import type { SceneState } from "./scene";
 const Globe = dynamic(loadGlobe, { loading: () => <div className={GLOBE_LOADING} /> });
 
 const MAX_ZOOM = 5;
+const CLIMB_MS = 1500;
+
+const share = (metres: number) => `${(metres / SUMMIT_M) * 100}%`;
+/** On the ground the balloon stands on the foot of the scale, clear of the question under it, and at the top its middle is at the summit. */
+const place = (metres: number) => ({ bottom: share(metres), translate: `0 ${(metres / SUMMIT_M) * 50}%` });
 
 type Props = {
   state: SceneState;
@@ -26,12 +31,24 @@ type Props = {
 
 /** The climb for a device that can't draw it in 3D: a balloon beside a scale of the peaks, and the flat-drawn globe of the other modes. */
 export function FlatClimb({ state, sign, tipFor, onArrive, globe }: Props) {
+  const { altitude, flight, prompt, guess, look } = state;
+  const balloon = useRef<HTMLDivElement>(null);
+  /** The height before the flight, and until it ends. */
+  const [from, setFrom] = useState(altitude);
+  if (!flight && from !== altitude) setFrom(altitude);
+
   const arrive = useEffectEvent(onArrive);
   useEffect(() => {
-    if (state.flight) arrive();
-  }, [state.flight]);
+    if (!flight) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const hidden = !balloon.current?.getClientRects().length;
+    if (still || hidden || from === altitude) return arrive();
+    balloon.current!.animate([place(from), place(altitude)], { duration: CLIMB_MS, easing: "ease-in-out" });
+    // A timer, which also ends in a tab in the background or with the scale hidden halfway.
+    const timer = window.setTimeout(arrive, CLIMB_MS);
+    return () => window.clearTimeout(timer);
+  }, [flight, from, altitude]);
 
-  const { prompt, guess, look } = state;
   const map = useMemo(() => {
     if (!prompt || !guess) return null;
     const colors = new Map(prompt.answers.map((a) => [a.id, BAND_COLORS[a.band]]));
@@ -66,15 +83,15 @@ export function FlatClimb({ state, sign, tipFor, onArrive, globe }: Props) {
       </div>
     );
   }
-  const share = (metres: number) => `${(metres / SUMMIT_M) * 100}%`;
   return (
-    <div aria-hidden="true" className="absolute inset-0 mx-auto max-w-[26rem] pt-16 pb-3 [container-type:size]">
+    // In flight the stage goes down to where the card was: the scale keeps about the size it has over a question.
+    <div aria-hidden="true" data-flying={flight ? "" : undefined} className="absolute inset-0 mx-auto max-w-[26rem] pt-16 pb-3 [container-type:size] data-flying:max-h-[55dvh] sideways:data-flying:max-h-none">
       {/* The names would run over each other in the room the keyboard leaves. */}
       <div className="relative ml-6 h-full border-l-4 border-ink/40 [@container(max-height:9rem)]:hidden">
         {PEAKS.map(({ id, height }) => (
           <div
             key={id}
-            data-passed={state.altitude >= height || undefined}
+            data-passed={from >= height || undefined}
             className="absolute -left-3.5 flex translate-y-1/2 items-center gap-2 text-[0.8125rem] leading-none font-semibold data-passed:text-verdete"
             style={{ bottom: share(height) }}
           >
@@ -82,11 +99,11 @@ export function FlatClimb({ state, sign, tipFor, onArrive, globe }: Props) {
             {sign(id).name} · {sign(id).height}
           </div>
         ))}
-        {/* On the ground it stands on the foot of the scale, clear of the question under it, and at the top its middle is at the summit. */}
         <div
+          ref={balloon}
           data-balloon
           className="absolute right-[6%] w-16 transition-[bottom,translate] duration-1000 motion-reduce:transition-none md:w-24"
-          style={{ bottom: share(state.altitude), translate: `0 ${(state.altitude / SUMMIT_M) * 50}%` }}
+          style={place(altitude)}
         >
           <Balloon className="block w-full" />
         </div>

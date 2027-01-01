@@ -35,6 +35,8 @@ const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5`;
 const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem]`;
 /** The question already answered, over its result. */
 const ASKED = "text-[0.875rem] leading-snug text-muted max-split:[@media(max-height:38rem)]:sr-only";
+/** Without the 3D, the card leaves its room to the scale in a flight, as it does to the 3D. */
+const FLAT_CARD = "inert:absolute inert:inset-x-0 inert:bottom-0 inert:mx-auto";
 const ZOOM_STEP = 1.6;
 /** How long the news of a flight stays after it. */
 const NEWS_MS = 2600;
@@ -221,7 +223,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       ref={root}
       data-keyboard={keyboard ? "" : undefined}
       style={keyboard ? ({ "--keyboard-covered": `${keyboard.covered}px` } as CSSProperties) : undefined}
-      className="flex flex-1 flex-col gap-3 data-keyboard:pb-(--keyboard-covered) sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(18.75rem,1.1fr)] sideways:grid-rows-[auto_1fr]"
+      className="relative flex flex-1 flex-col gap-3 data-keyboard:pb-(--keyboard-covered) sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(18.75rem,1.1fr)] sideways:grid-rows-[auto_1fr]"
     >
       {!flat && (
         <Climb
@@ -285,7 +287,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
 
       <section
         inert={flight !== null}
-        className={`${CARD} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.3,0.9,0.3,1)] inert:translate-y-[120%] inert:opacity-0 motion-reduce:transition-none sideways:col-start-2 sideways:row-start-2 sideways:self-end`}
+        className={`${CARD} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.3,0.9,0.3,1)] inert:translate-y-[120%] inert:opacity-0 motion-reduce:transition-none sideways:col-start-2 sideways:row-start-2 sideways:self-end ${flat ? FLAT_CARD : ""}`}
       >
         {view === "ask" && (
           <Ask key={prompt.id} locale={locale} round={round} prompt={prompt} intro={answered === 0 ? intro : null} hint={keyboard ? t.path.progress(asked + 1, PROMPTS_PER_ROUND) : t.path.blurbShort} moved={moved} onAnswer={game.answer} />
