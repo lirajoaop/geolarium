@@ -28,11 +28,13 @@ type Props = {
   sign: (id: PeakId) => { name: string; height: string };
   tipFor: (id: string, band: Band | null) => string;
   onArrive: () => void;
+  /** Tells the player why there is no 3D; null while the place of it has other news. */
+  note: string | null;
   globe: { label: string; zoomInLabel: string; zoomOutLabel: string };
 };
 
 /** The climb for a device that can't draw it in 3D: a balloon beside a scale of the peaks, and the flat-drawn globe of the other modes. */
-export function FlatClimb({ state, sign, tipFor, onArrive, globe }: Props) {
+export function FlatClimb({ state, sign, tipFor, onArrive, note, globe }: Props) {
   const { altitude, flight, prompt, guess, look } = state;
   const balloon = useRef<HTMLDivElement>(null);
   /** The height before the flight, and until it ends. */
@@ -88,6 +90,9 @@ export function FlatClimb({ state, sign, tipFor, onArrive, globe }: Props) {
   return (
     // In flight the stage goes down to where the card was: the scale keeps about the size it has over a question.
     <div aria-hidden="true" data-flying={flight ? "" : undefined} className="absolute inset-0 mx-auto max-w-[26rem] pt-16 pb-3 [container-type:size] in-data-keyboard:pt-3 in-data-keyboard:pb-1.5 data-flying:max-h-[55dvh] sideways:data-flying:max-h-none">
+      {note && (
+        <p className="absolute top-0 left-0 z-10 rounded-full border border-glass-edge bg-panel px-3 py-1 text-[0.8125rem] font-semibold whitespace-nowrap text-muted in-data-keyboard:hidden">{note}</p>
+      )}
       <div className="relative ml-6 h-full border-l-4 border-ink/40 [@container(max-height:1.5rem)]:hidden">
         {PEAKS.map(({ id, height }) => (
           <div

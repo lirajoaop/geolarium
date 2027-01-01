@@ -283,7 +283,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
           )}
         </p>
         {flat && (
-          <FlatClimb state={state} sign={sign} tipFor={tipFor} onArrive={arrive} globe={{ label: globeLabel, zoomInLabel: t.globe.zoomIn, zoomOutLabel: t.globe.zoomOut }} />
+          <FlatClimb state={state} sign={sign} tipFor={tipFor} onArrive={arrive} note={news ? null : t.path.flat} globe={{ label: globeLabel, zoomInLabel: t.globe.zoomIn, zoomOutLabel: t.globe.zoomOut }} />
         )}
         {revealing && !flat && (
           <div className="absolute right-0 bottom-0 flex flex-col gap-1.5">

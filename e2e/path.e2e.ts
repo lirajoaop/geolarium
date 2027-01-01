@@ -72,6 +72,7 @@ test("a browser that can't draw the scene shows the result on the drawn globe", 
   await onCanvas(page, "off");
   await openClimb(page, ["GUY"], 0);
   await expect(page.getByRole("img", { name: t.path.globeLabel(10) })).toBeVisible();
+  await expect(page.getByText(t.path.flat)).toBeHidden();
 });
 
 test("the scene opens in 3D, shows the result and says where the balloon is", async ({ page, browserName }) => {
@@ -225,6 +226,39 @@ test("the next question comes after a wrong answer, and after a flight the scree
   await goOn(page.getByRole("button", { name: t.path.goOn }), question(page, 3));
   await expect(page.getByText(ground!, { exact: true })).toBeVisible();
 });
+
+/** Whether the note about the 3D overlaps the scale, the balloon or a panel. All is read at once. */
+const noteOverlaps = (page: Page) =>
+  page.getByText(t.path.flat, { exact: true }).evaluate((note) => {
+    const mine = note.getBoundingClientRect();
+    const head = document.querySelector("main h1")!.parentElement!.parentElement!;
+    const meter = document.querySelector("main p .tabular-nums")!.parentElement!;
+    const around = [...document.querySelector("[data-balloon]")!.parentElement!.children, head, meter, document.querySelector("header")!, document.querySelector("main section")!];
+    return around
+      .map((element) => [element, element.getBoundingClientRect()] as const)
+      .filter(([, box]) => box.width && mine.right > box.left && mine.left < box.right && mine.bottom > box.top && mine.top < box.bottom)
+      .map(([element]) => element.textContent);
+  });
+
+for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 740, height: 360 }, { width: 1024, height: 768 }, { width: 1280, height: 720 }]) {
+  test(`the drawn climb says it goes without 3D at ${width}x${height}`, async ({ page }) => {
+    await onCanvas(page, "off");
+    await page.setViewportSize({ width, height });
+    await openClimb(page);
+    await expect(question(page, 1)).toBeVisible();
+    await expect(page.getByText(t.path.flat)).toBeInViewport({ ratio: 1 });
+    expect(await noteOverlaps(page)).toEqual([]);
+
+    // At the summit, where the balloon is the closest to it.
+    const save = { prompts: ["border:BRA", "language:por", "region:Oceania", "landlocked", "border:CHN"], answers: ["GUY", "STP", "MHL", "BWA", "BTN"], flown: 5, recent: [] };
+    await page.evaluate((save) => localStorage.setItem("geolarium:path", save), JSON.stringify(save));
+    await page.reload();
+    await expect(page.getByText(t.path.metres("8.849"), { exact: true }).first()).toBeVisible();
+    await expect(page.locator("[data-balloon]")).toBeVisible();
+    await expect(page.getByText(t.path.flat)).toBeVisible();
+    expect(await noteOverlaps(page)).toEqual([]);
+  });
+}
 
 test("a climb begun anew in another tab takes the place of one in flight", async ({ page, context }) => {
   await onCanvas(page, "off");
