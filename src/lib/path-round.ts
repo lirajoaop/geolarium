@@ -35,28 +35,30 @@ const questionsKey = ({ prompts }: Asked) => prompts.join();
 const isKnown = ({ prompts }: Asked) => prompts.every((id) => promptById.has(id));
 
 /**
- * The climb this page was loaded again for, by its questions: the page is then as
- * new as it gets. Taken at once, as the older pages the Back button brings back
+ * The climbs this page was loaded again for, by their questions: the page is then
+ * as new as it gets. Taken at once, as the older pages the Back button brings back
  * share the storage of the tab.
  */
 const reloadedFor = takeReloaded();
 
-function takeReloaded(): string | null {
+function takeReloaded(): string[] {
   try {
-    const key = sessionStorage.getItem(RELOADED_KEY);
+    const keys: unknown = JSON.parse(sessionStorage.getItem(RELOADED_KEY) ?? "[]");
     sessionStorage.removeItem(RELOADED_KEY);
-    return key;
+    return Array.isArray(keys) ? keys : [];
   } catch {
-    return null;
+    return [];
   }
 }
 
 /** Loads the page again for a climb it can't read, from a version of the game newer than this tab; null once that was done. */
 function updateFor(climb: Asked): (() => void) | null {
-  if (questionsKey(climb) === reloadedFor) return null;
+  const key = questionsKey(climb);
+  if (reloadedFor.includes(key)) return null;
   return () => {
     try {
-      sessionStorage.setItem(RELOADED_KEY, questionsKey(climb));
+      // Along with the ones before it: the climb saved here and the service's may both be unread.
+      sessionStorage.setItem(RELOADED_KEY, JSON.stringify([...reloadedFor, key]));
     } catch {
       // Without it the notice may show once more.
     }

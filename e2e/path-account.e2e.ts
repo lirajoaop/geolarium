@@ -141,28 +141,58 @@ test("with the server out of reach the climb is played to the end, and sent once
   expect(await (await last).json()).toMatchObject({ answers, bands: [5, 5, 5, 5, 5], unranked: false });
 });
 
-test("a page on an older version than the account's climb asks for the reload", async ({ browser, player }) => {
-  const page = await deviceOf(player, browser);
-  const sent: string[] = [];
-  page.on("request", (request) => isClimb(new URL(request.url())) && sent.push(request.method()));
-  // The server, already on a newer version, holds a question this page lacks.
-  await page.route(isClimb, async (route) => {
-    const response = await route.fetch();
-    const climb = await response.json();
-    await route.fulfill({ response, json: { ...climb, prompts: ["relief:BRA", ...climb.prompts.slice(1)] } });
-  });
-  await page.goto(ROUTES.pt.path);
-  const reload = page.getByRole("button", { name: t.path.outdated.reload });
-  await expect(reload).toBeVisible();
-  await expect(page.getByRole("combobox")).toHaveCount(0);
+test.describe("a server on a newer version than the page", () => {
+  /** Puts a question this version lacks in place of the first one. */
+  const unknown = (prompts: string[], id = "relief:BRA") => [id, ...prompts.slice(1)];
+  const serveUnknown = (page: Page) =>
+    page.route(isClimb, async (route) => {
+      const response = await route.fetch();
+      const climb = await response.json();
+      await route.fulfill({ response, json: { ...climb, prompts: unknown(climb.prompts) } });
+    });
+  const reload = (page: Page) => page.getByRole("button", { name: t.path.outdated.reload });
 
-  // The page just loaded is as new as there is, so the game goes on with its own questions, and sends none of them.
-  await reload.click();
-  await expect(question(page, 1)).toBeVisible();
-  const answers = rarest().slice(0, 1);
-  await climb(page, answers);
-  expect((await climbOf(page))?.answers).toEqual(answers);
-  expect(new Set(sent)).toEqual(new Set(["GET"]));
+  test("has the page ask for the reload, once for each climb it can't read", async ({ browser, player }) => {
+    const page = await deviceOf(player, browser);
+    const sent: string[] = [];
+    page.on("request", (request) => isClimb(new URL(request.url())) && sent.push(request.method()));
+    await serveUnknown(page);
+    // The climb saved here is another one this version can't read.
+    await page.goto(ROUTES.pt.atlas);
+    const saved = unknown(dailyPrompts(prompts, today()).map((p) => p.id), "relief:ARG");
+    await store(page, { "geolarium:climb-daily": { version: 1, days: { [today()]: { prompts: saved, answers: ["BRA"], bands: [5], flown: 1 } } } });
+    await page.goto(ROUTES.pt.path);
+    for (let times = 0; times < 2; times++) {
+      await expect(reload(page)).toBeVisible();
+      await expect(page.getByRole("combobox")).toHaveCount(0);
+      const read = page.waitForResponse((response) => isClimb(new URL(response.url())));
+      await reload(page).click();
+      await read;
+    }
+
+    // The page just loaded is as new as there is, so the game goes on with its own questions, and sends none of them.
+    await expect(question(page, 1)).toBeVisible();
+    const answers = rarest().slice(0, 1);
+    await climb(page, answers);
+    await expect(reload(page)).toHaveCount(0);
+    expect((await climbOf(page))?.answers).toEqual(answers);
+    expect(new Set(sent)).toEqual(new Set(["GET"]));
+  });
+
+  test("still has it ask after a walk through the site", async ({ browser, player }) => {
+    const page = await deviceOf(player, browser);
+    await serveUnknown(page);
+    await page.goto(ROUTES.pt.path);
+    await expect(reload(page)).toBeVisible();
+    // More pages than Next.js keeps as they were.
+    for (const route of [ROUTES.pt.lobby, ROUTES.pt.atlas, ROUTES.pt.profile, ROUTES.pt.hotcold, ROUTES.pt.flag, ROUTES.pt.path]) {
+      await page.evaluate((path) => (window as unknown as { next: { router: { push: (path: string) => void } } }).next.router.push(path), route);
+      await expect(page).toHaveURL(route);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    }
+    await expect(reload(page)).toBeVisible();
+    await expect(page.getByRole("combobox")).toHaveCount(0);
+  });
 });
 
 test("a last answer that did not get through goes up from the next page opened", async ({ browser, player }) => {
