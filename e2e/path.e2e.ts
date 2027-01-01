@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
 import { SUMMIT_M } from "@/engine/prompts";
+import type { Locale } from "@/engine/types";
 import { countryById } from "@/lib/game-data";
 import { onCanvas } from "./canvas";
 
@@ -9,11 +10,11 @@ const QUESTIONS = ["border:BRA", "language:por", "region:Oceania", "landlocked",
 const name = (id: string) => countryById.get(id)!.name.pt;
 
 /** Opens the free climb on known questions, with the ones already answered. The save is written once, so a reload finds what the game left. */
-async function openClimb(page: Page, answers: string[] = [], flown = answers.length, prompts = QUESTIONS) {
+async function openClimb(page: Page, answers: string[] = [], flown = answers.length, prompts = QUESTIONS, locale: Locale = "pt") {
   await page.addInitScript((save) => {
     if (!localStorage.getItem("geolarium:path")) localStorage.setItem("geolarium:path", save);
   }, JSON.stringify({ prompts, answers, flown, recent: [] }));
-  await page.goto(ROUTES.pt.pathFree);
+  await page.goto(ROUTES[locale].pathFree);
 }
 
 const field = (page: Page) => page.getByRole("combobox", { name: t.path.answer.label });
@@ -362,6 +363,32 @@ for (const { width, height } of [{ width: 320, height: 260 }, { width: 320, heig
   });
 }
 
+for (const { width, height, scrolls } of [{ width: 568, height: 170 }, { width: 568, height: 200 }, { width: 667, height: 190 }, { width: 740, height: 190 }, { width: 568, height: 140, scrolls: true }]) {
+  test(`a phone on its side with ${width}x${height} left above the keyboard keeps the field and the whole balloon`, async ({ browser }) => {
+    // On the ground and as high as a question is still asked.
+    for (const answers of [[], ["GUY", "STP", "MHL", "BWA"]]) {
+      const context = await browser.newContext({ viewport: { width, height }, screen: { width, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      await onCanvas(page, "off");
+      // A question of two lines.
+      const prompts = ["border:BRA", "language:por", "region:Oceania", "landlocked"];
+      prompts.splice(answers.length, 0, "currency:XAF");
+      await openClimb(page, answers, answers.length, prompts);
+      await field(page).tap();
+      await expect(page.getByRole("heading", { name: t.path.free.name })).toBeHidden();
+      await field(page).fill("gui");
+      await expect(page.getByRole("option").first()).toBeInViewport({ ratio: 1 });
+      await expect(field(page)).toBeInViewport({ ratio: 1 });
+      await expect(page.locator("[data-balloon]")).toBeInViewport({ ratio: 1 });
+      if (!scrolls) {
+        await expect(page.getByRole("heading", { level: 2 })).toBeInViewport({ ratio: 1 });
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+      }
+      await context.close();
+    }
+  });
+}
+
 test("a wrong answer and the way on fit the smallest phone", async ({ browser }) => {
   for (const [question, wrong] of [["populous:AFG", "CAF"], ["border:BRA", "CHN"], ["larger:COD", "VCT"]]) {
     const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
@@ -373,6 +400,38 @@ test("a wrong answer and the way on fit the smallest phone", async ({ browser })
     expect(await page.evaluate(() => document.documentElement.scrollHeight), question).toBe(568);
     await context.close();
   }
+});
+
+test("the longest reasons of a wrong answer fit the smallest phone, in both languages", async ({ browser }) => {
+  // The longest lists of languages and currencies, and long names over long numbers.
+  for (const [question, wrong] of [["language:fra", "ZWE"], ["language:fra", "ZAF"], ["currency:XOF", "ZWE"], ["populous:BRA", "VCT"], ["populous:BRA", "MHL"]]) {
+    for (const locale of ["pt", "en"] as const) {
+      const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      await onCanvas(page, "off");
+      await openClimb(page, [wrong], 0, [question, ...QUESTIONS.slice(1)], locale);
+      const { path } = CONTENT[locale];
+      await expect(page.getByRole("heading", { name: path.wrong(countryById.get(wrong)!.name[locale]) })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("button", { name: path.goOn })).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollHeight), `${wrong} in ${question}, ${locale}`).toBe(568);
+      await context.close();
+    }
+  }
+});
+
+test("a long list of languages is cut short only to the eye, and only on a low phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openClimb(page, ["ZAF"], 0, ["language:fra", ...QUESTIONS.slice(1)]);
+  const whole = page.getByText(t.path.fact.language("africâner, inglês, ndebele do sul, soto setentrional, soto do sul, suázi, tswana, tsonga, venda, xhosa e zulu"));
+  const brief = page.getByText(t.path.fact.language("africâner, inglês, ndebele do sul e mais 8"));
+  await expect(brief).toBeInViewport({ ratio: 1 });
+  await expect(brief).toHaveAttribute("aria-hidden", "true");
+  await expect(whole).toHaveCSS("position", "absolute");
+  await expect(whole).not.toHaveAttribute("aria-hidden");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(brief).toBeHidden();
+  await expect(whole).toBeInViewport({ ratio: 1 });
 });
 
 test("the free climb leads to the one of the day, before the first answer and at the end", async ({ page }) => {

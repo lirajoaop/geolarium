@@ -106,6 +106,16 @@ describe("why not", () => {
     }
   });
 
+  it("cuts a long list short when asked to be brief, and nothing else", () => {
+    const brief = (id: string, country: string, locale: "pt" | "en" = "pt") => whyNot(byId.get(id)!, getCountry(country), locale, true);
+    expect(brief("language:fra", "ZAF")).toBe("Idiomas: africâner, inglês, ndebele do sul e mais 8.");
+    expect(brief("language:fra", "ZWE", "en")).toBe("Languages: Barwe, English, Kalanga, and 12 more.");
+    expect(brief("currency:XOF", "ZWE")).toBe("Moeda: Pula botsuanesa, Yuan chinês, Euro e mais 6.");
+    expect(brief("language:spa", "COD")).toBe(why("language:spa", "COD"));
+    expect(brief("populous:BRA", "URY")).toBe(why("populous:BRA", "URY"));
+    expect(why("language:fra", "ZAF")).toBe("Idiomas: africâner, inglês, ndebele do sul, soto setentrional, soto do sul, suázi, tswana, tsonga, venda, xhosa e zulu.");
+  });
+
   it("gives the data of the country", () => {
     expect(why("landlocked", "PER")).toBe("Tem saída para o mar.");
     expect(why("island", "PRT")).toBe("Faz fronteira com a Espanha.");

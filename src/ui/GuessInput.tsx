@@ -182,7 +182,7 @@ export function GuessInput({ locale, t, onGuess, onTyping, autoFocus, under, hin
       </div>
       {hint === undefined && alert}
       {hint !== undefined ? (
-        <div className="mt-3 grid min-h-12 grid-cols-1 items-center">
+        <div className="mt-3 grid min-h-12 grid-cols-1 items-center sideways:in-data-[keyboard=tight]:mt-1.5">
           {list}
           {alert}
           {!open && !error && <p className="text-[0.9375rem] leading-snug text-muted">{hint}</p>}

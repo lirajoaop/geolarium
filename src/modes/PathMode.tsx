@@ -31,8 +31,8 @@ import { RankedNotice } from "./RankedNotice";
 
 /** Solid: frosted glass over a scene that never stops costs the phone too much. */
 const PANEL = "rounded-[1.625rem] border border-glass-edge bg-panel shadow-glass";
-const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5 low:p-3`;
-const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem] in-data-[keyboard=tight]:text-[1.125rem]!`;
+const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5 low:p-3 sideways:in-data-[keyboard=tight]:py-1.5!`;
+const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem] in-data-[keyboard=tight]:text-[1.125rem]! sideways:in-data-[keyboard=tight]:leading-[1.1]`;
 /** The question already answered, over its result. */
 const ASKED = "text-[0.875rem] leading-snug text-muted low:sr-only";
 /** Without the 3D, a low screen gives the scale the middle of the top row, between its two panels. */
@@ -40,6 +40,8 @@ const FLAT_HEAD = "split:[@media(height<=50rem)]:absolute split:[@media(height<=
 const FLAT_STAGE = "split:[@media(height<=50rem)]:min-h-60";
 /** And in a flight the card leaves its room to the scale, as it does to the 3D. */
 const FLAT_CARD = "inert:absolute inert:inset-x-0 inert:bottom-0 inert:mx-auto";
+/** On a phone on its side with the keyboard up, the stage is as high as what is left and stays there, even beside a card that has to scroll. */
+const SIDE_STAGE = "sideways:in-data-[keyboard=tight]:sticky sideways:in-data-[keyboard=tight]:top-1 sideways:in-data-[keyboard=tight]:max-h-[calc(var(--keyboard-visible)-0.5rem)]";
 /** With less than this left above the keyboard, in CSS pixels, the question is set smaller to leave room to the balloon. */
 const TIGHT_ROOM = 352;
 const ZOOM_STEP = 1.6;
@@ -251,8 +253,8 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
     <div
       ref={root}
       data-keyboard={keyboard ? (keyboard.visible < TIGHT_ROOM ? "tight" : "") : undefined}
-      style={keyboard ? ({ "--keyboard-covered": `${keyboard.covered}px` } as CSSProperties) : undefined}
-      className="relative flex flex-1 flex-col gap-3 data-keyboard:pb-(--keyboard-covered) data-[keyboard=tight]:-my-2 data-[keyboard=tight]:gap-1.5 sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(18.75rem,1.1fr)] sideways:grid-rows-[auto_1fr]"
+      style={keyboard ? ({ "--keyboard-visible": `${keyboard.visible}px`, "--keyboard-covered": `${keyboard.covered}px` } as CSSProperties) : undefined}
+      className="relative flex flex-1 flex-col gap-3 data-keyboard:pb-(--keyboard-covered) data-[keyboard=tight]:-my-2 data-[keyboard=tight]:gap-1.5 sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(18.75rem,1.1fr)] sideways:grid-rows-[auto_1fr] sideways:data-[keyboard=tight]:-my-3 sideways:data-[keyboard=tight]:gap-y-0"
     >
       {!flat && (
         <Climb
@@ -290,7 +292,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       <div
         ref={stage}
         {...(revealing && !flat && { role: "application", "aria-label": `${globeLabel}. ${t.path.globeHint}`, tabIndex: 0 })}
-        className={`relative min-h-40 flex-1 low:min-h-28 rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+        className={`relative min-h-40 flex-1 ${revealing ? "low:min-h-24" : "low:min-h-28"} rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${SIDE_STAGE} ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
       >
         <p role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
           {news && answered > 0 && (
@@ -369,7 +371,7 @@ function Ask({
         {questionText(prompt, locale)}
       </h2>
       {intro && <p className="mt-2 text-[0.9375rem] text-muted max-split:hidden">{intro}</p>}
-      <div className="mt-3">
+      <div className="mt-3 sideways:in-data-[keyboard=tight]:mt-1.5">
         <GuessInput
           locale={locale}
           t={{ ...t.guess, label: t.path.answer.label, placeholder: t.path.answer.placeholder, submit: t.path.answer.submit }}
@@ -410,6 +412,9 @@ function Reveal({
   const gain = altitude(round.answers) - altitude(round.answers.slice(0, -1));
   const inBand = prompt.answers.filter((a) => a.band === band);
   const territory = t.path.territories[prompt.id];
+  const why = whyNot(prompt, country, locale);
+  /** What a low screen shows of it, where the whole of a long list is only read aloud. */
+  const brief = whyNot(prompt, country, locale, true);
   const next = useRef<HTMLButtonElement>(null);
   const rest = useRest();
   const result = useId();
@@ -427,7 +432,17 @@ function Reveal({
         <span className="min-w-0">{last.band ? t.path.right(name, t.path.bands[last.band - 1]) : t.path.wrong(name)}</span>
       </h2>
       <p className="mt-1 text-[0.9375rem] leading-snug text-muted low:text-[0.875rem]">
-        {!last.band && `${whyNot(prompt, country, locale)} `}
+        {!last.band &&
+          (brief === why ? (
+            why
+          ) : (
+            <>
+              <span className="low:sr-only">{why}</span>
+              <span aria-hidden="true" className="hidden low:inline">
+                {brief}
+              </span>
+            </>
+          ))}{" "}
         {t.path.valid(prompt.answers.length)}
         {territory && <span className="low:sr-only"> {territory}</span>}
       </p>
