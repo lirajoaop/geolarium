@@ -2,11 +2,7 @@ import { PROMPTS_PER_ROUND, type Prompt } from "./prompts";
 import { createRng, hashString, shuffle } from "./random";
 
 /** A question comes back this many days later at the soonest. */
-export const RETURN_DAYS = 5;
-/** Days in a turn of the kinds with too few questions to come every day; at most one of them a day. */
-const SELDOM_TURN = 6;
-/** A day of that turn with none of them. */
-const NONE = "";
+export const RETURN_DAYS = 10;
 
 /**
  * The item of the day in an endless turn through the list. Each turn deals the
@@ -23,30 +19,37 @@ function itemOfDay(items: readonly string[], name: string, day: number): string 
   return shuffle(group, createRng(hashString(`climb:${name}:${turn}:${start}`)))[position - start];
 }
 
+/** The list shared by the kinds with fewer than `RETURN_DAYS` questions. */
+const SHARED = "shared";
+
 /** The part of a question's id that says its kind: "language" of "language:spa". */
 const kindOf = (id: string) => id.split(":")[0];
 
 /**
  * Ids of the day's questions, the same for everyone: five kinds, none asked in
- * the last days. The order of `ids` doesn't matter, and any day costs the
- * same. The Go service draws the same ones: both sides are tested against
+ * the last days. A kind with enough questions has a list of its own, and the
+ * others share one; each of the day's questions comes from a different list.
+ * The order of `ids` doesn't matter, and any day costs the same. The Go service draws the
+ * same ones: both sides are tested against
  * `server/internal/daily/testdata/climb-days.json`.
  */
 export function dailyPromptIds(ids: readonly string[], day: number): string[] {
   const byKind = new Map<string, string[]>();
   // Compared by code unit, never by the rules of a language.
   for (const id of [...ids].sort()) byKind.set(kindOf(id), [...(byKind.get(kindOf(id)) ?? []), id]);
-  const usual = [...byKind.keys()].filter((kind) => byKind.get(kind)!.length >= RETURN_DAYS);
-  if (usual.length < PROMPTS_PER_ROUND) throw new Error(`Only ${usual.length} kinds of question for every day`);
-  const seldom = [...byKind.keys()].filter((kind) => !usual.includes(kind)).flatMap((kind) => byKind.get(kind)!);
-  while (seldom.length < SELDOM_TURN) seldom.push(NONE);
-
-  const rng = createRng(hashString(`climb:${day}`));
-  const kinds = shuffle(usual, rng).slice(0, PROMPTS_PER_ROUND);
-  const round = kinds.map((kind) => itemOfDay(byKind.get(kind)!, kind, day));
-  const guest = itemOfDay(seldom, "seldom", day);
-  if (guest !== NONE) round[Math.floor(rng() * PROMPTS_PER_ROUND)] = guest;
-  return round;
+  const hasOwnList = (kind: string) => byKind.get(kind)!.length >= RETURN_DAYS;
+  const kinds = [...byKind.keys()];
+  const lists = new Map([
+    [SHARED, kinds.filter((kind) => !hasOwnList(kind)).flatMap((kind) => byKind.get(kind)!)],
+    ...kinds.filter(hasOwnList).map((kind) => [kind, byKind.get(kind)!] as const),
+  ]);
+  const names = [...lists.keys()].filter((name) => lists.get(name)!.length >= RETURN_DAYS);
+  if (names.length < PROMPTS_PER_ROUND) {
+    throw new Error(`Only ${names.length} lists of ${RETURN_DAYS} questions or more, for ${PROMPTS_PER_ROUND} a day`);
+  }
+  return shuffle(names, createRng(hashString(`climb:${day}`)))
+    .slice(0, PROMPTS_PER_ROUND)
+    .map((name) => itemOfDay(lists.get(name)!, name, day));
 }
 
 /** The day's questions. */

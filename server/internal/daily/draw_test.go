@@ -2,8 +2,10 @@ package daily
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/lirajoaop/geolarium/server/internal/geo"
@@ -58,6 +60,16 @@ func TestClimbOfDayMatchesTheGame(t *testing.T) {
 			t.Errorf("day %d changes with the order of the data: %v", day.Day, got)
 		}
 	}
+}
+
+func TestClimbOfDayRefusesDataThatCannotFillADay(t *testing.T) {
+	few := slices.DeleteFunc(allQuestions(t), func(q geo.Question) bool { return kindOf(q.ID) == "region" })
+	defer func() {
+		if got := fmt.Sprint(recover()); !strings.HasPrefix(got, "only 4 lists") {
+			t.Errorf("drawing from too few questions ended in %q", got)
+		}
+	}()
+	ClimbOfDay(few, 0)
 }
 
 func TestClimbOfDayAlwaysHasFiveKinds(t *testing.T) {

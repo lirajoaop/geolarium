@@ -38,12 +38,14 @@ behind it, and says how a climb goes on every device of a signed-in player. Anon
 | `POST /v1/daily/climb` `{"day", "prompts", "answers", "unranked"}` | The climb as the device holds it after a new answer; replies like the `GET` |
 
 - The draw (`internal/daily/draw.go`) is the same as the game's `src/engine/path-daily.ts`, checked by both against
-  `internal/daily/testdata/climb-days.json`; so are the points, against `climb-points.json`.
+  `internal/daily/testdata/climb-days.json`; so are the points, against `climb-points.json`. A question comes back after
+  ten days at the soonest. Borders, areas, populations and regions have enough questions to come every day; languages,
+  currencies, landlocked countries and islands share the fifth place. The order of the five changes every day.
 - The five questions of a day are frozen in `daily_climb_days`, with their right answers, the first time a
   signed-in player asks. One question more or less in the data changes most of the calendar: without this,
   publishing new data would change the climb of a day in the middle of it. A device that drew others goes by these,
-  unless it had begun: then it plays on alone, until another device begins the climb here. An answer to other
-  questions is refused with `other_questions`.
+  unless it had begun: then it plays on alone, until another device begins the climb here. So does an older
+  version of the game that lacks one of them. An answer to other questions is refused with `other_questions`.
 - A stored answer never changes. The same request again answers the same, another answer to the same question is
   refused with `answered`, and a country already used with `repeated`. Two devices may send at once: a climb is saved
   only over the one the answer was judged on.
