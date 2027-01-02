@@ -261,7 +261,7 @@
 {"id":"higher:ZAF","undrawn":true,"bands":[["USA","RUS","CHN","JPN","IND","FRA","TUR","ESP","ITA","CAN"],["IRN","IDN","PAK","MAR","MEX","AFG","KAZ","UZB","ARG","COD","TWN"],["CHE","ETH","MYS","MMR","NZL","COL","TZA","GEO","AZE","AUT"],["IRQ","CHL","KGZ","MNG","ARM","PER","NPL","YEM","VEN","KEN","PAN"],["UGA","TJK","RWA","BOL","PNG","CMR","CRI","ECU","GTM","BTN","LSO"]]},
 {"id":"trait:one-neighbour","bands":[["GBR","CAN","KOR"],["PRT","IRL","MCO"],["DNK","HTI","QAT","VAT"],["DOM","PNG","BRN"],["SMR","TLS","GMB","LSO"]]},
 {"id":"trait:seven-neighbours","bands":[["RUS","CHN","DEU"],["FRA","TUR","BRA","IRN"],["UKR","POL","COD","SAU"],["TZA","AUT","SRB","HUN"],["SDN","MLI","NER","ZMB"]]},
-{"id":"trait:three-languages","bands":[["ZAF","SGP","CHE","BEL"],["NZL","PER","LUX","BIH"],["RWA","ERI","BOL","PNG"],["ZWE","MLI","SYC","BDI"],["FJI","GNQ","VUT","COM"]]},
+{"id":"trait:three-languages","bands":[["ZAF","SGP","CHE","BEL"],["NZL","MLT","LUX","BIH"],["RWA","ERI","BOL","PNG"],["ZWE","MLI","SYC","BDI"],["FJI","GNQ","LSO","VUT","COM"]]},
 {"id":"trait:under-a-million","bands":[["MLT","LUX","LIE","ISL","MCO","MNE","VAT"],["CPV","MDV","AND","SYC","BTN","BRN","FJI","SUR"],["SMR","GUY","BHS","BRB","NRU","BLZ","VUT"],["KIR","WSM","PLW","SLB","COM","KNA","TUV","GRD"],["DMA","STP","TON","FSM","LCA","ATG","MHL","VCT"]]},
 {"id":"trait:crowded","bands":[["JPN","IND","VNM","KOR","NLD","BGD"],["PHL","ISR","SGP","TWN","LKA","BEL"],["HTI","PSE","LBN","MLT","VAT","MCO"],["MUS","SLV","RWA","MDV","BDI","SMR"],["BRB","NRU","BHR","COM","TUV","GRD"]]},
 {"id":"trait:sparse","bands":[["RUS","CAN"],["AUS","KAZ","MNG"],["ISL","LBY","MRT"],["NAM","SUR","GUY"],["CAF","BWA","GAB"]]},

@@ -249,7 +249,7 @@ describe("the questions on one fact", () => {
     expect(Object.fromEntries(traits.map((p) => [p.value, p.answers.length]))).toEqual({
       "one-neighbour": 17,
       "seven-neighbours": 19,
-      "three-languages": 20,
+      "three-languages": 21,
       "under-a-million": 38,
       crowded: 30,
       sparse: 14,
@@ -260,8 +260,8 @@ describe("the questions on one fact", () => {
   });
 
   it("count the languages official in the whole country, not every one listed", () => {
-    expect(idsOf("three-languages")).toEqual(expect.arrayContaining(["BDI", "MLI", "CHE", "ZAF"]));
-    for (const id of ["BLZ", "COD", "COG", "NAM", "NOR", "IND", "IRQ", "AFG", "MUS", "ESP"]) expect(idsOf("three-languages")).not.toContain(id);
+    expect(idsOf("three-languages")).toEqual(expect.arrayContaining(["BDI", "MLI", "CHE", "ZAF", "LSO", "MLT"]));
+    for (const id of ["BLZ", "COD", "COG", "NAM", "NOR", "IND", "IRQ", "AFG", "MUS", "ESP", "PER"]) expect(idsOf("three-languages")).not.toContain(id);
   });
 
   it("take a country for larger than its neighbours only from three neighbours up", () => {
