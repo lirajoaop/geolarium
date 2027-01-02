@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atlasScore, atlasTone, atlasTotals, countryBoxes, dailyOutcome, facetBox, facetCount, facetState, MAX_SCORE } from "./atlas";
+import { atlasScore, atlasTone, atlasTotals, countryBoxes, dailyOutcome, facetBox, facetCount, facetState, MAX_SCORE, paintTone } from "./atlas";
 import type { Card } from "./leitner";
 import { cardKey, type Progress } from "./progress";
 import type { Round } from "./round";
@@ -38,6 +38,20 @@ describe("facetBox and countryBoxes", () => {
     expect(atlasScore(cards, "PER")).toBe(0);
     expect(atlasScore(cards, "CHL")).toBe(5);
     expect(atlasScore(cards, "BRA")).toBe(8);
+  });
+});
+
+describe("paintTone", () => {
+  const discovered = new Set(["BRA", "PER"]);
+
+  it("leaves a country blank until it is discovered, card or not", () => {
+    expect(paintTone(cards, discovered, "ARG", "all")).toBeNull();
+    expect(paintTone(cards, discovered, "BRA", "all")).toBe(5);
+  });
+
+  it("gives the first tone to one discovered with no card, in no category of its own", () => {
+    expect(paintTone(cards, discovered, "PER", "all")).toBe(1);
+    expect(paintTone(cards, discovered, "PER", "flag")).toBeNull();
   });
 });
 

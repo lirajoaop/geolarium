@@ -61,6 +61,15 @@ export function atlasTone(cards: Readonly<Record<string, Card>>, countryId: stri
   return SCORE_BANDS.filter((min) => score >= min).length as AtlasTone;
 }
 
+/**
+ * How the map paints a country: blank until it is discovered. One discovered
+ * only in a daily climb has no card, and takes the first tone in the "all" view.
+ */
+export function paintTone(cards: Readonly<Record<string, Card>>, discovered: ReadonlySet<string>, countryId: string, view: AtlasView): AtlasTone {
+  if (!discovered.has(countryId)) return null;
+  return atlasTone(cards, countryId, view) ?? (view === "all" ? 1 : null);
+}
+
 export type FacetCount = { mastered: number; learning: number };
 
 /** How many countries of the list are mastered, or being learned, in one facet. */

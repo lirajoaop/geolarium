@@ -1,11 +1,13 @@
 import { applyEvent, cardKey, compareEvents, isPracticeOnly, type ProgressEvent } from "./events";
 import { isMastered, type Card } from "./leitner";
+import { isDayOver, type PathDay, type PathDays } from "./path-days";
 
 /**
  * Experience and level, derived from the event log like the cards: every box
  * a card climbs is worth XP, mastering it once is worth a bonus, a daily win
  * within the limit adds a little more, and a right answer that is only
- * practice adds a token. A miss never takes XP away.
+ * practice adds a token. The daily climbs, which leave no events, pay for each
+ * right answer by its rarity and for being finished. A miss never takes XP away.
  */
 export const XP = {
   /** Per box a card climbs. */
@@ -16,14 +18,22 @@ export const XP = {
   dailyWin: 20,
   /** A right atlas answer on a card that isn't due (only practice). */
   practice: 2,
+  /** A daily climb finished, whatever its height. */
+  climb: 10,
+  /** Per band of each right answer of a daily climb, finished or not. */
+  climbBand: 4,
 } as const;
 
-/** XP each event earned, by id, and the total. Replays the log in order. */
-export function deriveXp(events: readonly ProgressEvent[]): { total: number; byId: Map<string, number> } {
+/** XP a daily climb is worth so far. */
+export const climbXp = (day: PathDay): number =>
+  XP.climbBand * day.bands.reduce<number>((sum, band) => sum + (band ?? 0), 0) + (isDayOver(day) ? XP.climb : 0);
+
+/** XP of the event log and the daily climbs together, and what each event earned, by id. Replays the log in order. */
+export function deriveXp(events: readonly ProgressEvent[], climbs: PathDays): { total: number; byId: Map<string, number> } {
   const cards: Record<string, Card> = {};
   const mastered = new Set<string>();
   const byId = new Map<string, number>();
-  let total = 0;
+  let total = Object.values(climbs.days).reduce((sum, day) => sum + climbXp(day), 0);
   for (const event of [...events].sort(compareEvents)) {
     const key = cardKey(event.countryId, event.facet);
     const before = cards[key];

@@ -139,6 +139,15 @@ export function withoutPathDay(saved: PathDays, day: number): PathDays {
   return { ...saved, days: Object.fromEntries(Object.entries(saved.days).filter(([key]) => key !== String(day))) };
 }
 
+/** Every climb begun, finished or not, oldest first. */
+export const climbsByDay = ({ days }: PathDays) =>
+  Object.entries(days)
+    .map(([key, climb]) => ({ day: Number(key), climb }))
+    .sort((a, b) => a.day - b.day);
+
+/** The countries a day got right, in the order they were answered. */
+export const rightAnswers = ({ answers, bands }: PathDay) => answers.filter((_, i) => bands[i] !== null);
+
 /** Days with the climb finished; the perfect ones took five right answers. */
 export function climbedDays({ days }: PathDays, perfect = false): Set<number> {
   const over = Object.entries(days).filter(([, day]) => isDayOver(day) && !(perfect && day.bands.includes(null)));

@@ -216,18 +216,21 @@ const pt = {
     name: "Seu atlas",
     blurb: "O globo do que você já domina, categoria por categoria.",
     intro:
-      "Cada país tem duas categorias: bandeira e localização. A cor acompanha a caixa de cada uma no treino e ganha força a cada acerto; na caixa 4, a categoria está dominada.",
+      "Cada país tem duas categorias: bandeira e localização. A cor acompanha a caixa de cada uma no treino e ganha força a cada acerto; na caixa 4, a categoria está dominada. Um acerto na escalada do dia dá ao país a primeira cor, mas não altera as caixas.",
     all: "Tudo",
     viewsLabel: "Mostrar no globo",
     count: (mastered: number, total: number) => `${mastered} de ${total}`,
     totals: (facets: number, countries: number) =>
-      `${facets} ${facets === 1 ? "categoria dominada" : "categorias dominadas"} em ${countries} ${countries === 1 ? "país jogado" : "países jogados"}`,
-    empty: "Seu atlas ainda está em branco. Cada país que você joga nos desafios diários ou no jogo livre aparece aqui e ganha cor no primeiro acerto.",
+      `${facets} ${facets === 1 ? "categoria dominada" : "categorias dominadas"} em ${countries} ${countries === 1 ? "país no treino" : "países no treino"}`,
+    empty: "Seu atlas ainda está em branco. Cada país que você joga nos desafios diários ou no jogo livre aparece aqui e ganha cor no primeiro acerto, que também pode vir da escalada do dia.",
+    /** Every country discovered so far came from the climb. */
+    onlyClimbed: "Os países coloridos vieram da escalada do dia. Jogue a bandeira ou a localização de cada um para começar a dominá-lo.",
     daily: { won: "acertou no diário", lost: "não acertou no diário" } as Record<DailyOutcome, string>,
     legendUnseen: "não jogado",
     legendBlank: "em branco",
     legendSmall: "país pequeno, dentro do anel",
     blank: "em branco, sem acerto ainda",
+    climbed: "descoberto na Escalada",
     legendMastered: "dominado",
     legendStart: "começando",
     legendAll: "tudo dominado",
@@ -242,12 +245,17 @@ const pt = {
     showLess: (shown: number) => `Mostrar só ${shown}`,
     box: (n: number) => `caixa ${n}`,
     cta: (n: number) => (n ? `Treinar ${n} ${n === 1 ? "revisão" : "revisões"} de hoje` : "Ver o treino"),
-    card: (facets: number) => (facets ? `${facets} ${facets === 1 ? "categoria dominada" : "categorias dominadas"}` : "Comece jogando um desafio"),
+    card: (facets: number, discovered: number) =>
+      facets
+        ? `${facets} ${facets === 1 ? "categoria dominada" : "categorias dominadas"}`
+        : discovered
+          ? `${discovered} ${discovered === 1 ? "país descoberto" : "países descobertos"}`
+          : "Comece jogando um desafio",
   },
   discovery: {
     title: "Descoberto",
     world: (percent: number) => `${percent}% do mundo`,
-    hint: "Um país ganha cor no primeiro acerto, em qualquer categoria.",
+    hint: "Um país ganha cor no primeiro acerto, em qualquer categoria ou na escalada do dia. A escalada livre não conta.",
     share: (found: number, total: number, percent: number) => `${found} de ${total} · ${percent}%`,
     subregions: (region: string) => `Sub-regiões: ${region}`,
   },
@@ -487,7 +495,7 @@ const pt = {
     noTitle: "Sem título escolhido",
     toProfile: (earned: number, total: number) => `Títulos: ${earned} de ${total}`,
     xpRules:
-      "XP vem do que você aprende: 10 por caixa que um país sobe, 50 na primeira vez que domina uma categoria, 20 por desafio diário acertado dentro do limite e 2 por acerto só de prática no Atlas. Errar não tira XP.",
+      "XP vem do que você aprende: 10 por caixa que um país sobe, 50 na primeira vez que domina uma categoria, 20 por desafio diário acertado dentro do limite e 2 por acerto só de prática no Atlas. Na escalada do dia, cada acerto vale de 4 a 20, conforme a raridade da resposta, e terminar vale mais 10. A escalada livre não dá XP. Errar não tira XP.",
     genderLabel: "Escrever os títulos no",
     genders: { neutral: "neutro", f: "feminino", m: "masculino" } as Record<Gender, string>,
     emptyTitle: "Seu mundo ainda está em branco",
@@ -894,18 +902,20 @@ const en: Content = {
     name: "Your atlas",
     blurb: "The globe of what you've mastered, one category at a time.",
     intro:
-      "Each country has two categories: flag and location. The colour follows each one's practice box and grows stronger with every right answer; at box 4, the category is mastered.",
+      "Each country has two categories: flag and location. The colour follows each one's practice box and grows stronger with every right answer; at box 4, the category is mastered. A right answer in the climb of the day gives the country its first colour, but leaves the boxes as they are.",
     all: "All",
     viewsLabel: "Show on the globe",
     count: (mastered, total) => `${mastered} of ${total}`,
     totals: (facets, countries) =>
-      `${facets} ${facets === 1 ? "category" : "categories"} mastered across ${countries} ${countries === 1 ? "country" : "countries"} played`,
-    empty: "Your atlas is still blank. Every country you play in the daily challenges or in free play shows up here and takes on colour with your first right answer.",
+      `${facets} ${facets === 1 ? "category" : "categories"} mastered across ${countries} ${countries === 1 ? "country" : "countries"} in practice`,
+    empty: "Your atlas is still blank. Every country you play in the daily challenges or in free play shows up here and takes on colour with your first right answer, which can also come from the climb of the day.",
+    onlyClimbed: "The coloured countries came from the climb of the day. Play the flag or the location of each one to start mastering it.",
     daily: { won: "solved in the daily", lost: "missed in the daily" },
     legendUnseen: "not played",
     legendBlank: "blank",
     legendSmall: "small country, inside the ring",
     blank: "blank, no right answer yet",
+    climbed: "discovered in The Climb",
     legendMastered: "mastered",
     legendStart: "starting",
     legendAll: "all mastered",
@@ -920,12 +930,17 @@ const en: Content = {
     showLess: (shown) => `Show only ${shown}`,
     box: (n) => `box ${n}`,
     cta: (n) => (n ? `Practise today's ${n} ${n === 1 ? "review" : "reviews"}` : "Open practice"),
-    card: (facets) => (facets ? `${facets} ${facets === 1 ? "category" : "categories"} mastered` : "Start by playing a challenge"),
+    card: (facets, discovered) =>
+      facets
+        ? `${facets} ${facets === 1 ? "category" : "categories"} mastered`
+        : discovered
+          ? `${discovered} ${discovered === 1 ? "country" : "countries"} discovered`
+          : "Start by playing a challenge",
   },
   discovery: {
     title: "Discovered",
     world: (percent) => `${percent}% of the world`,
-    hint: "A country takes on colour with your first right answer, in any category.",
+    hint: "A country takes on colour with your first right answer, in any category or in the climb of the day. The free climb doesn't count.",
     share: (found, total, percent) => `${found} of ${total} · ${percent}%`,
     subregions: (region) => `Subregions: ${region}`,
   },
@@ -1152,7 +1167,7 @@ const en: Content = {
     noTitle: "No title picked",
     toProfile: (earned, total) => `Titles: ${earned} of ${total}`,
     xpRules:
-      "XP comes from what you learn: 10 for each box a country climbs, 50 the first time you master a category, 20 for a daily challenge won within the limit and 2 for a right answer that is only practice in the atlas. Missing never takes XP away.",
+      "XP comes from what you learn: 10 for each box a country climbs, 50 the first time you master a category, 20 for a daily challenge won within the limit and 2 for a right answer that is only practice in the atlas. In the climb of the day, each right answer is worth 4 to 20, depending on how rare it is, and finishing is worth 10 more. The free climb gives no XP. Missing never takes XP away.",
     genderLabel: "Write titles in the",
     genders: { neutral: "neutral", f: "feminine", m: "masculine" },
     emptyTitle: "Your world is still blank",

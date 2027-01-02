@@ -1,21 +1,25 @@
 import { compareEvents, type ProgressEvent } from "./events";
+import { climbsByDay, rightAnswers, type PathDays } from "./path-days";
 import type { Country } from "./types";
 
 /**
  * The blank map of the atlas: a country stays blank until the player's first
- * right answer about it, in any facet. Derived from the event log, like cards.
+ * right answer about it, in any facet or in a daily climb. Derived from the
+ * event log, like cards, and from the days of the climb.
  */
 
 /**
  * Countries discovered, in the order they were found. Legacy events count:
- * their history was not kept, but the player did play the country.
+ * their history was not kept, but the player did play the country. The climbs
+ * keep only their day, so their answers come after the events of that day.
+ * A country the data no longer has is left out.
  */
-export function discoveryOrder(events: readonly ProgressEvent[]): string[] {
-  const found = new Set<string>();
-  for (const event of [...events].sort(compareEvents)) {
-    if (event.kind === "legacy" || event.correct) found.add(event.countryId);
-  }
-  return [...found];
+export function discoveryOrder(events: readonly ProgressEvent[], climbs: PathDays, known: Pick<ReadonlySet<string>, "has">): string[] {
+  const found = [
+    ...[...events].sort(compareEvents).filter((event) => event.kind === "legacy" || event.correct),
+    ...climbsByDay(climbs).flatMap(({ day, climb }) => rightAnswers(climb).map((countryId) => ({ day, countryId }))),
+  ].sort((a, b) => a.day - b.day);
+  return [...new Set(found.map(({ countryId }) => countryId).filter((id) => known.has(id)))];
 }
 
 /** Countries discovered but not yet shown unveiled, in discovery order. */

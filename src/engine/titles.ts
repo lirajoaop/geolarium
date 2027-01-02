@@ -1,5 +1,6 @@
 import { applyEvent, cardKey, compareEvents, dailyEventId } from "./events";
 import { isMastered, type Card } from "./leitner";
+import { climbsByDay, isDayOver, rightAnswers, type PathDays } from "./path-days";
 import type { Progress } from "./progress";
 import { GUESS_MODES } from "./streak";
 import { FACETS, type Country, type DailyMode, type Facet } from "./types";
@@ -8,8 +9,8 @@ import { FACETS, type Country, type DailyMode, type Facet } from "./types";
  * Titles the player unlocks. A ladder per continent and for the whole world
  * (Traveller: every country discovered; Connoisseur: one category mastered in
  * every country; Cartographer: both), plus milestones. Derived from the event
- * log and the daily rounds; once reached, a title stays, even if a card later
- * drops back from mastered.
+ * log, the daily rounds and the daily climbs; once reached, a title stays, even
+ * if a card later drops back from mastered.
  */
 
 export const RUNGS = ["traveller", "connoisseur", "cartographer"] as const;
@@ -97,18 +98,26 @@ class Counts {
   }
 }
 
-/** A daily round won, under the id of the event it leaves in the log, or a daily climb finished, which leaves none. */
-type DailyFeat = { id: string; day: number; win?: { mode: DailyMode; guesses: number } };
+/** A daily round won, under the id of the event it leaves in the log, or a daily climb, which leaves none. */
+type DailyFeat = {
+  id: string;
+  day: number;
+  win?: { mode: DailyMode; guesses: number };
+  /** The countries a climb got right, and whether it was finished. */
+  climb?: { found: string[]; over: boolean };
+};
 
-/** Every daily round won and climb finished, oldest first. */
-function dailyFeats(progress: Progress, climbed: ReadonlySet<number>): DailyFeat[] {
+/** Every daily round won and climb begun, oldest first. */
+function dailyFeats(progress: Progress, climbs: PathDays): DailyFeat[] {
   const wins = GUESS_MODES.flatMap((mode) =>
     Object.entries(progress.daily[mode])
       .filter(([, round]) => round.status === "won")
       .map(([day, round]): DailyFeat => ({ id: dailyEventId(mode, Number(day)), day: Number(day), win: { mode, guesses: round.guesses.length } })),
   );
-  const climbs = [...climbed].map((day): DailyFeat => ({ id: `climb:${day}`, day }));
-  return [...wins, ...climbs].sort((a, b) => a.day - b.day);
+  const begun = climbsByDay(climbs).map(
+    ({ day, climb }): DailyFeat => ({ id: `climb:${day}`, day, climb: { found: rightAnswers(climb), over: isDayOver(climb) } }),
+  );
+  return [...wins, ...begun].sort((a, b) => a.day - b.day);
 }
 
 /** Running counts of the daily feats, added from the oldest day on. */
@@ -119,7 +128,8 @@ class DailyCounts {
   private run = 0;
   private lastDay = -Infinity;
 
-  add({ day, win }: DailyFeat) {
+  add({ day, win, climb }: DailyFeat) {
+    if (climb && !climb.over) return;
     if (day !== this.lastDay) this.run = day === this.lastDay + 1 ? this.run + 1 : 1;
     this.lastDay = day;
     this.bestStreak = Math.max(this.bestStreak, this.run);
@@ -190,17 +200,17 @@ const reached = ({ have, need }: { have: number; need: number }) => need > 0 && 
  * Every title and where it stands. Replays the log so a title reached at any
  * point stays earned; `have` is the current count, capped at `need` once earned.
  * A daily win counts at its event, or at the end of its day if the log lacks it,
- * as it does every climb. `climbed` has the days with the daily climb finished.
+ * as it does every climb, whose right answers discover their countries then.
  */
 export function titleStates(
   progress: Progress,
-  climbed: ReadonlySet<number>,
+  climbs: PathDays,
   countries: readonly Country[],
   isSmall: (country: Country) => boolean,
 ): TitleState[] {
   const groups = groupsOf(countries, isSmall);
   const daily = new DailyCounts();
-  const uncounted = new Map(dailyFeats(progress, climbed).map((feat) => [feat.id, feat]));
+  const uncounted = new Map(dailyFeats(progress, climbs).map((feat) => [feat.id, feat]));
   const counts = new Counts();
   const cards: Record<string, Card> = {};
   const discovered = new Set<string>();
@@ -211,8 +221,17 @@ export function titleStates(
       if (!earned.has(title.id) && reached(measure(title, counts, groups, daily))) earned.add(title.id);
     }
   };
+  /** False when the country was already discovered, or is not in the data. */
+  const discover = (countryId: string): boolean => {
+    const of = groups.ofCountry.get(countryId);
+    if (!of || discovered.has(countryId)) return false;
+    discovered.add(countryId);
+    Counts.add(counts.discovered, of, 1);
+    return true;
+  };
   const countFeat = (feat: DailyFeat) => {
     uncounted.delete(feat.id);
+    for (const countryId of feat.climb?.found ?? []) if (discover(countryId)) check();
     daily.add(feat);
   };
   /** Counts what is left of the days before this one. */
@@ -237,11 +256,7 @@ export function titleStates(
       countFeat(feat);
       gained = true;
     }
-    if (!discovered.has(event.countryId) && (event.kind === "legacy" || event.correct)) {
-      discovered.add(event.countryId);
-      Counts.add(counts.discovered, of, 1);
-      gained = true;
-    }
+    if ((event.kind === "legacy" || event.correct) && discover(event.countryId)) gained = true;
     const was = isMastered(before);
     const is = isMastered(after);
     if (was !== is) {

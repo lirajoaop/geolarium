@@ -25,8 +25,8 @@ function useUnlocked() {
   const seenTitles = new Set(profile.seen?.titles ?? []);
   const earned = titles.filter((s) => s.earned).map((s) => s.title);
   const fresh = earned.filter((title) => !seenTitles.has(title.id));
-  // On the first look there is no level to compare with, only titles.
-  const levelUp = profile.seen !== null && level.level > profile.seen.level;
+  // Everyone starts at level 1.
+  const levelUp = level.level > (profile.seen?.level ?? 1);
   if (!fresh.length && !levelUp) return null;
   return { fresh, levelUp, seen: { titles: earned.map((title) => title.id), level: level.level } };
 }
@@ -83,7 +83,7 @@ export function UnlockNotice({ locale, className = "" }: { locale: Locale; class
     <section
       ref={root}
       role="status"
-      className={`flex animate-notice-in items-center gap-3 rounded-[1.25rem] border border-glass-edge bg-panel py-2.5 pl-3 motion-reduce:animate-none ${className}`}
+      className={`flex animate-notice-in items-center gap-3 rounded-[1.25rem] border border-glass-edge bg-panel py-2.5 pl-3 motion-reduce:animate-none sideways:py-1.5 ${className}`}
     >
       <Stamp
         lines={fresh.length ? stampLines(names[0]) : [t.profile.level(seen.level)]}

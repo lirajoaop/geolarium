@@ -94,11 +94,11 @@ export default function Profile({ locale }: { locale: Locale }) {
   if (!progress || !standing || !climbs) return null;
   const gender = profile?.gender ?? "neutral";
   const inUse = standing.titles.find((s) => s.earned && s.title.id === profile?.title);
-  /** Nothing in the atlas yet. The climb leaves nothing there, but has figures of its own. */
-  const empty = progress.events.length === 0;
+  /** Nothing in the atlas yet: no country played, nor discovered in a climb. Climbs have figures of their own. */
+  const empty = progress.events.length === 0 && standing.discovered.length === 0;
   const hasFigures = !empty || climbedDays(climbs).size > 0;
-  /** Something of the player's to show under the name: even with a blank atlas, a title earned by climbs. */
-  const hasStanding = !empty || standing.titles.some((s) => s.earned);
+  /** Something of the player's to show under the name: even with a blank atlas, the XP of a climb with no right answer. */
+  const hasStanding = !empty || standing.xp > 0;
 
   return (
     <div className="grid gap-4 md:gap-5">

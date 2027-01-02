@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { dailyEventId, type AnswerEvent, type ProgressEvent } from "./events";
-import { climbedDays, type PathDays } from "./path-days";
+import { NO_DAYS, type PathDays } from "./path-days";
 import { emptyProgress, type Progress } from "./progress";
 import type { Round } from "./round";
 import { playerStreak } from "./streak";
+import { climbs, finished } from "./test-climbs";
 import { stamp } from "./test-stamp";
 import { latestTitles, nearestTitles, titleStates, TITLES, type TitleId, type TitleState } from "./titles";
 import type { Country, Facet } from "./types";
@@ -40,9 +41,7 @@ const withEvents = (events: ProgressEvent[], daily: Partial<Progress["daily"]> =
   daily: { ...emptyProgress().daily, ...daily },
 });
 
-const NONE: ReadonlySet<number> = new Set();
-
-const state = (progress: Progress, id: TitleId, climbed = NONE) => titleStates(progress, climbed, WORLD, isSmall).find((s) => s.title.id === id)!;
+const state = (progress: Progress, id: TitleId, days: PathDays = NO_DAYS) => titleStates(progress, days, WORLD, isSmall).find((s) => s.title.id === id)!;
 
 describe("titles", () => {
   it("lists every continent's ladder, the world's and the milestones", () => {
@@ -51,7 +50,7 @@ describe("titles", () => {
 
   it("starts with everything locked and shows what is missing", () => {
     const progress = emptyProgress();
-    expect(titleStates(progress, NONE, WORLD, isSmall).every((s) => !s.earned)).toBe(true);
+    expect(titleStates(progress, NO_DAYS, WORLD, isSmall).every((s) => !s.earned)).toBe(true);
     expect(state(progress, "traveller:Europe")).toMatchObject({ have: 0, need: 2 });
   });
 
@@ -115,56 +114,86 @@ describe("the streak titles and the daily climb", () => {
   const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const wins = (days: number[]) =>
     Object.fromEntries(days.map((day): [string, Round] => [String(day), { target: "AAA", guesses: ["BBB", "AAA"], status: "won", hints: 0 }]));
-  /** The climbs saved on these days, the last one with this many answers. */
-  const climbs = (days: number[], last = 5): PathDays => ({
+  /** The climbs of these days, and one more left halfway. */
+  const leftHalfway = (days: number[], day: number): PathDays => ({
     version: 1,
-    days: Object.fromEntries(
-      days.map((day, i) => {
-        const n = i === days.length - 1 ? last : 5;
-        return [String(day), { prompts: [], answers: Array(n).fill("AAA"), bands: Array(n).fill(null), flown: n }];
-      }),
-    ),
+    days: { ...finished(days).days, ...climbs({ [day]: [["AAA", null], ["BBB", null]] }).days },
   });
 
   it("are earned by climbs alone", () => {
-    expect(state(emptyProgress(), "onTheRoad", new Set(range(1, 7)))).toMatchObject({ earned: true, order: 0 });
-    expect(state(emptyProgress(), "atlasHabit", new Set(range(1, 29)))).toMatchObject({ earned: false, have: 29 });
-    expect(state(emptyProgress(), "atlasHabit", new Set(range(1, 30))).earned).toBe(true);
+    expect(state(emptyProgress(), "onTheRoad", finished(range(1, 7)))).toMatchObject({ earned: true, order: 0 });
+    expect(state(emptyProgress(), "atlasHabit", finished(range(1, 29)))).toMatchObject({ earned: false, have: 29 });
+    expect(state(emptyProgress(), "atlasHabit", finished(range(1, 30))).earned).toBe(true);
   });
 
   it("join climbs and wins, in any order and on the same day", () => {
     const progress = withEvents([{ ...right("AAA", 4), id: dailyEventId("flag", 4), origin: "daily" }], { flag: wins([2, 4, 6]) });
-    expect(state(progress, "onTheRoad", new Set([7, 5, 4, 3, 1])).earned).toBe(true);
-    expect(state(progress, "onTheRoad", new Set([1, 3, 4, 7]))).toMatchObject({ earned: false, have: 4 });
+    expect(state(progress, "onTheRoad", finished([7, 5, 4, 3, 1])).earned).toBe(true);
+    expect(state(progress, "onTheRoad", finished([1, 3, 4, 7]))).toMatchObject({ earned: false, have: 4 });
   });
 
-  it("give nothing else for a climb", () => {
-    const earned = titleStates(emptyProgress(), new Set(range(1, 30)), WORLD, isSmall).filter((s) => s.earned);
+  it("give nothing else for a climb with no right answer", () => {
+    const earned = titleStates(emptyProgress(), finished(range(1, 30)), WORLD, isSmall).filter((s) => s.earned);
     expect(earned.map((s) => s.title.id)).toEqual(["onTheRoad", "atlasHabit"]);
   });
 
   it("stay with whoever had them, whatever was climbed", () => {
     const progress = withEvents([], { hotcold: wins(range(1, 7)) });
-    for (const climbed of [NONE, new Set([20]), new Set(range(3, 5))]) expect(state(progress, "onTheRoad", climbed).earned).toBe(true);
+    for (const days of [NO_DAYS, finished([20]), finished(range(3, 5))]) expect(state(progress, "onTheRoad", days).earned).toBe(true);
   });
 
   it("agree with the streak the lobby shows", () => {
     const cases = [
-      [wins([1, 2, 3]), climbs(range(4, 7))],
-      [wins([1, 2, 3]), climbs(range(4, 7), 4)],
-      [wins([1, 2, 9]), climbs([1, 3, 5, 6, 7, 8])],
+      [wins([1, 2, 3]), finished(range(4, 7))],
+      [wins([1, 2, 3]), leftHalfway(range(4, 6), 7)],
+      [wins([1, 2, 9]), finished([1, 3, 5, 6, 7, 8])],
     ] as const;
     for (const [hotcold, days] of cases) {
       const progress = withEvents([], { hotcold });
       const { best } = playerStreak(progress, days, 10);
-      expect(state(progress, "atlasHabit", climbedDays(days)).have).toBe(best);
-      expect(state(progress, "onTheRoad", climbedDays(days)).earned).toBe(best >= 7);
+      expect(state(progress, "atlasHabit", days).have).toBe(best);
+      expect(state(progress, "onTheRoad", days).earned).toBe(best >= 7);
     }
   });
 });
 
+describe("the discovery titles and the daily climb", () => {
+  const order = (progress: Progress, days: PathDays) => latestTitles(titleStates(progress, days, WORLD, isSmall), TITLES.length).map((s) => s.title.id);
+
+  it("are earned by right answers, with the cards left as they were", () => {
+    const days = climbs({ 1: [["AAA", 1], ["BBB", 2], ["CCC", 5], ["DDD", 3], ["EEE", null]] });
+    const earned = titleStates(emptyProgress(), days, WORLD, isSmall).filter((s) => s.earned).map((s) => s.title.id);
+    expect(earned).toEqual(expect.arrayContaining(["traveller:Europe", "traveller:world", "firstColour", "halfTheWorld", "smallWonders", "archipelago", "solidGround"]));
+    expect(earned.filter((id) => /connoisseur|cartographer|flagEye|innerCompass/.test(id))).toEqual([]);
+  });
+
+  it("count the answers of a day not over, and no wrong one", () => {
+    expect(state(emptyProgress(), "traveller:Europe", climbs({ 1: [["AAA", 1], ["BBB", 1]] })).earned).toBe(true);
+    expect(state(emptyProgress(), "traveller:Europe", climbs({ 1: [["AAA", 1], ["BBB", null]] }))).toMatchObject({ earned: false, have: 1 });
+  });
+
+  it("join answers and events, each country once", () => {
+    const progress = withEvents([right("AAA", 1), right("AAA", 3)]);
+    expect(state(progress, "halfTheWorld", climbs({ 2: [["AAA", 1]] }))).toMatchObject({ earned: false, have: 1 });
+    expect(state(progress, "halfTheWorld", climbs({ 2: [["AAA", 1], ["BBB", 1]] })).earned).toBe(true);
+  });
+
+  it("are placed on the day of the climb, after its events", () => {
+    const progress = withEvents([right("CCC", 1), right("DDD", 3)]);
+    const ids = order(progress, climbs({ 2: [["AAA", 1], ["BBB", 1]] }));
+    expect(ids.indexOf("traveller:Europe")).toBeGreaterThan(ids.indexOf("firstColour"));
+    expect(ids.indexOf("traveller:Europe")).toBeLessThan(ids.indexOf("traveller:Oceania"));
+    const sameDay = order(withEvents([right("CCC", 2), right("DDD", 2)]), climbs({ 2: [["AAA", 1], ["BBB", 1]] }));
+    expect(sameDay.indexOf("traveller:Europe")).toBeGreaterThan(sameDay.indexOf("traveller:Oceania"));
+  });
+
+  it("ignore a country the data no longer has", () => {
+    expect(titleStates(emptyProgress(), climbs({ 1: [["ZZZ", 5]] }), WORLD, isSmall).some((s) => s.earned)).toBe(false);
+  });
+});
+
 describe("latestTitles", () => {
-  const ids = (progress: Progress, count = 3) => latestTitles(titleStates(progress, NONE, WORLD, isSmall), count).map((s) => s.title.id);
+  const ids = (progress: Progress, count = 3) => latestTitles(titleStates(progress, NO_DAYS, WORLD, isSmall), count).map((s) => s.title.id);
   const won = (guesses: string[]): Round => ({ target: "AAA", guesses, status: "won", hints: 0 });
 
   it("follows the order the titles were reached, not the order of the list", () => {
@@ -201,7 +230,7 @@ describe("latestTitles", () => {
   });
 
   it("places a climb at the end of its day", () => {
-    const week = new Set([1, 2, 3, 4, 5, 6, 7]);
+    const week = finished([1, 2, 3, 4, 5, 6, 7]);
     const progress = withEvents([right("AAA", 7), right("CCC", 8)]);
     const order = latestTitles(titleStates(progress, week, WORLD, isSmall), TITLES.length).map((s) => s.title.id);
     expect(order.indexOf("onTheRoad")).toBeGreaterThan(order.indexOf("firstColour"));
