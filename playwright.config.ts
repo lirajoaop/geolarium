@@ -23,6 +23,8 @@ export default defineConfig({
   // On a busy machine the local Supabase can take several seconds to sign a player in or send an email.
   timeout: 120_000,
   expect: { timeout: 30_000 },
+  // Under the 25 minutes the CI gives this step (ci.yml), build included: ended by that limit, it would not say why the tests before had failed.
+  globalTimeout: process.env.CI ? 23 * 60_000 : undefined,
   use: {
     baseURL: SITE_URL,
     trace: "retain-on-failure",
