@@ -3,12 +3,14 @@ import { CONTENT, RESULT_ROUTE, ROUTES } from "@/content";
 import rarity from "@/data/rarity.json";
 import { challengeNumber, dateKey, dayIndex } from "@/engine/daily";
 import { dailyPrompts } from "@/engine/path-daily";
-import type { PathDay } from "@/engine/path-days";
+import type { PathDay, PathDays } from "@/engine/path-days";
 import type { PathSave } from "@/engine/path-save";
 import { emptyProgress, serializeProgress } from "@/engine/progress";
-import { buildPrompts } from "@/engine/prompts";
+import { deriveXp, levelOf } from "@/engine/progression";
+import { buildPrompts, type Answer } from "@/engine/prompts";
 import { startSync } from "@/engine/sync";
-import { countries, countryById } from "@/lib/game-data";
+import { titleStates } from "@/engine/titles";
+import { countries, countryById, needsDot } from "@/lib/game-data";
 import { questionText } from "@/lib/question-text";
 import { onCanvas } from "./canvas";
 
@@ -241,6 +243,84 @@ test("the seventh day in a row earns its title, told once", async ({ page }) => 
   await expect(page.getByRole("img", { name }).or(page.getByText(name)).first()).toBeVisible();
 });
 
+test("a climb gives XP and colours the countries it got right", async ({ page }) => {
+  const questions = dailyPrompts(prompts, DAY);
+  const answers = rarestOf(DAY);
+  // The second one is missed, and the last is the largest country there is: the atlas opens on it.
+  answers[1] = countries.find((c) => !questions.some((q) => q.answers.some((a) => a.id === c.id)))!.id;
+  const largest = questions[4].answers.filter((a) => !answers.slice(0, 4).includes(a.id)).sort((a, b) => countryById.get(b.id)!.areaKm2 - countryById.get(a.id)!.areaKm2)[0];
+  answers[4] = largest.id;
+  await page.goto(ROUTES.pt.path);
+  for (const [i, id] of answers.entries()) {
+    await answer(page, id);
+    await goOn(page, i + 1);
+  }
+  await expect(page.getByRole("status").filter({ hasText: t.titles.milestones.firstColour[0] })).toBeVisible();
+
+  const xp = 10 + 4 * (5 + 5 + 5 + largest.band);
+  const { level, into, needed } = levelOf(xp);
+  await page.goto(ROUTES.pt.profile);
+  await expect(page.getByText(t.profile.level(level), { exact: true })).toBeVisible();
+  await expect(page.getByText(t.profile.xp(into, needed), { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t.profile.emptyTitle })).toHaveCount(0);
+
+  await page.goto(ROUTES.pt.atlas);
+  await expect(page.getByText(t.atlas.onlyClimbed)).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${t.discovery.title} · ${t.discovery.world(2)}` })).toBeVisible();
+  const globe = page.locator("main canvas").first();
+  const colour = () => globe.evaluate((canvas: HTMLCanvasElement) => [...canvas.getContext("2d")!.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data.slice(0, 3)]);
+  /** The colour of a country just begun, in the light theme. */
+  const begun = [255, 210, 87];
+  await expect.poll(colour).toEqual(begun);
+  await globe.click();
+  await expect(page.getByText(t.atlas.tapped(name(largest.id), t.atlas.climbed)).first()).toBeVisible();
+  // The boxes of its flag and its location are still to begin.
+  await expect(page.getByText(`${t.facets.flag} · ${t.atlasPlay.stakeNew}`)).toBeVisible();
+  await page.getByRole("button", { name: t.atlasPlay.close, exact: true }).click();
+  await page.getByRole("button", { name: t.facets.flag }).click();
+  await expect.poll(colour).not.toEqual(begun);
+  await expect(page.getByRole("button", { name: t.facets.flag })).toContainText(t.atlas.count(0, countries.length));
+});
+
+test("the climbs played before they gave XP are told in a single notice", async ({ page }) => {
+  // Two months of climbs, with a new country in each answer while the question has one.
+  const found = new Set<string>();
+  const climbOf = (day: number): PathDay => {
+    const asked = dailyPrompts(prompts, day);
+    const given: Answer[] = [];
+    for (const { answers } of asked) {
+      const left = answers.filter((a) => !given.some((g) => g.id === a.id));
+      given.push(left.find((a) => !found.has(a.id)) ?? left[0]);
+      found.add(given.at(-1)!.id);
+    }
+    return { prompts: asked.map((p) => p.id), answers: given.map((a) => a.id), bands: given.map((a) => a.band), flown: 5 };
+  };
+  const days = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [DAY - 1 - i, climbOf(DAY - 1 - i)]));
+  const climbs: PathDays = { version: 1, days };
+  const { level } = levelOf(deriveXp([], climbs).total);
+  const titles = titleStates(emptyProgress(), climbs, countries, needsDot).filter((s) => s.earned);
+  expect(level).toBeGreaterThan(5);
+  expect(titles.length).toBeGreaterThan(6);
+  await store(page, days);
+  // What the notice had told until then: the titles of the streak.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("geolarium:profile")) localStorage.setItem("geolarium:profile", JSON.stringify({ nickname: null, gender: "neutral", title: null, seen: { titles: ["onTheRoad", "atlasHabit"], level: 1 } }));
+  });
+  const notice = page.getByRole("status").filter({ has: page.getByRole("link", { name: t.profile.seeProfile }) });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(ROUTES.pt.lobby);
+  await expect(notice).toHaveCount(1);
+  await expect(notice).toContainText(t.profile.levelUp(level));
+  await expect(notice).toContainText(t.profile.unlocked(titles.length - 2));
+  await notice.scrollIntoViewIfNeeded();
+  await page.waitForFunction((level) => JSON.parse(localStorage.getItem("geolarium:profile")!).seen.level === level, level);
+  for (const path of [ROUTES.pt.atlas, ROUTES.pt.path, ROUTES.pt.lobby]) {
+    await page.goto(path);
+    await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
+    await expect(notice).toHaveCount(0);
+  }
+});
+
 test("the challenges of the day lead to each other", async ({ page }) => {
   const others = page.getByRole("navigation", { name: t.path.alsoToday });
   const toClimb = page.getByRole("main").getByRole("link", { name: t.path.toToday });
@@ -460,7 +540,8 @@ test("coming back to the climb after midnight opens the new day's, whatever was 
 });
 
 test("the profile shows the title of who only climbs, over the invitation to the atlas", async ({ page }) => {
-  await store(page, Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((ago) => [DAY - ago, played(DAY - ago, [1, 1, 1, 1, 1])])));
+  // No right answer: a title and a little XP, with the atlas still blank.
+  await store(page, Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((ago) => [DAY - ago, played(DAY - ago, [null, null, null, null, null])])));
   await page.addInitScript(() => localStorage.setItem("geolarium:profile", JSON.stringify({ nickname: null, gender: "neutral", title: "onTheRoad", seen: null })));
   await page.goto(ROUTES.pt.profile);
   const top = page.getByRole("main").locator("section").first();

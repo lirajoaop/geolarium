@@ -43,7 +43,7 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   both stay in the news for as long as they take to read, once each, also with less motion or when the 3D gives up halfway.
 - `path-daily.e2e.ts` plays the climb of the day, on a date of its own: once a day with a reload on the way, shared with no
   country name, into the next day and past midnight, in two tabs, also of different versions, and beside a free climb. The title of a week in a row is
-  told once, and the challenges of the day lead to each other. A climb left on a kept page gives way to the new day's. It also checks its first and last screens on phones,
+  told once, a climb gives XP and colours its countries in the atlas, a month of older climbs is told in a single notice, and the challenges of the day lead to each other. A climb left on a kept page gives way to the new day's. It also checks its first and last screens on phones,
   and that the rules leave room to the drawn scale on a low computer screen.
 - `path-account.e2e.ts` plays the climb of the day signed in, on today's date: from one device to another, on two at once, with
   the server out of reach, with the last answer left for the next page to send, on a page older than the service, begun signed out, in the ranking of a group, for a title told
