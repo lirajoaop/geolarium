@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { PEAKS } from "@/engine/peaks";
 import { SUMMIT_M } from "@/engine/prompts";
 import { lookAt, multiply, perspective, project, type Vec3 } from "./matrix";
-import { EVEREST, FLAGS, landing, MOUNTAINS, PENNANT_LENGTH, placeAt, towardsPeak } from "./route";
-import { arrivalShot, type Reach } from "./shots";
+import { EVEREST, FLAGS, landing, MOUNTAINS, PENNANT_LENGTH, placeAt, signPlace, towardsPeak } from "./route";
+import { arrivalShot, endShot, type Reach } from "./shots";
 
 /** What is free of the screen in a flight: half its width and height, in CSS pixels, and the part of the view that takes. */
 const SCREENS: Record<string, { half: [number, number]; reach: Reach }> = {
@@ -44,4 +44,30 @@ describe.each(Object.entries(SCREENS))("the shot of a peak at %s", (_, { half, r
     expect(Math.abs(pole.x - middle.x)).toBeGreaterThan(radius);
     expect(Math.abs(tip.x - middle.x)).toBeGreaterThan(Math.abs(pole.x - middle.x) + 20);
   });
+});
+
+/** The same at the end, whose card leaves less room: the height of the screen and of its free part, and the camera. */
+const ENDS = {
+  "320x568": { height: 568, free: 112, fov: 0.98, away: 330 },
+  "390x844": { height: 844, free: 160, fov: 0.98, away: 330 },
+  "740x360": { height: 360, free: 208, fov: 0.86, away: 205 },
+  "1280x720": { height: 720, free: 160, fov: 0.86, away: 205 },
+};
+/** Height of a sign, in CSS pixels. */
+const SIGN_HEIGHT = 44;
+
+describe.each(Object.entries(ENDS))("the end at %s", (_, { height, free, fov, away }) => {
+  const reach = { x: 1, y: (Math.tan(fov / 2) * free) / height };
+
+  it.each([0, 1, 2, 3, 4, 5, 6])("has the summit and its sign in the free part, from the side %s", (angle) => {
+    const { camera, target } = endShot(angle, away, reach, (2 * Math.tan(fov / 2) * SIGN_HEIGHT) / height);
+    const view = multiply(perspective(Math.PI / 2, 1, 0.5, 500, [0, 0]), lookAt(camera, target));
+    const y = (p: Vec3) => (project(view, p).y / reach.y) * (free / 2);
+    expect(y(signPlace(EVEREST)) + SIGN_HEIGHT).toBeLessThan(free / 2 + 4);
+    expect(y([0, MOUNTAINS[EVEREST][2], 0])).toBeGreaterThan(-free / 2);
+  });
+});
+
+it("the end looks at the middle of the mountain where there is room for all of it", () => {
+  expect(endShot(0, 330, { x: 0.3, y: 0.4 }, 0.1).target).toEqual([0, 46, 0]);
 });
