@@ -428,7 +428,7 @@ function Ask({
         {questionText(prompt, locale)}
       </h2>
       {intro && <p className="mt-2 text-[0.9375rem] text-muted max-split:hidden">{intro}</p>}
-      <div className="mt-3 sideways:in-data-[keyboard=tight]:mt-1.5">
+      <div className="mt-3 sideways:mt-2 sideways:in-data-[keyboard=tight]:mt-1.5">
         <GuessInput
           locale={locale}
           t={{ ...t.guess, label: t.path.answer.label, placeholder: t.path.answer.placeholder, submit: t.path.answer.submit }}
