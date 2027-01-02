@@ -116,6 +116,18 @@ test("a wrong answer says what the country has instead", async ({ page }) => {
   await expect(page.getByRole("button", { name: name("BRA"), exact: true })).toBeVisible();
 });
 
+test("a right answer to every kind of question shows its result", async ({ page }) => {
+  await onCanvas(page, "off");
+  await openClimb(page);
+  await expect(question(page, 1)).toBeVisible();
+  // Countries with no land border too, which have no neighbour to name.
+  for (const [asked, right] of [["island", "VCT"], ["landlocked", "BTN"], ["border:BRA", "GUY"], ["language:por", "GNB"], ["currency:EUR", "DEU"], ["region:Oceania", "TUV"], ["larger:COL", "BRA"], ["populous:AFG", "BRA"]]) {
+    await page.evaluate((save) => localStorage.setItem("geolarium:path", save), JSON.stringify({ prompts: [asked, ...QUESTIONS.filter((id) => id !== asked)].slice(0, QUESTIONS.length), answers: [right], flown: 0, recent: [] }));
+    await page.reload();
+    await expect(page.getByRole("heading", { name: new RegExp(`^${name(right)}: `) }), asked).toBeVisible();
+  }
+});
+
 for (const { width, height } of [{ width: 320, height: 568 }, { width: 360, height: 660 }, { width: 390, height: 664 }]) {
   test(`the climb fits a ${width}px phone`, async ({ browser }) => {
     for (const [answers, flown] of [[[], 0], [["GUY"], 0], [["GUY", "GNB", "TUV", "CHL", "BRA"], 5]] as [string[], number][]) {
