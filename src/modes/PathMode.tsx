@@ -53,7 +53,7 @@ const SIDE = {
   zero: "sideways:max-[45rem]:sr-only",
   meter: "sideways:max-[52rem]:text-[1.125rem] sideways:max-[45rem]:text-[1rem]",
   stage: "sideways:row-start-2",
-  card: "sideways:row-start-1 sideways:row-span-2 sideways:-mt-1.5 sideways:py-2!",
+  card: "sideways:row-start-1 sideways:row-span-2 sideways:-mt-1.5 sideways:in-data-keyboard:mt-0 sideways:py-2!",
   question: "sideways:text-[1.25rem] sideways:max-[45rem]:text-[1.125rem]",
 };
 /** There the end shows its title, what it unlocked and the button to share on the first screen, down to the shortest phones, and the scene stays on it too. */
@@ -65,7 +65,7 @@ const SIDE_END = {
   height: "sideways:[@media(height<22.5rem)]:sr-only",
   gap: "mt-3 sideways:mt-2",
 };
-/** And as the card of a result leaves, it makes no room for itself under the title, which is back in its place. */
+/** And as the card of a result leaves, it takes no room, so the scene keeps its height. */
 const SIDE_LEAVING = "sideways:inert:absolute sideways:inert:inset-x-0 sideways:inert:bottom-0";
 /** Too narrow a card for the name of every band in its button: only the one being read has it, and takes the width left. */
 const NARROW_BANDS = {

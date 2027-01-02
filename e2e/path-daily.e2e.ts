@@ -514,6 +514,25 @@ for (const locale of ["pt", "en"] as const) {
   });
 }
 
+test("the longest first question of a day fits a phone on its side", async ({ browser }) => {
+  const longest = { pt: "trait:outnumbers-neighbours", en: "higher:USA" };
+  for (const locale of ["pt", "en"] as const) {
+    // One day that opens with it, whenever it comes.
+    const day = Array.from({ length: 5000 }, (_, i) => DAY + i).find((day) => dailyPrompts(prompts, day)[0].id === longest[locale])!;
+    const context = await browser.newContext({ viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await setNow(page, later(day - DAY));
+    await onCanvas(page, "off");
+    await page.goto(ROUTES[locale].path);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(questionText(prompts.find(({ id }) => id === longest[locale])!, locale));
+    for (const [width, height] of [[568, 320], [640, 360], [740, 360]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight), `${locale}, ${width}x${height}`).toBe(height);
+    }
+    await context.close();
+  }
+});
+
 for (const { width, height } of [{ width: 1280, height: 720 }, { width: 1366, height: 630 }]) {
   test(`the rules of the first question leave room to the drawn scale at ${width} by ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
