@@ -4,6 +4,7 @@ import { PEAKS, type PeakId } from "@/engine/peaks";
 import { SUMMIT_M } from "@/engine/prompts";
 import { wholeMetres } from "@/lib/metres";
 import { onCanvas } from "./canvas";
+import { buttonRest } from "./rest";
 
 const t = CONTENT.pt;
 const QUESTIONS = ["border:BRA", "language:por", "region:Oceania", "landlocked", "border:CHN"];
@@ -22,8 +23,7 @@ async function openBefore(page: Page, answers: number) {
   await page.goto(ROUTES.pt.pathFree);
   const gain = wholeMetres(HEIGHTS[answers] - HEIGHTS[answers - 1], "pt");
   await expect(page.getByRole("button", { name: t.path.fly(gain) })).toBeFocused();
-  // The button rests for a moment after the result comes in.
-  await page.waitForTimeout(1000);
+  await buttonRest(page);
 }
 
 /** Writes down each news as it comes and goes, with its time. */

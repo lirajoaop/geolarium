@@ -4,6 +4,7 @@ import { SUMMIT_M } from "@/engine/prompts";
 import type { Locale } from "@/engine/types";
 import { countryById } from "@/lib/game-data";
 import { onCanvas } from "./canvas";
+import { buttonRest } from "./rest";
 
 const t = CONTENT.pt;
 const QUESTIONS = ["border:BRA", "language:por", "region:Oceania", "landlocked", "currency:EUR"];
@@ -198,8 +199,7 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
     await page.setViewportSize({ width, height });
     await openClimb(page, ["GUY", "GNB"], 1);
     await expect(page.getByRole("button", { name: t.path.fly("1.770") })).toBeVisible();
-    // The button rests for a moment after the result comes in.
-    await page.waitForTimeout(1000);
+    await buttonRest(page);
     const frames = await watchFlight(page);
     const flight = frames.filter((frame) => frame.flying);
     expect(flight).not.toHaveLength(0);
@@ -224,7 +224,7 @@ test("the next question comes after a wrong answer, and after a flight the scree
   await openClimb(page, ["ARG"], 0);
   const fly = page.getByRole("button", { name: /^Subir/ });
   await expect(fly).toBeFocused();
-  await page.waitForTimeout(1000);
+  await buttonRest(page);
   await page.keyboard.press("Enter");
   await expect(page.locator("main section")).toHaveJSProperty("inert", true);
   // Too low for the scale.
@@ -280,7 +280,7 @@ test("a climb begun anew in another tab takes the place of one in flight", async
   await other.goto(ROUTES.pt.atlas);
   const fly = page.getByRole("button", { name: /^Subir/ });
   await expect(fly).toBeFocused();
-  await page.waitForTimeout(1000);
+  await buttonRest(page);
   await page.keyboard.press("Enter");
   await expect(page.locator("main section")).toHaveJSProperty("inert", true);
   await other.evaluate((save) => localStorage.setItem("geolarium:path", save), JSON.stringify({ prompts: [...QUESTIONS].reverse(), answers: [], flown: 0, recent: [] }));
