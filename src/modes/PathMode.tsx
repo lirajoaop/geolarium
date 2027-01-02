@@ -434,9 +434,9 @@ function Reveal({
   const gain = altitude(round.answers) - altitude(round.answers.slice(0, -1));
   const inBand = prompt.answers.filter((a) => a.band === band);
   const territory = t.path.territories[prompt.id];
-  const why = whyNot(prompt, country, locale);
+  const why = last.band ? null : whyNot(prompt, country, locale);
   /** What a low screen shows of it, where the whole of a long list is only read aloud. */
-  const brief = whyNot(prompt, country, locale, true);
+  const brief = last.band ? null : whyNot(prompt, country, locale, true);
   const next = useRef<HTMLButtonElement>(null);
   const rest = useRest();
   const result = useId();
