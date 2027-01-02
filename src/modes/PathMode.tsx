@@ -42,14 +42,19 @@ const FLAT_STAGE = "split:[@media(height<=50rem)]:min-h-60";
 const FLAT_CARD = "inert:absolute inert:inset-x-0 inert:bottom-0 inert:mx-auto";
 /** On a phone on its side with the keyboard up, the stage is as high as what is left and stays there, even beside a card that has to scroll. */
 const SIDE_STAGE = "sideways:in-data-[keyboard=tight]:sticky sideways:in-data-[keyboard=tight]:top-1 sideways:in-data-[keyboard=tight]:max-h-[calc(var(--keyboard-visible)-0.5rem)]";
-/** On a phone on its side, a result takes the whole height beside its globe, and the end beside its scene, with the title and the height over them. */
-const SIDE_RESULT = {
+/** On a phone on its side, the card takes the whole height beside the scene or the globe, with the title and the height over them. */
+const SIDE = {
   head: "sideways:col-start-1 sideways:row-start-1 sideways:max-[45rem]:gap-1 sideways:max-[45rem]:*:px-2",
   title: "sideways:max-[52rem]:text-[1rem]",
+  /** The narrowest have no room for both beside the title: the rules on the first question, when the height is still zero, and the height from then on. */
   tip: "sideways:max-[45rem]:hidden",
+  /** Its note opens over the card too, or it would be too tall for the screen. */
+  note: "sideways:*:[[role=note]]:max-w-[20rem]",
+  zero: "sideways:max-[45rem]:sr-only",
   meter: "sideways:max-[52rem]:text-[1.125rem] sideways:max-[45rem]:text-[1rem]",
   stage: "sideways:row-start-2",
   card: "sideways:row-start-1 sideways:row-span-2 sideways:-mt-1.5 sideways:py-2!",
+  question: "sideways:text-[1.25rem] sideways:max-[45rem]:text-[1.125rem]",
 };
 /** There the end shows its title, what it unlocked and the button to share on the first screen, down to the shortest phones, and the scene stays on it too. */
 const SIDE_END = {
@@ -237,8 +242,8 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
   const view = flight ? "flying" : flown < answered ? "reveal" : flown === PROMPTS_PER_ROUND ? "over" : "ask";
   const revealing = view === "reveal";
   const over = view === "over";
-  /** Its card stands beside the globe or the scene on a phone on its side, under no title. */
-  const tall = revealing || over;
+  /** On the first question. */
+  const untouched = answered === 0;
   /** The question on screen, which stays there while its result flies away. */
   const asked = view === "ask" ? answered : answered - 1;
   const last = round.answers[answered - 1];
@@ -324,17 +329,17 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       )}
 
       {/* Above the keyboard only the question stays, and the balloon over it. */}
-      <div className={`relative flex items-stretch justify-between gap-2 in-data-keyboard:hidden ${flat ? FLAT_HEAD : ""} ${tall ? SIDE_RESULT.head : ""}`}>
+      <div className={`relative flex items-stretch justify-between gap-2 in-data-keyboard:hidden ${flat ? FLAT_HEAD : ""} ${SIDE.head}`}>
         <div className={`${PANEL} flex min-w-0 items-center gap-2 px-4 py-2 max-[22rem]:px-3`}>
           <div className="min-w-0">
-            <h1 className={`text-[1rem] leading-tight font-semibold md:text-[1.25rem] ${tall ? SIDE_RESULT.title : ""}`}>{title}</h1>
+            <h1 className={`text-[1rem] leading-tight font-semibold md:text-[1.25rem] ${SIDE.title}`}>{title}</h1>
             <p className="text-[0.875rem] text-muted">{over ? t.path.over : t.path.progress(asked + 1, PROMPTS_PER_ROUND)}</p>
           </div>
-          <InfoTip label={t.hotcold.about} text={intro} className={`mb-0 ${tall ? SIDE_RESULT.tip : ""}`} />
+          <InfoTip label={t.hotcold.about} text={intro} className={`mb-0 ${SIDE.note} ${untouched ? "" : SIDE.tip}`} />
         </div>
-        <p className={`${PANEL} flex flex-none flex-col items-end justify-center px-4 py-2 leading-tight max-[22rem]:px-3`}>
+        <p className={`${PANEL} flex flex-none flex-col items-end justify-center px-4 py-2 leading-tight max-[22rem]:px-3 ${untouched ? SIDE.zero : ""}`}>
           <span className="text-[0.875rem] text-muted">{t.path.altitude}</span>
-          <span ref={meter} className={`text-[1.125rem] font-semibold tabular-nums md:text-[1.5rem] ${tall ? SIDE_RESULT.meter : ""}`}>
+          <span ref={meter} className={`text-[1.125rem] font-semibold tabular-nums md:text-[1.5rem] ${SIDE.meter}`}>
             {metres(flight ? altitude(round.answers.slice(0, -1)) : height)}
           </span>
         </p>
@@ -344,7 +349,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       <div
         ref={stage}
         {...(revealing && !flat && { role: "application", "aria-label": `${globeLabel}. ${t.path.globeHint}`, tabIndex: 0 })}
-        className={`relative min-h-40 flex-1 ${revealing || flight ? "low:min-h-24" : "low:[@media(height<=38rem)]:min-h-28"} rounded-[1.625rem] in-data-keyboard:min-h-0! ${tall ? SIDE_RESULT.stage : "sideways:row-span-2 sideways:row-start-1"} ${over ? SIDE_END.stage : ""} sideways:min-h-0 ${SIDE_STAGE} ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+        className={`relative min-h-40 flex-1 ${revealing || flight ? "low:min-h-24" : "low:[@media(height<=38rem)]:min-h-28"} rounded-[1.625rem] in-data-keyboard:min-h-0! ${SIDE.stage} ${over ? SIDE_END.stage : ""} sideways:min-h-0 ${SIDE_STAGE} ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
       >
         <p role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
           {news && answered > 0 && (
@@ -370,15 +375,15 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
 
       <section
         inert={flight !== null}
-        className={`${CARD} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.3,0.9,0.3,1)] inert:translate-y-[120%] inert:opacity-0 motion-reduce:transition-none sideways:col-start-2 sideways:self-end ${SIDE_LEAVING} ${tall ? SIDE_RESULT.card : "sideways:row-start-2"} ${flat ? FLAT_CARD : ""}`}
+        className={`${CARD} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.3,0.9,0.3,1)] inert:translate-y-[120%] inert:opacity-0 motion-reduce:transition-none sideways:col-start-2 sideways:self-end ${SIDE_LEAVING} ${SIDE.card} ${flat ? FLAT_CARD : ""}`}
       >
         {view === "ask" && (
-          <Ask key={prompt.id} locale={locale} round={round} prompt={prompt} intro={answered === 0 ? intro : null} hint={keyboard ? t.path.progress(asked + 1, PROMPTS_PER_ROUND) : t.path.blurbShort} moved={moved} onAnswer={game.answer} />
+          <Ask key={prompt.id} locale={locale} round={round} prompt={prompt} intro={untouched ? intro : null} hint={keyboard ? t.path.progress(asked + 1, PROMPTS_PER_ROUND) : t.path.blurbShort} moved={moved} onAnswer={game.answer} />
         )}
         {(revealing || flight) && (
           <Reveal key={prompt.id} locale={locale} round={round} prompt={prompt} band={band} onBand={setPicked} onLook={(id) => setLook({ id })} onFly={fly} />
         )}
-        {view === "ask" && answered === 0 && !keyboard && beforeFirst}
+        {untouched && !keyboard && beforeFirst}
         {over && <Over locale={locale} round={round} moved={moved} afterHeight={afterHeight} afterAnswers={afterAnswers} />}
       </section>
     </div>
@@ -419,7 +424,7 @@ function Ask({
   const [typing] = useState(() => moved && window.matchMedia("(pointer: fine)").matches);
   return (
     <>
-      <h2 ref={title} tabIndex={-1} className={QUESTION}>
+      <h2 ref={title} tabIndex={-1} className={`${QUESTION} ${SIDE.question}`}>
         {questionText(prompt, locale)}
       </h2>
       {intro && <p className="mt-2 text-[0.9375rem] text-muted max-split:hidden">{intro}</p>}

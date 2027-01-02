@@ -38,7 +38,7 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
   has the scene open anyway, in Chrome. Beside the drawn scale, the balloon on the ground stays off the question, from phones to desktops,
   and climbs from the height it had before the next question comes, which a wrong answer or a screen that changes size don't hold back.
   It stays in view above the phone keyboard too, and on phones of every height a wrong answer fits the screen with the way on, whatever the country,
-  in both languages. On a phone on its side, the question, the field and the balloon share what the keyboard leaves. A note over the scale says there is no 3D.
+  in both languages. On a phone on its side, every question fits the screen with its field before the keyboard is up, and then shares with the balloon what the keyboard leaves. A note over the scale says there is no 3D.
 - `path-peaks.e2e.ts` follows the free climb past the peaks: in 3D, in Chrome, the balloon slows down beside each one, its sign turns
   green there and on Everest it lands before the end; beside the drawn scale, it stops at each name as that turns green. Two peaks in a row
   both stay in the news for as long as they take to read, once each, also with less motion or when the 3D gives up halfway.
