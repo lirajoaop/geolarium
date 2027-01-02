@@ -162,32 +162,36 @@ describe("the comparisons too close to call", () => {
   const isUndrawn = (id: string) => prompt(id).undrawn === true;
 
   it("are marked below the gap, not at it", () => {
-    // Each of the first four is asked about; the other countries only answer.
-    const areas = [100, 102, 103, 206, 300, 400, 500, 600, 700];
+    // Each of the first five is asked about; the other countries only answer.
+    const areas = [98, 100, 102, 103, 206, 300, 400, 500, 600, 700];
     const some = countries.slice(0, areas.length).map((c, i) => ({ ...c, areaKm2: areas[i], population: areas[i] * 1000 }));
     for (const kind of ["larger", "populous"]) {
       const asked = buildPrompts(some, rarity).filter((p) => p.kind === kind);
       expect(asked.map((p) => [p.value, p.undrawn])).toEqual([
-        [some[0].id, undefined], // 2% below the next
-        [some[1].id, true], // less than 1%
-        [some[2].id, undefined],
-        [some[3].id, undefined],
+        [some[0].id, undefined], // more than 2% below the next
+        [some[1].id, undefined], // 2% from both
+        [some[2].id, true], // less than 1% below the next
+        [some[3].id, true], // less than 1% above the last
+        [some[4].id, undefined],
       ]);
     }
   });
 
-  it("depend on the next country up, not on the one below", () => {
-    expect(isUndrawn("larger:TCD")).toBe(true);
-    expect(isUndrawn("larger:PER")).toBe(false);
+  it("depend on the next country up and on the one below", () => {
+    // Sudan and South Korea, one right above the other.
     expect(isUndrawn("populous:SDN")).toBe(true);
-    expect(isUndrawn("populous:KOR")).toBe(false);
+    expect(isUndrawn("populous:KOR")).toBe(true);
+    expect(isUndrawn("larger:TCD")).toBe(true);
+    expect(isUndrawn("larger:FRA")).toBe(false);
   });
 
   it("are every one in the data, and no other question", () => {
-    const close = prompts.filter(({ kind, value, answers }) => {
+    const close = prompts.filter(({ kind, value }) => {
       if (kind !== "larger" && kind !== "populous") return false;
-      const of = (id: string) => countries.find((c) => c.id === id)![kind === "larger" ? "areaKm2" : "population"];
-      return answers.some(({ id }) => (of(id) - of(value)) / of(value) < MIN_GAP);
+      const field = kind === "larger" ? "areaKm2" : "population";
+      const sorted = countries.map((c) => ({ id: c.id, of: c[field] })).sort((a, b) => a.of - b.of);
+      const at = sorted.findIndex((c) => c.id === value);
+      return [sorted[at - 1], sorted[at + 1]].some((c) => Math.abs(c.of - sorted[at].of) < MIN_GAP * sorted[at].of);
     });
     expect(prompts.filter((p) => p.undrawn)).toEqual(close);
     expect(drawable(prompts)).toEqual(prompts.filter((p) => !close.includes(p)));

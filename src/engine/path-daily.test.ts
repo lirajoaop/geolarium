@@ -42,7 +42,7 @@ describe("the questions of the day", () => {
 
   it("change one question of a day whose first draw can't reach it", () => {
     // The rarest answers to the last three are only Tajikistan and Turkmenistan.
-    const drawn = ["populous:ESP", "larger:PER", "border:KAZ", "region:Central Asia", "language:rus"];
+    const drawn = ["populous:MLI", "larger:JPN", "border:KAZ", "region:Central Asia", "language:rus"];
     expect(canReachSummit(drawn.map((id) => prompts.find((p) => p.id === id)!))).toBe(false);
     expect(days[CHANGED].filter((id, i) => id !== drawn[i])).toHaveLength(1);
   });
@@ -84,9 +84,9 @@ describe("the questions of the day", () => {
 
   // The Go service is checked against the same file. After a change of the questions, `npx vitest run -u` writes it again.
   it("match the days the server is tested with", async () => {
-    // The first days, the end of the first turn of each list (after 14 days, 19, 37, 39 and 59), the end of a year, two days whose first draw can't reach the summit and far ahead.
+    // The first days, the end of the first turn of each list (after 14 days, 19, 26, 28 and 59), the end of a year, two days whose first draw can't reach the summit and far ahead.
     const from = (first: number, length: number) => Array.from({ length }, (_, i) => first + i);
-    const sample = [...from(0, 22), ...from(35, 6), ...from(57, 4), ...from(363, 4), CHANGED, 750, 10_000, 10_001];
+    const sample = [...from(0, 30), ...from(57, 4), ...from(363, 4), CHANGED, 750, 10_000, 10_001];
     const lines = sample.map((day) => `    ${JSON.stringify({ day, ids: allDays[day] ?? dailyPrompts(prompts, day).map((p) => p.id) })}`).join(",\n");
     await expect(`{\n  "questions": ${JSON.stringify([...ids].sort())},\n  "days": [\n${lines}\n  ]\n}\n`).toMatchFileSnapshot(
       "../../server/internal/daily/testdata/climb-days.json",
