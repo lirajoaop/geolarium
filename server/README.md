@@ -156,7 +156,9 @@ TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres go tes
    An IPv6 caller is counted by its /64, the block a home gets.
    With the domain behind Cloudflare's proxy, Railway still puts the player's address in `X-Real-IP`. To check it,
    use up the quota on the `up.railway.app` address and ask through the other, both over IPv4 (`curl -4`): it must answer `429`.
-4. **Health.** Point the health check at `/healthz`.
+4. **Health.** Point the health check at `/healthz`. Set `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=20` too:
+   on a new deploy the service ends the requests in flight, for up to 15 seconds, but Railway kills the old one
+   at once unless told to wait.
 5. **Site.** Set `NEXT_PUBLIC_DAILY_API_URL` to the service's URL on Vercel and redeploy. Until then the
    site derives the daily in the browser, as before.
 
