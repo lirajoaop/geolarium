@@ -316,10 +316,12 @@ test("a long list of guesses folds on a phone once the round is over, and only t
     await expect(page.getByRole("heading", { name: t.result.won })).toBeVisible();
 
     // A finger needs more height than a line of text: the link answers just above its letters too.
-    const wiki = page.getByRole("link", { name: t.fact.more });
-    await wiki.scrollIntoViewIfNeeded();
-    const box = (await wiki.boundingBox())!;
-    const above = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.textContent, [box.x + 20, box.y - 8]);
+    // All read at once: the page still slides to the result.
+    const above = await page.getByRole("link", { name: t.fact.more }).evaluate((link) => {
+      link.scrollIntoView({ block: "center", behavior: "instant" });
+      const box = link.getBoundingClientRect();
+      return document.elementFromPoint(box.x + 20, box.y - 8)?.textContent;
+    });
     expect(above).toBe(t.fact.more);
 
     const all = page.getByRole("button", { name: t.result.allGuesses(6) });
