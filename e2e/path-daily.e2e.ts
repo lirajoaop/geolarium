@@ -476,7 +476,7 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
 }
 
 for (const locale of ["pt", "en"] as const) {
-  test(`the end of the climb shows what it unlocked and the button to share on the first screen of a phone on its side, in ${locale}`, async ({ browser }) => {
+  test(`the end of the climb shows what it unlocked and the button to share on the first screen of a phone, on its side or small, in ${locale}`, async ({ browser }) => {
     const t = CONTENT[locale];
     // Every country mastered, with the longest names among the titles still to be told.
     const fresh: TitleId[] = ["connoisseur:Americas", "cartographer:Americas", "connoisseur:Oceania", "archipelago", "solidGround", "smallWonders"];
@@ -498,7 +498,7 @@ for (const locale of ["pt", "en"] as const) {
       const card = page.locator("main section").first();
       const notice = card.getByRole("status");
       await expect(notice).toContainText(t.profile.unlocked(fresh.length));
-      for (const [width, height] of [[568, 320], [640, 360], [667, 375], [740, 360], [780, 360], [844, 390], [932, 430]]) {
+      for (const [width, height] of [[568, 320], [640, 360], [667, 375], [740, 360], [780, 360], [844, 390], [932, 430], [320, 568], [360, 640], [390, 664], [375, 667]]) {
         await page.setViewportSize({ width, height });
         const at = `${bands}, ${width}x${height}`;
         for (const part of [card.getByRole("heading"), notice, card.getByRole("button", { name: t.path.share })]) await expect(part, at).toBeInViewport({ ratio: 1 });
@@ -506,9 +506,12 @@ for (const locale of ["pt", "en"] as const) {
         expect(await page.evaluate(() => [window.scrollY, document.documentElement.scrollWidth]), at).toEqual([0, width]);
         for (const button of await card.getByRole("button").all()) expect((await button.boundingBox())!.height, at).toBeGreaterThanOrEqual(44);
       }
-      // Seen where it is, with no scroll.
-      await page.setViewportSize({ width: 568, height: 320 });
-      await page.waitForFunction(() => JSON.parse(localStorage.getItem("geolarium:profile")!).seen.level > 1);
+      // Seen where it is, with no scroll, on the smallest phone both ways.
+      for (const size of [{ width: 568, height: 320 }, { width: 320, height: 568 }]) {
+        await page.setViewportSize(size);
+        await page.reload();
+        await page.waitForFunction(() => JSON.parse(localStorage.getItem("geolarium:profile")!).seen.level > 1);
+      }
       await context.close();
     }
   });
