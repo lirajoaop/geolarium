@@ -2,6 +2,8 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { CONTENT, RESULT_ROUTE, ROUTES } from "@/content";
 import rarity from "@/data/rarity.json";
 import { challengeNumber, dateKey, dayIndex } from "@/engine/daily";
+import { cardKey, legacyEvents } from "@/engine/events";
+import { INTERVALS } from "@/engine/leitner";
 import { dailyPrompts } from "@/engine/path-daily";
 import type { PathDay, PathDays } from "@/engine/path-days";
 import type { PathSave } from "@/engine/path-save";
@@ -9,7 +11,8 @@ import { emptyProgress, serializeProgress } from "@/engine/progress";
 import { deriveXp, levelOf } from "@/engine/progression";
 import { buildPrompts, type Answer } from "@/engine/prompts";
 import { startSync } from "@/engine/sync";
-import { titleStates } from "@/engine/titles";
+import { TITLES, titleStates, type TitleId } from "@/engine/titles";
+import { FACETS } from "@/engine/types";
 import { countries, countryById, needsDot } from "@/lib/game-data";
 import { questionText } from "@/lib/question-text";
 import { onCanvas } from "./canvas";
@@ -469,6 +472,45 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 375, heig
     await expect(over.getByRole("button", { name: t.path.share })).toBeInViewport({ ratio: 1 });
     expect(await over.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await over.context().close();
+  });
+}
+
+for (const locale of ["pt", "en"] as const) {
+  test(`the end of the climb shows what it unlocked and the button to share on the first screen of a phone on its side, in ${locale}`, async ({ browser }) => {
+    const t = CONTENT[locale];
+    // Every country mastered, with the longest names among the titles still to be told.
+    const fresh: TitleId[] = ["connoisseur:Americas", "cartographer:Americas", "connoisseur:Oceania", "archipelago", "solidGround", "smallWonders"];
+    const box = 5;
+    const progress = { ...emptyProgress(), events: legacyEvents(Object.fromEntries(countries.flatMap(({ id }) => FACETS.map((facet) => [cardKey(id, facet), { box, due: DAY + INTERVALS[box - 1] - 1 }])))) };
+    const seen = { titles: TITLES.map(({ id }) => id).filter((id) => !fresh.includes(id)), level: 1 };
+    // The two longest headings: the lowest climb and the perfect one.
+    for (const bands of [[1, 1, 1, null, 1], [5, 5, 5, 5, 5]] as PathDay["bands"][]) {
+      const context = await browser.newContext({ viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      await setNow(page, NOON);
+      await onCanvas(page, "off");
+      await store(page, { [DAY]: played(DAY, bands) });
+      await page.addInitScript(([progress, profile]) => {
+        localStorage.setItem("geolarium:progress", progress);
+        localStorage.setItem("geolarium:profile", profile);
+      }, [JSON.stringify(serializeProgress(progress)), JSON.stringify({ nickname: null, gender: "neutral", title: null, seen })]);
+      await page.goto(ROUTES[locale].path);
+      const card = page.locator("main section").first();
+      const notice = card.getByRole("status");
+      await expect(notice).toContainText(t.profile.unlocked(fresh.length));
+      for (const [width, height] of [[568, 320], [640, 360], [667, 375], [740, 360], [780, 360], [844, 390], [932, 430]]) {
+        await page.setViewportSize({ width, height });
+        const at = `${bands}, ${width}x${height}`;
+        for (const part of [card.getByRole("heading"), notice, card.getByRole("button", { name: t.path.share })]) await expect(part, at).toBeInViewport({ ratio: 1 });
+        await expect(title(page), at).toBeInViewport({ ratio: 1 });
+        expect(await page.evaluate(() => [window.scrollY, document.documentElement.scrollWidth]), at).toEqual([0, width]);
+        for (const button of await card.getByRole("button").all()) expect((await button.boundingBox())!.height, at).toBeGreaterThanOrEqual(44);
+      }
+      // Seen where it is, with no scroll.
+      await page.setViewportSize({ width: 568, height: 320 });
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("geolarium:profile")!).seen.level > 1);
+      await context.close();
+    }
   });
 }
 
