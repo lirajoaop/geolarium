@@ -145,6 +145,8 @@ for (const { width, height } of [{ width: 320, height: 568 }, { width: 740, heig
     await onCanvas(page, "off");
     await page.setViewportSize({ width, height });
     await openBefore(page, 3);
+    // Until the game gives up on the 3D there is no balloon to watch, and a flight ends at once. Then it draws this globe.
+    await expect(page.getByRole("main").getByRole("img", { name: /^Globo/ })).toBeVisible();
     const news = await recordNews(page);
     const passes = await page.evaluate(
       (summit) =>
