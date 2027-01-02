@@ -26,11 +26,12 @@ const PAGES: Record<string, string> = { GBR: "europe/uk", PSE: "middle-east/we",
 /** Mountains on the scale of The Climb (src/engine/peaks.ts), at the height they have there. */
 const HIGHEST: Record<string, number> = { ARG: 6961, BRA: 2995, FRA: 4806 };
 /**
- * Languages marked "(official)" in the Factbook, without the ones official only in a part of the country.
- * Mali is there by its constitution of 2023, which the Factbook's text on languages came before.
+ * Languages marked "(official)" in the Factbook, without the ones official only in a part of the country,
+ * like Quechua and Aymara in Peru. Sign languages count. Three countries are there by laws the Factbook's
+ * text on languages leaves out: Lesotho (constitution, 2025), Mali (constitution, 2023) and Malta (sign language, 2016).
  */
 const THREE_OFFICIAL_LANGUAGES =
-  "BDI BEL BIH BOL CHE COM ERI FJI GNQ LUX MLI NZL PER PNG RWA SGP SYC VUT ZAF ZWE".split(" ");
+  "BDI BEL BIH BOL CHE COM ERI FJI GNQ LSO LUX MLI MLT NZL PNG RWA SGP SYC VUT ZAF ZWE".split(" ");
 
 type Page = {
   Geography?: { Elevation?: Record<"highest point" | "lowest point", { text: string }> };

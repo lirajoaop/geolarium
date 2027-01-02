@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/factbook/factbook.json",
   "commit": "144d6977b2b01ac1cbd220de754c0a005616760b",
-  "threeOfficialLanguages": ["BDI","BEL","BIH","BOL","CHE","COM","ERI","FJI","GNQ","LUX","MLI","NZL","PER","PNG","RWA","SGP","SYC","VUT","ZAF","ZWE"],
+  "threeOfficialLanguages": ["BDI","BEL","BIH","BOL","CHE","COM","ERI","FJI","GNQ","LSO","LUX","MLI","MLT","NZL","PNG","RWA","SGP","SYC","VUT","ZAF","ZWE"],
   "countries": {
     "AFG": {"page":"south-asia/af","highestM":7492,"lowestM":258},
     "AGO": {"page":"africa/ao","highestM":2620,"lowestM":0},

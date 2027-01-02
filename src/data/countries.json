@@ -6558,6 +6558,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "LSL",
@@ -7375,6 +7376,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "EUR",
@@ -8775,7 +8777,6 @@
         }
       }
     ],
-    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "PEN",
