@@ -1,8 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { CONTENT, ROUTES } from "@/content";
-import { SUMMIT_M } from "@/engine/prompts";
+import rarity from "@/data/rarity.json";
+import { buildPrompts, drawable, SUMMIT_M } from "@/engine/prompts";
 import type { Locale } from "@/engine/types";
-import { countryById } from "@/lib/game-data";
+import { countries, countryById } from "@/lib/game-data";
 import { onCanvas } from "./canvas";
 import { buttonRest } from "./rest";
 
@@ -117,12 +118,22 @@ test("a wrong answer says what the country has instead", async ({ page }) => {
   await expect(page.getByRole("button", { name: name("BRA"), exact: true })).toBeVisible();
 });
 
+/** A question of each kind, and every one on a single fact, with a right answer: where there is one, a country with no land border, which has no neighbour to name. */
+function rightOfEveryKind(): [asked: string, right: string][] {
+  const found = new Map<string, [string, string]>();
+  for (const { id, kind, answers } of drawable(buildPrompts(countries, rarity))) {
+    const key = kind === "trait" ? id : kind;
+    const alone = answers.find((a) => !countryById.get(a.id)!.borders.length);
+    if (alone || !found.has(key)) found.set(key, [id, (alone ?? answers[0]).id]);
+  }
+  return [...found.values()];
+}
+
 test("a right answer to every kind of question shows its result", async ({ page }) => {
   await onCanvas(page, "off");
   await openClimb(page);
   await expect(question(page, 1)).toBeVisible();
-  // Countries with no land border too, which have no neighbour to name.
-  for (const [asked, right] of [["island", "VCT"], ["landlocked", "BTN"], ["border:BRA", "GUY"], ["language:por", "GNB"], ["currency:EUR", "DEU"], ["region:Oceania", "TUV"], ["larger:COL", "BRA"], ["populous:AFG", "BRA"]]) {
+  for (const [asked, right] of rightOfEveryKind()) {
     await page.evaluate((save) => localStorage.setItem("geolarium:path", save), JSON.stringify({ prompts: [asked, ...QUESTIONS.filter((id) => id !== asked)].slice(0, QUESTIONS.length), answers: [right], flown: 0, recent: [] }));
     await page.reload();
     await expect(page.getByRole("heading", { name: new RegExp(`^${name(right)}: `) }), asked).toBeVisible();
