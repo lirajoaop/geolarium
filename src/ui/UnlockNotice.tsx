@@ -16,6 +16,16 @@ const MENU_ROOM = 88;
 /** Titles named before the rest become a number. */
 const NAMED = 3;
 
+/** On a phone on its side the text goes on under the button that closes it, the narrowest have no stamp and the shortest name one title. */
+const COMPACT = {
+  notice: "sideways:relative",
+  stamp: "sideways:max-[45rem]:hidden",
+  text: "sideways:pr-3 sideways:before:float-right sideways:before:h-9 sideways:before:w-9 sideways:before:content-['']",
+  names: "sideways:[@media(height<22.5rem)]:sr-only",
+  firstName: "hidden sideways:[@media(height<22.5rem)]:inline",
+  close: "sideways:absolute sideways:top-0 sideways:right-0",
+};
+
 /** Titles unlocked and levels reached since the player last saw them, or null when there are none. */
 function useUnlocked() {
   const standing = useStanding();
@@ -37,9 +47,10 @@ type Unlocked = NonNullable<ReturnType<typeof useUnlocked>>;
  * What the player has just unlocked, in the flow of the page so it never covers
  * the game: each game screen draws it where a round or a session ends. Once it
  * has been on screen for a moment it counts as seen: it stays until the player
- * moves on, and does not come back.
+ * moves on, and does not come back. `compact` is for where it shares the screen
+ * of a phone on its side with what stands around it.
  */
-export function UnlockNotice({ locale, className = "" }: { locale: Locale; className?: string }) {
+export function UnlockNotice({ locale, className = "", compact = false }: { locale: Locale; className?: string; compact?: boolean }) {
   const t = CONTENT[locale];
   const gender = useProfile()?.gender ?? "neutral";
   const unlocked = useUnlocked();
@@ -77,27 +88,35 @@ export function UnlockNotice({ locale, className = "" }: { locale: Locale; class
 
   if (!shown) return null;
   const { fresh, levelUp, seen } = shown;
+  const short = compact && fresh.length > 1;
   const names = fresh.slice(0, NAMED).map((title) => titleName(t, title, gender));
 
   return (
     <section
       ref={root}
       role="status"
-      className={`flex animate-notice-in items-center gap-3 rounded-[1.25rem] border border-glass-edge bg-panel py-2.5 pl-3 motion-reduce:animate-none sideways:py-1.5 ${className}`}
+      className={`flex animate-notice-in items-center gap-3 rounded-[1.25rem] border border-glass-edge bg-panel py-2.5 pl-3 motion-reduce:animate-none sideways:py-1.5 ${compact ? COMPACT.notice : ""} ${className}`}
     >
       <Stamp
         lines={fresh.length ? stampLines(names[0]) : [t.profile.level(seen.level)]}
         look={fresh.length ? stampLook(fresh[0]) : 0}
-        className="size-16 flex-none animate-stamp motion-reduce:animate-none"
+        className={`size-16 flex-none animate-stamp motion-reduce:animate-none ${compact ? COMPACT.stamp : ""}`}
       />
-      <div className="min-w-0 flex-1 text-[0.9375rem] leading-[1.35]">
+      <div className={`min-w-0 flex-1 text-[0.9375rem] leading-[1.35] ${compact ? COMPACT.text : ""}`}>
         {levelUp && <p className="font-bold">{t.profile.levelUp(seen.level)}</p>}
         {fresh.length > 0 && (
           <>
             <p className="font-bold">{t.profile.unlocked(fresh.length)}</p>
             <p className="font-semibold text-verdete">
-              {names.join(", ")}
-              {fresh.length > NAMED && <span className="text-muted"> +{fresh.length - NAMED}</span>}
+              <span className={short ? COMPACT.names : ""}>
+                {names.join(", ")}
+                {fresh.length > NAMED && <span className="text-muted"> +{fresh.length - NAMED}</span>}
+              </span>
+              {short && (
+                <span aria-hidden="true" className={COMPACT.firstName}>
+                  {names[0]} <span className="text-muted">+{fresh.length - 1}</span>
+                </span>
+              )}
             </p>
           </>
         )}
@@ -109,7 +128,7 @@ export function UnlockNotice({ locale, className = "" }: { locale: Locale; class
         type="button"
         onClick={() => markSeen(false)}
         aria-label={t.profile.dismiss}
-        className="inline-flex size-11 flex-none cursor-pointer items-center justify-center self-start rounded-full border-0 bg-transparent text-muted hover:bg-paper-deep hover:text-ink"
+        className={`inline-flex size-11 flex-none cursor-pointer items-center justify-center self-start rounded-full border-0 bg-transparent text-muted hover:bg-paper-deep hover:text-ink ${compact ? COMPACT.close : ""}`}
       >
         <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
           <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
