@@ -13,12 +13,13 @@ import {
   dailyOutcome,
   facetCount,
   MAX_TONE,
+  paintTone,
   type AtlasBox,
   type AtlasTone,
   type AtlasView,
 } from "@/engine/atlas";
 import { flagOptions, pickFindTarget } from "@/engine/atlas-play";
-import { discoveryByRegion, discoveryOrder, newlyDiscovered, sharePercent, type Share } from "@/engine/discovery";
+import { discoveryByRegion, newlyDiscovered, sharePercent, type Share } from "@/engine/discovery";
 import { heat } from "@/engine/distance";
 import { MASTERED_BOX } from "@/engine/leitner";
 import { TRAINABLE_FACETS, trainingQueue } from "@/engine/training";
@@ -30,6 +31,7 @@ import { spoilers } from "@/lib/spoilers";
 import { km } from "@/lib/distances";
 import { countries, countryByNumeric, countryIds, getCountry, lngLat, needsDot, zoomToFit } from "@/lib/game-data";
 import { loadRevealed, saveRevealed } from "@/lib/revealed";
+import { useStanding } from "@/lib/standing";
 import { useProgress } from "@/lib/store";
 import { useToday } from "@/lib/today";
 import { GLOBE_LOADING } from "@/globe/styles";
@@ -209,7 +211,7 @@ export default function Atlas({ locale }: { locale: Locale }) {
   /** Bumped each time a question opens, to bring it into view. */
   const [opened, setOpened] = useState<{ kind: AtlasPlay["kind"]; n: number } | null>(null);
 
-  const order = useMemo(() => (progress ? discoveryOrder(progress.events) : null), [progress]);
+  const order = useStanding()?.discovered ?? null;
   const discovered = useMemo(() => new Set(order ?? []), [order]);
   const discoveredNumerics = useMemo(() => new Set([...discovered].map((id) => getCountry(id).numeric)), [discovered]);
   /** What the globe has shown coloured in, and the countries colouring in now. */
@@ -301,9 +303,10 @@ export default function Atlas({ locale }: { locale: Locale }) {
     const learning: Row[] = [];
     for (const country of countries) {
       const tone = atlasTone(cards, country.id, view);
-      // The blank map hides a country's colour until it is discovered; every tiny country gets a dot to tap.
-      const color = tone !== null && discovered.has(country.id) ? TONE_COLOR[tone] : null;
+      const paint = paintTone(cards, discovered, country.id, view);
+      const color = paint && TONE_COLOR[paint];
       if (color) fills.set(country.numeric, color);
+      // Every tiny country gets a dot to tap.
       if (needsDot(country)) {
         dots.push({ lnglat: lngLat(country), color: color ?? "var(--land)", numeric: country.numeric, ring: true });
       }
@@ -391,7 +394,9 @@ export default function Atlas({ locale }: { locale: Locale }) {
               const tone = atlasTone(cards, country.id, view);
               const name = country.name[locale];
               if (tone !== null) return t.atlas.tapped(name, detail(country.id, tone));
-              return discovered.has(country.id) ? name : t.atlas.tapped(name, t.atlas.blank);
+              if (!discovered.has(country.id)) return t.atlas.tapped(name, t.atlas.blank);
+              // Discovered with no card in any category: only a climb does that.
+              return atlasScore(cards, country.id) ? name : t.atlas.tapped(name, t.atlas.climbed);
             }}
             zoomInLabel={t.globe.zoomIn}
             zoomOutLabel={t.globe.zoomOut}
@@ -505,10 +510,10 @@ export default function Atlas({ locale }: { locale: Locale }) {
             })}
           </div>
 
-          {totals.played === 0 ? (
-            <p className="mt-4 text-muted">{t.atlas.empty}</p>
-          ) : (
+          {totals.played > 0 ? (
             <p className="mt-4 font-semibold">{t.atlas.totals(totals.facetsMastered, totals.played)}</p>
+          ) : (
+            <p className="mt-4 text-muted">{discovered.size ? t.atlas.onlyClimbed : t.atlas.empty}</p>
           )}
         </div>
 

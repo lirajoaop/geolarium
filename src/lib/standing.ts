@@ -2,16 +2,17 @@
 
 import type { Content } from "@/content";
 import type { Gender } from "@/engine/profile";
-import { climbedDays, type PathDays } from "@/engine/path-days";
+import { discoveryOrder } from "@/engine/discovery";
+import type { PathDays } from "@/engine/path-days";
 import type { Progress } from "@/engine/progress";
 import { deriveXp, levelOf, type Level } from "@/engine/progression";
 import { titleStates, type Title, type TitleState } from "@/engine/titles";
-import { countries, needsDot } from "./game-data";
+import { countries, countryById, needsDot } from "./game-data";
 import { usePathDays } from "./path-store";
 import { useProgress } from "./store";
 
-/** XP, level and titles of whoever plays here, the same for every component that asks. */
-export type Standing = { xp: number; level: Level; titles: TitleState[] };
+/** XP, level, titles and countries discovered, oldest first, of whoever plays here, the same for every component that asks. */
+export type Standing = { xp: number; level: Level; titles: TitleState[]; discovered: readonly string[] };
 
 /** By progress and by the climbs of the day, both replaced on every change. */
 const cache = new WeakMap<Progress, WeakMap<PathDays["days"], Standing>>();
@@ -21,9 +22,14 @@ function standingOf(progress: Progress, climbs: PathDays): Standing {
   if (!byDays) cache.set(progress, (byDays = new WeakMap()));
   let standing = byDays.get(climbs.days);
   if (!standing) {
-    const xp = deriveXp(progress.events).total;
+    const xp = deriveXp(progress.events, climbs).total;
     // Small countries are the ones the atlas rings: the "small wonders" milestone counts them.
-    standing = { xp, level: levelOf(xp), titles: titleStates(progress, climbedDays(climbs), countries, needsDot) };
+    standing = {
+      xp,
+      level: levelOf(xp),
+      titles: titleStates(progress, climbs, countries, needsDot),
+      discovered: discoveryOrder(progress.events, climbs, countryById),
+    };
     byDays.set(climbs.days, standing);
   }
   return standing;

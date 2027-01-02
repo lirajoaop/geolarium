@@ -123,9 +123,10 @@ export function PersonalStatus({ locale, page }: { locale: Locale; page: "atlas"
   const t = CONTENT[locale];
   const day = useToday();
   const progress = useProgress();
-  if (!progress) return null;
+  const standing = useStanding();
+  if (!progress || !standing) return null;
   if (page === "atlas") {
-    return <span className={CARD_FACT}>{t.atlas.card(atlasTotals(progress.cards, countryIds).facetsMastered)}</span>;
+    return <span className={CARD_FACT}>{t.atlas.card(atlasTotals(progress.cards, countryIds).facetsMastered, standing.discovered.length)}</span>;
   }
   const due = trainingQueue(progress.cards, day, TRAINABLE_FACETS).length;
   return <span className={due ? CARD_FACT : CARD_FACT_QUIET}>{t.practice.card(due)}</span>;

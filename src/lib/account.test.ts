@@ -170,7 +170,6 @@ async function open(stored: Record<string, unknown> = {}) {
   const { readPathDays, updatePathDays } = await import("./path-store");
   const { appendEvent } = await import("@/engine/progress");
   const { titleStates } = await import("@/engine/titles");
-  const { climbedDays } = await import("@/engine/path-days");
   account.resumeAccount();
   await settle();
   return {
@@ -180,7 +179,7 @@ async function open(stored: Record<string, unknown> = {}) {
     climbs: () => Object.keys(readPathDays().days).map(Number),
     /** Whether the player has the title of a week in a row. */
     hasWeekTitle: () =>
-      titleStates(readProgress(), climbedDays(readPathDays()), [], () => false).some(({ title, earned }) => earned && title.id === "onTheRoad"),
+      titleStates(readProgress(), readPathDays(), [], () => false).some(({ title, earned }) => earned && title.id === "onTheRoad"),
     /** Finishes the climb of a day on this device, or leaves it after `answers`. */
     climb: (day: number, answers = 5, more: Partial<PathDay> = {}) =>
       updatePathDays((saved) => ({ ...saved, days: { ...saved.days, [day]: { ...climb(answers), flown: answers, ...more } } })),
