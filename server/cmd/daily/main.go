@@ -169,6 +169,8 @@ func run() error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// A second signal ends the process at once.
+	context.AfterFunc(ctx, stop)
 
 	poolConfig, err := pgxpool.ParseConfig(cfg.databaseURL)
 	if err != nil {
@@ -208,15 +210,29 @@ func run() error {
 		WriteTimeout:      15 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
-	go func() {
-		<-ctx.Done()
-		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		srv.Shutdown(shutdown)
-	}()
-	slog.Info("daily server listening", "addr", srv.Addr)
-	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+	listener, err := net.Listen("tcp", srv.Addr)
+	if err != nil {
 		return err
+	}
+	slog.Info("daily server listening", "addr", srv.Addr)
+	return serve(ctx, srv, listener, srv.WriteTimeout)
+}
+
+// serve answers requests until ctx is done, then takes no more and gives the
+// ones in flight up to patience to end. Those left after that are cut off.
+func serve(ctx context.Context, srv *http.Server, listener net.Listener, patience time.Duration) error {
+	failed := make(chan error, 1)
+	go func() { failed <- srv.Serve(listener) }()
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+	}
+	shutdown, cancel := context.WithTimeout(context.Background(), patience)
+	defer cancel()
+	if err := srv.Shutdown(shutdown); err != nil {
+		srv.Close()
+		return fmt.Errorf("requests cut off: %w", err)
 	}
 	return nil
 }
