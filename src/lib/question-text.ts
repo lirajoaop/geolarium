@@ -41,14 +41,27 @@ export function questionText({ kind, value }: Prompt, locale: Locale): string {
   }
 }
 
+const formats = new Map<string, Intl.NumberFormat>();
+
+/** A number as each language writes it. Each format is kept: making one takes far longer than using it. */
+function written(n: number, locale: Locale, decimals = 0, useGrouping: "auto" | "always" = "auto"): string {
+  const key = `${locale} ${decimals} ${useGrouping}`;
+  let format = formats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(CONTENT[locale].htmlLang, { maximumFractionDigits: decimals, useGrouping });
+    formats.set(key, format);
+  }
+  return format.format(n);
+}
+
 /** A population in short words: "3.4 million". */
 function inWords(population: number, decimals: number, locale: Locale): string {
-  const { htmlLang, path } = CONTENT[locale];
+  const { path } = CONTENT[locale];
   let scale = 0;
   const short = () => Number((population / 1000 ** scale).toFixed(decimals));
   while (short() >= 1000) scale++;
   const word = path.scales[scale][short() < 2 ? 0 : 1];
-  return `${short().toLocaleString(htmlLang, { maximumFractionDigits: decimals })}${word && ` ${word}`}`;
+  return `${written(short(), locale, decimals)}${word && ` ${word}`}`;
 }
 
 /** Two populations in short words, with as many decimals, up to three, as it takes to tell them apart. */
@@ -61,7 +74,7 @@ function populations(mine: number, theirs: number, locale: Locale): [string, str
 
 /** Why a country lacks a trait. */
 function whyNotTrait(trait: Trait, country: Country, locale: Locale): string {
-  const { htmlLang, path } = CONTENT[locale];
+  const { path } = CONTENT[locale];
   const t: Content["path"]["fact"] = path.fact;
   switch (trait) {
     case "one-neighbour":
@@ -73,14 +86,14 @@ function whyNotTrait(trait: Trait, country: Country, locale: Locale): string {
       return t.inhabitants(inWords(country.population, 1, locale));
     case "crowded":
     case "sparse":
-      return t.density(Math.round(densityOf(country)).toLocaleString(htmlLang));
+      return t.density(written(Math.round(densityOf(country)), locale));
     case "outnumbers-neighbours": {
       if (country.borders.length < 3) return t.neighbours(country.borders.length);
       const [largest] = country.borders.map(getCountry).sort((a, b) => b.population - a.population);
       return t.outnumbered(inSentence(largest, locale));
     }
     case "below-sea": {
-      const metres = Math.abs(country.lowestM).toLocaleString(htmlLang, { useGrouping: "always" });
+      const metres = written(Math.abs(country.lowestM), locale, 3, "always");
       return t.lowest(metres === "0" ? null : path.metres(metres), country.lowestM < 0);
     }
   }
@@ -98,7 +111,7 @@ export function whyNot({ kind, value }: Prompt, country: Country, locale: Locale
     const told = brief && names.length > LONG_LIST ? [...names.slice(0, NAMED), t.more(names.length - NAMED)] : names;
     return new Intl.ListFormat(CONTENT[locale].htmlLang).format(told);
   };
-  const area = (c: Country) => Math.round(c.areaKm2).toLocaleString(CONTENT[locale].htmlLang);
+  const area = (c: Country) => written(Math.round(c.areaKm2), locale);
   switch (kind) {
     case "language":
       return t.language(list(country.languages.map((l) => l.name[locale])));
