@@ -33,8 +33,8 @@ import { RankedNotice } from "./RankedNotice";
 const PANEL = "rounded-[1.625rem] border border-glass-edge bg-panel shadow-glass";
 const CARD = `${PANEL} w-full max-w-[38rem] self-center p-4 md:p-5 low:p-3 sideways:in-data-[keyboard=tight]:py-1.5!`;
 const QUESTION = `${HEADLINE} text-[1.375rem] leading-[1.15] outline-none md:text-[1.75rem] in-data-[keyboard=tight]:text-[1.125rem]! sideways:in-data-[keyboard=tight]:leading-[1.1]`;
-/** The question already answered, over its result: only read aloud on the shortest phones. */
-const ASKED = "text-[0.875rem] leading-snug text-muted low:[@media(height<=38rem)]:sr-only";
+/** The question already answered, over its result: only read aloud on the shortest phones, upright or on their side. */
+const ASKED = "text-[0.875rem] leading-snug text-muted low:[@media(30rem<height<=38rem)]:sr-only low:[@media(width<35rem)_and_(height<=30rem)]:sr-only low:[@media(height<22.5rem)]:sr-only";
 /** Without the 3D, a low screen gives the scale the middle of the top row, between its two panels. */
 const FLAT_HEAD = "split:[@media(height<=50rem)]:absolute split:[@media(height<=50rem)]:inset-x-0 split:[@media(height<=50rem)]:top-0";
 const FLAT_STAGE = "split:[@media(height<=50rem)]:min-h-60";
@@ -42,6 +42,23 @@ const FLAT_STAGE = "split:[@media(height<=50rem)]:min-h-60";
 const FLAT_CARD = "inert:absolute inert:inset-x-0 inert:bottom-0 inert:mx-auto";
 /** On a phone on its side with the keyboard up, the stage is as high as what is left and stays there, even beside a card that has to scroll. */
 const SIDE_STAGE = "sideways:in-data-[keyboard=tight]:sticky sideways:in-data-[keyboard=tight]:top-1 sideways:in-data-[keyboard=tight]:max-h-[calc(var(--keyboard-visible)-0.5rem)]";
+/** On a phone on its side, a result takes the whole height beside its globe, with the title and the height over the globe. */
+const SIDE_RESULT = {
+  head: "sideways:col-start-1 sideways:row-start-1 sideways:max-[41rem]:gap-1 sideways:max-[41rem]:*:px-2",
+  tip: "sideways:max-[41rem]:hidden",
+  meter: "sideways:max-[41rem]:text-[1rem]",
+  stage: "sideways:row-start-2",
+  card: "sideways:row-start-1 sideways:row-span-2 sideways:-mt-1.5 sideways:py-2!",
+};
+/** And as its card leaves, it makes no room for itself under the title, which is back in its place. */
+const SIDE_LEAVING = "sideways:inert:absolute sideways:inert:inset-x-0 sideways:inert:bottom-0";
+/** Too narrow a card for the name of every band in its button: only the one being read has it, and takes the width left. */
+const NARROW_BANDS = {
+  group: "sideways:max-[53rem]:flex",
+  band: "sideways:max-[53rem]:w-11 sideways:max-[53rem]:flex-none sideways:max-[53rem]:px-0 sideways:max-[53rem]:aria-pressed:flex-1",
+  count: "sideways:max-[53rem]:gap-1",
+  otherLabel: "sideways:max-[53rem]:hidden",
+};
 /** With less than this left above the keyboard, in CSS pixels, the question is set smaller to leave room to the balloon. */
 const TIGHT_ROOM = 352;
 const ZOOM_STEP = 1.6;
@@ -294,17 +311,17 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       )}
 
       {/* Above the keyboard only the question stays, and the balloon over it. */}
-      <div className={`relative flex items-stretch justify-between gap-2 in-data-keyboard:hidden ${flat ? FLAT_HEAD : ""}`}>
+      <div className={`relative flex items-stretch justify-between gap-2 in-data-keyboard:hidden ${flat ? FLAT_HEAD : ""} ${revealing ? SIDE_RESULT.head : ""}`}>
         <div className={`${PANEL} flex min-w-0 items-center gap-2 px-4 py-2 max-[22rem]:px-3`}>
           <div className="min-w-0">
             <h1 className="text-[1rem] leading-tight font-semibold md:text-[1.25rem]">{title}</h1>
             <p className="text-[0.875rem] text-muted">{view === "over" ? t.path.over : t.path.progress(asked + 1, PROMPTS_PER_ROUND)}</p>
           </div>
-          <InfoTip label={t.hotcold.about} text={intro} className="mb-0" />
+          <InfoTip label={t.hotcold.about} text={intro} className={`mb-0 ${revealing ? SIDE_RESULT.tip : ""}`} />
         </div>
         <p className={`${PANEL} flex flex-none flex-col items-end justify-center px-4 py-2 leading-tight max-[22rem]:px-3`}>
           <span className="text-[0.875rem] text-muted">{t.path.altitude}</span>
-          <span ref={meter} className="text-[1.125rem] font-semibold tabular-nums md:text-[1.5rem]">
+          <span ref={meter} className={`text-[1.125rem] font-semibold tabular-nums md:text-[1.5rem] ${revealing ? SIDE_RESULT.meter : ""}`}>
             {metres(flight ? altitude(round.answers.slice(0, -1)) : height)}
           </span>
         </p>
@@ -314,7 +331,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       <div
         ref={stage}
         {...(revealing && !flat && { role: "application", "aria-label": `${globeLabel}. ${t.path.globeHint}`, tabIndex: 0 })}
-        className={`relative min-h-40 flex-1 ${revealing || flight ? "low:min-h-24" : "low:[@media(height<=38rem)]:min-h-28"} rounded-[1.625rem] in-data-keyboard:min-h-0! sideways:row-span-2 sideways:row-start-1 sideways:min-h-0 ${SIDE_STAGE} ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+        className={`relative min-h-40 flex-1 ${revealing || flight ? "low:min-h-24" : "low:[@media(height<=38rem)]:min-h-28"} rounded-[1.625rem] in-data-keyboard:min-h-0! ${revealing ? SIDE_RESULT.stage : "sideways:row-span-2 sideways:row-start-1"} sideways:min-h-0 ${SIDE_STAGE} ${flat ? FLAT_STAGE : ""} ${revealing && !flat ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
       >
         <p role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
           {news && answered > 0 && (
@@ -340,7 +357,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
 
       <section
         inert={flight !== null}
-        className={`${CARD} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.3,0.9,0.3,1)] inert:translate-y-[120%] inert:opacity-0 motion-reduce:transition-none sideways:col-start-2 sideways:row-start-2 sideways:self-end ${flat ? FLAT_CARD : ""}`}
+        className={`${CARD} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.3,0.9,0.3,1)] inert:translate-y-[120%] inert:opacity-0 motion-reduce:transition-none sideways:col-start-2 sideways:self-end ${SIDE_LEAVING} ${revealing ? SIDE_RESULT.card : "sideways:row-start-2"} ${flat ? FLAT_CARD : ""}`}
       >
         {view === "ask" && (
           <Ask key={prompt.id} locale={locale} round={round} prompt={prompt} intro={answered === 0 ? intro : null} hint={keyboard ? t.path.progress(asked + 1, PROMPTS_PER_ROUND) : t.path.blurbShort} moved={moved} onAnswer={game.answer} />
@@ -468,7 +485,7 @@ function Reveal({
         {t.path.valid(prompt.answers.length)}
         {territory && <span className="low:[@media(height<=38rem)]:sr-only"> {territory}</span>}
       </p>
-      <div role="group" aria-label={t.path.bandsLabel} className="mt-3 grid grid-cols-5 gap-1.5 low:mt-2">
+      <div role="group" aria-label={t.path.bandsLabel} className={`mt-3 grid grid-cols-5 gap-1.5 low:mt-2 ${NARROW_BANDS.group}`}>
         {ALL_BANDS.map((b) => {
           const count = prompt.answers.filter((a) => a.band === b).length;
           const label = t.path.bands[b - 1];
@@ -479,46 +496,49 @@ function Reveal({
               aria-pressed={b === band}
               aria-label={t.path.band(label, count)}
               onClick={() => onBand(b)}
-              className="flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl border-[1.5px] border-line-strong bg-panel px-1 py-1 leading-tight font-semibold tabular-nums hover:border-ink aria-pressed:border-ink aria-pressed:bg-verdete-soft"
+              className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl border-[1.5px] border-line-strong bg-panel px-1 py-1 leading-tight font-semibold tabular-nums hover:border-ink aria-pressed:border-ink aria-pressed:bg-verdete-soft ${NARROW_BANDS.band}`}
             >
-              <span className="flex items-center gap-1.5">
+              <span className={`flex items-center gap-1.5 ${NARROW_BANDS.count}`}>
                 <span className={`${SWATCH} size-3.5`} style={{ background: BAND_COLORS[b] }} />
                 {count}
               </span>
-              <span className="hidden text-[0.75rem] font-normal text-muted min-[35rem]:block">{label}</span>
+              <span className={`hidden text-[0.75rem] font-normal text-muted min-[35rem]:block ${b === band ? "" : NARROW_BANDS.otherLabel}`}>{label}</span>
             </button>
           );
         })}
       </div>
-      {/* The name of the band, for the phones whose buttons have no room for it; on a low one, beside its countries. */}
-      <div className="mt-2 low:flex low:items-center low:gap-2">
-        <p className="flex-none text-[0.8125rem] font-semibold text-muted min-[35rem]:hidden">{t.path.bands[band - 1]}</p>
-        <ul key={band} aria-label={t.path.bands[band - 1]} className="mt-1 flex min-w-0 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin] min-[35rem]:mt-0 low:mt-0">
-          {inBand.map(({ id }) => (
-            <li key={id} className="flex-none">
-              <button
-                type="button"
-                onClick={() => onLook(id)}
-                className="min-h-11 cursor-pointer rounded-full border-[1.5px] border-line px-3.5 text-[0.9375rem] font-semibold whitespace-nowrap hover:border-ink"
-              >
-                {getCountry(id).name[locale]}
-              </button>
-            </li>
-          ))}
-        </ul>
+      {/* On a phone on its side the button stands beside the countries of the band. */}
+      <div className="sideways:flex sideways:gap-2">
+        {/* The name of the band, for the phones whose buttons have no room for it; on a low one, beside its countries. */}
+        <div className="mt-2 low:flex low:items-center low:gap-2 sideways:min-w-0 sideways:flex-1">
+          <p className="flex-none text-[0.8125rem] font-semibold text-muted min-[35rem]:hidden">{t.path.bands[band - 1]}</p>
+          <ul key={band} aria-label={t.path.bands[band - 1]} className="mt-1 flex min-w-0 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin] min-[35rem]:mt-0 low:mt-0">
+            {inBand.map(({ id }) => (
+              <li key={id} className="flex-none">
+                <button
+                  type="button"
+                  onClick={() => onLook(id)}
+                  className="min-h-11 cursor-pointer rounded-full border-[1.5px] border-line px-3.5 text-[0.9375rem] font-semibold whitespace-nowrap hover:border-ink"
+                >
+                  {getCountry(id).name[locale]}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <button
+          ref={next}
+          type="button"
+          // It takes the focus, so the result is read with it.
+          aria-describedby={result}
+          className={`${BUTTON_PRIMARY} mt-3 w-full low:mt-2 sideways:w-auto sideways:flex-none sideways:px-4`}
+          // Enter held down since the answer would skip the result.
+          onKeyDown={(e) => e.repeat && e.preventDefault()}
+          onClick={(e) => !rest.on(e.timeStamp) && onFly()}
+        >
+          {gain ? t.path.fly(wholeMetres(gain, locale)) : t.path.goOn}
+        </button>
       </div>
-      <button
-        ref={next}
-        type="button"
-        // It takes the focus, so the result is read with it.
-        aria-describedby={result}
-        className={`${BUTTON_PRIMARY} mt-3 w-full low:mt-2`}
-        // Enter held down since the answer would skip the result.
-        onKeyDown={(e) => e.repeat && e.preventDefault()}
-        onClick={(e) => !rest.on(e.timeStamp) && onFly()}
-      >
-        {gain ? t.path.fly(wholeMetres(gain, locale)) : t.path.goOn}
-      </button>
     </>
   );
 }

@@ -435,6 +435,76 @@ test("the longest reasons of a wrong answer fit phones of every height, in both 
   }
 });
 
+for (const { width, height } of [{ width: 568, height: 320 }, { width: 640, height: 360 }, { width: 667, height: 375 }, { width: 740, height: 360 }, { width: 844, height: 390 }, { width: 932, height: 430 }]) {
+  test(`every result fits a phone on its side at ${width}x${height}, beside its globe`, async ({ browser }) => {
+    // The longest reasons, names and questions of each language, and right answers with their height to win.
+    for (const [question, answered] of [["language:ara", "BIH"], ["language:ara", "COD"], ["language:fra", "ZWE"], ["currency:XAF", "ARE"], ["larger:COL", "VCT"], ["populous:AFG", "ATG"], ["border:BRA", "GUY"], ["island", "VCT"]]) {
+      for (const locale of ["pt", "en"] as const) {
+        const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+        const page = await context.newPage();
+        await onCanvas(page, "off");
+        await openClimb(page, [answered], 0, [question, ...QUESTIONS.filter((id) => id !== question)].slice(0, QUESTIONS.length), locale);
+        const at = `${answered} in ${question}, ${locale}`;
+        const card = page.locator("main section");
+        await expect(card.getByRole("heading"), at).toBeInViewport({ ratio: 1 });
+        await expect(card.locator("button[aria-describedby]"), at).toBeInViewport({ ratio: 1 });
+        // The question too, where the phone has the height for it.
+        await expect(card.getByRole("paragraph").first(), at).toHaveCSS("position", height < 360 ? "absolute" : "static");
+        const { page: size, buttons, globe, card: panel, over } = await page.evaluate(() => {
+          const { scrollWidth, scrollHeight } = document.documentElement;
+          const card = document.querySelector("main section")!;
+          const go = card.querySelector("button[aria-describedby]")!;
+          const { left, top, width, height } = go.getBoundingClientRect();
+          return {
+            page: [scrollWidth, scrollHeight],
+            buttons: [...card.querySelectorAll("button")].map((button) => button.getBoundingClientRect().height),
+            globe: document.querySelector("main [role=status]")!.parentElement!.getBoundingClientRect().toJSON(),
+            card: card.getBoundingClientRect().toJSON(),
+            over: [0.1, 0.5, 0.9].some((x) => [0.1, 0.5, 0.9].some((y) => !go.contains(document.elementFromPoint(left + width * x, top + height * y)))),
+          };
+        });
+        expect(size, at).toEqual([width, height]);
+        expect(Math.min(...buttons), at).toBeGreaterThanOrEqual(44);
+        expect(over, at).toBe(false);
+        expect(globe.height, at).toBeGreaterThanOrEqual(160);
+        expect(globe.right, at).toBeLessThanOrEqual(panel.left);
+        await context.close();
+      }
+    }
+  });
+}
+
+test("on a phone on its side only the band being read has its name, with room for it", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await onCanvas(page, "off");
+  await openClimb(page, ["GUY"], 0);
+  for (const [i, band] of t.path.bands.entries()) {
+    await page.getByRole("button", { name: t.path.band(band, 2), exact: true }).tap();
+    for (const other of t.path.bands) await expect(page.getByText(other, { exact: true }).filter({ visible: true }), other).toHaveCount(other === band ? 1 : 0);
+    // With reduced motion, its width comes a frame later.
+    await expect.poll(() => page.getByRole("group", { name: t.path.bandsLabel }).getByRole("button").nth(i).evaluate((button) => button.scrollWidth - button.clientWidth), band).toBeLessThanOrEqual(0);
+  }
+  await context.close();
+});
+
+test("on a phone on its side the title and a height of thousands of metres stay in their lines over the globe", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await onCanvas(page, "off");
+  await openClimb(page, ["GUY", "GNB", "TUV"], 2);
+  await expect(page.getByText(t.path.metres("3.540"), { exact: true })).toBeVisible();
+  for (const text of [t.path.free.name, t.path.progress(3, QUESTIONS.length), t.path.metres("3.540")]) {
+    const lines = await page.getByText(text, { exact: true }).evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].map((line) => line.top)).size;
+    });
+    expect(lines, text).toBe(1);
+  }
+  await context.close();
+});
+
 test("a long list of languages is cut short only to the eye, and only on a low phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await openClimb(page, ["ZAF"], 0, ["language:fra", ...QUESTIONS.slice(1)]);
