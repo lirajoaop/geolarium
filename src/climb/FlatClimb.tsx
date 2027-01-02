@@ -128,7 +128,7 @@ export function FlatClimb({ state, sign, tipFor, onPeak, onArrive, note, globe }
               return () => void marks.current.delete(id);
             }}
             data-passed={passed >= height || undefined}
-            className={`absolute -left-3.5 flex translate-y-1/2 items-center gap-2 text-[0.8125rem] leading-none font-semibold transition-colors duration-300 data-passed:text-verdete ${LANDMARKS.includes(id) ? "" : "[@container(max-height:9rem)]:hidden"}`}
+            className={`absolute -left-3.5 flex translate-y-1/2 items-center gap-2 text-[0.8125rem] leading-none font-semibold transition-colors duration-300 data-passed:text-verdete [@container(max-width:15rem)]:gap-1.5 [@container(max-width:15rem)]:text-[0.75rem] ${LANDMARKS.includes(id) ? "" : "[@container(max-height:9rem)]:hidden"}`}
             style={{ bottom: share(height) }}
           >
             <span className="h-1 w-6 rounded-full bg-current" />
@@ -141,7 +141,7 @@ export function FlatClimb({ state, sign, tipFor, onPeak, onArrive, note, globe }
         <div
           ref={balloon}
           data-balloon
-          className="absolute right-[6%] w-16 transition-[bottom,translate] duration-1000 motion-reduce:transition-none md:w-24 [@container(max-height:9rem)]:w-[min(69cqh,2rem)] in-data-keyboard:w-[min(0.75rem+20cqh,4rem)]!"
+          className="absolute right-[6%] w-16 transition-[bottom,translate] duration-1000 motion-reduce:transition-none md:w-24 [@container(max-height:9rem)]:w-[min(69cqh,2rem)] [@container(max-width:15rem)]:right-0 in-data-keyboard:w-[min(0.75rem+20cqh,4rem)]!"
           style={place(altitude)}
         >
           <Balloon className="block w-full" />

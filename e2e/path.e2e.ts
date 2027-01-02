@@ -412,6 +412,79 @@ for (const { width, height, scrolls } of [{ width: 568, height: 170 }, { width: 
   });
 }
 
+test("every question fits a phone on its side before the keyboard is up, beside a scale with nothing over its names", async ({ browser }) => {
+  // Questions of two and three lines in each language.
+  for (const question of ["trait:outnumbers-neighbours", "higher:USA", "higher:COL"]) {
+    // The first one has the way to the climb of the day under it, and the last one the balloon at its highest.
+    for (const answers of [[], ["GUY"], ["GUY", "STP", "MHL", "BWA"]]) {
+      for (const locale of ["pt", "en"] as const) {
+        const context = await browser.newContext({ viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+        const page = await context.newPage();
+        await onCanvas(page, "off");
+        const prompts = ["border:BRA", "language:por", "region:Oceania", "landlocked"];
+        prompts.splice(answers.length, 0, question);
+        await openClimb(page, answers, answers.length, prompts, locale);
+        const { path } = CONTENT[locale];
+        for (const [width, height] of [[568, 320], [640, 360], [667, 375], [740, 360], [844, 390], [932, 430]]) {
+          await page.setViewportSize({ width, height });
+          const at = `${question} after ${answers.length}, ${locale}, ${width}x${height}`;
+          await expect(page.getByRole("heading", { level: 2 }), at).toBeInViewport({ ratio: 1 });
+          await expect(page.getByRole("heading", { level: 1 }), at).toBeInViewport({ ratio: 1 });
+          await expect(page.getByRole("button", { name: path.answer.submit }), at).toBeInViewport({ ratio: 1 });
+          await expect.poll(() => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]), at).toEqual([width, height]);
+          const covered = await page.evaluate(() => {
+            const balloon = document.querySelector("[data-balloon]")!;
+            const { left, top, bottom } = balloon.getBoundingClientRect();
+            const names = [...balloon.parentElement!.querySelectorAll(":scope > :not([data-balloon])")].map((peak) => peak.getBoundingClientRect());
+            return names.filter((name) => name.right > left && name.bottom > top && name.top < bottom).length;
+          });
+          expect(covered, at).toBe(0);
+        }
+        await context.close();
+      }
+    }
+  }
+});
+
+test("on the narrowest phones on their side the rules give way to the height after the first answer", async ({ browser }) => {
+  for (const [answers, rules] of [[[], true], [["GUY"], false]] as const) {
+    const context = await browser.newContext({ viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await onCanvas(page, "off");
+    await openClimb(page, [...answers]);
+    await expect(question(page, answers.length + 1)).toBeVisible();
+    const tip = page.getByRole("main").getByRole("button", { name: t.hotcold.about });
+    const height = page.getByText(t.path.altitude, { exact: true }).locator("..");
+    await expect(tip).toBeVisible({ visible: rules });
+    // Still read aloud when it is not drawn.
+    await expect(height).toHaveCSS("position", rules ? "absolute" : "static");
+    await context.close();
+  }
+});
+
+test("the rules open whole on a phone on its side", async ({ browser }) => {
+  for (const locale of ["pt", "en"] as const) {
+    for (const route of [ROUTES[locale].path, ROUTES[locale].pathFree]) {
+      const context = await browser.newContext({ viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      await onCanvas(page, "off");
+      await page.goto(route);
+      await page.getByRole("main").getByRole("button", { name: CONTENT[locale].hotcold.about }).click();
+      for (const [width, height] of [[568, 320], [640, 360], [740, 360], [932, 430]]) {
+        await page.setViewportSize({ width, height });
+        const note = page.getByRole("note");
+        await expect(note, `${route}, ${width}x${height}`).toBeInViewport({ ratio: 1 });
+        // Over the card, not under it.
+        expect(await note.evaluate((element) => {
+          const { right, top } = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(right - 12, top + 20));
+        })).toBe(true);
+      }
+      await context.close();
+    }
+  }
+});
+
 test("a wrong answer and the way on fit the smallest phone", async ({ browser }) => {
   for (const [question, wrong] of [["populous:AFG", "CAF"], ["border:BRA", "CHN"], ["larger:COD", "VCT"]]) {
     const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
