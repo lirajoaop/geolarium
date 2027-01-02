@@ -38,8 +38,8 @@ export const MAX_ANSWERS = 60;
 const MAX_CURRENCIES = 3;
 
 /**
- * A comparison is drawn only if the next country up is at least this much above
- * the one asked about: closer than that, another source could swap the two.
+ * A comparison is drawn only if the next country up and the next one down are at
+ * least this far from the one asked about: closer than that, another source could swap them.
  */
 export const MIN_GAP = 0.02;
 
@@ -84,8 +84,8 @@ export function buildPrompts(countries: readonly Country[], rarity: Rarity): Pro
   const addComparisons = (kind: PromptKind, of: (country: Country) => number) => {
     for (const country of countries) {
       const mine = of(country);
-      const next = Math.min(...countries.map(of).filter((other) => other > mine));
-      add(kind, country.id, (c) => of(c) > mine, (next - mine) / mine < MIN_GAP);
+      const isClose = (other: number) => Math.abs(other - mine) / mine < MIN_GAP;
+      add(kind, country.id, (c) => of(c) > mine, countries.some((c) => c !== country && isClose(of(c))));
     }
   };
   const values = (of: (country: Country) => string[]) => [...new Set(countries.flatMap(of))].sort();
