@@ -44,9 +44,10 @@ const FLAT_CARD = "inert:absolute inert:inset-x-0 inert:bottom-0 inert:mx-auto";
 const SIDE_STAGE = "sideways:in-data-[keyboard=tight]:sticky sideways:in-data-[keyboard=tight]:top-1 sideways:in-data-[keyboard=tight]:max-h-[calc(var(--keyboard-visible)-0.5rem)]";
 /** On a phone on its side, a result takes the whole height beside its globe, with the title and the height over the globe. */
 const SIDE_RESULT = {
-  head: "sideways:col-start-1 sideways:row-start-1 sideways:max-[41rem]:gap-1 sideways:max-[41rem]:*:px-2",
-  tip: "sideways:max-[41rem]:hidden",
-  meter: "sideways:max-[41rem]:text-[1rem]",
+  head: "sideways:col-start-1 sideways:row-start-1 sideways:max-[45rem]:gap-1 sideways:max-[45rem]:*:px-2",
+  title: "sideways:max-[52rem]:text-[1rem]",
+  tip: "sideways:max-[45rem]:hidden",
+  meter: "sideways:max-[52rem]:text-[1.125rem] sideways:max-[45rem]:text-[1rem]",
   stage: "sideways:row-start-2",
   card: "sideways:row-start-1 sideways:row-span-2 sideways:-mt-1.5 sideways:py-2!",
 };
@@ -314,7 +315,7 @@ function Game({ locale, game, wentOn = false, title, intro, beforeFirst, afterHe
       <div className={`relative flex items-stretch justify-between gap-2 in-data-keyboard:hidden ${flat ? FLAT_HEAD : ""} ${revealing ? SIDE_RESULT.head : ""}`}>
         <div className={`${PANEL} flex min-w-0 items-center gap-2 px-4 py-2 max-[22rem]:px-3`}>
           <div className="min-w-0">
-            <h1 className="text-[1rem] leading-tight font-semibold md:text-[1.25rem]">{title}</h1>
+            <h1 className={`text-[1rem] leading-tight font-semibold md:text-[1.25rem] ${revealing ? SIDE_RESULT.title : ""}`}>{title}</h1>
             <p className="text-[0.875rem] text-muted">{view === "over" ? t.path.over : t.path.progress(asked + 1, PROMPTS_PER_ROUND)}</p>
           </div>
           <InfoTip label={t.hotcold.about} text={intro} className={`mb-0 ${revealing ? SIDE_RESULT.tip : ""}`} />

@@ -468,3 +468,25 @@ test("the profile shows the title of who only climbs, over the invitation to the
   await expect(top.getByText(t.profile.level(1), { exact: true })).toBeVisible();
   await expect(top.getByRole("heading", { name: t.profile.emptyTitle })).toBeVisible();
 });
+
+test("the title of the day and a height of thousands of metres stay in one line over the globe of a phone on its side", async ({ page }) => {
+  // The number of today, and the first one of four digits.
+  const days = [DAY, Array.from({ length: 2000 }, (_, day) => day).find((day) => challengeNumber(day) === 1000)!];
+  await store(page, Object.fromEntries(days.map((day) => [day, played(day, [5, 5, 5], 2)])));
+  for (const day of days) {
+    await setNow(page, later(day - DAY));
+    for (const locale of ["pt", "en"] as const) {
+      await page.goto(ROUTES[locale].path);
+      await expect(page.getByRole("button", { name: CONTENT[locale].path.bands[4] }).first()).toBeVisible();
+      for (const [width, height] of [[640, 360], [656, 360], [667, 375], [740, 360], [768, 360], [780, 360], [844, 390], [932, 430]]) {
+        await page.setViewportSize({ width, height });
+        const at = `${locale}, number ${challengeNumber(day)}, ${width}x${height}`;
+        const metres = page.getByText(CONTENT[locale].path.metres(locale === "pt" ? "3.540" : "3,540"), { exact: true });
+        for (const text of [title(page), metres]) {
+          await expect.poll(() => text.evaluate((element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)), at).toBeLessThan(1.5);
+        }
+        expect((await page.getByRole("application").or(page.locator("main [role=status]").first().locator("..")).first().boundingBox())!.height, at).toBeGreaterThanOrEqual(160);
+      }
+    }
+  }
+});
