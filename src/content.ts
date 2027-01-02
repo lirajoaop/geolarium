@@ -4,6 +4,7 @@ import type { Hint } from "@/engine/overtime";
 import type { Gender } from "@/engine/profile";
 import type { ApiFailure } from "@/lib/daily-api";
 import type { PeakId } from "@/engine/peaks";
+import type { Trait } from "@/engine/prompts";
 import type { Milestone, Rung, Scope } from "@/engine/titles";
 import { type DailyMode, type Facet, type Locale } from "@/engine/types";
 
@@ -337,6 +338,17 @@ const pt = {
       island: "Um país sem fronteira terrestre",
       larger: (name: string) => `Um país com mais área que ${name}`,
       populous: (name: string) => `Um país com mais habitantes que ${name}`,
+      higher: (name: string) => `Um país cujo ponto mais alto é mais alto que o ${/^[ao]s? /.test(name) ? `d${name}` : `de ${name}`}`,
+      trait: {
+        "one-neighbour": "Um país com um único vizinho por terra",
+        "seven-neighbours": "Um país com sete ou mais vizinhos por terra",
+        "three-languages": "Um país com três ou mais idiomas oficiais em nível nacional",
+        "under-a-million": "Um país com menos de 1 milhão de habitantes",
+        crowded: "Um país com mais de 300 habitantes por km²",
+        sparse: "Um país com menos de 10 habitantes por km²",
+        "outnumbers-neighbours": "Um país com três ou mais vizinhos por terra, todos menos populosos",
+        "below-sea": "Um país com terras mais de 20 m abaixo do nível do mar",
+      } as Record<Trait, string>,
     },
     languages: { ara: "árabe", deu: "alemão", eng: "inglês", fra: "francês", por: "português", rus: "russo", spa: "espanhol" } as Record<string, string>,
     currencies: {
@@ -384,6 +396,15 @@ const pt = {
       larger: (mine: string, theirs: string) => `Tem ${mine} km², contra ${theirs} km².`,
       /** The numbers come in words from a thousand up: "82,9 mil habitantes", "3,4 milhões de habitantes". */
       populous: (mine: string, theirs: string) => `Tem ${mine}${/ilh/.test(mine) ? " de" : ""} habitantes, contra ${theirs}.`,
+      higher: (mine: string, theirs: string) => `Seu ponto mais alto tem ${mine}, contra ${theirs}.`,
+      neighbours: (n: number) => (n === 0 ? "Não tem fronteira terrestre." : n === 1 ? "Faz fronteira com um só país." : `Faz fronteira com ${n} países.`),
+      officialLanguages: "Não tem três idiomas oficiais em nível nacional.",
+      inhabitants: (number: string) => `Tem ${number}${/ilh/.test(number) ? " de" : ""} habitantes.`,
+      density: (number: string) => `Tem ${number} habitantes por km².`,
+      outnumbered: (neighbour: string) => `Tem menos habitantes que ${neighbour}, país vizinho.`,
+      /** `height` is null at sea level. */
+      lowest: (height: string | null, isBelow: boolean) =>
+        height === null ? "Seu ponto mais baixo fica no nível do mar." : `Seu ponto mais baixo fica ${height} ${isBelow ? "abaixo" : "acima"} do nível do mar.`,
     },
     /** Units, thousands, millions and billions, for less than two and from two up; phone browsers can lack these words. */
     scales: [["", ""], ["mil", "mil"], ["milhão", "milhões"], ["bilhão", "bilhões"]],
@@ -993,6 +1014,17 @@ const en: Content = {
       island: "A country with no land border",
       larger: (name) => `A country larger than ${name}`,
       populous: (name) => `A country with more inhabitants than ${name}`,
+      higher: (name) => `A country whose highest point is higher than that of ${name}`,
+      trait: {
+        "one-neighbour": "A country with only one land neighbour",
+        "seven-neighbours": "A country with seven or more land neighbours",
+        "three-languages": "A country with three or more official languages nationwide",
+        "under-a-million": "A country with fewer than 1 million inhabitants",
+        crowded: "A country with more than 300 inhabitants per km²",
+        sparse: "A country with fewer than 10 inhabitants per km²",
+        "outnumbers-neighbours": "A country with three or more land neighbours, all less populous",
+        "below-sea": "A country with land more than 20 m below sea level",
+      },
     },
     languages: { ara: "Arabic", deu: "German", eng: "English", fra: "French", por: "Portuguese", rus: "Russian", spa: "Spanish" },
     currencies: {
@@ -1036,6 +1068,13 @@ const en: Content = {
       island: (name) => `It borders ${name}.`,
       larger: (mine, theirs) => `It has ${mine} km², against ${theirs} km².`,
       populous: (mine, theirs) => `It has ${mine} inhabitants, against ${theirs}.`,
+      higher: (mine, theirs) => `Its highest point is ${mine}, against ${theirs}.`,
+      neighbours: (n) => (n === 0 ? "It has no land border." : n === 1 ? "It borders only one country." : `It borders ${n} countries.`),
+      officialLanguages: "It doesn't have three official languages nationwide.",
+      inhabitants: (number) => `It has ${number} inhabitants.`,
+      density: (number) => `It has ${number} inhabitants per km².`,
+      outnumbered: (neighbour) => `It has fewer inhabitants than ${neighbour}, its neighbour.`,
+      lowest: (height, isBelow) => (height === null ? "Its lowest point is at sea level." : `Its lowest point is ${height} ${isBelow ? "below" : "above"} sea level.`),
     },
     scales: [["", ""], ["thousand", "thousand"], ["million", "million"], ["billion", "billion"]],
     territories: {

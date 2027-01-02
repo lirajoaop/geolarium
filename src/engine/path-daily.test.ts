@@ -7,9 +7,11 @@ import type { Country } from "./types";
 
 const prompts = buildPrompts(countriesJson as Country[], rarityJson as Rarity);
 const ids = drawable(prompts).map((p) => p.id);
-/** 1 November 2027, whose first draw can't reach the summit. */
-const CHANGED = 669;
+/** 21 January 2028, whose first draw can't reach the summit. */
+const CHANGED = 750;
 const kindOf = (id: string) => id.split(":")[0];
+/** Area and relief share one place of the day, and the kinds with few questions another. */
+const LISTS = [["border"], ["region"], ["populous"], ["larger", "higher"], ["language", "currency", "landlocked", "island", "trait"]];
 const YEARS = 3 * 365;
 /** Far enough to have several days whose first draw can't reach the summit. */
 const FAR = 20 * 365;
@@ -24,6 +26,11 @@ describe("the questions of the day", () => {
 
   it("are five of different kinds", () => {
     for (const round of allDays) expect(new Set(round.map(kindOf)).size).toBe(PROMPTS_PER_ROUND);
+  });
+
+  it("are one of each list, so never on area and on relief", () => {
+    const listOf = (id: string) => LISTS.findIndex((kinds) => kinds.includes(kindOf(id)));
+    for (const round of allDays) expect(round.map(listOf).sort()).toEqual([0, 1, 2, 3, 4]);
   });
 
   it("never come back before their time, also from one turn of a list to the next", () => {
@@ -41,8 +48,8 @@ describe("the questions of the day", () => {
   });
 
   it("change one question of a day whose first draw can't reach it", () => {
-    // The rarest answers to the last three are only Tajikistan and Turkmenistan.
-    const drawn = ["populous:MLI", "larger:JPN", "border:KAZ", "region:Central Asia", "language:rus"];
+    // The rarest answer in Central Asia and around Uzbekistan is the same one, Turkmenistan.
+    const drawn = ["region:Central Asia", "larger:LBY", "border:UZB", "populous:MLI", "trait:under-a-million"];
     expect(canReachSummit(drawn.map((id) => prompts.find((p) => p.id === id)!))).toBe(false);
     expect(days[CHANGED].filter((id, i) => id !== drawn[i])).toHaveLength(1);
   });
@@ -78,15 +85,16 @@ describe("the questions of the day", () => {
   it("refuse data that can't fill a day", () => {
     const without = (kind: string) => prompts.filter((p) => p.kind !== kind);
     expect(() => dailyPrompts(without("region"), 0)).toThrow("Only 4 lists");
-    // Without the currencies, the kinds that share a list have too few questions for it.
-    expect(() => dailyPrompts(without("currency"), 0)).toThrow("Only 4 lists");
+    // Without these, the kinds that share a list have too few questions for it.
+    const few = prompts.filter((p) => p.kind !== "currency" && p.kind !== "trait");
+    expect(() => dailyPrompts(few, 0)).toThrow("Only 4 lists");
   });
 
   // The Go service is checked against the same file. After a change of the questions, `npx vitest run -u` writes it again.
   it("match the days the server is tested with", async () => {
-    // The first days, the end of the first turn of each list (after 14 days, 19, 26, 28 and 59), the end of a year, two days whose first draw can't reach the summit and far ahead.
+    // The first days, the end of the first turn of each list (after 19 days, 22, 26 and, for two of them, 59), the end of a year, two days whose first draw can't reach the summit and far ahead.
     const from = (first: number, length: number) => Array.from({ length }, (_, i) => first + i);
-    const sample = [...from(0, 30), ...from(57, 4), ...from(363, 4), CHANGED, 750, 10_000, 10_001];
+    const sample = [...from(0, 30), ...from(57, 4), ...from(363, 4), CHANGED, 1263, 10_000, 10_001];
     const lines = sample.map((day) => `    ${JSON.stringify({ day, ids: allDays[day] ?? dailyPrompts(prompts, day).map((p) => p.id) })}`).join(",\n");
     await expect(`{\n  "questions": ${JSON.stringify([...ids].sort())},\n  "days": [\n${lines}\n  ]\n}\n`).toMatchFileSnapshot(
       "../../server/internal/daily/testdata/climb-days.json",

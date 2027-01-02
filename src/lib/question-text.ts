@@ -1,8 +1,9 @@
 import { CONTENT, regionName, type Content } from "@/content";
 import { articleOf } from "@/data/articles";
-import type { Prompt } from "@/engine/prompts";
+import { densityOf, type Prompt, type Trait } from "@/engine/prompts";
 import type { Country, Locale } from "@/engine/types";
 import { getCountry } from "./game-data";
+import { heightText } from "./metres";
 
 /** The country's name as it goes in a sentence, with its article: "o Brasil", "the Netherlands". */
 export function inSentence(country: Country, locale: Locale): string {
@@ -30,10 +31,13 @@ export function questionText({ kind, value }: Prompt, locale: Locale): string {
     case "border":
     case "larger":
     case "populous":
+    case "higher":
       return t.ask[kind](inSentence(getCountry(value), locale));
     case "landlocked":
     case "island":
       return t.ask[kind];
+    case "trait":
+      return wording(t.ask.trait, value);
   }
 }
 
@@ -52,6 +56,33 @@ function populations(mine: number, theirs: number, locale: Locale): [string, str
   for (let decimals = 1; ; decimals++) {
     const told: [string, string] = [inWords(mine, decimals, locale), inWords(theirs, decimals, locale)];
     if (told[0] !== told[1] || mine === theirs || decimals === 3) return told;
+  }
+}
+
+/** Why a country lacks a trait. */
+function whyNotTrait(trait: Trait, country: Country, locale: Locale): string {
+  const { htmlLang, path } = CONTENT[locale];
+  const t: Content["path"]["fact"] = path.fact;
+  switch (trait) {
+    case "one-neighbour":
+    case "seven-neighbours":
+      return t.neighbours(country.borders.length);
+    case "three-languages":
+      return t.officialLanguages;
+    case "under-a-million":
+      return t.inhabitants(inWords(country.population, 1, locale));
+    case "crowded":
+    case "sparse":
+      return t.density(Math.round(densityOf(country)).toLocaleString(htmlLang));
+    case "outnumbers-neighbours": {
+      if (country.borders.length < 3) return t.neighbours(country.borders.length);
+      const [largest] = country.borders.map(getCountry).sort((a, b) => b.population - a.population);
+      return t.outnumbered(inSentence(largest, locale));
+    }
+    case "below-sea": {
+      const metres = Math.abs(country.lowestM).toLocaleString(htmlLang, { useGrouping: "always" });
+      return t.lowest(metres === "0" ? null : path.metres(metres), country.lowestM < 0);
+    }
   }
 }
 
@@ -88,5 +119,9 @@ export function whyNot({ kind, value }: Prompt, country: Country, locale: Locale
       return t.larger(area(country), area(getCountry(value)));
     case "populous":
       return t.populous(...populations(country.population, getCountry(value).population, locale));
+    case "higher":
+      return t.higher(heightText(country.highestM, locale), heightText(getCountry(value).highestM, locale));
+    case "trait":
+      return whyNotTrait(value as Trait, country, locale);
   }
 }

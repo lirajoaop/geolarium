@@ -1,4 +1,4 @@
-import { canReachSummit, drawable, PROMPTS_PER_ROUND, type Prompt } from "./prompts";
+import { canReachSummit, drawable, placeOf, PROMPTS_PER_ROUND, type Prompt, type PromptKind } from "./prompts";
 import { createRng, hashString, shuffle } from "./random";
 
 /** A question comes back this many days later at the soonest. */
@@ -22,13 +22,13 @@ function itemOfDay(items: readonly string[], name: string, day: number): string 
 /** The list shared by the kinds with fewer than `RETURN_DAYS` questions. */
 const SHARED = "shared";
 
-/** The part of a question's id that says its kind: "language" of "language:spa". */
-const kindOf = (id: string) => id.split(":")[0];
+/** The kind a question counts as, from its id: "language" of "language:spa", and "larger" of "higher:JPN" too. */
+const kindOf = (id: string) => placeOf(id.split(":")[0] as PromptKind);
 
 /**
  * The lists the day's questions come from, by name: a kind with enough
  * questions has one of its own, and the others share one. The order of `ids`
- * doesn't matter.
+ * doesn't matter. Area and relief count as one kind.
  */
 function listsOf(ids: readonly string[]): Map<string, string[]> {
   const byKind = new Map<string, string[]>();
