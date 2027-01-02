@@ -29,6 +29,8 @@
     ],
     "areaKm2": 652230,
     "population": 43844111,
+    "highestM": 7492,
+    "lowestM": 258,
     "landlocked": true,
     "borders": [
       "IRN",
@@ -103,6 +105,8 @@
     ],
     "areaKm2": 1246700,
     "population": 39040039,
+    "highestM": 2620,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "COG",
@@ -163,6 +167,8 @@
     ],
     "areaKm2": 28748,
     "population": 2349622,
+    "highestM": 2764,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "MNE",
@@ -221,6 +227,8 @@
     ],
     "areaKm2": 468,
     "population": 82904,
+    "highestM": 2946,
+    "lowestM": 840,
     "landlocked": true,
     "borders": [
       "FRA",
@@ -278,6 +286,8 @@
     ],
     "areaKm2": 83600,
     "population": 11513149,
+    "highestM": 1905,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "OMN",
@@ -333,6 +343,8 @@
     ],
     "areaKm2": 2780400,
     "population": 45851378,
+    "highestM": 6961,
+    "lowestM": -105,
     "landlocked": false,
     "borders": [
       "BOL",
@@ -400,6 +412,8 @@
     ],
     "areaKm2": 29743,
     "population": 3086600,
+    "highestM": 4090,
+    "lowestM": 400,
     "landlocked": true,
     "borders": [
       "AZE",
@@ -457,6 +471,8 @@
     ],
     "areaKm2": 442,
     "population": 94209,
+    "highestM": 402,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -509,6 +525,8 @@
     ],
     "areaKm2": 7692024,
     "population": 27611026,
+    "highestM": 2228,
+    "lowestM": -15,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -563,6 +581,8 @@
     ],
     "areaKm2": 83871,
     "population": 9206585,
+    "highestM": 3798,
+    "lowestM": 115,
     "landlocked": true,
     "borders": [
       "CZE",
@@ -626,6 +646,8 @@
     ],
     "areaKm2": 86600,
     "population": 10243620,
+    "highestM": 4466,
+    "lowestM": -28,
     "landlocked": true,
     "borders": [
       "ARM",
@@ -693,6 +715,8 @@
     ],
     "areaKm2": 27834,
     "population": 14390003,
+    "highestM": 2685,
+    "lowestM": 772,
     "landlocked": true,
     "borders": [
       "COD",
@@ -715,6 +739,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "BIF",
@@ -763,6 +788,8 @@
     ],
     "areaKm2": 30528,
     "population": 11919402,
+    "highestM": 694,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "FRA",
@@ -793,6 +820,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "EUR",
@@ -835,6 +863,8 @@
     ],
     "areaKm2": 112622,
     "population": 14814460,
+    "highestM": 675,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BFA",
@@ -891,6 +921,8 @@
     ],
     "areaKm2": 272967,
     "population": 24074580,
+    "highestM": 749,
+    "lowestM": 200,
     "landlocked": true,
     "borders": [
       "BEN",
@@ -951,6 +983,8 @@
     ],
     "areaKm2": 147570,
     "population": 175686899,
+    "highestM": 1060,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "MMR",
@@ -1006,6 +1040,8 @@
     ],
     "areaKm2": 110879,
     "population": 6430284,
+    "highestM": 2925,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "GRC",
@@ -1066,6 +1102,8 @@
     ],
     "areaKm2": 765,
     "population": 1603260,
+    "highestM": 135,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -1118,6 +1156,8 @@
     ],
     "areaKm2": 13943,
     "population": 403033,
+    "highestM": 64,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -1179,6 +1219,8 @@
     ],
     "areaKm2": 51209,
     "population": 3140095,
+    "highestM": 2386,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "HRV",
@@ -1208,6 +1250,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "BAM",
@@ -1251,6 +1294,8 @@
     ],
     "areaKm2": 207600,
     "population": 9082690,
+    "highestM": 346,
+    "lowestM": 90,
     "landlocked": true,
     "borders": [
       "LVA",
@@ -1315,6 +1360,8 @@
     ],
     "areaKm2": 22966,
     "population": 422924,
+    "highestM": 1124,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "GTM",
@@ -1391,6 +1438,8 @@
     ],
     "areaKm2": 1098581,
     "population": 12581843,
+    "highestM": 6542,
+    "lowestM": 90,
     "landlocked": true,
     "borders": [
       "ARG",
@@ -1429,6 +1478,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "BOB",
@@ -1471,6 +1521,8 @@
     ],
     "areaKm2": 8515767,
     "population": 212812405,
+    "highestM": 2995,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "ARG",
@@ -1533,6 +1585,8 @@
     ],
     "areaKm2": 430,
     "population": 282623,
+    "highestM": 336,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -1588,6 +1642,8 @@
     ],
     "areaKm2": 5765,
     "population": 466330,
+    "highestM": 1850,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "MYS"
@@ -1650,6 +1706,8 @@
     ],
     "areaKm2": 38394,
     "population": 796682,
+    "highestM": 7570,
+    "lowestM": 97,
     "landlocked": true,
     "borders": [
       "CHN",
@@ -1715,6 +1773,8 @@
     ],
     "areaKm2": 582000,
     "population": 2562122,
+    "highestM": 1495,
+    "lowestM": 513,
     "landlocked": true,
     "borders": [
       "NAM",
@@ -1780,6 +1840,8 @@
     ],
     "areaKm2": 622984,
     "population": 5513282,
+    "highestM": 1410,
+    "lowestM": 335,
     "landlocked": true,
     "borders": [
       "CMR",
@@ -1846,6 +1908,8 @@
     ],
     "areaKm2": 9984670,
     "population": 41651653,
+    "highestM": 5959,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "USA"
@@ -1911,6 +1975,8 @@
     ],
     "areaKm2": 41284,
     "population": 9087659,
+    "highestM": 4634,
+    "lowestM": 195,
     "landlocked": true,
     "borders": [
       "AUT",
@@ -1949,6 +2015,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "CHF",
@@ -1991,6 +2058,8 @@
     ],
     "areaKm2": 756102,
     "population": 19859921,
+    "highestM": 6893,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "ARG",
@@ -2051,6 +2120,8 @@
     ],
     "areaKm2": 9706961,
     "population": 1406585000,
+    "highestM": 8849,
+    "lowestM": -154,
     "landlocked": false,
     "borders": [
       "AFG",
@@ -2122,6 +2193,8 @@
     ],
     "areaKm2": 322463,
     "population": 32711547,
+    "highestM": 1752,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BFA",
@@ -2181,6 +2254,8 @@
     ],
     "areaKm2": 475442,
     "population": 29879337,
+    "highestM": 4045,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "CAF",
@@ -2252,6 +2327,8 @@
     ],
     "areaKm2": 2344858,
     "population": 112832473,
+    "highestM": 5110,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "AGO",
@@ -2344,6 +2421,8 @@
     ],
     "areaKm2": 342000,
     "population": 6484437,
+    "highestM": 1020,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "AGO",
@@ -2417,6 +2496,8 @@
     ],
     "areaKm2": 1141748,
     "population": 53425635,
+    "highestM": 5730,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BRA",
@@ -2478,6 +2559,8 @@
     ],
     "areaKm2": 1862,
     "population": 882847,
+    "highestM": 2360,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -2503,6 +2586,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "KMF",
@@ -2545,6 +2629,8 @@
     ],
     "areaKm2": 4033,
     "population": 527326,
+    "highestM": 2829,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -2598,6 +2684,8 @@
     ],
     "areaKm2": 51100,
     "population": 5152950,
+    "highestM": 3819,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "NIC",
@@ -2653,6 +2741,8 @@
     ],
     "areaKm2": 109884,
     "population": 10937203,
+    "highestM": 1974,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -2708,6 +2798,8 @@
     ],
     "areaKm2": 9251,
     "population": 1370754,
+    "highestM": 1951,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -2770,6 +2862,8 @@
     ],
     "areaKm2": 78865,
     "population": 10912670,
+    "highestM": 1602,
+    "lowestM": 115,
     "landlocked": true,
     "borders": [
       "AUT",
@@ -2835,6 +2929,8 @@
     ],
     "areaKm2": 357114,
     "population": 83522129,
+    "highestM": 2963,
+    "lowestM": -3.5,
     "landlocked": false,
     "borders": [
       "AUT",
@@ -2903,6 +2999,8 @@
     ],
     "areaKm2": 23200,
     "population": 1184076,
+    "highestM": 2021,
+    "lowestM": -155,
     "landlocked": false,
     "borders": [
       "ERI",
@@ -2967,6 +3065,8 @@
     ],
     "areaKm2": 751,
     "population": 65871,
+    "highestM": 1447,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -3021,6 +3121,8 @@
     ],
     "areaKm2": 43094,
     "population": 6009169,
+    "highestM": 171,
+    "lowestM": -7,
     "landlocked": false,
     "borders": [
       "DEU"
@@ -3075,6 +3177,8 @@
     ],
     "areaKm2": 48671,
     "population": 11520487,
+    "highestM": 3098,
+    "lowestM": -46,
     "landlocked": false,
     "borders": [
       "HTI"
@@ -3131,6 +3235,8 @@
     ],
     "areaKm2": 2381741,
     "population": 47435312,
+    "highestM": 2908,
+    "lowestM": -40,
     "landlocked": false,
     "borders": [
       "TUN",
@@ -3191,6 +3297,8 @@
     ],
     "areaKm2": 276841,
     "population": 18289896,
+    "highestM": 6267,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "COL",
@@ -3246,6 +3354,8 @@
     ],
     "areaKm2": 1002450,
     "population": 118365995,
+    "highestM": 2629,
+    "lowestM": -133,
     "landlocked": false,
     "borders": [
       "ISR",
@@ -3305,6 +3415,8 @@
     ],
     "areaKm2": 117600,
     "population": 3607003,
+    "highestM": 3018,
+    "lowestM": -75,
     "landlocked": false,
     "borders": [
       "DJI",
@@ -3334,6 +3446,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "ERN",
@@ -3376,6 +3489,8 @@
     ],
     "areaKm2": 505992,
     "population": 49359198,
+    "highestM": 3718,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "AND",
@@ -3436,6 +3551,8 @@
     ],
     "areaKm2": 45227,
     "population": 1365370,
+    "highestM": 318,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "LVA",
@@ -3491,6 +3608,8 @@
     ],
     "areaKm2": 1104300,
     "population": 135472051,
+    "highestM": 4550,
+    "lowestM": -125,
     "landlocked": true,
     "borders": [
       "DJI",
@@ -3553,6 +3672,8 @@
     ],
     "areaKm2": 338424,
     "population": 5644426,
+    "highestM": 1328,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "NOR",
@@ -3619,6 +3740,8 @@
     ],
     "areaKm2": 18272,
     "population": 933154,
+    "highestM": 1324,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -3644,6 +3767,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "FJD",
@@ -3686,6 +3810,8 @@
     ],
     "areaKm2": 551695,
     "population": 68997455,
+    "highestM": 4806,
+    "lowestM": -2,
     "landlocked": false,
     "borders": [
       "AND",
@@ -3750,6 +3876,8 @@
     ],
     "areaKm2": 702,
     "population": 113683,
+    "highestM": 782,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -3803,6 +3931,8 @@
     ],
     "areaKm2": 267668,
     "population": 2593130,
+    "highestM": 1050,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "CMR",
@@ -3861,6 +3991,8 @@
     ],
     "areaKm2": 242900,
     "population": 69502000,
+    "highestM": 1345,
+    "lowestM": -4,
     "landlocked": false,
     "borders": [
       "IRL"
@@ -3915,6 +4047,8 @@
     ],
     "areaKm2": 69700,
     "population": 3935766,
+    "highestM": 5193,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "ARM",
@@ -3972,6 +4106,8 @@
     ],
     "areaKm2": 238533,
     "population": 35064272,
+    "highestM": 885,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BFA",
@@ -4029,6 +4165,8 @@
     ],
     "areaKm2": 245857,
     "population": 15099727,
+    "highestM": 1752,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "CIV",
@@ -4088,6 +4226,8 @@
     ],
     "areaKm2": 10689,
     "population": 2822093,
+    "highestM": 63,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "SEN"
@@ -4142,6 +4282,8 @@
     ],
     "areaKm2": 36125,
     "population": 2249515,
+    "highestM": 277,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "GIN",
@@ -4206,6 +4348,8 @@
     ],
     "areaKm2": 28051,
     "population": 1938431,
+    "highestM": 3008,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "CMR",
@@ -4234,6 +4378,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "XAF",
@@ -4276,6 +4421,8 @@
     ],
     "areaKm2": 131990,
     "population": 10369461,
+    "highestM": 2917,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "ALB",
@@ -4332,6 +4479,8 @@
     ],
     "areaKm2": 344,
     "population": 117303,
+    "highestM": 840,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -4384,6 +4533,8 @@
     ],
     "areaKm2": 108889,
     "population": 18687881,
+    "highestM": 4220,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BLZ",
@@ -4441,6 +4592,8 @@
     ],
     "areaKm2": 214969,
     "population": 835986,
+    "highestM": 2775,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BRA",
@@ -4497,6 +4650,8 @@
     ],
     "areaKm2": 112492,
     "population": 11005850,
+    "highestM": 2870,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "GTM",
@@ -4555,6 +4710,8 @@
     ],
     "areaKm2": 56594,
     "population": 3874993,
+    "highestM": 1831,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BIH",
@@ -4615,6 +4772,8 @@
     ],
     "areaKm2": 27750,
     "population": 11906095,
+    "highestM": 2674,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "DOM"
@@ -4676,6 +4835,8 @@
     ],
     "areaKm2": 93028,
     "population": 9513965,
+    "highestM": 1014,
+    "lowestM": 78,
     "landlocked": true,
     "borders": [
       "AUT",
@@ -4737,6 +4898,8 @@
     ],
     "areaKm2": 1904569,
     "population": 285721236,
+    "highestM": 4884,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "TLS",
@@ -4795,6 +4958,8 @@
     ],
     "areaKm2": 3287590,
     "population": 1463865525,
+    "highestM": 8586,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BGD",
@@ -4870,6 +5035,8 @@
     ],
     "areaKm2": 70273,
     "population": 5475422,
+    "highestM": 1041,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "GBR"
@@ -4934,6 +5101,8 @@
     ],
     "areaKm2": 1648195,
     "population": 92417681,
+    "highestM": 5625,
+    "lowestM": -28,
     "landlocked": false,
     "borders": [
       "AFG",
@@ -4994,6 +5163,8 @@
     ],
     "areaKm2": 438317,
     "population": 47020774,
+    "highestM": 3611,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "IRN",
@@ -5070,6 +5241,8 @@
     ],
     "areaKm2": 103000,
     "population": 391884,
+    "highestM": 2110,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -5123,6 +5296,8 @@
     ],
     "areaKm2": 20770,
     "population": 10122800,
+    "highestM": 2224,
+    "lowestM": -431,
     "landlocked": false,
     "borders": [
       "EGY",
@@ -5189,6 +5364,8 @@
     ],
     "areaKm2": 301336,
     "population": 58943146,
+    "highestM": 4748,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "AUT",
@@ -5247,6 +5424,8 @@
     ],
     "areaKm2": 10991,
     "population": 2837077,
+    "highestM": 2256,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -5307,6 +5486,8 @@
     ],
     "areaKm2": 89342,
     "population": 11520684,
+    "highestM": 1854,
+    "lowestM": -431,
     "landlocked": false,
     "borders": [
       "IRQ",
@@ -5367,6 +5548,8 @@
     ],
     "areaKm2": 377930,
     "population": 123366734,
+    "highestM": 3776,
+    "lowestM": -4,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -5422,6 +5605,8 @@
     ],
     "areaKm2": 2724900,
     "population": 20843754,
+    "highestM": 7010,
+    "lowestM": -132,
     "landlocked": true,
     "borders": [
       "CHN",
@@ -5489,6 +5674,8 @@
     ],
     "areaKm2": 580367,
     "population": 57532493,
+    "highestM": 5199,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "ETH",
@@ -5555,6 +5742,8 @@
     ],
     "areaKm2": 199951,
     "population": 7343064,
+    "highestM": 7439,
+    "lowestM": 132,
     "landlocked": true,
     "borders": [
       "CHN",
@@ -5619,6 +5808,8 @@
     ],
     "areaKm2": 181035,
     "population": 17847982,
+    "highestM": 1810,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "LAO",
@@ -5685,6 +5876,8 @@
     ],
     "areaKm2": 811,
     "population": 136488,
+    "highestM": 81,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -5752,6 +5945,8 @@
     ],
     "areaKm2": 261,
     "population": 46922,
+    "highestM": 1156,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -5805,6 +6000,8 @@
     ],
     "areaKm2": 100210,
     "population": 51684564,
+    "highestM": 1950,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "PRK"
@@ -5860,6 +6057,8 @@
     ],
     "areaKm2": 17818,
     "population": 4865298,
+    "highestM": 300,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "IRQ",
@@ -5917,6 +6116,8 @@
     ],
     "areaKm2": 236800,
     "population": 7873046,
+    "highestM": 2817,
+    "lowestM": 70,
     "landlocked": true,
     "borders": [
       "MMR",
@@ -5976,6 +6177,8 @@
     ],
     "areaKm2": 10452,
     "population": 5849421,
+    "highestM": 3088,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "ISR",
@@ -6038,6 +6241,8 @@
     ],
     "areaKm2": 111369,
     "population": 5731206,
+    "highestM": 1447,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "GIN",
@@ -6095,6 +6300,8 @@
     ],
     "areaKm2": 1759540,
     "population": 7458555,
+    "highestM": 2267,
+    "lowestM": -47,
     "landlocked": false,
     "borders": [
       "DZA",
@@ -6154,6 +6361,8 @@
     ],
     "areaKm2": 616,
     "population": 180149,
+    "highestM": 948,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -6207,6 +6416,8 @@
     ],
     "areaKm2": 160,
     "population": 41057,
+    "highestM": 2599,
+    "lowestM": 430,
     "landlocked": true,
     "borders": [
       "AUT",
@@ -6263,6 +6474,8 @@
     ],
     "areaKm2": 65610,
     "population": 21756000,
+    "highestM": 2524,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -6323,6 +6536,8 @@
     ],
     "areaKm2": 30355,
     "population": 2363325,
+    "highestM": 3482,
+    "lowestM": 1400,
     "landlocked": true,
     "borders": [
       "ZAF"
@@ -6393,6 +6608,8 @@
     ],
     "areaKm2": 65300,
     "population": 2889128,
+    "highestM": 294,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BLR",
@@ -6453,6 +6670,8 @@
     ],
     "areaKm2": 2586,
     "population": 686466,
+    "highestM": 559,
+    "lowestM": 133,
     "landlocked": true,
     "borders": [
       "BEL",
@@ -6482,6 +6701,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "EUR",
@@ -6525,6 +6745,8 @@
     ],
     "areaKm2": 64559,
     "population": 1852831,
+    "highestM": 312,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BLR",
@@ -6583,6 +6805,8 @@
     ],
     "areaKm2": 446550,
     "population": 38430770,
+    "highestM": 4165,
+    "lowestM": -59,
     "landlocked": false,
     "borders": [
       "DZA",
@@ -6647,6 +6871,8 @@
     ],
     "areaKm2": 2.02,
     "population": 38341,
+    "highestM": 162,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "FRA"
@@ -6703,6 +6929,8 @@
     ],
     "areaKm2": 33846,
     "population": 2377108,
+    "highestM": 430,
+    "lowestM": 2,
     "landlocked": true,
     "borders": [
       "ROU",
@@ -6761,6 +6989,8 @@
     ],
     "areaKm2": 587041,
     "population": 32740678,
+    "highestM": 2876,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -6822,6 +7052,8 @@
     ],
     "areaKm2": 300,
     "population": 529676,
+    "highestM": 5,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -6875,6 +7107,8 @@
     ],
     "areaKm2": 1964375,
     "population": 131946900,
+    "highestM": 5636,
+    "lowestM": -10,
     "landlocked": false,
     "borders": [
       "BLZ",
@@ -6931,6 +7165,8 @@
     ],
     "areaKm2": 181,
     "population": 36282,
+    "highestM": 14,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -6994,6 +7230,8 @@
     ],
     "areaKm2": 25713,
     "population": 1820509,
+    "highestM": 2764,
+    "lowestM": 50,
     "landlocked": true,
     "borders": [
       "ALB",
@@ -7053,6 +7291,8 @@
     ],
     "areaKm2": 1240192,
     "population": 25198821,
+    "highestM": 1155,
+    "lowestM": 23,
     "landlocked": true,
     "borders": [
       "DZA",
@@ -7072,6 +7312,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "XOF",
@@ -7114,6 +7355,8 @@
     ],
     "areaKm2": 316,
     "population": 581252,
+    "highestM": 253,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -7175,6 +7418,8 @@
     ],
     "areaKm2": 676578,
     "population": 54850648,
+    "highestM": 5870,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BGD",
@@ -7233,6 +7478,8 @@
     ],
     "areaKm2": 13812,
     "population": 623115,
+    "highestM": 2534,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "ALB",
@@ -7291,6 +7538,8 @@
     ],
     "areaKm2": 1564110,
     "population": 3572835,
+    "highestM": 4374,
+    "lowestM": 560,
     "landlocked": true,
     "borders": [
       "CHN",
@@ -7346,6 +7595,8 @@
     ],
     "areaKm2": 801590,
     "population": 35631653,
+    "highestM": 2436,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "MWI",
@@ -7405,6 +7656,8 @@
     ],
     "areaKm2": 1030700,
     "population": 5315065,
+    "highestM": 915,
+    "lowestM": -5,
     "landlocked": false,
     "borders": [
       "DZA",
@@ -7462,6 +7715,8 @@
     ],
     "areaKm2": 2040,
     "population": 1243741,
+    "highestM": 828,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -7529,6 +7784,8 @@
     ],
     "areaKm2": 118484,
     "population": 22216120,
+    "highestM": 3002,
+    "lowestM": 37,
     "landlocked": true,
     "borders": [
       "MOZ",
@@ -7592,6 +7849,8 @@
     ],
     "areaKm2": 330803,
     "population": 35977838,
+    "highestM": 4095,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BRN",
@@ -7656,6 +7915,8 @@
     ],
     "areaKm2": 825615,
     "population": 3092816,
+    "highestM": 2573,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "AGO",
@@ -7778,6 +8039,8 @@
     ],
     "areaKm2": 1267000,
     "population": 27917831,
+    "highestM": 2022,
+    "lowestM": 200,
     "landlocked": true,
     "borders": [
       "DZA",
@@ -7840,6 +8103,8 @@
     ],
     "areaKm2": 923768,
     "population": 237527782,
+    "highestM": 2419,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BEN",
@@ -7898,6 +8163,8 @@
     ],
     "areaKm2": 130373,
     "population": 7007502,
+    "highestM": 2085,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "CRI",
@@ -7956,6 +8223,8 @@
     ],
     "areaKm2": 41850,
     "population": 18087118,
+    "highestM": 862,
+    "lowestM": -7,
     "landlocked": false,
     "borders": [
       "BEL",
@@ -8015,6 +8284,8 @@
     ],
     "areaKm2": 323802,
     "population": 5610870,
+    "highestM": 2469,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "FIN",
@@ -8086,6 +8357,8 @@
     ],
     "areaKm2": 147181,
     "population": 29618118,
+    "highestM": 8849,
+    "lowestM": 70,
     "landlocked": true,
     "borders": [
       "CHN",
@@ -8144,6 +8417,8 @@
     ],
     "areaKm2": 21,
     "population": 12025,
+    "highestM": 70,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -8204,6 +8479,8 @@
     ],
     "areaKm2": 270467,
     "population": 5324700,
+    "highestM": 3724,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -8229,6 +8506,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "NZD",
@@ -8270,6 +8548,8 @@
     ],
     "areaKm2": 309500,
     "population": 5494691,
+    "highestM": 3004,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "SAU",
@@ -8328,6 +8608,8 @@
     ],
     "areaKm2": 881912,
     "population": 255219554,
+    "highestM": 8611,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "AFG",
@@ -8393,6 +8675,8 @@
     ],
     "areaKm2": 75417,
     "population": 4571189,
+    "highestM": 3475,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "COL",
@@ -8458,6 +8742,8 @@
     ],
     "areaKm2": 1285216,
     "population": 34576665,
+    "highestM": 6746,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BOL",
@@ -8489,6 +8775,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "PEN",
@@ -8531,6 +8818,8 @@
     ],
     "areaKm2": 342353,
     "population": 116786962,
+    "highestM": 2954,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -8591,6 +8880,8 @@
     ],
     "areaKm2": 459,
     "population": 17663,
+    "highestM": 242,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -8652,6 +8943,8 @@
     ],
     "areaKm2": 462840,
     "population": 10762817,
+    "highestM": 4509,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "IDN"
@@ -8679,6 +8972,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "PGK",
@@ -8722,6 +9016,8 @@
     ],
     "areaKm2": 312679,
     "population": 36415130,
+    "highestM": 2499,
+    "lowestM": -2,
     "landlocked": false,
     "borders": [
       "BLR",
@@ -8785,6 +9081,8 @@
     ],
     "areaKm2": 120538,
     "population": 26571036,
+    "highestM": 2744,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "CHN",
@@ -8843,6 +9141,8 @@
     ],
     "areaKm2": 92090,
     "population": 11405627,
+    "highestM": 2351,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "ESP"
@@ -8899,6 +9199,8 @@
     ],
     "areaKm2": 406752,
     "population": 7013078,
+    "highestM": 842,
+    "lowestM": 46,
     "landlocked": true,
     "borders": [
       "ARG",
@@ -8964,6 +9266,8 @@
     ],
     "areaKm2": 6220,
     "population": 5413596,
+    "highestM": 1020,
+    "lowestM": -431,
     "landlocked": false,
     "borders": [
       "ISR",
@@ -9037,6 +9341,8 @@
     ],
     "areaKm2": 11586,
     "population": 2873401,
+    "highestM": 103,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "SAU"
@@ -9095,6 +9401,8 @@
     ],
     "areaKm2": 238391,
     "population": 19042237,
+    "highestM": 2544,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BGR",
@@ -9153,6 +9461,8 @@
     ],
     "areaKm2": 17098242,
     "population": 143513328,
+    "highestM": 5642,
+    "lowestM": -28,
     "landlocked": false,
     "borders": [
       "AZE",
@@ -9222,6 +9532,8 @@
     ],
     "areaKm2": 26338,
     "population": 14569341,
+    "highestM": 4519,
+    "lowestM": 950,
     "landlocked": true,
     "borders": [
       "BDI",
@@ -9252,6 +9564,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "RWF",
@@ -9294,6 +9607,8 @@
     ],
     "areaKm2": 2149690,
     "population": 36973555,
+    "highestM": 3000,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "IRQ",
@@ -9355,6 +9670,8 @@
     ],
     "areaKm2": 1886068,
     "population": 51662147,
+    "highestM": 3042,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "CAF",
@@ -9423,6 +9740,8 @@
     ],
     "areaKm2": 196722,
     "population": 18931966,
+    "highestM": 648,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "GMB",
@@ -9483,6 +9802,8 @@
     ],
     "areaKm2": 710,
     "population": 6111175,
+    "highestM": 166,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -9515,6 +9836,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "SGD",
@@ -9556,6 +9878,8 @@
     ],
     "areaKm2": 28896,
     "population": 838645,
+    "highestM": 2335,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -9608,6 +9932,8 @@
     ],
     "areaKm2": 71740,
     "population": 8819794,
+    "highestM": 1948,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "GIN",
@@ -9663,6 +9989,8 @@
     ],
     "areaKm2": 21041,
     "population": 6365503,
+    "highestM": 2730,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "GTM",
@@ -9720,6 +10048,8 @@
     ],
     "areaKm2": 61,
     "population": 34109,
+    "highestM": 739,
+    "lowestM": 55,
     "landlocked": true,
     "borders": [
       "ITA"
@@ -9777,6 +10107,8 @@
     ],
     "areaKm2": 637657,
     "population": 19654739,
+    "highestM": 2460,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "DJI",
@@ -9842,6 +10174,8 @@
     ],
     "areaKm2": 88361,
     "population": 6549901,
+    "highestM": 2169,
+    "lowestM": 35,
     "landlocked": true,
     "borders": [
       "BIH",
@@ -9903,6 +10237,8 @@
     ],
     "areaKm2": 619745,
     "population": 12188788,
+    "highestM": 3187,
+    "lowestM": 381,
     "landlocked": true,
     "borders": [
       "CAF",
@@ -9963,6 +10299,8 @@
     ],
     "areaKm2": 964,
     "population": 240254,
+    "highestM": 2024,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -10018,6 +10356,8 @@
     ],
     "areaKm2": 163820,
     "population": 639850,
+    "highestM": 1230,
+    "lowestM": -2,
     "landlocked": false,
     "borders": [
       "BRA",
@@ -10075,6 +10415,8 @@
     ],
     "areaKm2": 49037,
     "population": 5414429,
+    "highestM": 2655,
+    "lowestM": 94,
     "landlocked": true,
     "borders": [
       "AUT",
@@ -10135,6 +10477,8 @@
     ],
     "areaKm2": 20273,
     "population": 2132979,
+    "highestM": 2864,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "AUT",
@@ -10193,6 +10537,8 @@
     ],
     "areaKm2": 450295,
     "population": 10596620,
+    "highestM": 2100,
+    "lowestM": -2.4,
     "landlocked": false,
     "borders": [
       "FIN",
@@ -10254,6 +10600,8 @@
     ],
     "areaKm2": 17364,
     "population": 1256174,
+    "highestM": 1862,
+    "lowestM": 21,
     "landlocked": true,
     "borders": [
       "MOZ",
@@ -10326,6 +10674,8 @@
     ],
     "areaKm2": 452,
     "population": 122730,
+    "highestM": 905,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -10351,6 +10701,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "SCR",
@@ -10392,6 +10743,8 @@
     ],
     "areaKm2": 185180,
     "population": 25731836,
+    "highestM": 2814,
+    "lowestM": -66,
     "landlocked": false,
     "borders": [
       "IRQ",
@@ -10452,6 +10805,8 @@
     ],
     "areaKm2": 1284000,
     "population": 21003705,
+    "highestM": 3445,
+    "lowestM": 160,
     "landlocked": true,
     "borders": [
       "CMR",
@@ -10520,6 +10875,8 @@
     ],
     "areaKm2": 56785,
     "population": 8591626,
+    "highestM": 986,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BEN",
@@ -10579,6 +10936,8 @@
     ],
     "areaKm2": 513120,
     "population": 71619863,
+    "highestM": 2565,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "MMR",
@@ -10638,6 +10997,8 @@
     ],
     "areaKm2": 143100,
     "population": 10786734,
+    "highestM": 7495,
+    "lowestM": 300,
     "landlocked": true,
     "borders": [
       "AFG",
@@ -10703,6 +11064,8 @@
     ],
     "areaKm2": 488100,
     "population": 7618847,
+    "highestM": 3139,
+    "lowestM": -81,
     "landlocked": true,
     "borders": [
       "AFG",
@@ -10772,6 +11135,8 @@
     ],
     "areaKm2": 14874,
     "population": 1418517,
+    "highestM": 2963,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "IDN"
@@ -10833,6 +11198,8 @@
     ],
     "areaKm2": 747,
     "population": 103742,
+    "highestM": 1046,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -10893,6 +11260,8 @@
     ],
     "areaKm2": 5130,
     "population": 1367764,
+    "highestM": 940,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -10947,6 +11316,8 @@
     ],
     "areaKm2": 163610,
     "population": 12348573,
+    "highestM": 1544,
+    "lowestM": -17,
     "landlocked": false,
     "borders": [
       "DZA",
@@ -11005,6 +11376,8 @@
     ],
     "areaKm2": 783562,
     "population": 85878556,
+    "highestM": 5137,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "ARM",
@@ -11065,6 +11438,8 @@
     ],
     "areaKm2": 26,
     "population": 9492,
+    "highestM": 5,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -11137,6 +11512,8 @@
     ],
     "areaKm2": 36193,
     "population": 23400000,
+    "highestM": 3952,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -11191,6 +11568,8 @@
     ],
     "areaKm2": 945087,
     "population": 70545865,
+    "highestM": 5895,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BDI",
@@ -11260,6 +11639,8 @@
     ],
     "areaKm2": 241550,
     "population": 51384894,
+    "highestM": 5110,
+    "lowestM": 614,
     "landlocked": true,
     "borders": [
       "COD",
@@ -11326,6 +11707,8 @@
     ],
     "areaKm2": 603500,
     "population": 38980376,
+    "highestM": 2061,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BLR",
@@ -11386,6 +11769,8 @@
     ],
     "areaKm2": 10908,
     "population": 1583956,
+    "highestM": 2656,
+    "lowestM": 297,
     "landlocked": true,
     "borders": [
       "ALB",
@@ -11451,6 +11836,8 @@
     ],
     "areaKm2": 181034,
     "population": 3384688,
+    "highestM": 514,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "ARG",
@@ -11507,6 +11894,8 @@
     ],
     "areaKm2": 9372610,
     "population": 341784857,
+    "highestM": 6190,
+    "lowestM": -86,
     "landlocked": false,
     "borders": [
       "CAN",
@@ -11562,6 +11951,8 @@
     ],
     "areaKm2": 447400,
     "population": 37053428,
+    "highestM": 4643,
+    "lowestM": -12,
     "landlocked": true,
     "borders": [
       "AFG",
@@ -11630,6 +12021,8 @@
     ],
     "areaKm2": 0.44,
     "population": 800,
+    "highestM": 78,
+    "lowestM": 19,
     "landlocked": true,
     "borders": [
       "ITA"
@@ -11692,6 +12085,8 @@
     ],
     "areaKm2": 389,
     "population": 99924,
+    "highestM": 1234,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -11746,6 +12141,8 @@
     ],
     "areaKm2": 916445,
     "population": 28516896,
+    "highestM": 4978,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BRA",
@@ -11805,6 +12202,8 @@
     ],
     "areaKm2": 331212,
     "population": 101598527,
+    "highestM": 3144,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "KHM",
@@ -11863,6 +12262,8 @@
     ],
     "areaKm2": 12189,
     "population": 335169,
+    "highestM": 1877,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -11888,6 +12289,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "VUV",
@@ -11929,6 +12331,8 @@
     ],
     "areaKm2": 2842,
     "population": 219306,
+    "highestM": 1857,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [],
     "languages": [
@@ -11991,6 +12395,8 @@
     ],
     "areaKm2": 527968,
     "population": 41773878,
+    "highestM": 3666,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "OMN",
@@ -12052,6 +12458,8 @@
     ],
     "areaKm2": 1221037,
     "population": 64747319,
+    "highestM": 3450,
+    "lowestM": 0,
     "landlocked": false,
     "borders": [
       "BWA",
@@ -12140,6 +12548,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "ZAR",
@@ -12181,6 +12590,8 @@
     ],
     "areaKm2": 752612,
     "population": 21913874,
+    "highestM": 2330,
+    "lowestM": 329,
     "landlocked": true,
     "borders": [
       "AGO",
@@ -12243,6 +12654,8 @@
     ],
     "areaKm2": 390757,
     "population": 16950795,
+    "highestM": 2592,
+    "lowestM": 162,
     "landlocked": true,
     "borders": [
       "BWA",
@@ -12357,6 +12770,7 @@
         }
       }
     ],
+    "threeOfficialLanguages": true,
     "currencies": [
       {
         "code": "BWP",

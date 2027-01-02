@@ -261,6 +261,18 @@ const rarityIds = playable.map((c) => c.cca3);
 const unsourced = rarityIds.filter((id) => !raritySources[id]);
 if (unsourced.length) throw new Error(`Run scripts/fetch-rarity.mts, no rarity sources for: ${unsourced.join(", ")}`);
 
+// --- Relief and official languages, collected by scripts/fetch-relief.mts.
+const relief: { threeOfficialLanguages: string[]; countries: Record<string, { highestM: number; lowestM: number }> } = JSON.parse(
+  readFileSync(join(root, "scripts", "relief-sources.json"), "utf8"),
+);
+const noRelief = playable.map((c) => c.cca3).filter((id) => {
+  const { highestM, lowestM } = relief.countries[id] ?? {};
+  return !Number.isFinite(highestM) || !Number.isFinite(lowestM);
+});
+if (noRelief.length) throw new Error(`Run scripts/fetch-relief.mts, no relief sources for: ${noRelief.join(", ")}`);
+const unknownOfficial = relief.threeOfficialLanguages.filter((id) => !playableIds.has(id));
+if (unknownOfficial.length) throw new Error(`Official languages for unknown countries: ${unknownOfficial.join(", ")}`);
+
 // --- Country records.
 // Language and currency names are resolved here, with Node's full ICU data,
 // because phone browsers ship trimmed locale data and fall back to raw codes.
@@ -329,12 +341,15 @@ const countries = playable.map((c) => {
     latlng: c.latlng,
     areaKm2: c.area,
     population: raritySources[c.cca3].population,
+    highestM: relief.countries[c.cca3].highestM,
+    lowestM: relief.countries[c.cca3].lowestM,
     landlocked: c.landlocked,
     borders: bordersOf(c),
     languages: Object.keys(c.languages).map((code) => ({
       code,
       name: factName("language", code, LANGUAGE_NAMES),
     })),
+    ...(relief.threeOfficialLanguages.includes(c.cca3) && { threeOfficialLanguages: true as const }),
     currencies: Object.entries(c.currencies).map(([code, cur]) => ({
       code,
       name: factName("currency", code, CURRENCY_NAMES),
