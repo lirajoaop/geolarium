@@ -271,17 +271,22 @@ test("a climb gives XP and colours the countries it got right", async ({ page })
   await expect(page.getByText(t.atlas.onlyClimbed)).toBeVisible();
   await expect(page.getByRole("heading", { name: `${t.discovery.title} · ${t.discovery.world(2)}` })).toBeVisible();
   const globe = page.locator("main canvas").first();
-  const colour = () => globe.evaluate((canvas: HTMLCanvasElement) => [...canvas.getContext("2d")!.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data.slice(0, 3)]);
-  /** The colour of a country just begun, in the light theme. */
-  const begun = [255, 210, 87];
-  await expect.poll(colour).toEqual(begun);
+  /** How many pixels around the middle have the colour of a country just begun, in the light theme. The very middle can be the shore of an island. */
+  const begun = () =>
+    globe.evaluate((canvas: HTMLCanvasElement) => {
+      const { data } = canvas.getContext("2d")!.getImageData(canvas.width / 2 - 15, canvas.height / 2 - 15, 30, 30);
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] === 255 && data[i + 1] === 210 && data[i + 2] === 87) count++;
+      return count;
+    });
+  await expect.poll(begun).toBeGreaterThan(50);
   await globe.click();
   await expect(page.getByText(t.atlas.tapped(name(largest.id), t.atlas.climbed)).first()).toBeVisible();
   // The boxes of its flag and its location are still to begin.
   await expect(page.getByText(`${t.facets.flag} · ${t.atlasPlay.stakeNew}`)).toBeVisible();
   await page.getByRole("button", { name: t.atlasPlay.close, exact: true }).click();
   await page.getByRole("button", { name: t.facets.flag }).click();
-  await expect.poll(colour).not.toEqual(begun);
+  await expect.poll(begun).toBe(0);
   await expect(page.getByRole("button", { name: t.facets.flag })).toContainText(t.atlas.count(0, countries.length));
 });
 
