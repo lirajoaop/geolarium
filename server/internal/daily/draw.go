@@ -22,6 +22,9 @@ const (
 	shared = "shared"
 )
 
+// samePlace are the kinds that take the place of another in a climb, never beside it.
+var samePlace = map[string]string{"higher": "larger"}
+
 // hashString is FNV-1a over the UTF-16 units of a string, as JavaScript reads it.
 func hashString(s string) uint32 {
 	hash := uint32(0x811c9dc5)
@@ -68,9 +71,13 @@ func itemOfDay(items []string, name string, day int) string {
 	return shuffled(group, seeded(name, strconv.Itoa(turn), strconv.Itoa(start)))[position-start]
 }
 
-// kindOf is the part of a question's id that says its kind: "language" of "language:spa".
+// kindOf is the kind a question counts as, from its id: "language" of
+// "language:spa", and "larger" of "higher:JPN" too.
 func kindOf(id string) string {
 	kind, _, _ := strings.Cut(id, ":")
+	if other, ok := samePlace[kind]; ok {
+		return other
+	}
 	return kind
 }
 

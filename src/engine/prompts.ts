@@ -13,16 +13,22 @@ export type Rarity = { order: string[]; shifts: Record<string, number> };
 export type Band = 1 | 2 | 3 | 4 | 5;
 export const BANDS = 5;
 
-export type PromptKind = "language" | "currency" | "border" | "region" | "landlocked" | "island" | "larger" | "populous";
+export type PromptKind = "language" | "currency" | "border" | "region" | "landlocked" | "island" | "larger" | "higher" | "populous" | "trait";
+
+/** Kinds that take the place of another in a round, never beside it. */
+const SAME_PLACE: Partial<Record<PromptKind, PromptKind>> = { higher: "larger" };
+
+/** The kind a question counts as in a draw: a round never has two of the same. */
+export const placeOf = (kind: PromptKind): PromptKind => SAME_PLACE[kind] ?? kind;
 
 /** A right answer and its band in this question. */
 export type Answer = { id: string; band: Band };
 
 export type Prompt = {
-  /** Kind and value, the same in every language: "language:spa", "larger:FRA", "landlocked". */
+  /** Kind and value, the same in every language: "language:spa", "larger:FRA", "trait:sparse", "landlocked". */
   id: string;
   kind: PromptKind;
-  /** Language or currency code, country id, or region name; empty when the kind says it all. */
+  /** Language or currency code, country id, region name or trait; empty when the kind says it all. */
   value: string;
   /** Every right answer, the commonest first. */
   answers: Answer[];
@@ -43,13 +49,32 @@ const MAX_CURRENCIES = 3;
  */
 export const MIN_GAP = 0.02;
 
+/** A comparison of highest points is drawn only if the next one up is more than this many metres higher. */
+export const MIN_RISE_M = 50;
+
 /** Sources disagree on how to divide these continents, so only the whole one is asked about. */
 const UNDIVIDED_REGIONS = new Set(["Europe"]);
 
+/** Density, in inhabitants per km². */
+export const densityOf = (country: Country): number => country.population / country.areaKm2;
+
+/** Questions on one fact each, by the end of their id. The limits are also in their texts (`path.ask.trait`). */
+const TRAITS = {
+  "one-neighbour": (c) => c.borders.length === 1,
+  "seven-neighbours": (c) => c.borders.length >= 7,
+  "three-languages": (c) => c.threeOfficialLanguages === true,
+  "under-a-million": (c) => c.population < 1_000_000,
+  crowded: (c) => densityOf(c) > 300,
+  sparse: (c) => densityOf(c) < 10,
+  "outnumbers-neighbours": (c, neighbours) => neighbours.length >= 3 && neighbours.every((n) => n.population < c.population),
+  "below-sea": (c) => c.lowestM < -20,
+} satisfies Record<string, (country: Country, neighbours: Country[]) => boolean>;
+export type Trait = keyof typeof TRAITS;
+
 /**
- * Splits the right answers into five even bands. A corrected country trades
- * places with its neighbours up to the nearest spot in its new band, so the
- * bands keep their sizes and none is left empty.
+ * Splits the right answers into five even bands. A corrected country takes the
+ * nearest spot of its new band and the others keep their order around it, so
+ * the bands keep their sizes and none is left empty.
  */
 export function gradeAnswers(ids: readonly string[], rarity: Rarity): Answer[] {
   const place = new Map(rarity.order.map((id, i) => [id, i]));
@@ -57,17 +82,17 @@ export function gradeAnswers(ids: readonly string[], rarity: Rarity): Answer[] {
   if (unknown.length) throw new Error(`No rarity for ${unknown.join(", ")}`);
   const sorted = [...ids].sort((a, b) => place.get(a)! - place.get(b)!);
   const bands = sorted.map((_, i) => Math.ceil(((i + 1) / sorted.length) * BANDS) as Band);
-  const order = [...sorted];
+  const corrected = new Map<number, string>();
   sorted.forEach((id, i) => {
     const shift = rarity.shifts[id];
     if (!shift) return;
-    const target = Math.min(BANDS, Math.max(1, bands[i] + shift)) as Band;
-    const from = order.indexOf(id);
-    if (bands[from] === target) return;
-    order.splice(from, 1);
-    order.splice(shift > 0 ? bands.indexOf(target) : bands.lastIndexOf(target), 0, id);
+    const target = Math.min(BANDS, Math.max(1, bands[i] + shift));
+    const free = bands.flatMap((band, spot) => (band === target && !corrected.has(spot) ? [spot] : []));
+    if (free.length) corrected.set(free.reduce((a, b) => (Math.abs(b - i) < Math.abs(a - i) ? b : a)), id);
   });
-  return order.map((id, i) => ({ id, band: bands[i] }));
+  const moved = new Set(corrected.values());
+  const others = sorted.filter((id) => !moved.has(id)).values();
+  return bands.map((band, spot) => ({ id: corrected.get(spot) ?? others.next().value!, band }));
 }
 
 /**
@@ -81,13 +106,13 @@ export function buildPrompts(countries: readonly Country[], rarity: Rarity): Pro
     if (ids.length < MIN_ANSWERS || ids.length > MAX_ANSWERS) return;
     prompts.push({ id: value ? `${kind}:${value}` : kind, kind, value, answers: gradeAnswers(ids, rarity), ...(undrawn && { undrawn }) });
   };
-  const addComparisons = (kind: PromptKind, of: (country: Country) => number) => {
+  const addComparisons = (kind: PromptKind, of: (country: Country) => number, isClose: (mine: number, other: number) => boolean) => {
     for (const country of countries) {
       const mine = of(country);
-      const isClose = (other: number) => Math.abs(other - mine) / mine < MIN_GAP;
-      add(kind, country.id, (c) => of(c) > mine, countries.some((c) => c !== country && isClose(of(c))));
+      add(kind, country.id, (c) => of(c) > mine, countries.some((c) => c !== country && isClose(mine, of(c))));
     }
   };
+  const withinGap = (mine: number, other: number) => Math.abs(other - mine) / mine < MIN_GAP;
   const values = (of: (country: Country) => string[]) => [...new Set(countries.flatMap(of))].sort();
   const languagesOf = (c: Country) => c.languages.map((l) => l.code);
   const currenciesOf = (c: Country) =>
@@ -100,8 +125,13 @@ export function buildPrompts(countries: readonly Country[], rarity: Rarity): Pro
   for (const { id } of countries) add("border", id, (c) => c.borders.includes(id));
   add("landlocked", "", (c) => c.landlocked);
   add("island", "", (c) => c.borders.length === 0);
-  addComparisons("larger", (c) => c.areaKm2);
-  addComparisons("populous", (c) => c.population);
+  addComparisons("larger", (c) => c.areaKm2, withinGap);
+  addComparisons("populous", (c) => c.population, withinGap);
+  addComparisons("higher", (c) => c.highestM, (mine, other) => other >= mine && other - mine <= MIN_RISE_M);
+  const byId = new Map(countries.map((c) => [c.id, c]));
+  for (const [trait, has] of Object.entries(TRAITS)) {
+    add("trait", trait, (c) => has(c, c.borders.flatMap((id) => byId.get(id) ?? [])));
+  }
   return prompts;
 }
 
@@ -113,22 +143,22 @@ export const PROMPTS_PER_ROUND = 5;
 export const RECENT_PROMPTS = 20;
 
 /**
- * Questions for a round, each of a different kind. Recent ones (oldest first)
+ * Questions for a round, each of a different kind, area and relief taken as one. Recent ones (oldest first)
  * stay out; if that leaves too few kinds, the oldest come back first.
  */
 export function drawPrompts(all: readonly Prompt[], recent: readonly string[], rng: () => number): Prompt[] {
   const prompts = drawable(all);
-  const kinds = [...new Set(prompts.map((p) => p.kind))];
+  const kinds = [...new Set(prompts.map((p) => placeOf(p.kind)))];
   if (kinds.length < PROMPTS_PER_ROUND) throw new Error(`Only ${kinds.length} kinds of question`);
   let out = recent.slice(-RECENT_PROMPTS);
   for (;;) {
     const fresh = prompts.filter((p) => !out.includes(p.id));
-    const open = kinds.filter((kind) => fresh.some((p) => p.kind === kind));
+    const open = kinds.filter((kind) => fresh.some((p) => placeOf(p.kind) === kind));
     if (open.length >= PROMPTS_PER_ROUND) {
       return shuffle(open, rng)
         .slice(0, PROMPTS_PER_ROUND)
         .map((kind) => {
-          const pool = fresh.filter((p) => p.kind === kind);
+          const pool = fresh.filter((p) => placeOf(p.kind) === kind);
           return pool[Math.floor(rng() * pool.length)];
         });
     }

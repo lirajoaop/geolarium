@@ -16,10 +16,15 @@ export type Country = {
   latlng: [number, number];
   areaKm2: number;
   population: number;
+  /** Highest and lowest point in metres, distant islands included; below zero, under sea level. */
+  highestM: number;
+  lowestM: number;
   landlocked: boolean;
   borders: string[];
   /** ISO 639-3 code, named at build time (phone browsers can't name many codes). */
   languages: { code: string; name: Record<Locale, string> }[];
+  /** Three or more languages are official in the whole country, which `languages` doesn't tell. */
+  threeOfficialLanguages?: true;
   currencies: { code: string; name: Record<Locale, string>; symbol: string | null }[];
   /** False when the country is too small for the 50m map and is drawn as a dot. */
   onMap: boolean;

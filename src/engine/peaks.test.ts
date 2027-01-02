@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { highestPeak, PEAKS } from "./peaks";
+import countriesJson from "@/data/countries.json";
+import { highestPeak, PEAKS, type PeakId } from "./peaks";
 import { SUMMIT_M } from "./prompts";
 
 describe("peaks", () => {
@@ -7,6 +8,20 @@ describe("peaks", () => {
     const heights = PEAKS.map((p) => p.height);
     expect(heights).toEqual([...heights].sort((a, b) => a - b));
     expect(heights.at(-1)).toBe(SUMMIT_M);
+  });
+
+  it("have the height the questions give to the highest point of their countries", () => {
+    const highest: Record<PeakId, string[]> = {
+      neblina: ["BRA"],
+      fuji: ["JPN"],
+      montBlanc: ["FRA"],
+      kilimanjaro: ["TZA"],
+      aconcagua: ["ARG"],
+      everest: ["NPL", "CHN"],
+    };
+    for (const { id, height } of PEAKS) {
+      for (const country of highest[id]) expect(countriesJson.find((c) => c.id === country)?.highestM, country).toBe(height);
+    }
   });
 
   it("names the highest one passed", () => {

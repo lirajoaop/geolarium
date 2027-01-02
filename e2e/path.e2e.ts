@@ -416,7 +416,7 @@ test("a wrong answer and the way on fit the smallest phone", async ({ browser })
 
 test("the longest reasons of a wrong answer fit phones of every height, in both languages", async ({ browser }) => {
   // The longest lists of languages and currencies, long names over long numbers, and questions and names of more than one line.
-  for (const [question, wrong] of [["language:fra", "ZWE"], ["language:fra", "ZAF"], ["currency:XOF", "ZWE"], ["populous:BRA", "VCT"], ["populous:BRA", "MHL"], ["currency:XAF", "ARE"], ["border:FRA", "ARE"]]) {
+  for (const [question, wrong] of [["language:fra", "ZWE"], ["language:fra", "ZAF"], ["currency:XOF", "ZWE"], ["populous:BRA", "VCT"], ["populous:BRA", "MHL"], ["currency:XAF", "ARE"], ["border:FRA", "ARE"], ["higher:USA", "VCT"], ["higher:USA", "COD"], ["trait:outnumbers-neighbours", "CAF"], ["trait:three-languages", "COD"]]) {
     for (const locale of ["pt", "en"] as const) {
       const context = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
       const page = await context.newPage();

@@ -15,6 +15,7 @@ import {
   MAX_ANSWERS,
   MIN_ANSWERS,
   MIN_GAP,
+  MIN_RISE_M,
   newPathRound,
   PROMPTS_PER_ROUND,
   rarestAnswer,
@@ -73,6 +74,12 @@ describe("gradeAnswers", () => {
     const band = Object.fromEntries(bands.map((a) => [a.id, a.band]));
     expect(band).toMatchObject({ A: 1, C: 3, I: 4, J: 5 });
     expect(bands.map((a) => a.band)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  });
+
+  it("keeps two countries corrected to the same band both in it", () => {
+    const bands = gradeAnswers(order, { order, shifts: { G: -1, H: -1 } });
+    expect(bands.map((a) => a.id)).toEqual(["A", "B", "C", "D", "H", "G", "E", "F", "I", "J"]);
+    expect(bands.slice(4, 6).map((a) => a.band)).toEqual([3, 3]);
   });
 
   it("gives the place of a corrected country to its neighbour", () => {
@@ -177,6 +184,19 @@ describe("the comparisons too close to call", () => {
     }
   });
 
+  it("in height, are marked up to 50 m below the next one or level with it, whatever is below", () => {
+    const heights = [100, 150, 201, 201, 260, 400, 500, 600, 700, 800];
+    const some = countries.slice(0, heights.length).map((c, i) => ({ ...c, highestM: heights[i] }));
+    const asked = buildPrompts(some, rarity).filter((p) => p.kind === "higher");
+    expect(asked.map((p) => [p.value, p.undrawn])).toEqual([
+      [some[0].id, true], // 50 m
+      [some[1].id, undefined], // 51 m
+      [some[2].id, true], // level with the next
+      [some[3].id, true],
+      [some[4].id, undefined], // 59 m above the last
+    ]);
+  });
+
   it("depend on the next country up and on the one below", () => {
     // Sudan and South Korea, one right above the other.
     expect(isUndrawn("populous:SDN")).toBe(true);
@@ -187,6 +207,10 @@ describe("the comparisons too close to call", () => {
 
   it("are every one in the data, and no other question", () => {
     const close = prompts.filter(({ kind, value }) => {
+      if (kind === "higher") {
+        const mine = countries.find((c) => c.id === value)!.highestM;
+        return countries.some((c) => c.id !== value && c.highestM >= mine && c.highestM <= mine + MIN_RISE_M);
+      }
       if (kind !== "larger" && kind !== "populous") return false;
       const field = kind === "larger" ? "areaKm2" : "population";
       const sorted = countries.map((c) => ({ id: c.id, of: c[field] })).sort((a, b) => a.of - b.of);
@@ -204,6 +228,49 @@ describe("the comparisons too close to call", () => {
   });
 });
 
+describe("the questions on relief", () => {
+  it("take the highest point anywhere in the country, islands included", () => {
+    expect(bandOf("higher:MAR", "ESP")).toBeUndefined();
+    expect(bandOf("higher:LSO", "ESP")).toBeDefined(); // Teide, in Tenerife
+    expect(bandOf("higher:CHL", "ARG")).toBeDefined();
+  });
+
+  it("are 56, and 31 of them may be drawn", () => {
+    const higher = prompts.filter((p) => p.kind === "higher");
+    expect([higher.length, drawable(higher).length]).toEqual([56, 31]);
+  });
+});
+
+describe("the questions on one fact", () => {
+  const idsOf = (trait: string) => prompt(`trait:${trait}`).answers.map((a) => a.id);
+
+  it("are eight, all of them drawn", () => {
+    const traits = prompts.filter((p) => p.kind === "trait");
+    expect(Object.fromEntries(traits.map((p) => [p.value, p.answers.length]))).toEqual({
+      "one-neighbour": 17,
+      "seven-neighbours": 19,
+      "three-languages": 20,
+      "under-a-million": 38,
+      crowded: 30,
+      sparse: 14,
+      "outnumbers-neighbours": 12,
+      "below-sea": 20,
+    });
+    expect(drawable(traits)).toHaveLength(8);
+  });
+
+  it("count the languages official in the whole country, not every one listed", () => {
+    expect(idsOf("three-languages")).toEqual(expect.arrayContaining(["BDI", "MLI", "CHE", "ZAF"]));
+    for (const id of ["BLZ", "COD", "COG", "NAM", "NOR", "IND", "IRQ", "AFG", "MUS", "ESP"]) expect(idsOf("three-languages")).not.toContain(id);
+  });
+
+  it("take a country for larger than its neighbours only from three neighbours up", () => {
+    expect(idsOf("outnumbers-neighbours")).toContain("BRA");
+    expect(idsOf("outnumbers-neighbours")).not.toContain("USA");
+    expect(idsOf("outnumbers-neighbours")).not.toContain("RUS");
+  });
+});
+
 describe("drawPrompts", () => {
   it("draws five kinds, new questions every time, over many rounds in a row", () => {
     const rng = createRng(7);
@@ -211,6 +278,7 @@ describe("drawPrompts", () => {
     for (let i = 0; i < 500; i++) {
       const round = drawPrompts(prompts, recent, rng);
       expect(new Set(round.map((p) => p.kind)).size).toBe(PROMPTS_PER_ROUND);
+      expect(round.filter((p) => p.kind === "larger" || p.kind === "higher").length).toBeLessThanOrEqual(1);
       expect(round.filter((p) => recent.includes(p.id))).toEqual([]);
       expect(round.filter((p) => p.undrawn)).toEqual([]);
       recent = withRecent(recent, round);

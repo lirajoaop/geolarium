@@ -39,8 +39,9 @@ behind it, and says how a climb goes on every device of a signed-in player. Anon
 
 - The draw (`internal/daily/draw.go`) is the same as the game's `src/engine/path-daily.ts`, checked by both against
   `internal/daily/testdata/climb-days.json`; so are the points, against `climb-points.json`. A question comes back after
-  ten days at the soonest. Borders, areas, populations and regions have enough questions to come every day; languages,
-  currencies, landlocked countries and islands share the fifth place. The order of the five changes every day. When
+  ten days at the soonest. Borders, populations, regions and areas have enough questions to come every day, the last
+  one sharing its place with the highest points; languages, currencies, landlocked countries, islands and the questions on
+  one fact each (`trait`) share the fifth. The order of the five changes every day. When
   no five answers reach the summit, one question gives its place to another of its list. The
   questions marked `undrawn` in `climb.json` stay out of the draw, and are judged as any other in a day that has them.
 - The five questions of a day are frozen in `daily_climb_days`, with their right answers, the first time a
