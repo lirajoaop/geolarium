@@ -19,10 +19,10 @@ const MODE_NAME = "font-display text-[1.75rem] leading-[1.05] font-semibold trac
 /** On the right of the card; on a wide screen, beside the button too. */
 const MODE_ART = "col-start-2 row-start-1 self-start xl:row-end-3";
 /**
- * The balloon is taller than it is wide. So that it leaves no gap under the description, it stands beside the button too
- * where the card has room, and elsewhere is about as tall as the flag: on a phone, and on a narrow card of a phone on its side.
+ * The balloon is taller than it is wide. So that it leaves no gap under the description, it is about as tall as the flag
+ * on a narrow card, and from `lg` on it is large and stands beside the button too.
  */
-const BALLOON_ART = `${MODE_ART} h-20 w-auto md:row-end-3 md:h-auto md:w-28 md:max-lg:shallow:row-end-auto md:max-lg:shallow:h-24 md:max-lg:shallow:w-auto`;
+const BALLOON_ART = `${MODE_ART} h-20 w-auto md:h-28 md:max-lg:shallow:h-24 lg:row-end-3 lg:h-auto lg:w-28`;
 const FLAG_ART = `${MODE_ART} w-16 min-[24rem]:w-20 md:w-24`;
 
 /** What each mode is about at a glance: a balloon over the heat scale, and a flag in the wind. */
@@ -136,7 +136,7 @@ export function Lobby({ locale }: { locale: Locale }) {
           </p>
         </section>
 
-        <ul className="grid gap-3 md:grid-cols-[1.35fr_1fr] md:gap-4 shallow:contents">
+        <ul className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-[1.35fr_1fr] shallow:contents">
           <li className="md:col-span-2 shallow:col-span-1">
             <Link href={ROUTES[locale].path} className={`${CARD} block p-4 pb-5 md:px-9 md:pt-8 md:pb-7 shallow:pt-3 md:shallow:p-6`}>
               <PathArt />

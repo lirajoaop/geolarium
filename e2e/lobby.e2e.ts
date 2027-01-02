@@ -116,7 +116,7 @@ test("the cards of the modes keep their shape, with the button on one line", asy
 });
 
 test("the balloon leaves no extra room under the description of its card, and stays clear of the button", async ({ page }) => {
-  for (const [width, height] of [[320, 568], [384, 832], [568, 320], [820, 1180], [915, 412], [1024, 768]]) {
+  for (const [width, height] of [[320, 568], [384, 832], [568, 320], [768, 1024], [820, 1180], [915, 412], [1024, 768]]) {
     await page.setViewportSize({ width, height });
     for (const locale of ["pt", "en"] as const) {
       const { card } = CONTENT[locale];
@@ -142,6 +142,7 @@ test("the balloon leaves no extra room under the description of its card, and st
               const boxes = over ? [...lines.getClientRects()] : [cta.getBoundingClientRect()];
               const art = card.querySelector("svg")!.getBoundingClientRect();
               return {
+                top: cta.getBoundingClientRect().top,
                 gap: cta.getBoundingClientRect().top - blurb.getBoundingClientRect().bottom,
                 clear: Math.min(...boxes.map((box) =>
                   Math.hypot(Math.max(art.left - box.right, box.left - art.right, 0), Math.max(art.top - box.bottom, box.top - art.bottom, 0)))),
@@ -152,7 +153,12 @@ test("the balloon leaves no extra room under the description of its card, and st
           expect(balloon.clear, `room between the balloon and the button, ${size}`).toBeGreaterThanOrEqual(width < 768 ? 8 : 4);
           // Cards stacked each have their own height; side by side, one of the two sets it for both.
           if (width < 768) expect(balloon.gap - flag.gap, `room over the button beside that of the flag, ${size}`).toBeLessThanOrEqual(8);
-          else expect(Math.min(balloon.gap, flag.gap), `room over the buttons, ${size}`).toBeLessThanOrEqual(16);
+          else {
+            expect(Math.min(balloon.gap, flag.gap), `room over the buttons, ${size}`).toBeLessThanOrEqual(16);
+            // One description may take a line more than the other.
+            expect(Math.abs(balloon.gap - flag.gap), `room over one button beside that of the other, ${size}`).toBeLessThanOrEqual(25);
+            expect(Math.abs(balloon.top - flag.top), `buttons in line, ${size}`).toBeLessThanOrEqual(1);
+          }
         }).toPass();
       }
     }

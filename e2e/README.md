@@ -19,7 +19,8 @@ npm run test:e2e     # builds the site and starts both servers (needs Go and Chr
 - `profile.e2e.ts` reaches the profile from the header and the lobby and chooses a nickname.
 - `lobby.e2e.ts` checks that the climb of the day can be started from the first screen, on phones upright and on their side
   and on computers, and the cards of the modes from phones to desktops: the button on one line, the drawing in its place, and
-  the balloon of Hot or Cold adding no room under the description nor reaching the button.
+  the balloon of Hot or Cold adding no room under the description nor reaching the button, and
+  neither of the two cards side by side with much more room over its button than the other.
 - `atlas.e2e.ts` plays the atlas on phones: the actions, "I don't know" and what follows an answer stay clear of the
   floating menu, with the country to find in view.
 - `groups.e2e.ts` creates a group, follows its invite as another player and compares the ranking on both
