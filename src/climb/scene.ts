@@ -8,7 +8,7 @@ import { balloonMesh, flagsMesh, gridMesh } from "./models";
 import { createPace } from "./pace";
 import { directionOf, placeByNumeric, placeOf, PLACES, RAD, type Place } from "./places";
 import { angleAt, EVEREST, landing, MOUNTAINS, mountainUniform, placeAt, signPlace, towardsPeak } from "./route";
-import { arrivalShot, type Reach } from "./shots";
+import { arrivalShot, endShot, type Reach } from "./shots";
 import { loadWorldMap, type Bands, type WorldMap } from "./world-map";
 
 /**
@@ -325,7 +325,7 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
       path[2] + onward[2] * shake + outward[2] * gust * 3.2,
     ];
 
-    // The camera follows from behind and steps back at the end, to show the whole mountain.
+    // The camera follows from behind and steps back at the end, to show as much of the mountain as fits.
     zoomedOut += (Number(state?.over ?? false) - zoomedOut) * (calm ? 1 : 1 - Math.exp(-dt * 1.1));
     if (state?.over && !calm) orbit += dt * 0.03 * zoomedOut;
     const aspect = w / h;
@@ -350,9 +350,10 @@ export async function createScene(parts: SceneParts, events: SceneEvents, isClos
       // The eye stays with the balloon while it is far from the peak.
       target = mix(target, shot.target, part * part);
     }
-    camera = mix(camera, [Math.cos(farAngle) * farAway, 58, Math.sin(farAngle) * farAway], away);
+    const end = endShot(farAngle, farAway, reach, (2 * Math.tan(fov / 2) * SIGN.height) / h);
+    camera = mix(camera, end.camera, away);
     camera[1] = Math.max(camera[1], ground(camera[0], camera[2]) + 2.2, 1.3);
-    target = mix(target, [0, 46, 0], away);
+    target = mix(target, end.target, away);
     const centre: [number, number] = [(free.left + free.right) / w - 1, 1 - (free.top + free.bottom) / h];
     const eye = lookAt(camera, target);
     const view = multiply(perspective(fov, aspect, 0.5, 3500, centre), eye);

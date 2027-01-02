@@ -1,8 +1,8 @@
 import { PEAKS } from "@/engine/peaks";
 import { clamp, lerp, type Vec3 } from "./matrix";
-import { EVEREST, FLAGS, LANDING_SIDE, MOUNTAINS, PASS_TURN, placeAt, towardsPeak } from "./route";
+import { EVEREST, FLAGS, LANDING_SIDE, MOUNTAINS, PASS_TURN, placeAt, signPlace, towardsPeak } from "./route";
 
-/** Where the camera stands to see the balloon arrive at a peak, with the balloon and the flag both in view. */
+/** Where the camera stands: to see the balloon arrive at a peak, with the balloon and the flag both in view, and at the end. */
 
 export type Shot = { camera: Vec3; target: Vec3 };
 /** Half of what the free part of the screen shows across and up, one unit away from the camera. */
@@ -49,3 +49,17 @@ function landingShot(at: Vec3, reach: Reach): Shot {
 
 /** The shot of a peak, by its place in `PEAKS`, for a balloon at a place. */
 export const arrivalShot = (i: number, at: Vec3, reach: Reach): Shot => (i === EVEREST ? landingShot(at, reach) : passShot(i, reach));
+
+/** How high the camera looks at the end, to have the whole mountain in view. */
+const END_MIDDLE = 46;
+const END_HEIGHT = 58;
+
+/**
+ * The end of the climb, `away` from Everest. Where the free part is so low that
+ * the summit would be left out, the camera looks higher up. `sign` is the height
+ * of a sign, one unit away from the camera.
+ */
+export function endShot(angle: number, away: number, reach: Reach, sign: number): Shot {
+  const middle = signPlace(EVEREST)[1] + away * (sign - reach.y);
+  return { camera: [Math.cos(angle) * away, END_HEIGHT, Math.sin(angle) * away], target: [0, Math.max(END_MIDDLE, middle), 0] };
+}
