@@ -12,9 +12,11 @@ env:
   SUPABASE_DB_SHADOW_PORT: 15320
   SUPABASE_LOCAL_SMTP_PORT: 15324
 
+# Each limit is well over the longest usual run, so only a stuck or very slow one reaches it.
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,6 +33,7 @@ jobs:
 
   database:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
@@ -44,6 +47,7 @@ jobs:
 
   server:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -74,6 +78,7 @@ jobs:
   e2e:
     name: e2e (${{ matrix.name }})
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -117,8 +122,12 @@ jobs:
         run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor
       - name: Install the other browsers
         if: matrix.install
+        # Usually under a minute, but a slow package mirror can take over ten.
+        timeout-minutes: 15
         run: npx playwright install --with-deps ${{ matrix.install }}
+      # Under the job's limit, which would end it without keeping the traces.
       - name: Play the daily against the Go service
+        timeout-minutes: 25
         run: npm run test:e2e -- '${{ matrix.files }}' ${{ matrix.projects }}
         env:
           E2E_ALL_BROWSERS: ${{ matrix.install && '1' || '' }}
