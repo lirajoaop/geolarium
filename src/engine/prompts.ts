@@ -47,9 +47,9 @@ export const MIN_GAP = 0.02;
 const UNDIVIDED_REGIONS = new Set(["Europe"]);
 
 /**
- * Splits the right answers into five even bands. A corrected country trades
- * places with its neighbours up to the nearest spot in its new band, so the
- * bands keep their sizes and none is left empty.
+ * Splits the right answers into five even bands. A corrected country takes the
+ * nearest spot of its new band and the others keep their order around it, so
+ * the bands keep their sizes and none is left empty.
  */
 export function gradeAnswers(ids: readonly string[], rarity: Rarity): Answer[] {
   const place = new Map(rarity.order.map((id, i) => [id, i]));
@@ -57,17 +57,17 @@ export function gradeAnswers(ids: readonly string[], rarity: Rarity): Answer[] {
   if (unknown.length) throw new Error(`No rarity for ${unknown.join(", ")}`);
   const sorted = [...ids].sort((a, b) => place.get(a)! - place.get(b)!);
   const bands = sorted.map((_, i) => Math.ceil(((i + 1) / sorted.length) * BANDS) as Band);
-  const order = [...sorted];
+  const corrected = new Map<number, string>();
   sorted.forEach((id, i) => {
     const shift = rarity.shifts[id];
     if (!shift) return;
-    const target = Math.min(BANDS, Math.max(1, bands[i] + shift)) as Band;
-    const from = order.indexOf(id);
-    if (bands[from] === target) return;
-    order.splice(from, 1);
-    order.splice(shift > 0 ? bands.indexOf(target) : bands.lastIndexOf(target), 0, id);
+    const target = Math.min(BANDS, Math.max(1, bands[i] + shift));
+    const free = bands.flatMap((band, spot) => (band === target && !corrected.has(spot) ? [spot] : []));
+    if (free.length) corrected.set(free.reduce((a, b) => (Math.abs(b - i) < Math.abs(a - i) ? b : a)), id);
   });
-  return order.map((id, i) => ({ id, band: bands[i] }));
+  const moved = new Set(corrected.values());
+  const others = sorted.filter((id) => !moved.has(id)).values();
+  return bands.map((band, spot) => ({ id: corrected.get(spot) ?? others.next().value!, band }));
 }
 
 /**

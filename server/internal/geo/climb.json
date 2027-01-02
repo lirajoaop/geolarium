@@ -2,7 +2,7 @@
 {"id":"language:ara","bands":[["MAR","EGY","ISR","ARE","SAU"],["DZA","SYR","PSE","IRQ","YEM"],["LBN","SDN","SOM","LBY","QAT"],["TUN","JOR","ERI","MRT","OMN"],["TCD","KWT","BHR","DJI","COM"]]},
 {"id":"language:deu","bands":[["DEU"],["CHE"],["BEL","AUT"],["LUX"],["LIE","NAM"]]},
 {"id":"language:eng","bands":[["USA","GBR","IND","CAN","AUS","PAK","PHL","ZAF","NGA","SGP","MYS"],["NZL","TZA","IRL","MLT","KEN","SDN","UGA","MUS","GHA","RWA","ERI","PNG"],["CMR","ZWE","SSD","SYC","JAM","FJI","NAM","SLE","LBR","ZMB","GUY","MWI"],["TTO","BHS","SWZ","GMB","BRB","LSO","BWA","NRU","BLZ","VUT","KIR","WSM"],["PLW","SLB","KNA","TUV","GRD","DMA","TON","FSM","LCA","ATG","MHL","VCT"]]},
-{"id":"language:fra","bands":[["FRA","CAN","COD","CHE","BEL","HTI"],["MDG","LBN","LUX","CIV","SEN","MCO"],["MUS","BFA","RWA","CMR","MLI","NER"],["TCD","SYC","BDI","BEN","GIN","COG"],["GNQ","TGO","CAF","VUT","DJI","GAB","COM"]]},
+{"id":"language:fra","bands":[["FRA","CAN","COD","CHE","BEL","HTI"],["MDG","LBN","LUX","CIV","SEN","MCO"],["BFA","MUS","RWA","CMR","MLI","NER"],["TCD","SYC","BDI","BEN","GIN","COG"],["GNQ","TGO","CAF","VUT","DJI","GAB","COM"]]},
 {"id":"language:por","bands":[["BRA"],["PRT","AGO"],["CPV","MOZ"],["TLS","GNQ"],["GNB","STP"]]},
 {"id":"language:rus","bands":[["RUS"],["KAZ","UZB"],["AZE"],["BLR","KGZ"],["TKM","TJK"]]},
 {"id":"language:spa","bands":[["ESP","MEX","ARG","COL"],["CUB","CHL","PER","DOM"],["VEN","SLV","BOL","CRI"],["ECU","GTM","URY","PAN"],["PRY","NIC","HND","GNQ","BLZ"]]},

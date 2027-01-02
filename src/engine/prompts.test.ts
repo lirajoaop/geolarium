@@ -75,6 +75,12 @@ describe("gradeAnswers", () => {
     expect(bands.map((a) => a.band)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
   });
 
+  it("keeps two countries corrected to the same band both in it", () => {
+    const bands = gradeAnswers(order, { order, shifts: { G: -1, H: -1 } });
+    expect(bands.map((a) => a.id)).toEqual(["A", "B", "C", "D", "H", "G", "E", "F", "I", "J"]);
+    expect(bands.slice(4, 6).map((a) => a.band)).toEqual([3, 3]);
+  });
+
   it("gives the place of a corrected country to its neighbour", () => {
     const five = ["A", "B", "C", "D", "E"];
     expect(gradeAnswers(five, { order, shifts: { A: 1 } }).map((a) => a.id)).toEqual(["B", "A", "C", "D", "E"]);
